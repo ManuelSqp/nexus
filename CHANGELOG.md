@@ -4,6 +4,17 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.87.0
+- **Your target colours:** the trainer's *Crosshair* panel has a new *Target colours* section.
+  - **Targets:** the spheres you shoot. When your crosshair is on one, it shows in a lighter shade.
+  - **Enemies:** the bodies of the agent targets in the trainer, and the enemies in the 3D map drills (aim on
+    maps, retakes, death replays, lineups). The heads in crosshair placement take the target colour.
+  - **Don't shoot:** the targets that cost points (blue by default).
+  - Each one has presets (red, yellow and purple first, VALORANT's enemy highlight colours, then cyan, green,
+    orange, pink, white) or any colour from the picker. *Default colours* resets them.
+  - A warning shows when the targets and the don't-shoot targets look too alike. The colours are saved with your
+    trainer settings (sens, crosshair) and used on every page.
+
 ## 4.86.0
 - **Team calendar:** *Practice › 📅 In your calendar* makes a calendar link for the team. Subscribe once and every
   practice and match day shows up in your own calendar, and changes come in by themselves (calendar apps check

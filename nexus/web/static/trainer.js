@@ -230,6 +230,7 @@
   watchPixels(xPrev, xShow);
   xShow();
 
+
   // ------------------------------------------------------------------ WebGL
   const gl = canvas.getContext('webgl', {antialias: true, alpha: false, desynchronized: true, powerPreference: 'high-performance'});
   const VS = `attribute vec3 p;attribute vec3 n;uniform mat4 vp;uniform mat4 m;varying vec3 wp;varying vec3 wn;
@@ -310,8 +311,56 @@
   // ------------------------------------------------------------------ the world
   const ROOM = {x0: -34, x1: 34, z0: -36, z1: 8, h: 14};
   const WALL = [0.2, 0.235, 0.29], FLOOR = [0.16, 0.185, 0.22], COVER = [0.32, 0.35, 0.4];
-  const TARGET = [0.95, 0.33, 0.3], TARGET_ON = [1.0, 0.62, 0.35];
-  const AGENT = [0.78, 0.26, 0.26], AGENT_HEAD = [0.95, 0.45, 0.38];
+  // 4.87: the target colours are yours to pick (Crosshair › Target colours); "on" (aimed at) and the head are lighter
+  const TDEF = Object.assign({color: '#f2544d', enemy: '#c74242', bad: '#4d9ef2'}, C.target_defaults || {});
+  let tcols = Object.assign({}, TDEF, C.targets || {});
+  const rgb = hx => [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16) / 255);
+  const lighter = (c, k) => c.map(v => v + (1 - v) * k);
+  let TARGET, TARGET_ON, AGENT, AGENT_HEAD, BAD;
+  function tApply() {
+    TARGET = rgb(tcols.color); TARGET_ON = lighter(TARGET, 0.35);
+    AGENT = rgb(tcols.enemy); AGENT_HEAD = lighter(AGENT, 0.3); BAD = rgb(tcols.bad);
+  }
+  tApply();
+  // the colours panel (in the crosshair panel)
+  const tBox = $('tr-tcols');
+  function dist(a, b) { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }
+  function tShow() {
+    if (!tBox) return;
+    tBox.querySelectorAll('[data-t]').forEach(el => {
+      if (el.type === 'color') el.value = tcols[el.dataset.t];
+      else el.classList.toggle('on', el.dataset.c === tcols[el.dataset.t]);
+    });
+    const m = $('tr-tmsg');
+    const tt = x => (window.vcT ? window.vcT(x) : x);
+    if (m) m.textContent = dist(tcols.color, tcols.bad) < 0.35 ? tt('Targets and don\'t-shoot targets look alike: pick colours further apart.') : '';
+  }
+  let tSaveT = null;
+  function tSave() {
+    tApply(); tShow();
+    try { localStorage.setItem('vc-targets', JSON.stringify(tcols)); } catch (e) {}
+    clearTimeout(tSaveT);
+    if (!C.can_save) return;
+    const mine = {};
+    for (const k of Object.keys(TDEF)) if (tcols[k] !== TDEF[k]) mine[k] = tcols[k];
+    tSaveT = setTimeout(() => fetch(C.urls.setup, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({targets: mine})}).catch(() => {}), 500);
+  }
+  if (tBox) {
+    if (!C.can_save) { try { const s = localStorage.getItem('vc-targets'); if (s) Object.assign(tcols, JSON.parse(s)); } catch (e) {} }
+    tApply();
+    tBox.addEventListener('click', e => {
+      const b = e.target.closest('button.sw[data-t]');
+      if (b) { tcols[b.dataset.t] = b.dataset.c; tSave(); }
+    });
+    tBox.addEventListener('input', e => {
+      const el = e.target.closest('input[type=color][data-t]');
+      if (el && /^#[0-9a-f]{6}$/i.test(el.value)) { tcols[el.dataset.t] = el.value.toLowerCase(); tSave(); }
+    });
+    const rs = $('tr-treset');
+    if (rs) rs.addEventListener('click', () => { tcols = Object.assign({}, TDEF); tSave(); });
+    tShow();
+  }
   function drawRoom() {
     const {x0, x1, z0, z1, h} = ROOM, t = 0.2;
     draw(meshes.box, model(x0, -t, z0, x1 - x0, t, z1 - z0), FLOOR, 1);
@@ -696,7 +745,6 @@
   }
   // targets pop up on their own every every[0]..every[1] s, anywhere in ±w° x pmin..pmax°, and stay for `life` s.
   // bad: share of them in blue, which you must not shoot (a hit on one costs points).
-  const BAD = [0.3, 0.62, 0.95];
   function popups(o) {
     return {
       kind: 'click',
@@ -710,7 +758,7 @@
           do { a = rand(-o.w, o.w); b = rand(o.pmin, o.pmax); k++; }
           while (k < 30 && st.targets.some(t => Math.hypot(t.a - a, t.b - b) < 8));
           const bad = Math.random() < (o.bad || 0), d = rand(o.dmin, o.dmax);
-          st.targets.push({c: place(a * D2R, b * D2R, d, o.r), r: o.r, born: st.t, a, b, bad, col: bad ? BAD : null});
+          st.targets.push({c: place(a * D2R, b * D2R, d, o.r), r: o.r, born: st.t, a, b, bad, col: null});
           st.next = st.t + rand(...o.every);
         }
       },
@@ -1326,7 +1374,8 @@
         continue;
       }
       const on = tg === onTarget && (firing || st.tracking);
-      draw(meshes.sphere, model(tg.c[0], tg.c[1], tg.c[2], tg.r, tg.r, tg.r), on && !tg.col ? TARGET_ON : tg.col || TARGET, 0, on ? 0.25 : 0.12);
+      const tc = tg.bad ? BAD : tg.col || (on ? TARGET_ON : TARGET);
+      draw(meshes.sphere, model(tg.c[0], tg.c[1], tg.c[2], tg.r, tg.r, tg.r), tc, 0, on ? 0.25 : 0.12);
     }
   }
   let cueT = null;

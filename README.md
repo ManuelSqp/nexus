@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.86.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.87.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -840,6 +840,11 @@ defuse baits them out.
 **Sessions as a chart (4.73).** A drill's card (and its result screen) draws your sessions: the median of each
 as a dot on a line (hover one for its day, the median and the reps won), your best session marked, and your goal on
 that drill as a dashed line with its day (✓ once reached).
+
+**Target colours (4.87).** In the trainer's *Crosshair* panel, *Target colours*: the targets (spheres), the
+enemies (the bodies of agent targets and the enemies in the 3D map drills) and the don't-shoot targets, each from
+presets (VALORANT's enemy highlight colours red, yellow and purple first) or any colour. They're saved with your
+trainer settings and used on every drill page.
 
 **Team calendar (4.86).** *Practice › In your calendar*: a private calendar link (iCalendar, the open standard)
 with the team's practice days (as set under the practice settings) and match days (as set for the brief, with the

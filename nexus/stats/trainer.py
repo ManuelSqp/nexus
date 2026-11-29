@@ -417,6 +417,29 @@ def clean_setup(d: dict) -> dict:
     x = clean_crosshair(d.get("crosshair"))
     if x:
         out["crosshair"] = x
+    tg = clean_targets(d.get("targets"))
+    if tg is not None:
+        out["targets"] = tg
+    return out
+
+
+# 4.87: the colours of what you shoot at (trainer spheres, the bodies of agent targets and enemies in the 3D map
+# drills, the don't-shoot targets); an empty value is the default. Presets: VALORANT's enemy highlight colours first.
+TARGET_KEYS = ("color", "enemy", "bad")
+TARGET_DEFAULTS = {"color": "#f2544d", "enemy": "#c74242", "bad": "#4d9ef2"}
+TARGET_PRESETS = [("Red", "#f2544d"), ("Yellow", "#f2e63c"), ("Purple", "#b44dff"), ("Cyan", "#3cdcf0"),
+                  ("Green", "#4ddf6a"), ("Orange", "#ff9a3c"), ("Pink", "#ff5fc8"), ("White", "#f0f2f5")]
+
+
+def clean_targets(d) -> dict | None:
+    """{color, enemy, bad}: "#rrggbb" each (only the ones set); None if it isn't a dict at all."""
+    if not isinstance(d, dict):
+        return None
+    out = {}
+    for k in TARGET_KEYS:
+        v = d.get(k)
+        if isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v):
+            out[k] = v.lower()
     return out
 
 
