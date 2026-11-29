@@ -362,7 +362,9 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                     results.setdefault(str(w["week"]), []).append(r)
         m, src = week_map(t)
         b = brief(t, m)
+        from .availability import week_kinds
         return render_template("premier.html", **ctx(t, "overview", week_map=m, week_src=src, b=b, cfg=brief_cfg(t),
+                                                     pdays=week_kinds(brief_cfg(t)),
                                                       sched=sched, cur=cur, results=results, today=datetime.now().date().isoformat(),
                                                       reviews=pj.reviews(tid)[:8], pool=pool(t), days=DAYS,
                                                       rstatus=sr.status(f"review:{tid}"), discord=t.discord_info))
@@ -636,6 +638,10 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                 b["before"] = max(10, min(240, int(f.get("before", 60))))
             except ValueError:
                 b["before"] = 60
+            if any(f"pd_{i}" in f for i in range(7)):         # 4.88: the Premier week (match / practice per weekday)
+                b["premier_days"] = {str(i): f.get(f"pd_{i}") for i in range(7) if f.get(f"pd_{i}") in ("match", "practice")}
+            pt = f.get("practice_time", "")
+            b["practice_time"] = pt if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", pt) else ""
             b["ping"] = bool(f.get("ping"))                   # 4.85
             pa = f.get("ping_at", "12:00")
             b["ping_at"] = pa if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", pa) else "12:00"

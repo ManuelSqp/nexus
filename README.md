@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.87.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.88.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -840,6 +840,13 @@ defuse baits them out.
 **Sessions as a chart (4.73).** A drill's card (and its result screen) draws your sessions: the median of each
 as a dot on a line (hover one for its day, the median and the reps won), your best session marked, and your goal on
 that drill as a dashed line with its day (✓ once reached).
+
+**Every Premier day and your own events (4.88).** *Premier › Availability* has a column for every Premier day of
+the next two weeks: the match days (Thursday, Saturday, Sunday), the practice queue (Wednesday, Friday) and the
+playoffs. These only show inside the stage when the schedule is known. Riot's week can be changed under *Premier
+days*, and the days you tick as *your match days* drive the brief and the ping. Scrims, training matches and
+tournaments are added under *Scrims and training matches*: each gets its own column, and shows in the week ahead
+and the calendar. The calendar link is on the Availability page too.
 
 **Target colours (4.87).** In the trainer's *Crosshair* panel, *Target colours*: the targets (spheres), the
 enemies (the bodies of agent targets and the enemies in the 3D map drills) and the don't-shoot targets, each from

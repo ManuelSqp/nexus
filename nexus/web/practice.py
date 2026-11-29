@@ -390,7 +390,7 @@ def register(app, store, sr, get_team) -> None:
         out = []
         for d in dates:
             row = {"date": d.isoformat(), "label": f"{pr.WEEKDAY[d.weekday()]} {d.day:02d}.{d.month:02d}.",
-                   "weekday": d.weekday(), "practice": None, "match": None}
+                   "weekday": d.weekday(), "practice": None, "match": None, "events": []}
             if d.weekday() in pdays:
                 wk = week_id(datetime.combine(d, datetime.min.time()))
                 if wk not in plans:
@@ -404,10 +404,13 @@ def register(app, store, sr, get_team) -> None:
                 except ValueError:
                     end = ""
                 row["practice"] = {"time": (pd or {}).get("time") or ptime, "end": end, "minutes": pmin, "focus": focus}
-            s = avail.get(row["date"])
-            if s is not None:
-                row["match"] = {"time": mtime, "map": s.get("map"), "playoffs": bool(s.get("playoffs")),
-                                "avail": line(s) if line else "", "level": s.get("level"), "yes": len(s.get("yes") or [])}
+            for s in avail.get(row["date"]) or []:
+                x = {"time": s.get("time") or mtime, "map": s.get("map"), "playoffs": bool(s.get("playoffs")),
+                     "avail": line(s) if line else "", "level": s.get("level"), "yes": len(s.get("yes") or [])}
+                if s.get("kind", "match") == "match" and row["match"] is None:
+                    row["match"] = x
+                else:                                          # 4.88: Premier practice, scrims, training matches
+                    row["events"].append({**x, "kind": s.get("kind"), "what": s.get("what") or "", "title": s.get("title") or ""})
             out.append(row)
         return out
 
@@ -424,6 +427,8 @@ def register(app, store, sr, get_team) -> None:
         tok = cal_token(t)
         return url_for("team_calendar_feed", tid=t.id, token=tok, _external=True) if tok else ""
 
+    app.extensions["nexus"]["cal_url"] = cal_url
+
     @app.get("/teams/<int:tid>/calendar/<token>.ics")
     def team_calendar_feed(tid: int, token: str):
         """No login (calendar apps can't): the secret token in the link is the key; a wrong one is a 404."""
@@ -434,14 +439,15 @@ def register(app, store, sr, get_team) -> None:
             abort(404)
         ext = app.extensions["nexus"]
         practice = cfg_of(t) if t.sync_info.get("practice") else None          # only what the team has set
-        bc = ext["brief_cfg"](t) if ext.get("brief_cfg") else {}
-        match = {"days": bc.get("days") or [], "time": bc.get("time") or "20:00", "minutes": MATCH_MINUTES} if bc.get("days") else None
-        try:
-            mo = ext["match_map"](t) if ext.get("match_map") else None
-        except Exception:
-            mo = None
         start = date.today() - timedelta(days=CAL_DAYS_BACK)
-        evts = teamcal.events(start, CAL_DAYS_BACK + CAL_DAYS, practice, match, mo, t.name)
+        evts = teamcal.events(start, CAL_DAYS_BACK + CAL_DAYS, practice, None, None, t.name)
+        try:                                                  # 4.88: the Premier days (your match days, practice) and events
+            cols = ext["avail_cols"](t, start, CAL_DAYS_BACK + CAL_DAYS) if ext.get("avail_cols") else []
+        except Exception:
+            app.logger.exception("calendar: Premier days")
+            cols = []
+        evts += teamcal.from_columns([c for c in cols if c["kind"] != "match" or c["ours"]], t.name, MATCH_MINUTES)
+        evts.sort(key=lambda e: e["start"])
         body = teamcal.ics(evts, f"{t.name} (Nexus)", f"t{t.id}", url=url_for("team_practice", tid=tid, _external=True))
         r = app.response_class(body, mimetype="text/calendar")
         r.headers["Content-Type"] = "text/calendar; charset=utf-8"
@@ -455,14 +461,16 @@ def register(app, store, sr, get_team) -> None:
         import secrets
         reset = request.form.get("action") == "reset"
         t = get_team(tid, manage=reset)
+        back = request.form.get("back") or ""
+        back = back if back in (url_for("team_practice", tid=tid), url_for("team_availability", tid=tid)) else url_for("team_practice", tid=tid)
         if cal_token(t) and not reset:
-            return redirect(url_for("team_practice", tid=tid) + "#calendar")
+            return redirect(back + "#calendar")
         info = t.sync_info
         info["calendar"] = {"token": secrets.token_urlsafe(24), "made": datetime.now().isoformat(timespec="seconds")}
         store.update_team(tid, sync=info)
         flash("New calendar link: the old one no longer works, so subscribe again with this one." if reset else
               "Calendar link made: add it to your calendar app.", "ok")
-        return redirect(url_for("team_practice", tid=tid) + "#calendar")
+        return redirect(back + "?cal=1#calendar")
 
     def post_report(t) -> None:
         from ..discord import channel, post as dpost

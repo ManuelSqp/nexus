@@ -52,7 +52,7 @@ def test_feed(app):  # noqa: F811 (fixture)
     r = anon.get(f"/teams/{tid}/calendar/{tok}.ics")
     assert r.status_code == 200 and r.headers["Content-Type"].startswith("text/calendar")
     body = r.data.decode()
-    assert "BEGIN:VCALENDAR" in body and "BEGIN:VEVENT" not in body     # nothing set yet: no invented days
+    assert "BEGIN:VCALENDAR" in body and "🏋️" not in body               # no practice set yet: none invented (4.88: Premier days are)
     assert anon.get(f"/teams/{tid}/calendar/wrong.ics").status_code == 404
     assert anon.get(f"/teams/{tid}/practice").status_code == 302         # the rest still needs a login
     c.post(f"/teams/{tid}/practice", data={"days": ["2"], "time": "19:00", "minutes": "90"})

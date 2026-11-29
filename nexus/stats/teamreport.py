@@ -110,6 +110,11 @@ def week_section(days: list[dict], prep: dict[str, list[str]] | None = None) -> 
             what = "Playoffs" if m.get("playoffs") else "Match"
             parts.append(f"🏆 {what} {m['time']}" + (f" on **{m['map']}**" if m.get("map") else "") +
                          (f" · {m['avail'][:160]}" if m.get("avail") else ""))
+        for e in d.get("events") or []:                      # 4.88: Premier practice, scrims, training matches
+            icon = "🎯" if e.get("kind") == "practice" else "🤝"
+            parts.append(f"{icon} {e.get('what') or 'Event'}" + (f" {e['time']}" if e.get("time") else "") +
+                         (f" {e['title']}" if e.get("title") else "") + (f" on {e['map']}" if e.get("map") else "") +
+                         (f" · {e['yes']}/5 in" if e.get("yes") is not None and e.get("avail") else ""))
         if parts:
             out.append(f"**{d['label']}** " + " · ".join(parts))
     if not out:

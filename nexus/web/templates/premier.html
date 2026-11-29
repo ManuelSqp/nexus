@@ -81,16 +81,20 @@
   </section>
 
   <section class="card">
-    <h2>Brief before each match</h2>
+    <h2 id="brief-cfg">Brief before each match</h2>
     {% if g.team_owner %}
     <form method="post" action="{{ url_for('team_premier_settings', tid=t.id) }}">
       <label class="choice"><input type="checkbox" name="on" value="1" {{ 'checked' if cfg.on }}>
         <span><b>Post the brief to Discord before our matches</b><span class="muted small">Comp, game plans, everyone's focus and who's strong on the map. Server time ({{ server_tz }}).</span></span></label>
-      <div class="field"><label>Match days</label>
+      <div class="field"><label>Premier days <span class="muted small">(Riot's week: practice queue Wed and Fri, matches Thu, Sat and Sun; change it if a stage differs)</span></label>
+        <div class="days">{% for d in days %}{% set k = pdays.get(loop.index0, '') %}<label style="flex-direction:column;align-items:flex-start"><span>{{ d }}</span>
+          <select name="pd_{{ loop.index0 }}" style="width:auto;font-size:12.5px"><option value="" {{ 'selected' if not k }}>–</option><option value="match" {{ 'selected' if k == 'match' }}>Match</option><option value="practice" {{ 'selected' if k == 'practice' }}>Practice</option></select></label>{% endfor %}</div></div>
+      <div class="field"><label>Your match days <span class="muted small">(the ones you play: brief, ping and the calendar; none ticked = every Premier match day)</span></label>
         <div class="days">{% for d in days %}<label><input type="checkbox" name="days" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in cfg.days }}><span>{{ d }}</span></label>{% endfor %}</div></div>
       <div class="row">
         <div class="field" style="margin:0"><label for="bt">Match time</label><input id="bt" type="time" name="time" value="{{ cfg.time }}" style="width:auto"></div>
         <div class="field" style="margin:0"><label for="bb">Minutes before</label><input id="bb" type="number" name="before" min="10" max="240" value="{{ cfg.before }}" style="width:90px"></div>
+        <div class="field" style="margin:0"><label for="bq">Practice queue at</label><input id="bq" type="time" name="practice_time" value="{{ cfg.practice_time or cfg.time }}" style="width:auto"></div>
       </div>
       <label class="choice" style="margin-top:10px"><input type="checkbox" name="ping" value="1" {{ 'checked' if cfg.ping }}>
         <span><b>Match-day ping</b><span class="muted small">On match days: the time and map, who's playing (who can't, the sub), the ones who haven't answered pinged, the boards against opponents.</span></span></label>

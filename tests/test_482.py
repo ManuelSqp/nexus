@@ -49,13 +49,13 @@ def test_week_of(app):  # noqa: F811 (fixture)
     assert [d["label"] for d in week] == ["Mon 30.11.", "Tue 01.12.", "Wed 02.12.", "Thu 03.12.", "Fri 04.12.", "Sat 05.12.", "Sun 06.12."]
     assert [d["date"] for d in week if d["practice"]] == ["2026-12-02"]
     assert week[2]["practice"] == {"time": "19:00", "end": "20:30", "minutes": 90, "focus": []}
-    assert [d["date"] for d in week if d["match"]] == ["2026-12-03"]
+    assert [d["date"] for d in week if d["match"]] == ["2026-12-03", "2026-12-06"]          # 4.88: the playoffs too
     m = week[3]["match"]
     assert m["time"] == "20:30" and m["map"] == "Lotus" and m["yes"] == 1 and m["avail"].startswith("1/5 confirmed")
     rep = app.extensions["nexus"]["team_report"](t, SUNDAY)
-    assert rep["next"][:2] == ["**Wed 02.12.** 🏋️ Practice 19:00–20:30",
-                               f"**Thu 03.12.** 🏆 Match 20:30 on **Lotus** · {m['avail'][:160]}"]
-    assert rep["next"][2].startswith("No boards against opponents on Lotus yet")
+    assert rep["next"][0].startswith("**Wed 02.12.** 🏋️ Practice 19:00–20:30")            # (4.88: + the Premier practice)
+    assert rep["next"][1] == f"**Thu 03.12.** 🏆 Match 20:30 on **Lotus** · {m['avail'][:160]}"
+    assert any(x.startswith("No boards against opponents on Lotus yet") for x in rep["next"])
     # the practice page: today and the 6 days after
     page = c.get(f"/teams/{tid}/practice").data.decode()
     assert "The week ahead" in page and page.count('<div class="today"><b>') == 1 and "🏋️ Practice" in page
