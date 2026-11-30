@@ -37,43 +37,134 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 .dc .pl span{font-size:12px;padding:2px 8px 2px 3px;border-radius:99px;background:var(--panel2);display:inline-flex;gap:5px;align-items:center}
 .dc .pl span.off{opacity:.45;text-decoration:line-through}
 .sub{font-size:13px;background:var(--panel2);border-radius:8px;padding:7px 10px;margin-top:6px}
+.avtabs{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.avtabs a{padding:6px 14px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--muted);text-decoration:none}
+.avtabs a.on{background:var(--accent);color:var(--bg)}
+.avbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.wklabel{min-width:120px;text-align:center;font-size:14px}
+.fpill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);text-decoration:none}
+.fpill.on{color:var(--text);background:var(--panel);border-color:var(--line2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px;font-style:normal}
+.av th.empty,.av td.empty{width:44px;min-width:44px;color:var(--muted);opacity:.6;text-align:center}
+.sgrid{min-width:900px;display:flex;flex-direction:column;gap:5px}
+.srow{display:grid;grid-template-columns:170px repeat(7,minmax(0,1fr));gap:5px;padding:5px;border-radius:10px;border:1px solid transparent}
+.srow.shead{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding-bottom:0}
+.srow.cur{border-color:var(--accent);background:var(--accent-soft)}.srow.past{opacity:.55}
+.swk{display:flex;flex-direction:column;justify-content:center;font-size:13px;text-decoration:none;color:var(--text);padding-left:4px}
+.swk span{font-size:11.5px;color:var(--muted)}
+.sday{display:flex;flex-direction:column;gap:3px;min-height:42px;border-radius:8px;background:var(--panel2);padding:3px}
+.sev{border-left:3px solid;border-radius:5px;padding:2px 6px;font-size:11.5px;font-weight:600;display:flex;flex-direction:column}
+.sev .muted{font-weight:500;font-size:11px}
+.calwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;max-height:min(72vh,760px)}
+.cal24{min-width:860px}
+.chead{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.chead span{text-align:center;padding:6px 0}.chead small{display:block;color:var(--muted);font-weight:600}.chead b{font-size:17px}.chead .today b{color:var(--red)}
+.cbody{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));height:1344px;position:relative}
+.chours{position:relative}.chours span{position:absolute;right:6px;transform:translateY(-6px);font-size:10.5px;color:var(--muted)}
+.cday{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0,var(--line) 1px,transparent 1px,transparent 56px);cursor:copy}
+.cnow{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:1}
+.cblk{position:absolute;border:1px solid transparent;border-left:4px solid var(--k);border-radius:7px;background:var(--panel2);color:var(--text);text-align:left;padding:2px 6px;line-height:1.3;font:inherit;font-size:11.5px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;gap:1px;z-index:1}
+.cblk b{font-size:12px}.cblk .tot{text-align:left;padding:0}.cblk.notours{opacity:.6}.cblk.sel{border-color:var(--text)}
+.cpanel{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.cpanel .cp-ans.on{background:var(--win-soft);color:var(--win);border-color:var(--win-soft)}
+.cp-who{list-style:none;padding:0;margin:0}.cp-who li{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
 </style>
 {% endblock %}
 {% block content %}
 {% include "_premier_nav.html" %}
+{% set KIND = {'match': ('match', 'var(--amber)'), 'practice': ('premier', '#5b9cf0'), 'event': ('scrim', '#b07cf0'), 'team': ('team', '#3cc6c0')} %}
+{% set SIGN = {'yes': '✓', 'maybe': '?', 'no': '✗'} %}
+{% macro cellbtn(m, s) %}{% set SIGN = {'yes': '✓', 'maybe': '?', 'no': '✗'} %}{% set st = s.state[m.pid] %}{% set nt = notes.get(m.pid ~ '|' ~ s.day, '') %}<button type="button" class="cell {{ st or '' }} {{ 'has-note' if nt }}" data-pid="{{ m.pid }}" data-day="{{ s.day }}" data-state="{{ st or '' }}" data-note="{{ nt }}"
+        title="{{ m.name }} · {{ s.label }}{{ ': ' ~ nt if nt }}" aria-label="{{ m.name }} on {{ s.label }}, {{ s.what }}: {{ st or 'no answer' }}" {{ '' if m.pid == me else 'disabled' }}>{{ SIGN.get(st, '·') }}</button>{% endmacro %}
+{% macro colhead(d) %}{% set KIND = {'match': ('match', 'var(--amber)'), 'practice': ('premier', '#5b9cf0'), 'event': ('scrim', '#b07cf0'), 'team': ('team', '#3cc6c0')} %}<span class="kd" style="color:{{ KIND[d.kind][1] }}"><i class="dot" style="background:{{ KIND[d.kind][1] }}"></i>{{ d.what }}{% if d.time %} {{ d.time }}{% endif %}</span>
+      <span class="mp">{% if d.kind == 'team' %}{{ d.minutes }} min{% else %}{% if d.title %}{{ d.title }}{% if d.map %} · {% endif %}{% endif %}{{ d.map or ('' if d.title else ('Playoffs' if d.playoffs else '–')) }}{% endif %}</span>{% endmacro %}
+{% set q = {'view': v.view, 'show': v.show|join(','), 'w': v.w} %}
 <section class="card">
-  <div class="row between"><h2 style="margin:0">Who can play</h2>
-    <span class="small muted">Every Premier day (matches, practice queue, playoffs) and your own events · <a href="{{ url_for('team_premier', tid=t.id) }}#brief-cfg">Premier days and your match days</a> · <a href="#events">Add a scrim or training match</a></span></div>
+  <div class="row between" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0">Who can play</h2>
+    <nav class="avtabs" aria-label="View">{% for k, label in [('week', 'Week'), ('season', 'Season'), ('calendar', 'Calendar')] %}
+      <a href="{{ url_for('team_availability', tid=t.id, view=k, show=q.show, w=v.w) }}" class="{{ 'on' if v.view == k }}" {{ 'aria-current="page"'|safe if v.view == k }}>{{ label }}</a>{% endfor %}</nav></div>
+  <div class="avbar">
+    {% if v.view != 'season' %}<div class="row" style="gap:6px">
+      <a class="btn sm ghost" href="{{ url_for('team_availability', tid=t.id, view=v.view, show=q.show, w=v.w - 1) }}" aria-label="Previous week">‹</a>
+      <b class="wklabel">{{ week_label }}</b>
+      <a class="btn sm ghost" href="{{ url_for('team_availability', tid=t.id, view=v.view, show=q.show, w=v.w + 1) }}" aria-label="Next week">›</a>
+      {% if v.w != 0 %}<a class="btn sm ghost" href="{{ url_for('team_availability', tid=t.id, view=v.view, show=q.show, w=0) }}">This week</a>{% endif %}
+    </div>{% else %}<span class="small muted">The whole stage, week by week{% if stage.end %} · ends {{ stage.end_label }}{% endif %}</span>{% endif %}
+    <div class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Show"><span class="small muted">Show</span>
+      {% for k, label, col in [('match', 'Matches', 'var(--amber)'), ('premier', 'Premier practice', '#5b9cf0'), ('scrim', 'Scrims & training', '#b07cf0'), ('team', 'Team practice', '#3cc6c0')] %}
+      <a class="fpill {{ 'on' if k in v.show }}" aria-pressed="{{ 'true' if k in v.show else 'false' }}" href="{{ url_for('team_availability', tid=t.id, view=v.view, show=v.links[k], w=v.w) }}"><i class="dot" style="background:{{ col }}"></i>{{ label }}</a>{% endfor %}
+    </div>
+  </div>
   {% if not members %}<p class="muted">Add players under the team's ⚙ Settings first.</p>
-  {% elif not days %}<p class="muted">{% if stage.in_break %}Premier break: no Premier days in the next two weeks.{% else %}No Premier days or events in the next two weeks.{% endif %} Add a scrim or training match below.</p>
   {% else %}
   {% if me %}
-  <p class="small muted" style="margin:6px 0 8px">Click your cells (your row is at the top): ✓ yes → ? maybe → ✗ no → empty. Right-click (or long-press) to add a short note like "from 21:00". Everyone sets their own days.</p>
+  <p class="small muted" style="margin:6px 0 8px">{% if v.view == 'calendar' %}Click a block to see who's playing and give your answer; click an empty hour to add a scrim or training match there.{% else %}Click your cells (your row is at the top): ✓ yes → ? maybe → ✗ no → empty. Right-click (or long-press) to add a short note like "from 21:00". Everyone sets their own days.{% endif %}</p>
   {% else %}
   <div class="flash" style="margin:8px 0">Nexus doesn't know which player you are, so you can't mark days yet. Put your Riot ID as <b>in-game name</b> under
     <a href="{{ url_for('account') }}">Account</a> (like <code translate="no">Name#TAG</code>, the same as your player here), or link yourself to your player on the team page.</div>
   {% endif %}
+
+  {% if v.view == 'week' %}{# 4.91: Monday to Sunday, every day; a day with nothing a thin column #}
   <div class="avwrap"><table class="av" id="av">
-    <thead><tr><th></th>{% for d in days %}<th class="{{ 'today' if d.today }} k-{{ d.kind }}{{ ' notours' if d.kind == 'match' and not d.ours }}" title="{{ d.what }}{{ ' ' ~ d.time if d.time }}{{ ' · ' ~ d.title if d.title }}{{ ' (not one of your match days)' if d.kind == 'match' and not d.ours }}">{{ d.label }}
-      <span class="kd">{{ {'match': '🏆', 'practice': '🎯', 'event': '🤝'}[d.kind] }} {{ d.what }}{% if d.time %} {{ d.time }}{% endif %}</span>
-      <span class="mp">{% if d.title %}{{ d.title }}{% if d.map %} · {% endif %}{% endif %}{{ d.map or ('' if d.title else ('Playoffs' if d.playoffs else '–')) }}</span></th>{% endfor %}</tr></thead>
+    <thead><tr><th></th>{% for d in week %}{% if d.cols %}{% for s in d.cols %}<th class="{{ 'today' if d.today }}{{ ' notours' if s.kind == 'match' and not s.ours }}" title="{{ s.what }}{{ ' ' ~ s.time if s.time }}{{ ' · ' ~ s.title if s.title }}{{ ' (not one of your match days)' if s.kind == 'match' and not s.ours }}">{{ d.label }}
+      {{ colhead(s) }}</th>{% endfor %}{% else %}<th class="empty {{ 'today' if d.today }}">{{ d.label }}<span class="mp">nothing</span></th>{% endif %}{% endfor %}</tr></thead>
     <tbody>{% for m in members %}<tr class="{{ 'av-me' if m.pid == me }}"><td class="n">{{ m.name }}{% if m.pid == me %}<span class="you">You</span>{% else %}<span class="k">{{ m.kind }}</span>{% endif %}</td>
-      {% for s in sums %}{% set st = s.state[m.pid] %}{% set nt = notes.get(m.pid ~ '|' ~ s.day, '') %}
-      <td><button type="button" class="cell {{ st or '' }} {{ 'has-note' if nt }}" data-pid="{{ m.pid }}" data-day="{{ s.day }}" data-state="{{ st or '' }}" data-note="{{ nt }}"
-        title="{{ m.name }} · {{ s.label }}{{ ': ' ~ nt if nt }}" aria-label="{{ m.name }} on {{ s.label }}: {{ st or 'no answer' }}" {{ '' if m.pid == me else 'disabled' }}>{{ {'yes': '✓', 'maybe': '?', 'no': '✗'}.get(st, '·') }}</button></td>{% endfor %}</tr>{% endfor %}</tbody>
-    <tfoot><tr><td class="n small muted">sure <span class="k">5 needed</span></td>{% for s in sums %}<td><div class="tot {{ s.level }}">{{ s.yes|length }} ✓{% if s.maybe %} +{{ s.maybe|length }}?{% endif %}</div></td>{% endfor %}</tr></tfoot>
+      {% for d in week %}{% if d.cols %}{% for s in d.cols %}<td>{{ cellbtn(m, s) }}</td>{% endfor %}{% else %}<td class="empty" aria-hidden="true">–</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+    <tfoot><tr><td class="n small muted">sure <span class="k">5 needed</span></td>{% for d in week %}{% if d.cols %}{% for s in d.cols %}<td><div class="tot {{ s.level }}">{{ s.yes|length }} ✓{% if s.maybe %} +{{ s.maybe|length }}?{% endif %}</div></td>{% endfor %}{% else %}<td class="empty"></td>{% endif %}{% endfor %}</tr></tfoot>
   </table></div>
+
+  {% elif v.view == 'season' %}{# 4.91: the stage week by week #}
+  {% set by = {} %}{% for s in sums %}{% set _ = by.update({s.day: s}) %}{% endfor %}
+  <div class="avwrap"><div class="sgrid" role="table" aria-label="The stage week by week">
+    <div class="srow shead" role="row"><span role="columnheader"></span>{% for w in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}<span role="columnheader">{{ w }}</span>{% endfor %}</div>
+    {% for r in season.rows %}
+    <div class="srow {{ 'cur' if r.current }} {{ 'past' if r.past }}" role="row">
+      <a class="swk" role="rowheader" href="{{ url_for('team_availability', tid=t.id, view='week', show=q.show, w=r.w) }}"><b>{{ r.title }}</b><span>{{ r.sub }}</span></a>
+      {% for cs in r.cells %}<div class="sday" role="cell">{% for c in cs %}{% set s = by.get(c.day) %}
+        <div class="sev" style="border-left-color:{{ KIND[c.kind][1] }}" title="{{ c.label }} · {{ c.what }}{{ ' ' ~ c.time if c.time }}{{ ' · ' ~ c.title if c.title }}">
+          <span style="color:{{ KIND[c.kind][1] }}">{{ c.what }}{% if c.time %} {{ c.time }}{% endif %}</span>
+          {% if s %}<span class="muted">{{ s.yes|length }}/5{% if me %} · you {{ SIGN.get(s.state[me], '·') }}{% endif %}</span>{% elif c.title %}<span class="muted">{{ c.title }}</span>{% endif %}
+        </div>{% endfor %}</div>{% endfor %}
+    </div>{% endfor %}
+    {% if stage.in_break or (season.last and season.last < today) %}<p class="small muted" style="margin:8px 4px 0">Premier break{% if stage.next %}: the next stage starts on {{ stage.next_label }}{% else %}: Riot hasn't announced the next stage yet{% endif %}.</p>{% endif %}
+  </div></div>
+
+  {% else %}{# 4.91: calendar: 24 hours, blocks at their real time #}
+  <div class="calwrap"><div class="cal24" id="cal24">
+    <div class="chead"><span></span>{% for d in cal_grid.days %}<span class="{{ 'today' if d.today }}"><small>{{ d.wd }}</small><b>{{ d.num }}</b></span>{% endfor %}</div>
+    <div class="cbody">
+      <div class="chours" aria-hidden="true">{% for h in range(1, 24) %}<span style="top:{{ (h * 100 / 24)|round(3) }}%">{{ '%02d'|format(h) }}:00</span>{% endfor %}</div>
+      {% for d in cal_grid.days %}<div class="cday" data-date="{{ d.date }}">
+        {% if d.today %}<span class="cnow" style="top:{{ cal_grid.now }}%" aria-label="Now"></span>{% endif %}
+        {% for b in d.blocks %}{% set s = b.s %}<button type="button" class="cblk k-{{ s.kind }}{{ ' notours' if s.kind == 'match' and not s.ours }}" data-day="{{ s.day }}"
+          style="top:{{ b.top }}%;height:{{ b.height }}%;left:calc({{ (100 * b.lane / b.lanes)|round(2) }}% + 3px);width:calc({{ (100 / b.lanes)|round(2) }}% - 6px);--k:{{ KIND[s.kind][1] }}"
+          aria-label="{{ s.label }} {{ s.what }} {{ s.time }}: {{ s.yes|length }} of 5 sure">
+          <b>{{ s.what }}{% if s.title %} · {{ s.title }}{% endif %}</b><span>{% if s.time %}{{ s.time }}{% else %}no time{% endif %}{% if s.map %} · {{ s.map }}{% endif %}</span>
+          <span class="tot {{ s.level }}">{{ s.yes|length }}/5 sure{% if me %} · you {{ SIGN.get(s.state[me], '·') }}{% endif %}</span></button>{% endfor %}
+      </div>{% endfor %}
+    </div>
+  </div></div>
+  <aside class="cpanel" id="cpanel" hidden>
+    <div class="row between"><div><span class="small" id="cp-kind"></span><h3 style="margin:2px 0" id="cp-title"></h3><span class="small muted" id="cp-when"></span></div>
+      <button type="button" class="btn sm ghost" id="cp-close" aria-label="Close">×</button></div>
+    {% if me %}<div class="row" style="gap:6px;margin:10px 0" role="group" aria-label="Can you play?">
+      <button type="button" class="btn sm cp-ans" data-state="yes">✓ Yes</button><button type="button" class="btn sm cp-ans" data-state="maybe">? Maybe</button><button type="button" class="btn sm cp-ans" data-state="no">✗ No</button></div>{% endif %}
+    <ul class="cp-who" id="cp-who"></ul>
+  </aside>
+  <script type="application/json" id="cal-data">{{ {'panel': cal_grid.panel, 'names': cal_grid.names, 'me': me}|tojson }}</script>
+  {% endif %}
+
   <div class="row between" style="margin-top:8px;flex-wrap:wrap;gap:8px">
     <div class="legend" style="margin:0"><span>✓ playing</span><span>? maybe</span><span>✗ can't</span><span>· no answer</span></div>
     {% if discord.prep_url or discord.focus_url %}<form method="post" action="{{ url_for('team_availability_remind', tid=t.id) }}">
-      <button class="btn sm ghost" title="Posts who hasn't answered for the next match days to Discord">🔔 Remind the ones who haven't answered</button></form>{% endif %}
+      <button class="btn sm ghost" title="Posts who hasn't answered for the next days to Discord">🔔 Remind the ones who haven't answered</button></form>{% endif %}
   </div>
   {% endif %}
 </section>
 
-{% set answered = sums|rejectattr('unknown', 'equalto', members)|list %}
-{% set silent = sums|selectattr('unknown', 'equalto', members)|list %}
+{% set answered = sums|rejectattr('unknown', 'equalto', members)|list if v.view == 'week' else [] %}
+{% set silent = sums|selectattr('unknown', 'equalto', members)|list if v.view == 'week' else [] %}
 {% if answered %}
 <div class="dgrid">
   {% for s in answered %}
@@ -119,10 +210,11 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
   {% if loose %}<h3 style="margin:14px 0 2px">Custom games without an event</h3>
   <ul class="evl">{% for x in loose[:8] %}{{ game(x, True) }}{% endfor %}</ul>{% endif %}
   {% if played or loose %}<p class="small muted" style="margin:6px 0 0">Custom games come from the Nexus app on your PCs (VALORANT's log and replay files), loaded from HenrikDev.</p>{% endif %}
-  <form class="evf" method="post" action="{{ url_for('team_event_add', tid=t.id) }}">
+  <form class="evf" id="evform" method="post" action="{{ url_for('team_event_add', tid=t.id) }}">
     <label>What<select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
     <label>Day<input type="date" name="date" min="{{ today }}" required></label>
     <label>Time<input type="time" name="time" value="20:00"></label>
+    <label>Length<select name="minutes">{% for n in lengths %}<option value="{{ n }}" {{ 'selected' if n == 120 }}>{{ (n // 60) ~ ' h' if n % 60 == 0 else (n // 60) ~ ' h 30' }}</option>{% endfor %}</select></label>
     <label>Against / note<input type="text" name="title" maxlength="60" placeholder="vs Team X, BO3"></label>
     {% if maps %}<label>Map<select name="map"><option value="">–</option>{% for m in maps %}<option>{{ m }}</option>{% endfor %}</select></label>{% endif %}
     <button class="btn sm primary">Add</button>
@@ -139,6 +231,52 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 </details>
 {% endif %}
 <script>
+(function () {                                   // 4.91: the calendar view's blocks, side panel and empty hours
+  const cal = document.getElementById('cal24'), data = document.getElementById('cal-data');
+  if (!cal || !data) return;
+  const D = JSON.parse(data.textContent), P = document.getElementById('cpanel'), SIGN = {'': '·', yes: '✓', maybe: '?', no: '✗'};
+  let cur = null;
+  function show(day) {
+    const x = D.panel[day]; if (!x) return;
+    cur = day;
+    cal.querySelectorAll('.cblk').forEach(b => b.classList.toggle('sel', b.dataset.day === day));
+    document.getElementById('cp-kind').textContent = x.what;
+    document.getElementById('cp-title').textContent = x.title || x.map || x.what;
+    document.getElementById('cp-when').textContent = x.label + (x.time ? ' · ' + x.time : '') + ' · ' + x.minutes + ' min' + (x.map && x.title ? ' · ' + x.map : '');
+    const ul = document.getElementById('cp-who'); ul.textContent = '';
+    Object.entries(x.states).forEach(([pid, st]) => {
+      const li = document.createElement('li'), n = document.createElement('span'), m = document.createElement('b');
+      n.textContent = D.names[pid] || pid; m.textContent = SIGN[st] || '·'; li.append(n, m); ul.append(li);
+    });
+    P.querySelectorAll('.cp-ans').forEach(b => b.classList.toggle('on', D.me && x.states[String(D.me)] === b.dataset.state));
+    P.hidden = false;
+  }
+  cal.addEventListener('click', e => {
+    const b = e.target.closest('.cblk');
+    if (b) { show(b.dataset.day); return; }
+    const col = e.target.closest('.cday'); if (!col) return;
+    const r = col.getBoundingClientRect(), h = Math.max(0, Math.min(23, Math.floor((e.clientY - r.top) / r.height * 24)));
+    const f = document.getElementById('evform'); if (!f) return;
+    f.elements.date.value = col.dataset.date; f.elements.time.value = String(h).padStart(2, '0') + ':00';
+    f.scrollIntoView({behavior: 'smooth', block: 'center'}); f.elements.title.focus({preventScroll: true});
+  });
+  // the 24 hours scroll inside the box: start an hour before the first block (else at 16:00), today in view
+  const box = cal.parentElement, first = Math.min(...[...cal.querySelectorAll('.cblk')].map(b => parseFloat(b.style.top)), 66.6);
+  box.scrollTop = Math.max(0, (first / 100) * cal.querySelector('.cbody').offsetHeight - 56);
+  document.getElementById('cp-close').addEventListener('click', () => { P.hidden = true; cur = null; cal.querySelectorAll('.cblk.sel').forEach(b => b.classList.remove('sel')); });
+  P.querySelectorAll('.cp-ans').forEach(b => b.addEventListener('click', async () => {
+    if (!cur || !D.me) return;
+    const was = D.panel[cur].states[String(D.me)], st = was === b.dataset.state ? '' : b.dataset.state;
+    try {
+      const r = await fetch({{ save_url|tojson }}, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({pid: D.me, day: cur, state: st, note: ''})});
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+      D.panel[cur].states[String(D.me)] = st; show(cur);
+      window.nexusToast && window.nexusToast('Saved');
+      clearTimeout(window._avReload); window._avReload = setTimeout(() => location.reload(), 2500);
+    } catch (err) { window.nexusToast ? window.nexusToast(err.message, 'error') : console.warn(err); }
+  }));
+})();
 (function () {
   const t = document.getElementById('av'); if (!t) return;
   const ORDER = ['', 'yes', 'maybe', 'no'], SIGN = {'': '·', yes: '✓', maybe: '?', no: '✗'};

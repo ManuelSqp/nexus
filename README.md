@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.90.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.91.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -865,6 +865,20 @@ the owner can replace it with *New link* (`stats/teamcal.py`).
 you set (12:00 by default) until the match, once a day to Discord: the time and map, who's playing (who can't, the
 sub), the ones who haven't answered pinged (with their Discord ID set), the boards against opponents on the map
 and when the brief comes. *Send the match-day ping now* posts the next one by hand.
+
+**Availability views (4.91).** *Premier › Availability* has three views, and each person's choice is remembered
+together with the filters:
+- **Week** (the default): Monday to Sunday, every day; a day with nothing on is a thin column. ‹ › go back and
+  forward a week.
+- **Season**: the whole stage week by week (map, dates), the current week outlined, then the break with your own
+  events. Each day shows what's on, how many are sure and your answer. Click a week to open it.
+- **Calendar**: a 24-hour week where each block sits at its real time and length: a Premier match day 90 min, the
+  practice queue 60, team practice as set, an event as entered (*Length*). Blocks at the same time sit side by side.
+  Clicking a block opens who's playing and your Yes / Maybe / No; clicking an empty hour fills in the
+  scrim/training form for it. On a phone it scrolls sideways.
+
+The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
+days (Practice › Settings) are columns too, so everyone can say whether they're there.
 
 **Scrims from VALORANT's log (4.90).** The Nexus app finds the match IDs in VALORANT's log file on your PC, custom
 games too, and sends only those; the server loads the matches from HenrikDev. In Availability, the team's custom games

@@ -40,7 +40,7 @@ def test_event_days():
     assert av.week_kinds({}) == av.PREMIER_WEEK and av.DEFAULT_DAYS == [3, 5, 6]
     # the form
     assert av.clean_event({"date": "2026-12-01", "time": "19:30", "kind": "training", "title": " x " * 40, "map": "Bind"}, ["Lotus"]) == \
-        {"date": "2026-12-01", "time": "19:30", "kind": "training", "title": (" x " * 40).strip()[:60], "map": ""}
+        {"date": "2026-12-01", "time": "19:30", "kind": "training", "title": (" x " * 40).strip()[:60], "map": "", "minutes": 120}
     assert av.clean_event({"date": "soon"}, []) is None and av.clean_event({"date": "2026-12-01", "time": "25:00"}, []) is None
     assert av.clean_event({"date": "2026-12-01", "kind": "party"}, [])["kind"] == "other"
     # as calendar events (one without a time is left out)
@@ -67,8 +67,9 @@ def test_pages(app):  # noqa: F811 (fixture)
     e = store.team(tid).sync_info["events"][0]
     assert e["kind"] == "scrim" and e["title"] == "vs Rivals" and e["by"] == uid and len(e["id"]) == 8
     assert c.post(f"/teams/{tid}/premier/events", data={"date": "x"}).status_code == 302 and len(store.team(tid).sync_info["events"]) == 1
-    page = c.get(f"/teams/{tid}/premier/availability").data.decode()
-    assert "🤝 Scrim 19:00" in page and "vs Rivals" in page and f'data-day="{tomorrow}#e{e["id"]}"' in page
+    w = 1 if (today + datetime.timedelta(days=1)).weekday() == 0 else 0          # 4.91: the week view, the week of tomorrow
+    page = c.get(f"/teams/{tid}/premier/availability?view=week&w={w}").data.decode()
+    assert "Scrim 19:00" in page and "vs Rivals" in page and f'data-day="{tomorrow}#e{e["id"]}"' in page
     assert 'id="events"' in page and "Make a calendar link" in page                  # the calendar link here too
     # mark the scrim: its own key, the match days untouched
     r = c.post(f"/api/teams/{tid}/availability", json={"day": f"{tomorrow}#e{e['id']}", "state": "yes"})

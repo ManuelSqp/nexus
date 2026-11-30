@@ -4,6 +4,29 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.91.0
+- **Availability in three views**, switched at the top. Each person's choice is remembered together with the
+  filters:
+  - **Week** (the default): always Monday to Sunday. A day with nothing on is a thin "nothing" column, so the week
+    stays complete. ‹ › and *This week* move between weeks.
+  - **Season**: the whole stage week by week, one row per week (map and dates) and one column per weekday.
+    - Each day shows what's on with how many are sure and your answer (from today on). Past weeks are faded and
+      the current one is outlined.
+    - After the stage come the weeks of the break that have something on. A week's title opens it in Week view.
+  - **Calendar**: a normal week calendar from 00:00 to 24:00.
+    - Every block sits at its time and length: a Premier match day 90 min, the practice queue 60, team practice as
+      set under Practice, a scrim or training match as entered. Blocks at the same time sit side by side.
+    - Each block shows how many are sure and your answer. Clicking it opens a panel with who's playing and Yes /
+      Maybe / No.
+    - Clicking an empty hour fills in the scrim/training form with that day and hour.
+    - It opens at the afternoon, scrolls inside its box, and on a phone scrolls sideways.
+- **Filters** for all three views: *Matches*, *Premier practice*, *Scrims & training*, *Team practice*.
+- **Team practice in availability:** once the practice days are set (Practice › Settings), they're columns like
+  the Premier days, so everyone can say whether they're there. The week ahead, the Sunday report and the calendar
+  link show them as before, not twice.
+- **Length for scrims and training matches** (1 h to 4 h, 2 h by default), used by the calendar view and the
+  calendar link.
+
 ## 4.90.0
 - **Files only:** the Nexus app no longer talks to the Riot Client. Up to 4.89 it asked the client's local interface
   for your settings while it ran. That interface is Riot's own: tolerated, but never approved for other programs.

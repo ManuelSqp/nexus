@@ -50,18 +50,19 @@ def test_page(app, monkeypatch):  # noqa: F811 (fixture)
     # a stage that ends in 5 days (week until +3, playoffs +4 and +5)
     monkeypatch.setattr(ps, "BUILTIN", {"id": "T", "source": "t", "weeks": [{"week": 1, "map": "Lotus", "starts": d(-2), "ends": d(3)}],
                                         "playoffs": {"starts": d(4), "ends": d(5), "maps": []}})
-    page = c.get(f"/teams/{tid}/premier/availability").data.decode()
+    page = c.get(f"/teams/{tid}/premier/availability?view=season").data.decode()          # 4.91: the stage in one view
     end = av.label_of(today + datetime.timedelta(days=5))
     assert f"The stage ends on {end}" in page and "Riot hasn&#39;t announced" in page.replace("hasn't", "hasn&#39;t")
-    assert page.count('class="today') <= 1 and f">{av.label_of(today + datetime.timedelta(days=6))}" not in page
+    assert f'title="{av.label_of(today + datetime.timedelta(days=6))} ·' not in page           # nothing after the stage
     # the points: out of reach, the playoff days go
     info = store.team(tid).premier_info if hasattr(store.team(tid), "premier_info") else {}
     store.update_team(tid, premier={**info, "name": "Squad", "tag": "SQ", "placement": {"points": 150, "division": 13}})
     page = c.get(f"/teams/{tid}/premier/availability").data.decode()
-    assert "Playoffs: out of reach this stage" in page and "can get to 350 at most" in page and "🏆 Playoffs" not in page
+    po = f'title="{av.label_of(today + datetime.timedelta(days=4))} · Playoffs'
+    assert "Playoffs: out of reach this stage" in page and "can get to 350 at most" in page and po not in page
     store.update_team(tid, premier={**info, "name": "Squad", "tag": "SQ", "placement": {"points": 650, "division": 13}})
     page = c.get(f"/teams/{tid}/premier/availability").data.decode()
-    assert "you&#39;re in with 650 points" in page.replace("you're", "you&#39;re") and "🏆 Playoffs" in page
+    assert "you&#39;re in with 650 points" in page.replace("you're", "you&#39;re") and po in page
     # the break: the next stage known (it starts in 10 days)
     monkeypatch.setattr(ps, "BUILTIN", {"id": "T2", "source": "t", "weeks": [{"week": 1, "map": "Bind", "starts": d(10), "ends": d(14)}],
                                         "playoffs": None})
