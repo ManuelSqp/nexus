@@ -31,7 +31,8 @@ OLD_RUN_VALUE = "valcoach companion"          # the autostart entry up to 4.4
 UPDATE_EVERY_S = 24 * 3600
 BG = "#0e131b"
 SWITCHES = ("put_playlists", "send_scores", "upload_matches", "send_replays", "send_game_settings", "send_game_log", "autostart",
-            "check_updates")
+            "check_updates", "notify")
+NOTIFY_EVERY_S = 60                     # 4.92: how often the app asks the server for new notifications
 
 
 def ffmpeg_path() -> str:
@@ -157,6 +158,16 @@ document.getElementById('f').addEventListener('submit', async e => {
   catch (x) { err.textContent = 'The app isn\\'t ready yet: try again in a second.'; }
 });
 </script></main></body></html>"""
+
+
+def notice_text(items: list[dict]) -> tuple[str, str]:
+    """One Windows notification for what came in (Windows shows one at a time): (title, text)."""
+    if len(items) == 1:
+        x = items[0]
+        return str(x.get("title") or "Nexus"), str(x.get("body") or "")
+    titles = [str(x.get("title") or "") for x in items[-4:]]
+    more = len(items) - len(titles)
+    return f"Nexus: {len(items)} new notifications", "\n".join(titles) + (f"\n…and {more} more" if more > 0 else "")
 
 
 class App:
@@ -410,6 +421,48 @@ class App:
             self.wake.wait(max(1, self.s.every_min) * 60)
             self.wake.clear()
 
+    def check_inbox(self) -> int:
+        """4.92: new notifications from the server (the bell) as one Windows notification through the tray icon.
+        The first time only remembers where the bell is (nothing old pops up). Returns how many were shown."""
+        if not (self.logged_in() and self.s.notify):
+            return 0
+        try:
+            d = self.api.inbox(self.s.inbox_after)
+        except ApiError:
+            return 0
+        except Exception:
+            return 0
+        items = d.get("items") or []
+        first = not self.s.inbox_after
+        latest = int(d.get("latest") or 0)
+        if items:
+            latest = max(latest, max(int(x.get("id") or 0) for x in items))
+        if latest != self.s.inbox_after:
+            self.s.inbox_after = latest
+            config.save(self.s)
+        if first or not items:
+            return 0
+        title, body = notice_text(items)
+        self.notify(title, body)
+        return len(items)
+
+    def notify(self, title: str, body: str) -> None:
+        tray = self.tray
+        if tray is None or not getattr(tray, "HAS_NOTIFICATION", True):
+            return
+        try:
+            tray.notify(body[:250] or " ", title[:60])
+        except Exception:
+            pass
+
+    def notify_loop(self) -> None:
+        while not self.quitting:
+            self.check_inbox()
+            for _ in range(NOTIFY_EVERY_S):
+                if self.quitting:
+                    return
+                time.sleep(1)
+
     # ------------------------------------------------------------------ tray and window
     def show(self) -> None:
         if self.window:
@@ -454,6 +507,7 @@ class App:
         self.window.events.loaded += self.on_loaded
         self.tray = self._tray()
         threading.Thread(target=self.loop, daemon=True).start()
+        threading.Thread(target=self.notify_loop, daemon=True, name="notify").start()
         storage = config.folder() / "webview"
         storage.mkdir(parents=True, exist_ok=True)
         webview.start(private_mode=False, storage_path=str(storage))

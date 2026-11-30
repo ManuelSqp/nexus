@@ -4,6 +4,31 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.92.0
+- **Reminders, as many as you want** (*Premier › Availability › Reminders*). Each one has:
+  - **For:** matches, Premier practice, team practice and/or scrims & training.
+  - **When:** an amount of minutes, hours or days before ("2 days before", "30 minutes before"), or a time some days
+    before ("the day before at 18:00", "on the day at 12:00").
+  - **To:** those who haven't answered, everyone, or those who are playing.
+  - **Where:** Discord (pinging those with a Discord ID) and/or Nexus (the bell, push, Windows notifications).
+  - **Your own line**, if you want one ("warm up in DM 30 min before").
+  - Every message has the **link to the availability page**, opened at the right week.
+  - Three quick-start presets, *Send now* (for the next day it's for), *Pause* and remove. It fires once per day, in
+    the 5-minute check after its time, until the thing starts; adding one never fires it for times that have already
+    passed.
+- **My usual days:** each player sets what they are on each weekday ("I can always on Thursdays"). It counts wherever
+  they haven't answered themselves, shown faded with a dashed border; their own answer always wins. Reminders to
+  "those who haven't answered" skip them.
+- **The bell (Notifications):** everything Nexus sends you is kept here (the newest 200), with or without push on a
+  device. It has a count of the unread ones in the menu and the phone bar, and a small pop-up when something new
+  comes while a page is open. Account › Notifications has *Team reminders* as a new switch; the switches now decide
+  the bell too.
+- **Notifications in the Nexus app for Windows:** the app's window is WebView2, which can't do the browser's push,
+  hence "blocked". The app now asks the bell every minute and shows new ones as **Windows notifications** (on by
+  default; *This PC › Notifications*). The first time it only remembers where the bell is, so nothing old pops up.
+  Account › Notifications explains this inside the app instead of the browser message.
+  - Install the new app version (4.92) for this.
+
 ## 4.91.0
 - **Availability in three views**, switched at the top. Each person's choice is remembered together with the
   filters:

@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.91.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.92.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -879,6 +879,20 @@ together with the filters:
 
 The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
 days (Practice › Settings) are columns too, so everyone can say whether they're there.
+
+**Reminders, usual days and the bell (4.92).** *Premier › Availability › Reminders*: as many reminders as the team
+wants. Each one is for some kinds of days (matches, Premier practice, team practice, scrims & training), goes out at a
+time you pick ("2 days before", "1 hour before", "the day before at 18:00"), to those who haven't answered, to everyone
+or to those who are playing, and to Discord and/or everyone's Nexus. Every message has the link to the availability
+page (the right week). Three quick-start presets, *Send now*, *Pause*. Anyone in the team can add one; the owner or
+whoever added it can change it. *My usual days* (same page): what you are on each weekday unless you mark the day
+yourself, shown faded; reminders to "those who haven't answered" skip them.
+
+The **bell** (*Notifications*, at the bottom of the menu and in the phone bar) keeps everything Nexus sent you:
+reminders, match day, practice, warm-up, reports, with a count of the unread ones; new ones also pop up as a small
+message on an open page. What is sent at all: *Account › Notifications*. The **Nexus app for Windows** can't use the
+browser's push notifications (it's a WebView2 window, that's why it said they're blocked), so it asks the bell every
+minute and shows new ones as **Windows notifications** (switch: *This PC › Notifications*).
 
 **Scrims from VALORANT's log (4.90).** The Nexus app finds the match IDs in VALORANT's log file on your PC, custom
 games too, and sends only those; the server loads the matches from HenrikDev. In Availability, the team's custom games

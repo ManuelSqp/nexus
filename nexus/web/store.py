@@ -173,6 +173,17 @@ CREATE TABLE IF NOT EXISTS availability (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (team_id, pid, day)
 );
+CREATE TABLE IF NOT EXISTS inbox (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  url        TEXT NOT NULL DEFAULT '',
+  kind       TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  read_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS inbox_user ON inbox(user_id, id);
 CREATE TABLE IF NOT EXISTS devices (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -786,6 +797,34 @@ class Store:
             self._exec("DELETE FROM push_subs WHERE endpoint = ?", (endpoint,))
         else:
             self._exec("DELETE FROM push_subs WHERE endpoint = ? AND user_id = ?", (endpoint, user_id))
+
+    # ---- 4.92: the bell (every notification, also without a device that has push on) ------------------------
+    INBOX_KEEP = 200
+
+    def add_inbox(self, user_id: int, title: str, body: str = "", url: str = "", kind: str = "") -> int:
+        new = self._exec("INSERT INTO inbox(user_id, title, body, url, kind, created_at) VALUES(?, ?, ?, ?, ?, ?)",
+                         (user_id, title[:200], body[:1000], url[:500], kind[:30], now())).lastrowid
+        keep = self._all("SELECT id FROM inbox WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?",
+                         (user_id, self.INBOX_KEEP - 1))
+        if keep:                                     # only the newest 200 per person
+            self._exec("DELETE FROM inbox WHERE user_id = ? AND id < ?", (user_id, keep[0]["id"]))
+        return int(new)
+
+    def inbox(self, user_id: int, limit: int = 50, after: int = 0) -> list[dict]:
+        rows = self._all("SELECT * FROM inbox WHERE user_id = ? AND id > ? ORDER BY id DESC LIMIT ?",
+                         (user_id, after, limit))
+        return [dict(r) for r in rows]
+
+    def inbox_unread(self, user_id: int) -> int:
+        rows = self._all("SELECT COUNT(*) AS n FROM inbox WHERE user_id = ? AND read_at IS NULL", (user_id,))
+        return int(rows[0]["n"]) if rows else 0
+
+    def inbox_read(self, user_id: int, upto: int | None = None) -> None:
+        if upto is None:
+            self._exec("UPDATE inbox SET read_at = ? WHERE user_id = ? AND read_at IS NULL", (now(), user_id))
+        else:
+            self._exec("UPDATE inbox SET read_at = ? WHERE user_id = ? AND id <= ? AND read_at IS NULL",
+                       (now(), user_id, upto))
 
     def job_owner(self, job_id: str) -> int | None:
         rows = self._all("SELECT p.owner_id FROM jobs j JOIN profiles p ON p.id = j.profile_id WHERE j.id = ?",
