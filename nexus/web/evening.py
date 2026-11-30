@@ -81,6 +81,7 @@ def register(app, store, sr, get_team) -> None:
             if pu:
                 out[pu] = m["pid"]
         return out
+    app.extensions["nexus"]["member_puuids"] = member_puuids
 
     def candidates(t, limit: int = 20) -> list[dict]:
         """Matches two or more of you played together (newest first), from everyone's games, plus Premier reviews."""

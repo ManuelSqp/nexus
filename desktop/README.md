@@ -10,10 +10,13 @@ background, every few minutes, the app:
 - **sends new KovaaK's scores** from KovaaK's `stats` folder to Nexus (the Aim page uses them).
 - **cuts your matches out of Medal recordings and uploads them.** On the match's coach page in Nexus the
   recording is then picked already (*From the Nexus app*).
-- **sends your VALORANT settings to the aim trainer** (4.71): sensitivity, crosshair and keys, read from the Riot
-  Client while it runs (on this PC only, with the password in its lockfile), else from VALORANT's files
-  (`%LOCALAPPDATA%\VALORANT\Saved\Config`). Only those settings are sent, when they change; nothing else of your
-  account.
+- **sends your VALORANT settings to the aim trainer** (4.71): sensitivity, crosshair, keys, and (4.90) the enemy
+  highlight colour and the minimap settings, read from VALORANT's files only (`%LOCALAPPDATA%\VALORANT\Saved\Config`).
+  Only those settings are sent, when they change; nothing else of your account.
+- **finds your matches in VALORANT's log** (4.90): the match IDs in `%LOCALAPPDATA%\VALORANT\Saved\Logs\ShooterGame*.log`,
+  custom games (scrims) too. Only the IDs and times are sent; Nexus loads the matches from HenrikDev.
+- **Files only** (4.90): the app reads VALORANT's own files the way any editor would. It never talks to the Riot
+  Client or the game, and never touches the game's memory.
 
 Each of them can be switched off under *This PC*, which also shows the folders, what the app did lately and
 updates.

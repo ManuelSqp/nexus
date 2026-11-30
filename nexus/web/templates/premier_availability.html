@@ -12,6 +12,7 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 .av th .kd{display:block;font-weight:600;font-size:11px;color:var(--text)}
 .av th.k-practice .kd{color:var(--muted)}.av th.k-event .kd{color:var(--amber)}.av th.notours{opacity:.6}
 .av-stage{border-left:3px solid var(--amber)}
+.evl b.win{color:var(--win)}.evl b.loss{color:var(--red)}
 .evl{list-style:none;padding:0;margin:8px 0 0}.evl li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}
 .evf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.evf label{display:flex;flex-direction:column;font-size:12.5px;gap:3px;margin:0}
 .av td.n{white-space:nowrap;font-weight:600;padding-right:10px;font-size:13.5px}
@@ -110,6 +111,14 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
   {% set upcoming = events|selectattr('date', 'ge', today)|list %}
   {% if upcoming %}<ul class="evl">{% for e in upcoming %}<li><span><b>{{ kinds[e.kind] }}</b> {{ e.date[8:10] }}.{{ e.date[5:7] }}.{% if e.time %} {{ e.time }}{% endif %}{% if e.title %} · {{ e.title }}{% endif %}{% if e.map %} <span class="muted">· {{ e.map }}</span>{% endif %}</span>
     {% if g.team_owner or e.by == g.user.id %}<form method="post" action="{{ url_for('team_event_add', tid=t.id) }}" data-q="Remove this event?" onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="delete" value="{{ e.id }}"><button class="btn sm ghost" title="Remove">×</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% macro game(x, day=False) %}<li><span>{% if day %}{{ x.day[8:10] }}.{{ x.day[5:7] }}. {% endif %}{{ x.map or '?' }}{% if x.score %} <b class="{{ 'win' if x.won else ('loss' if x.won is sameas false else '') }}">{{ x.score }}</b>{% endif %} <span class="muted">· {{ x.started_at[11:16] }} UTC · {{ x.ours }} of yours</span></span>
+    <form method="post" action="{{ url_for('team_evening', tid=t.id) }}"><input type="hidden" name="match_id" value="{{ x.match_id }}"><button class="btn sm">Review it</button></form></li>{% endmacro %}
+  {% if played %}<h3 style="margin:14px 0 2px">Played (last 30 days)</h3>
+  {% for e in played %}<div class="small" style="margin-top:6px"><b>{{ kinds[e.kind] }}</b> {{ e.date[8:10] }}.{{ e.date[5:7] }}.{% if e.title %} · {{ e.title }}{% endif %}
+    {% if e.games %}<ul class="evl">{% for x in e.games %}{{ game(x) }}{% endfor %}</ul>{% else %}<span class="muted">· no custom game of yours found that day</span>{% endif %}</div>{% endfor %}{% endif %}
+  {% if loose %}<h3 style="margin:14px 0 2px">Custom games without an event</h3>
+  <ul class="evl">{% for x in loose[:8] %}{{ game(x, True) }}{% endfor %}</ul>{% endif %}
+  {% if played or loose %}<p class="small muted" style="margin:6px 0 0">Custom games come from the Nexus app on your PCs (VALORANT's log and replay files), loaded from HenrikDev.</p>{% endif %}
   <form class="evf" method="post" action="{{ url_for('team_event_add', tid=t.id) }}">
     <label>What<select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
     <label>Day<input type="date" name="date" min="{{ today }}" required></label>

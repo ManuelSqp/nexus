@@ -237,10 +237,31 @@ def clean(d) -> dict | None:
     strings = {str(k)[:64]: v for k, v in (d.get("strings") or {}).items()
                if isinstance(v, str) and len(v) <= 60000} if isinstance(d.get("strings"), dict) else {}
     lists = {k: [m for m in d.get(k)[:MAX_BINDS] if isinstance(m, dict)] if isinstance(d.get(k), list) else [] for k in ("actions", "axes")}
-    if not (floats or strings or lists["actions"] or lists["axes"]):
+    extras = {str(k)[:64]: v[:200] for k, v in list((d.get("extras") or {}).items())[:40]
+              if isinstance(v, str)} if isinstance(d.get("extras"), dict) else {}     # 4.90: enemy colour, minimap
+    if not (floats or strings or lists["actions"] or lists["axes"] or extras):
         return None
     return {"source": d.get("source") if d.get("source") in ("client", "files") else "files", "floats": floats,
-            "strings": strings, **lists}
+            "strings": strings, "extras": extras, **lists}
+
+
+# 4.90: VALORANT's enemy highlight colours, as the trainer's target colours (stats/trainer.TARGET_PRESETS)
+HIGHLIGHT = {"yellow": "#f2e63c", "purple": "#b44dff", "red": "#f2544d"}
+
+
+def enemy_color(extras: dict) -> tuple[str | None, str]:
+    """(the colour as "#rrggbb" or None, VALORANT's value as it is) from the extras. Only a value that names the
+    colour is taken (e.g. "Yellow", "EAresEnemyHighlightColor::Purple"); a number isn't, until it's known which
+    number is which colour."""
+    for k, v in (extras or {}).items():
+        n = k.lower()
+        if "highlightcolor" in n or "enemyhighlight" in n:
+            low = str(v).lower()
+            for word, hx in HIGHLIGHT.items():
+                if word in low:
+                    return hx, str(v)
+            return None, str(v)
+    return None, ""
 
 
 def read(d: dict) -> dict:
@@ -254,13 +275,19 @@ def read(d: dict) -> dict:
     xh = crosshair_of(ps[cur]["primary"]) if ps else None
     keys, skipped = game_keys(d)
     custom = sum(1 for a, ks in keys.items() if ks != [ue_code(GAME_DEFAULTS[a]), ""])
+    ex = d.get("extras") or {}
+    col, raw_col = enemy_color(ex)
     return {"sens": sens, "crosshair": xh, "crosshair_name": ps[cur]["name"] if ps and xh else "",
-            "profiles": len(ps), "keys": keys, "custom_keys": custom, "skipped": skipped[:20]}
+            "profiles": len(ps), "keys": keys, "custom_keys": custom, "skipped": skipped[:20],
+            "enemy_color": col, "enemy_color_raw": raw_col,
+            "minimap": {k: v for k, v in ex.items() if "minimap" in k.lower()}}
 
 
 def digest(g: dict) -> str:
     """Of what the trainer takes (a change elsewhere in the game's settings doesn't count)."""
     core = {k: g.get(k) for k in ("sens", "crosshair", "keys")}
+    if g.get("enemy_color"):                                 # 4.90 (only when there is one: older digests stay)
+        core["enemy_color"] = g["enemy_color"]
     return hashlib.sha256(json.dumps(core, sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -274,6 +301,11 @@ def changes(g: dict, setup: dict, keys: dict) -> list[str]:
     diff = [dr.ACTIONS[a][0] for a, ks in (g.get("keys") or {}).items() if a in dr.ACTIONS and (keys or {}).get(a, [""])[0] != ks[0]]
     if diff:
         out.append("keys: " + ", ".join(diff[:4]) + (f" +{len(diff) - 4}" if len(diff) > 4 else ""))
+    col = g.get("enemy_color")
+    want = None if col == HIGHLIGHT["red"] else col          # red: the default shade, nothing set
+    if col and (setup.get("targets") or {}).get("enemy") != want:
+        name = next((w for w, hx in HIGHLIGHT.items() if hx == col), col)
+        out.append(f"enemy colour {name}")
     return out
 
 
@@ -284,4 +316,11 @@ def apply(g: dict, setup: dict, keys: dict) -> tuple[dict, dict]:
         setup["sens"] = g["sens"]
     if g.get("crosshair"):
         setup["crosshair"] = g["crosshair"]
+    if g.get("enemy_color"):                                 # 4.90: the targets and enemies in your highlight colour
+        tg = dict(setup.get("targets") or {})
+        tg["enemy"] = tg["color"] = g["enemy_color"]
+        if g["enemy_color"] == HIGHLIGHT["red"]:
+            tg.pop("enemy", None)                            # red: the default enemy shade stays
+            tg.pop("color", None)
+        setup["targets"] = tg
     return setup, merge_keys(keys, g.get("keys") or {})

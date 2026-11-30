@@ -373,12 +373,33 @@ def register(app, store, get_team, h: dict):
         members = sorted(members, key=lambda m: m["pid"] != my)          # your row first
         notes = {f"{pid}|{day}": v["note"] for (pid, day), v in marks.items() if v.get("note")}
         cal = app.extensions["nexus"].get("cal_url")
-        return render_template("premier_availability.html", t=t, tab="premier", tab2="availability", premier_status=None,
+        played, loose = played_of(t)                          # 4.90: custom games found, by event
+        return render_template("premier_availability.html", played=played, loose=loose, t=t, tab="premier", tab2="availability", premier_status=None,
                                pi=t.premier_info, days=days, sums=sums, members=members, me=my, notes=notes,
                                days_set=bool(cfg.get("days")), weekday=WEEKDAY, kinds=EVENT_KINDS, maps=list(t.map_list),
                                events=sorted(events_of(t), key=lambda e: (e["date"], e.get("time") or "")),
                                today=datetime.now().date().isoformat(), cal=cal(t) if cal else "", stage=stage,
                                save_url=f"/api/teams/{tid}/availability", discord=t.discord_info)
+
+    def played_of(t) -> tuple[list[dict], list[dict]]:
+        """4.90: the events of the last 30 days with the team's custom games played on their day, and the custom
+        games on days without an event. ([{event…, games: [...]}], [games])"""
+        ext = app.extensions["nexus"]
+        try:
+            games = ext["team_customs"](t, ext["member_puuids"](t)) if ext.get("team_customs") and ext.get("member_puuids") else []
+        except Exception:
+            app.logger.exception("custom games of a team")
+            games = []
+        today = datetime.now().date()
+        cut = (today - timedelta(days=30)).isoformat()
+        evs = [e for e in events_of(t) if cut <= e["date"] <= today.isoformat()]
+        used: set[str] = set()
+        played = []
+        for e in sorted(evs, key=lambda e: (e["date"], e.get("time") or ""), reverse=True):
+            gs = [x for x in games if x["day"] == e["date"] and x["match_id"] not in used]
+            used |= {x["match_id"] for x in gs}
+            played.append({**e, "games": gs})
+        return played, [x for x in games if x["match_id"] not in used]
 
     @app.post("/teams/<int:tid>/premier/events")
     def team_event_add(tid: int):
