@@ -33,7 +33,7 @@ def test_event_days():
     thu = next(c for c in cols if c["label"] == "Thu 03.12.")
     assert thu["ours"] is False and next(c for c in cols if c["label"] == "Sat 05.12.")["ours"] is True
     assert next(c for c in cols if c["kind"] == "practice")["time"] == "18:00"
-    assert [c["label"] for c in cols if c["kind"] == "match" and c["label"].startswith("Sat")] == ["Sat 05.12.", "Sat 12.12."]   # ticked: always
+    assert [c["label"] for c in cols if c["kind"] == "match" and c["label"].startswith("Sat")] == ["Sat 05.12."]   # 4.89: not after the stage
     # a week of your own (premier_days) and no schedule
     cols = av.event_days({"premier_days": {"1": "match", "3": "practice"}}, None, [], MON, 7)
     assert [(c["label"], c["kind"]) for c in cols] == [("Tue 01.12.", "match"), ("Thu 03.12.", "practice")]

@@ -4,6 +4,21 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.89.0
+- **The Premier break:** between two stages, Availability, the week ahead, the calendar, the brief and the
+  match-day ping have no Premier days any more, not even the match days you ticked. Before, ticked Saturdays and
+  Sundays showed as "Match" after the stage was over. Your scrims and training matches still show.
+  - The Availability page says when the stage ends, then that it's a Premier break until the next stage, with its
+    first day and map once the schedule has it, or that Riot hasn't announced it yet.
+- **The stage's real end:** the built-in V26A6 schedule now has the weekly matches until Friday 4 December and the
+  playoffs on 5 and 6 December (Contender and Invite play both days, the divisions below one of them). Before,
+  Saturday 5 December was a normal match day and only Sunday was playoffs.
+- **The playoffs only while you can make them:** they need 600 Premier points. At most 2 matches a week count,
+  100 points a win, so with the weeks left Nexus works out the most you can still get.
+  - If that's under 600, the playoff days aren't listed and the page says so (e.g. 150 points, 350 at most).
+  - With 600 or more it says you're in. Teams without points from Premier (not linked) keep the playoff days.
+- Tests: the availability and home-page tests no longer depend on today's date being inside a Premier stage.
+
 ## 4.88.1
 - The calendar card's *Make a calendar link* / *New link* now sends back only which page it's on (Practice or
   Availability), not the page's address, and the server builds the address itself. This fixes CodeQL's "URL

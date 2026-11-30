@@ -33,7 +33,7 @@ def test_ics():
     assert all(len(line.encode()) <= 75 for line in body.split("\r\n"))
 
 
-def test_feed(app):  # noqa: F811 (fixture)
+def test_feed(app, monkeypatch):  # noqa: F811 (fixture)
     c = setup_admin(app)
     store = app.extensions["nexus"]["store"]
     pid = add_profile(c, name="Ka", tag="#EUW")
@@ -59,6 +59,10 @@ def test_feed(app):  # noqa: F811 (fixture)
     info = store.team(tid).sync_info
     info["brief"] = {"days": [3], "time": "20:30"}
     store.update_team(tid, sync=info)
+    from nexus.stats import premier_schedule as ps                     # 4.89: Premier days only in a stage: a long one
+    t0 = datetime.date.today()
+    monkeypatch.setattr(ps, "BUILTIN", {"id": "T", "source": "t", "playoffs": None, "weeks": [
+        {"week": 1, "map": "Lotus", "starts": (t0 - datetime.timedelta(days=20)).isoformat(), "ends": (t0 + datetime.timedelta(days=90)).isoformat()}]})
     body = anon.get(f"/teams/{tid}/calendar/{tok}.ics").data.decode()
     assert body.count("SUMMARY:🏋️ Squad practice") >= 11 and body.count("SUMMARY:🏆 Squad match") >= 11
     # a new link: the old one stops working
