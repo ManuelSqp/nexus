@@ -1100,6 +1100,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_sound(app, store, sr, view_profile)
     from .today import register as register_today
     register_today(app, store, sr, view_profile)
+    from .monthly import register as register_monthly       # 4.95: the monthly report, the practice streak
+    register_monthly(app, store, sr, view_profile)
     from .maps3d import register as register_maps3d
     register_maps3d(app, store, sr, view_profile, KNOWN_MAPS)
     from .replayview import register as register_replayview      # 4.44: replay in 3D, comments, utility check

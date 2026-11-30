@@ -4,6 +4,28 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.95.0
+- **Practice streak, counted by itself:** every day you practised counts, whatever it was: aim trainer rounds, drills on
+  the 3D maps, the sound trainer, the callouts quiz, or a day ticked under Training. *Today* shows the days in a row,
+  the best run and the last 28 days, and so does the home page.
+- **Sens finder: a fresh mix every time.** It used to play the same parts every session (flicks and tracking, or
+  close/far flicks and close/far/reactive tracking).
+  - It now draws them from 17 parts, adding wide flicks, up and down, mid flicks, spider, head switches, reflex,
+    moving targets, micro corrections, and smooth, small-target, jumping and orbit tracking.
+  - It always takes a close and a far flick part, then tracking. The quick finder has 3 parts per round, the 15- and
+    30-minute ones 6.
+  - The mix stays the same in every round of one session, so the sensitivities still compare. The start screen says
+    what this session's mix is.
+  - Each part's own best sens is kept and shown as before.
+- **Monthly report** (Practice › Today › *Monthly report*): one month next to the one before, with ‹ › to go back.
+  - **Practice:** the days practised, a calendar of the month (darker means more kinds of practice that day), and
+    what you did on how many days.
+  - **Matches:** win rate, ACS, K/D, headshot %, ADR and first kills minus first deaths, each marked better, worse or
+    the same.
+  - **Aim trainer:** the scenarios whose median score went up or down the most (3 rounds or more in both months).
+  - **Drills on the maps:** the median per kind of drill (hold, entry, retake, walk the map…).
+  - **Got better / Didn't** at the top, as a short list.
+
 ## 4.94.0
 - **Map prep on the real map** (Practice › Aim on maps › *Map prep*, also from Today and the match screen). About 10
   minutes in the 3D map, one drill after the other:

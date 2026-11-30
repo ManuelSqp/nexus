@@ -98,6 +98,9 @@ def today(app, store, sr, user, since: float) -> dict:
     if me is not None:
         from ..stats import rank as rk
         done, streak = _done_today(store, me.id)
+        if "practice_streak" in ext:                 # 4.95: every day you practised, not only the ticked ones
+            ps = ext["practice_streak"](me.id)
+            done, streak = done or ps["today"], max(streak, ps["now"])
         q = sr.read_quiz(me.id)
         played = {r.get("created") for r in q.get("results") or []}
         pts, src = rk.series(rk.RankStore(sr.rank_path(me.id)).load(), sr.games(me.id).rows())

@@ -1117,10 +1117,33 @@
     }},
     fc: {flick: true, h: SC.flick_close}, ff: {flick: true, h: SC.flick_far},
     tm: {h: SC.track}, tc: {h: SC.track_close}, tf: {h: SC.track_far}, tr: {h: SC.track_react},
+    // 4.95: more parts, a fresh mix every session (the same in all rounds of one session, so they compare)
+    fw: {flick: true, h: SC.flick_wide}, fv: {flick: true, h: SC.flick_vert}, fm: {flick: true, h: SC.flick_mid},
+    sp: {flick: true, h: SC.spider}, sw: {flick: true, h: SC.head_switch}, rf: {flick: true, h: SC.reflex},
+    bs: {flick: true, h: SC.bounce_shot}, mi: {flick: true, h: SC.micro_spider},
+    ts: {h: SC.track_smooth}, tt: {h: SC.track_tiny}, tj: {h: SC.track_jump}, to: {h: SC.orbit},
   };
-  const PART_LABEL = {fc: 'Close flicks', ff: 'Far flicks', tc: 'Close tracking', tf: 'Far tracking', tr: 'Reactive tracking', flick: 'Flicks', tm: 'Tracking'};
+  const PART_LABEL = {fc: 'Close flicks', ff: 'Far flicks', tc: 'Close tracking', tf: 'Far tracking', tr: 'Reactive tracking', flick: 'Flicks', tm: 'Tracking',
+                      fw: 'Wide flicks', fv: 'Up and down', fm: 'Mid flicks', sp: 'Spider', sw: 'Head switches', rf: 'Reflex', bs: 'Moving targets',
+                      mi: 'Micro corrections', ts: 'Smooth tracking', tt: 'Small target tracking', tj: 'Jumping target', to: 'Orbit'};
   const PART_NAME = {flick: 'Flicks', fc: 'Close flicks', ff: 'Far flicks', tm: 'Track it', tc: 'Close tracking: stay on it',
-                     tf: 'Far tracking: stay on it', tr: 'Reactive tracking: stay on it'};
+                     tf: 'Far tracking: stay on it', tr: 'Reactive tracking: stay on it', fw: 'Wide flicks', fv: 'Up and down',
+                     fm: 'Mid flicks', sp: 'Spider: back to the middle', sw: 'Head switches', rf: 'Reflex: before they go',
+                     bs: 'Moving targets', mi: 'Micro corrections', ts: 'Smooth tracking: stay on it', tt: 'Small target: stay on it',
+                     tj: 'Jumping target: stay on it', to: 'Orbit: stay on it'};
+  const NEAR = ['fc', 'fw', 'sp', 'sw', 'bs'], FAR = ['ff', 'fv', 'fm', 'mi', 'rf'], TRACKS = ['tc', 'tf', 'tr', 'ts', 'tt', 'tj', 'to'];
+  const pick = (a, not = []) => { const x = a.filter(k => !not.includes(k)); return x[Math.floor(Math.random() * x.length)]; };
+  function freshSegs(m) {           // a new mix for this session: always a close and a far flick part, then tracking
+    if (m.name === 'quick') {
+      const a = pick(NEAR), b = pick(FAR);
+      return [[a, 7], [b, 6], [pick(TRACKS), 7]];
+    }
+    const a = pick(NEAR), b = pick(FAR), c = pick([...NEAR, ...FAR], [a, b]);
+    const t1 = pick(['tc', 'tr', 'tj', 'to']), t2 = pick(['tf', 'tt', 'ts']), t3 = pick(TRACKS, [t1, t2]);
+    const k = m.secs / 35, segs = [[a, 7], [b, 7], [c, 6], [t1, 5], [t2, 5], [t3, 5]].map(([p, s]) => [p, Math.round(s * k)]);
+    segs[segs.length - 1][1] += m.secs - segs.reduce((x, s) => x + s[1], 0);
+    return segs;
+  }
   SC.mix = {
     kind: 'click',
     setup(st) {
@@ -1281,7 +1304,7 @@
     st = {id, kind: (custom[id] || SC[id]).kind || sc.kind, seconds, t: 0, phase: 'ready', targets: [], covers: null, hits: 0, shots: 0,
           points: 0, times: [], lastHit: 0, on: 0, stalls: [], ix: finder ? null : ixNew(), from: {y: 0, p: 0}};
     yaw = 0; pitch = 0;
-    if (finder) st.segs = finder.mode.segs;
+    if (finder) st.segs = finder.segs || finder.mode.segs;
     const item = plan ? plan.items[plan.i] : null;
     if (item && item.angle && C.angles && C.angles[item.angle.map]) {         // map prep: this round's spot of the map
       const pos = C.angles[item.angle.map].find(x => x.id === item.angle.id);
@@ -1446,8 +1469,8 @@
     if (finder) {
       hud.hidden = true;
       const m = finder.mode, n = finderRounds(m);
-      const how = m.segs.length > 2 ? 'Each round: close flicks, far flicks, then close, far and reactive tracking, without breaks. The text in the middle says what comes next. Shoot the targets; on the moving ones, just stay on them.'
-        : 'Each round: shoot the targets, and when the moving one comes, just stay on it.';
+      const parts = (finder.segs || m.segs).map(([k]) => PART_LABEL[k] || k);
+      const how = `This time each round is: ${parts.join(', ')}, without breaks (a new mix every session; the same in every round of this one, so they compare). The text in the middle says what comes next. Shoot the targets; on the moving ones, just stay on them.`;
       setPanel(`<div class="tr-step">Sens finder · ${esc(m.name)} · ${finder.i < m.warm ? 'warm-up' : `test ${finder.i - m.warm + 1} of ${n - m.warm}`}</div><h2>Find your sens</h2>
         <p>${m.warm === 1 ? 'One warm-up round' : 'Two warm-up rounds'} at your sens, then ${n - m.warm} rounds of ${m.secs} seconds at other sensitivities, blind and in random order.
         ${how} Don't think about the sens, aim like in a match.</p>
@@ -1592,7 +1615,7 @@
   function startFinder(kind) {
     const m = MODES[kind] || MODES.quick, base = clamp(+C.sens_rec || sens(), 0.02, 15);
     const list = [...Array(m.warm).fill(r4(base)), ...(m.control ? [r4(base)] : []), ...shuffle(m.r1.map(f => r4(base * f)))];
-    finder = {kind, mode: m, base, list, i: 0, done: [], round2: false, stalls: [], paused: false};
+    finder = {kind, mode: m, base, list, i: 0, done: [], round2: false, stalls: [], paused: false, segs: freshSegs(m)};
     plan = null;
     open('mix');
   }
