@@ -101,6 +101,20 @@
   <div class="row"><button class="btn primary">Save Discord settings</button><button class="btn ghost" name="test" value="1">Save and send a test message</button></div>
 </form>
 
+{# 4.98: the Discord app for this team: buttons and slash commands #}
+<form method="post" action="{{ url_for('team_discord_bot', tid=t.id) }}" class="card" id="discord-bot" style="margin-top:22px">
+  <h2>Discord bot</h2>
+  <p class="small muted" style="margin-top:-4px">With the Discord app set up (Settings › Discord app, by the Nexus admin), the reminders and the match-day ping come with <b>Yes / Maybe / No</b> buttons, and <b>/next</b>, <b>/availability</b>, <b>/strat</b>, <b>/prep</b> work in your server.
+    The IDs: Discord › User Settings › Advanced › Developer Mode on, then right-click the server, the channel or the role › Copy ID.</p>
+  <div class="grid2">
+    <div class="field"><label>Server ID</label><input type="text" name="guild_id" value="{{ discord.guild_id or '' }}" inputmode="numeric"></div>
+    <div class="field"><label>Channel ID (where the bot posts)</label><input type="text" name="channel_id" value="{{ discord.channel_id or '' }}" inputmode="numeric"></div>
+    <div class="field"><label>Team role ID (optional)</label><input type="text" name="role_id" value="{{ discord.role_id or '' }}" inputmode="numeric">
+      <div class="hint">Reminders "to everyone" ping this role instead of each name.</div></div>
+  </div>
+  <div class="row"><button class="btn primary">Save</button><button class="btn ghost" name="setup" value="1">Save and set up the commands</button></div>
+</form>
+
 <section class="card" id="access" style="margin-top:22px">
   <h2>Teammates with access</h2>
   <p class="small muted" style="margin-top:-4px">People you add here see this team (comps, roles, game plans, weekly focus, notes) and their teammates' stats,

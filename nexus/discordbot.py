@@ -1,0 +1,148 @@
+"""4.98: Nexus as a Discord app (a bot), for what a webhook can't do: buttons people press and slash commands.
+
+A webhook can only post. Buttons and commands need a Discord application: Discord sends every press and command to
+Nexus (the "interactions endpoint", /api/discord/interactions), signed with the application's public key; Nexus
+checks the signature (Ed25519), answers, and posts its own messages with the bot's token. Set up once per Nexus
+(Settings › Discord app: application ID, public key, bot token); each team then names its Discord server and the
+channel for the bot (team ⚙ Settings › Discord).
+
+Commands (registered per server, so they show at once):
+  /next                 the next match or event of the team, who's in, the buttons to answer
+  /availability         the next days with Yes / Maybe / No buttons for each
+  /strat <name>         a strat's calls and jobs, with the link
+  /prep <opponent>      the boards prepared against a team, with the links
+Buttons: av:<team>:<day key>:<yes|maybe|no> on the availability messages; pressing one saves it for whoever pressed
+(by the Discord ID on the team page) and the message updates with the new count."""
+from __future__ import annotations
+
+import re
+
+API = "https://discord.com/api/v10"
+PING, COMMAND, COMPONENT, AUTOCOMPLETE = 1, 2, 3, 4
+PONG, MESSAGE, UPDATE = 1, 4, 7
+EPHEMERAL = 64
+STATES = (("yes", "Yes", 3), ("maybe", "Maybe", 2), ("no", "No", 4))       # (state, label, button style)
+SNOWFLAKE = re.compile(r"^\d{15,22}$")
+DAY_KEY = re.compile(r"^\d{4}-\d{2}-\d{2}(#p|#t|#e[0-9a-f]{8})?$")
+
+COMMANDS = [
+    {"name": "next", "description": "The team's next match or event: who's in, and answer", "type": 1},
+    {"name": "availability", "description": "The next days: who can play, with buttons to answer", "type": 1},
+    {"name": "strat", "description": "A strat's calls and jobs", "type": 1,
+     "options": [{"type": 3, "name": "name", "description": "Part of the strat's name", "required": True}]},
+    {"name": "prep", "description": "The boards prepared against a team", "type": 1,
+     "options": [{"type": 3, "name": "opponent", "description": "Part of their name or tag", "required": True}]},
+]
+
+
+def verify(public_key_hex: str, signature_hex: str, timestamp: str, body: bytes) -> bool:
+    """Discord's signature on an interaction: Ed25519 over timestamp + raw body."""
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key_hex))
+        key.verify(bytes.fromhex(signature_hex), timestamp.encode() + body)
+        return True
+    except Exception:
+        return False
+
+
+def snowflake(v) -> str:
+    v = str(v or "").strip()
+    return v if SNOWFLAKE.match(v) else ""
+
+
+def buttons(tid: int, day: str, label: str = "", link: str = "") -> dict:
+    """One row: (the day, greyed) Yes / Maybe / No (and a link)."""
+    row = []
+    if label:
+        row.append({"type": 2, "style": 2, "label": label[:80], "custom_id": f"lbl:{tid}:{day}", "disabled": True})
+    for st, lab, style in STATES:
+        row.append({"type": 2, "style": style, "label": lab, "custom_id": f"av:{tid}:{day}:{st}"})
+    if link and len(row) < 5:
+        row.append({"type": 2, "style": 5, "label": "Nexus", "url": link[:512]})
+    return {"type": 1, "components": row}
+
+
+def parse_button(custom_id: str) -> tuple[int, str, str] | None:
+    """av:<tid>:<day>:<state> -> (tid, day, state)"""
+    p = str(custom_id or "").split(":")
+    if len(p) != 4 or p[0] != "av" or p[3] not in ("yes", "maybe", "no") or not DAY_KEY.match(p[2]):
+        return None
+    try:
+        return int(p[1]), p[2], p[3]
+    except ValueError:
+        return None
+
+
+def option(data: dict, name: str) -> str:
+    for o in (data or {}).get("options") or []:
+        if o.get("name") == name:
+            return str(o.get("value") or "")
+    return ""
+
+
+def user_of(inter: dict) -> str:
+    u = (inter.get("member") or {}).get("user") or inter.get("user") or {}
+    return str(u.get("id") or "")
+
+
+def day_line(s: dict) -> str:
+    """'**Match Sat 05.12. 20:00** on Lotus · 4/5 · ✓ Ka, Obi · ? Rico · – Mist'"""
+    head = f"**{s.get('what') or 'Match'} {s.get('label') or s.get('date')}{(' ' + s['time']) if s.get('time') else ''}**"
+    if s.get("map"):
+        head += f" on {s['map']}"
+    if s.get("title"):
+        head += f" ({s['title']})"
+    yes, maybe, unknown, no = (s.get(k) or [] for k in ("yes", "maybe", "unknown", "no"))
+    parts = [head, f"{len(yes)}/5"]
+    if yes:
+        parts.append("✓ " + ", ".join(m["name"] for m in yes))
+    if maybe:
+        parts.append("? " + ", ".join(m["name"] for m in maybe))
+    if no:
+        parts.append("✗ " + ", ".join(m["name"] for m in no))
+    if unknown:
+        parts.append("– " + ", ".join(m["name"] for m in unknown))
+    return " · ".join(parts)
+
+
+def days_message(team: str, sums: list[dict], tid: int, link: str = "", head: str = "") -> dict:
+    """The availability message: a line per day and a row of buttons per day (5 days at most)."""
+    sums = sums[:5]
+    lines = [head or f"📅 **{team}: who can play?**"] + [day_line(s) for s in sums]
+    if link:
+        lines.append(f"All days: {link}")
+    rows = [buttons(tid, s["day"], f"{s.get('what') or ''} {s.get('label') or ''}".strip()) for s in sums]
+    return {"content": "\n".join(lines)[:1900], "components": rows, "allowed_mentions": {"parse": []}}
+
+
+def strat_text(s: dict, card: dict, link: str = "") -> str:
+    out = [f"**{s['name']}** · {s['map']} {s['side']} · {card.get('kind', '')}".rstrip(" ·")]
+    for c in card.get("calls") or []:
+        out.append(f"**{c['step']}:** {c['call']}")
+    for a, j in (card.get("jobs") or {}).items():
+        out.append(f"- {a}: {j}")
+    if not card.get("calls") and not card.get("jobs") and card.get("notes"):
+        out.append(card["notes"][:600])
+    if link:
+        out.append(link)
+    return "\n".join(out)[:1900]
+
+
+def prep_text(opponent: str, boards: list[dict], base: str = "") -> str:
+    """The boards against one team, by map."""
+    if not boards:
+        return f"No boards prepared against {opponent} yet."
+    out = [f"🗂️ **Prepared against {opponent}** ({len(boards)} boards)"]
+    by: dict[str, list] = {}
+    for b in boards:
+        by.setdefault(b["map"], []).append(b)
+    for m in sorted(by):
+        out.append(f"**{m}**")
+        for b in by[m]:
+            out.append(f"- {b['name']} ({b['side']})" + (f": {base}/teams/{b['tid']}/strats/{b['id']}" if base and b.get("tid") else ""))
+    return "\n".join(out)[:1900]
+
+
+def role_ping(role_id: str) -> str:
+    return f"<@&{role_id}>" if snowflake(role_id) else ""
