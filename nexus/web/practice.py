@@ -461,16 +461,16 @@ def register(app, store, sr, get_team) -> None:
         import secrets
         reset = request.form.get("action") == "reset"
         t = get_team(tid, manage=reset)
-        back = request.form.get("back") or ""
-        back = back if back in (url_for("team_practice", tid=tid), url_for("team_availability", tid=tid)) else url_for("team_practice", tid=tid)
+        # back to the page the card is on: a name, never the address from the form (4.88.1)
+        page = "team_availability" if request.form.get("back") == "availability" else "team_practice"
         if cal_token(t) and not reset:
-            return redirect(back + "#calendar")
+            return redirect(url_for(page, tid=tid, _anchor="calendar"))
         info = t.sync_info
         info["calendar"] = {"token": secrets.token_urlsafe(24), "made": datetime.now().isoformat(timespec="seconds")}
         store.update_team(tid, sync=info)
         flash("New calendar link: the old one no longer works, so subscribe again with this one." if reset else
               "Calendar link made: add it to your calendar app.", "ok")
-        return redirect(back + "?cal=1#calendar")
+        return redirect(url_for(page, tid=tid, cal=1, _anchor="calendar"))
 
     def post_report(t) -> None:
         from ..discord import channel, post as dpost

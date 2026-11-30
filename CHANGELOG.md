@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.88.1
+- The calendar card's *Make a calendar link* / *New link* now sends back only which page it's on (Practice or
+  Availability), not the page's address, and the server builds the address itself. This fixes CodeQL's "URL
+  redirection from remote source" warning. The old check only accepted the two pages, so nothing could redirect
+  elsewhere, but CodeQL couldn't see that.
+- Tests: two tests that broke on today's date (Monday 30.11.2026) no longer depend on it: the Monday letter's tick
+  now uses a later Monday, and the week-ahead test accepts the practice plan's items once that week's plan exists.
+
 ## 4.88.0
 - **Every Premier day in Availability:** besides your match days, the page now has a column for each Premier day
   of the next two weeks:
