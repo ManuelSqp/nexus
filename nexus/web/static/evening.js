@@ -126,11 +126,37 @@
       ps.map(([n, p]) => `<tr class="${p.died ? 'dead' : ''}"><td>${ai(p.agent)} ${esc(n)}</td><td>${esc(p.weapon || '–')}</td>
         <td class="x">${esc(p.k)}</td><td class="x">${esc(p.dmg)}</td><td class="x">${esc(p.loadout.toLocaleString())}</td>${U ? `<td>${esc(uc(n))}</td>` : ''}
         <td><span class="st ${p.died ? '' : 'alive'}">${p.afk ? 'AFK' : p.died ? 'died' : 'alive'}</span></td></tr>`).join('');
+    renderTimeline(r.n);
     $('#prev').disabled = !step(-1);
     $('#next').disabled = !step(1);
     renderMarks();
     renderStrat();
     if (replayOn) showReplay();
+  }
+
+  // ------------------------------------------------------------------ 4.93: the round's timeline, one lane per player
+  const mmss = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+  function renderTimeline(n) {
+    const T = (B.timeline || {})[String(n)], card = $('#tlc');
+    if (!card) return;
+    if (!T || !T.lanes || !T.lanes.length) { card.hidden = true; return; }
+    card.hidden = false;
+    const pc = ms => (100 * Math.min(ms, T.span) / T.span).toFixed(2) + '%';
+    $('#tln').textContent = T.first != null ? `first contact ${mmss(T.first)}` : 'no kills';
+    const marks = [];
+    if (T.plant != null) marks.push(`<i class="pl" style="left:${pc(T.plant)}" title="Spike planted ${mmss(T.plant)}"></i>`);
+    if (T.defuse != null) marks.push(`<i class="pl" style="left:${pc(T.defuse)}" title="Defused ${mmss(T.defuse)}"></i>`);
+    const rows = T.lanes.map(l => {
+      const end = l.death != null ? l.death : T.span;
+      const ev = [`<span class="al" style="left:0;width:${pc(end)}"></span>`];
+      if (l.contact != null) ev.push(`<i class="ev c" style="left:${pc(l.contact)}" title="First contact ${mmss(l.contact)}"></i>`);
+      l.kills.forEach(k => ev.push(`<i class="ev k" style="left:${pc(k)}" title="Kill ${mmss(k)}"></i>`));
+      if (l.death != null) ev.push(`<i class="ev d" style="left:${pc(l.death)}" title="Died ${mmss(l.death)}">✕</i>`);
+      return `<span class="nm ${l.ours ? '' : 'them'}">${ai(l.agent, 14)} ${esc(l.name)}</span><div class="ln ${l.ours ? '' : 'them'}">${ev.join('')}${marks.join('')}</div>`;
+    });
+    const ticks = [];
+    for (let s = 0; s * 1000 <= T.span; s += 20) ticks.push(`<span style="left:${pc(s * 1000)}">${mmss(s * 1000)}</span>`);
+    $('#tline').innerHTML = rows.join('') + `<span></span><div class="axis">${ticks.join('')}</div>`;
   }
 
   // ------------------------------------------------------------------ 4.74: comp and strat against the plan
