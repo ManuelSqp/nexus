@@ -79,7 +79,11 @@ def test_pages(app):  # noqa: F811 (fixture)
     wk = app.extensions["nexus"]["week_ahead"](store.team(tid), datetime.datetime.now())
     ev = next(x for d in wk for x in d["events"] if x["kind"] == "event")
     assert ev["what"] == "Scrim" and ev["title"] == "vs Rivals" and ev["yes"] == 1
-    c.post(f"/teams/{tid}/calendar", data={"back": f"/teams/{tid}/premier/availability"})
+    r = c.post(f"/teams/{tid}/calendar", data={"back": "availability"})
+    assert r.headers["Location"].endswith(f"/teams/{tid}/premier/availability?cal=1#calendar")
+    assert 'name="back" value="availability"' in page
+    r = c.post(f"/teams/{tid}/calendar", data={"back": "https://evil.example/"})          # only a page name: else Practice
+    assert r.headers["Location"].endswith(f"/teams/{tid}/practice#calendar")
     tok = store.team(tid).sync_info["calendar"]["token"]
     body = app.test_client().get(f"/teams/{tid}/calendar/{tok}.ics").data.decode().replace("\r\n ", "")
     assert "SUMMARY:🤝 Squad Scrim: vs Rivals" in body

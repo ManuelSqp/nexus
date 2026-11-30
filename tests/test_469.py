@@ -79,15 +79,15 @@ def test_page_and_monday(app, monkeypatch):  # noqa: F811 (fixture)
     assert lt.latest(sr.games(pid).path.parent)[1]["model"] == "fake"
     # every Monday: off by default; on, once per week
     tick = next(f for f in app.extensions["nexus"]["ticks"] if f.__name__ == "tick_letters")
-    monday = datetime.datetime(2026, 11, 30, 7, 30)
+    monday = datetime.datetime(2027, 1, 4, 7, 30)               # (a Monday after this week: the letter above is this week's)
     assert tick(monday) == []
     c.post(f"/profiles/{pid}/letter", data={"auto": "1"})
     assert "Stop the Monday letter" in c.get(f"/profiles/{pid}/ask").data.decode()
-    assert tick(datetime.datetime(2026, 11, 30, 6, 0)) == [] and tick(datetime.datetime(2026, 12, 1, 9, 0)) == []
+    assert tick(datetime.datetime(2027, 1, 4, 6, 0)) == [] and tick(datetime.datetime(2027, 1, 5, 9, 0)) == []
     n = len(llm.calls)
     assert tick(monday) == [pid] and tick(monday) == []
     _wait(c, pid)
-    assert len(llm.calls) == n + 1 and "2026-W49" in lt.read(sr.games(pid).path.parent)["weeks"]
+    assert len(llm.calls) == n + 1 and "2027-W01" in lt.read(sr.games(pid).path.parent)["weeks"]
 
 
 def test_german_and_version():

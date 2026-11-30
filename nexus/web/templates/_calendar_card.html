@@ -13,9 +13,9 @@
     <li><b>Outlook:</b> Add calendar › Subscribe from web, paste the link. Others: look for <i>subscribe</i> or <i>add by URL</i>.</li>
   </ul>
   <div class="small muted" style="margin:6px 0 0">Anyone with the link sees the team's practice and match times (no names, nothing else).
-    {% if g.team_owner %}<form method="post" action="{{ url_for('team_calendar', tid=t.id) }}" style="display:inline" data-q="Make a new link? The old one stops working and everyone has to subscribe again." onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="action" value="reset"><input type="hidden" name="back" value="{{ request.path }}"><button class="btn sm ghost">New link</button></form>{% endif %}</div>
+    {% if g.team_owner %}<form method="post" action="{{ url_for('team_calendar', tid=t.id) }}" style="display:inline" data-q="Make a new link? The old one stops working and everyone has to subscribe again." onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="action" value="reset"><input type="hidden" name="back" value="{{ 'availability' if request.endpoint == 'team_availability' else 'practice' }}"><button class="btn sm ghost">New link</button></form>{% endif %}</div>
   {% else %}
-  <form method="post" action="{{ url_for('team_calendar', tid=t.id) }}" style="margin-top:8px"><input type="hidden" name="back" value="{{ request.path }}"><button class="btn sm">Make a calendar link</button></form>
+  <form method="post" action="{{ url_for('team_calendar', tid=t.id) }}" style="margin-top:8px"><input type="hidden" name="back" value="{{ 'availability' if request.endpoint == 'team_availability' else 'practice' }}"><button class="btn sm">Make a calendar link</button></form>
   {% endif %}
 </details>
 <script>
