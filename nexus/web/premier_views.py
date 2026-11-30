@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ..stats import roles
+from ..stats import season
 from ..stats.scouting import general_lines, map_lines, map_record, side_rates, veto
 from ..stats.premier_schedule import current
 from ..stats.weekly import week_id
@@ -365,11 +366,69 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         m, src = week_map(t)
         b = brief(t, m)
         from .availability import week_kinds
+        pts = points_of(t, sched)                                   # 4.97: the points over the stage
         return render_template("premier.html", **ctx(t, "overview", week_map=m, week_src=src, b=b, cfg=brief_cfg(t),
+                                                     pts=pts, pchart=season.chart(pts) if pts and pts["matches"] else None,
                                                      pdays=week_kinds(brief_cfg(t)),
                                                       sched=sched, cur=cur, results=results, today=datetime.now().date().isoformat(),
                                                       reviews=pj.reviews(tid)[:8], pool=pool(t), days=DAYS,
                                                       rstatus=sr.status(f"review:{tid}"), discord=t.discord_info))
+
+    # ---- 4.97: the points over the stage, the season review
+    def points_of(t, sched) -> dict | None:
+        if not t.premier_info.get("tag"):
+            return None
+        info = t.sync_info
+        today = datetime.now().date().isoformat()
+        hist = season.snapshot(info.get("points_hist"), (t.premier_info.get("placement") or {}).get("points"), today)
+        if hist != (info.get("points_hist") or []):
+            info["points_hist"] = hist
+            store.update_team(t.id, sync=info)
+        from ..stats.premier_schedule import PLAYOFF_POINTS
+        return season.points(pj.reviews(t.id), sched, hist, PLAYOFF_POINTS)
+
+    def season_review(t) -> tuple[dict, dict | None]:
+        sched = pj.schedule_for(t) if t.premier_info.get("tag") else None
+        strats = store.strats(t.id)
+        tr = app.extensions["nexus"].get("team_rates")
+        rates = tr(t.id, strats) if tr else {}
+        back = []
+        evs = app.extensions["nexus"].get("evenings")
+        weeks = (sched or {}).get("weeks") or []
+        if evs and weeks:
+            from collections import Counter
+            from ..stats.matchreview import TAG_TEXT
+            first, last = weeks[0]["starts"], weeks[-1]["ends"]
+            inside = [e for e in evs(t.id) if first <= (e.get("started_at") or "")[:10] <= last]
+            c = Counter(tag for e in inside for tag, n in Counter(x for r in e.get("rounds") or [] for x in r.get("tags") or []).items() if n >= 2)
+            back = [{"text": TAG_TEXT.get(k, k), "in": n, "of": len(inside)} for k, n in c.most_common() if n >= 3]
+        rv = season.review(pj.reviews(t.id), sched, t.premier_info.get("placement"), strats, rates, back)
+        return rv, sched
+
+    @app.get("/teams/<int:tid>/premier/season-review")
+    def team_season_review(tid: int):
+        t = get_team(tid)
+        rv, sched = season_review(t)
+        pts = points_of(t, sched)
+        return render_template("premier_season.html", **ctx(t, "overview", rv=rv, pts=pts,
+                                                             pchart=season.chart(pts) if pts and pts["matches"] else None,
+                                                             stage=(sched or {}).get("id") or "", discord=bool(t.discord_info.get("prep_url") or t.discord_info.get("focus_url"))))
+
+    @app.post("/teams/<int:tid>/premier/season-review/post")
+    def team_season_post(tid: int):
+        from ..discord import post as dpost
+        t = get_team(tid, manage=True)
+        url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
+        if not url:
+            flash("Add a Discord webhook under the team's ⚙ Settings first.", "error")
+        else:
+            rv, sched = season_review(t)
+            try:
+                dpost(url, season.discord_text(t.name, rv, (sched or {}).get("id") or ""))
+                flash("Posted the season review to Discord.", "ok")
+            except Exception as e:
+                flash(f"Discord: {e}", "error")
+        return redirect(url_for("team_season_review", tid=tid))
 
     @app.get("/teams/<int:tid>/premier/seasons.json")
     def team_seasons_raw(tid: int):

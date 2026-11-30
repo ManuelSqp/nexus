@@ -4,6 +4,19 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.97.0
+- **Points this stage** (Premier › This week): the Premier points as a line over your reviewed matches, using Riot's
+  rule.
+  - A win is 100 and a loss 25. Two matches a week count; a third shows faded as not counted.
+  - The dashed line is the 600 points for the playoffs. Hovering over a point shows the match.
+  - Next to the line is Riot's own number. Nexus keeps it once a day from the Premier sync, so the stage has its real
+    history too.
+- **Season review** (Premier › This week › *Season review*): the stage at a glance.
+  - The record, points, place in the division and the best map.
+  - Every map won and lost, and the strats that worked and didn't (from the rounds tagged in review evenings, 3 or
+    more each).
+  - What kept coming back in the stage's review evenings, and every match.
+  - *Post to Discord* sends it as one message.
 ## 4.96.2
 - **Agent roles as Main or Also** (team › Roles › *Agent roles each player plays*). Each role is now *–*, *Main* or
   *Also* instead of a tick.
