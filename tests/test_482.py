@@ -50,7 +50,7 @@ def test_week_of(app):  # noqa: F811 (fixture)
     assert [d["date"] for d in week if d["practice"]] == ["2026-12-02"]
     assert {k: v for k, v in week[2]["practice"].items() if k != "focus"} == {"time": "19:00", "end": "20:30", "minutes": 90}
     assert isinstance(week[2]["practice"]["focus"], list)         # (the plan's items once that week's plan is made)
-    assert [d["date"] for d in week if d["match"]] == ["2026-12-03", "2026-12-06"]          # 4.88: the playoffs too
+    assert [d["date"] for d in week if d["match"]] == ["2026-12-03", "2026-12-05", "2026-12-06"]   # 4.88/4.89: the playoffs too
     m = week[3]["match"]
     assert m["time"] == "20:30" and m["map"] == "Lotus" and m["yes"] == 1 and m["avail"].startswith("1/5 confirmed")
     rep = app.extensions["nexus"]["team_report"](t, SUNDAY)

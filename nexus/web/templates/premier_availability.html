@@ -11,6 +11,7 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 .av th.today{color:var(--red)}
 .av th .kd{display:block;font-weight:600;font-size:11px;color:var(--text)}
 .av th.k-practice .kd{color:var(--muted)}.av th.k-event .kd{color:var(--amber)}.av th.notours{opacity:.6}
+.av-stage{border-left:3px solid var(--amber)}
 .evl{list-style:none;padding:0;margin:8px 0 0}.evl li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}
 .evf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.evf label{display:flex;flex-direction:column;font-size:12.5px;gap:3px;margin:0}
 .av td.n{white-space:nowrap;font-weight:600;padding-right:10px;font-size:13.5px}
@@ -44,7 +45,7 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
   <div class="row between"><h2 style="margin:0">Who can play</h2>
     <span class="small muted">Every Premier day (matches, practice queue, playoffs) and your own events · <a href="{{ url_for('team_premier', tid=t.id) }}#brief-cfg">Premier days and your match days</a> · <a href="#events">Add a scrim or training match</a></span></div>
   {% if not members %}<p class="muted">Add players under the team's ⚙ Settings first.</p>
-  {% elif not days %}<p class="muted">No Premier days or events in the next two weeks (between two Premier stages?). Add a scrim or training match below.</p>
+  {% elif not days %}<p class="muted">{% if stage.in_break %}Premier break: no Premier days in the next two weeks.{% else %}No Premier days or events in the next two weeks.{% endif %} Add a scrim or training match below.</p>
   {% else %}
   {% if me %}
   <p class="small muted" style="margin:6px 0 8px">Click your cells (your row is at the top): ✓ yes → ? maybe → ✗ no → empty. Right-click (or long-press) to add a short note like "from 21:00". Everyone sets their own days.</p>
@@ -91,7 +92,18 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
   {% endfor %}
 </div>
 {% endif %}
-{% if silent and members %}<p class="small muted" style="margin-top:10px">Nobody has answered yet for {{ silent|map(attribute='label')|join(', ') }}.</p>{% endif %}
+{% if silent and members %}<p class="small muted" style="margin-top:10px">Nobody has answered yet for {% for x in silent %}{{ x.label }}{% if x.kind and x.kind != 'match' %} ({{ x.title or x.what }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+{# 4.89: the stage's end, the break until the next one, the playoffs #}
+{% if stage.end and (stage.in_break or stage.ends_soon) %}
+<div class="card av-stage" style="margin-top:14px">
+  {% if stage.in_break %}<b>Premier break.</b> {% if stage.next %}The next stage starts on <b>{{ stage.next_label }}</b>{% if stage.next_map %} ({{ stage.next_map }} first){% endif %}{% else %}The last stage ended on {{ stage.end_label }}; Riot hasn't announced the next one yet (it usually starts with the new act).{% endif %}<br><span class="small muted">Scrims and training matches still go in here.</span>
+  {% else %}<b>The stage ends on {{ stage.end_label }}</b> Then it's a Premier break until the next stage{% if stage.next %} ({{ stage.next_label }}){% else %}, which Riot hasn't announced yet{% endif %}.{% endif %}
+  {% if stage.chance and not stage.in_break %}<span class="small" style="display:block;margin-top:4px">
+    {% if stage.chance['in'] %}✓ Playoffs: you're in with {{ stage.chance.points }} points ({{ stage.chance.need }} needed).
+    {% elif stage.chance.out %}Playoffs: out of reach this stage. {{ stage.chance.need }} points needed, you have {{ stage.chance.points }} and can get to {{ stage.chance.max }} at most (2 counted matches a week, 100 a win), so the playoff days aren't listed.
+    {% else %}Playoffs: {{ stage.chance.need }} points needed, you have {{ stage.chance.points }}; win enough of the matches left (up to {{ stage.chance.max }} possible).{% endif %}</span>{% endif %}
+</div>
+{% endif %}
 <section class="card" id="events" style="margin-top:14px">{# 4.88: scrims, training matches, tournaments #}
   <h2 style="margin:0">Scrims and training matches</h2>
   <p class="small muted" style="margin:4px 0 0">Your own events next to the Premier days: each gets a column above, and shows in the week ahead and the calendar.</p>

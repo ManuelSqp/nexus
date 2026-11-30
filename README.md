@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.88.1** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.89.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -846,7 +846,9 @@ the next two weeks: the match days (Thursday, Saturday, Sunday), the practice qu
 playoffs. These only show inside the stage when the schedule is known. Riot's week can be changed under *Premier
 days*, and the days you tick as *your match days* drive the brief and the ping. Scrims, training matches and
 tournaments are added under *Scrims and training matches*: each gets its own column, and shows in the week ahead
-and the calendar. The calendar link is on the Availability page too.
+and the calendar. The calendar link is on the Availability page too. Between two stages there are no Premier
+days (4.89): the page says when the stage ends and when the next one starts, if the schedule has it. The playoff
+days only show while the team can still reach the 600 points they need.
 
 **Target colours (4.87).** In the trainer's *Crosshair* panel, *Target colours*: the targets (spheres), the
 enemies (the bodies of agent targets and the enemies in the 3D map drills) and the don't-shoot targets, each from

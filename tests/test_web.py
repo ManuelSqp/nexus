@@ -1611,7 +1611,17 @@ def test_clip_info():
     assert clip_info("javascript:alert(1)") is None and clip_info("ftp://x/y") is None and clip_info("") is None
 
 
-def test_availability_and_subs(app):
+def _season_now(monkeypatch):
+    """4.89: availability only has Premier days inside a stage: a stage around today, whatever the date."""
+    from datetime import date, timedelta
+
+    from nexus.stats import premier_schedule as ps
+    t = date.today()
+    monkeypatch.setattr(ps, "BUILTIN", {"id": "T", "source": "test", "playoffs": None, "weeks": [
+        {"week": 1, "map": "Bind", "starts": (t - timedelta(days=3)).isoformat(), "ends": (t + timedelta(days=20)).isoformat()}]})
+
+
+def test_availability_and_subs(app, monkeypatch):
     from datetime import date
     from nexus.web.availability import day_summary, match_days, summary_line
     c = setup_admin(app)
@@ -1619,7 +1629,8 @@ def test_availability_and_subs(app):
     pids = [add_profile(c, name=f"P{i}", tag="#T") for i in range(6)]
     tid = store.create_team(store.user_by_name("manuel").id, "Squad")
     store.update_team(tid, members=[{"pid": p, "kind": "starter" if i < 5 else "sub"} for i, p in enumerate(pids)], maps=["Bind"])
-    # every day a match day, so the page always has today
+    # every day a match day, so the page always has today (4.89: in a stage)
+    _season_now(monkeypatch)
     info = store.team(tid).sync_info
     info["brief"] = {"on": False, "days": list(range(7)), "time": "20:00", "before": 60}
     store.update_team(tid, sync=info)
@@ -1872,6 +1883,7 @@ def test_strat_step_calls_and_availability_reminder(app, monkeypatch):
     page = c.get(f"/teams/{tid}/strats/{sid}").data.decode()
     assert 'id="sb-stepcall"' in page and 'id="sb-stepmode"' in page
     # availability: notes in the day card, reminder pings only players with an ID
+    _season_now(monkeypatch)
     info = store.team(tid).sync_info
     info["brief"] = {"on": False, "days": list(range(7)), "time": "20:00", "before": 60}
     store.update_team(tid, sync=info)
@@ -2117,8 +2129,9 @@ def test_strat_history_and_restore(app, monkeypatch):
     assert 'id="sb-hist"' in c.get(f"/teams/{tid}/strats/{sid}").data.decode()
 
 
-def test_home_today_nav_and_tabs(app):
+def test_home_today_nav_and_tabs(app, monkeypatch):
     from datetime import date
+    _season_now(monkeypatch)                      # 4.89: today a Premier day, whatever the date
     c = setup_admin(app)
     store = app.extensions["nexus"]["store"]
     page = c.get("/").data.decode()

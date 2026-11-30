@@ -48,12 +48,15 @@ def label_of(d: date) -> str:
     return f"{WEEKDAY[d.weekday()]} {d.day:02d}.{d.month:02d}."
 
 
-def event_days(cfg: dict, sched: dict | None, events: list[dict], today: date | None = None, ahead: int = DAYS_AHEAD) -> list[dict]:
+def event_days(cfg: dict, sched: dict | None, events: list[dict], today: date | None = None, ahead: int = DAYS_AHEAD,
+               playoffs: bool = True) -> list[dict]:
     """4.88: every Premier day of the coming days (matches, the playoffs, practice-queue days, only inside the stage
     when the schedule is known) and the team's own events (scrims, training matches, tournaments), in order.
     [{day: the key availability is kept under, date, label, kind: match|practice|event, what, time, map, playoffs,
       ours (a match day the team plays: the brief's days, all Premier match days if none are set), title, id, today}]
-    A match day keeps the plain date as its key (marks from before 4.88 stay), practice "date#p", an event "date#e<id>"."""
+    A match day keeps the plain date as its key (marks from before 4.88 stay), practice "date#p", an event "date#e<id>".
+    4.89: outside the stage (the schedule says so) there are no Premier days at all, not even the ones you ticked;
+    playoffs=False leaves the playoff days out (the team can't make it any more)."""
     today = today or datetime.now().date()
     kinds = week_kinds(cfg)
     ours = set(cfg.get("days") or [])
@@ -65,8 +68,11 @@ def event_days(cfg: dict, sched: dict | None, events: list[dict], today: date | 
         iso = d.isoformat()
         m, po = map_on(sched, iso)
         season = in_season(sched, iso)
-        mine = d.weekday() in ours                            # a day you ticked: always a match column (as before 4.88)
-        kind = "match" if (po or mine) else (kinds.get(d.weekday()) if season is not False else None)
+        mine = d.weekday() in ours                            # a day you ticked: a match column in the stage
+        if season is False or (po and not playoffs):
+            kind = None                                       # 4.89: between stages / playoffs out of reach: none
+        else:
+            kind = "match" if (po or mine) else kinds.get(d.weekday())
         if kind == "match":
             out.append({"day": iso, "date": iso, "label": label_of(d), "kind": "match", "what": "Playoffs" if po else "Match",
                         "time": mtime, "map": m, "playoffs": po, "ours": (not ours) or mine or po,
@@ -306,9 +312,35 @@ def register(app, store, get_team, h: dict):
     def events_of(t) -> list[dict]:
         return [e for e in t.sync_info.get("events") or [] if isinstance(e, dict) and e.get("id") and e.get("date")]
 
+    def chance_of(t, sched) -> dict | None:
+        """4.89: can the team still make the playoffs (stats/premier_schedule.playoff_chance)?"""
+        from ..stats.premier_schedule import playoff_chance
+        pts = ((t.premier_info or {}).get("placement") or {}).get("points")
+        return playoff_chance(pts, sched, datetime.now().date().isoformat())
+
+    def stage_of(t) -> dict:
+        """4.89: {end (the stage's last day, label), ends_soon (within the two weeks shown), in_break, next (the next
+        stage's first day, label, if the schedule has it), chance (playoff_chance)}."""
+        from ..stats.premier_schedule import stage_end
+        sched = schedule(t)
+        today = datetime.now().date()
+        end = stage_end(sched)
+        first = ((sched or {}).get("weeks") or [{}])[0].get("starts", "")
+        out = {"end": end, "end_label": label_of(date.fromisoformat(end)) if end else "", "chance": chance_of(t, sched),
+               "in_break": bool(end) and (today.isoformat() > end or (first and today.isoformat() < first)),
+               "ends_soon": bool(end) and today.isoformat() <= end < (today + timedelta(days=DAYS_AHEAD)).isoformat(),
+               "next": first if first and first > today.isoformat() else "", "next_label": "", "next_map": ""}
+        if out["next"]:
+            out["next_label"] = label_of(date.fromisoformat(first))
+            out["next_map"] = sched["weeks"][0].get("map") or ""
+        return out
+
     def columns(t, start: date | None = None, ahead: int = DAYS_AHEAD) -> list[dict]:
-        """4.88: every Premier day and team event from start (today) on (event_days)."""
-        return event_days(h["brief_cfg"](t), schedule(t), events_of(t), start, ahead)
+        """4.88: every Premier day and team event from start (today) on (event_days). 4.89: without the playoff days
+        when the team can't make it any more."""
+        sched = schedule(t)
+        ch = chance_of(t, sched)
+        return event_days(h["brief_cfg"](t), sched, events_of(t), start, ahead, playoffs=not (ch and ch["out"]))
 
     def summary_for(t, day: date | None = None) -> dict | None:
         """The summary for one day (today by default), if it's one of your match days."""
@@ -316,7 +348,10 @@ def register(app, store, get_team, h: dict):
         cfg = h["brief_cfg"](t)
         if day.weekday() not in (cfg.get("days") or DEFAULT_DAYS):
             return None
-        m, po = map_on(schedule(t), day.isoformat())
+        sched = schedule(t)
+        if in_season(sched, day.isoformat()) is False:        # 4.89: no match day between two stages
+            return None
+        m, po = map_on(sched, day.isoformat())
         d = {"day": day.isoformat(), "label": f"{WEEKDAY[day.weekday()]} {day.day:02d}.{day.month:02d}.", "map": m, "playoffs": po, "today": True}
         return summaries(t, [d])[0][0]
 
@@ -332,6 +367,7 @@ def register(app, store, get_team, h: dict):
         t = get_team(tid)
         cfg = h["brief_cfg"](t)
         days = columns(t)                                     # 4.88: every Premier day and your own events
+        stage = stage_of(t)                                   # 4.89: the stage's end, the break, the playoffs
         sums, members, marks = summaries(t, days)
         my = me(members)
         members = sorted(members, key=lambda m: m["pid"] != my)          # your row first
@@ -341,7 +377,7 @@ def register(app, store, get_team, h: dict):
                                pi=t.premier_info, days=days, sums=sums, members=members, me=my, notes=notes,
                                days_set=bool(cfg.get("days")), weekday=WEEKDAY, kinds=EVENT_KINDS, maps=list(t.map_list),
                                events=sorted(events_of(t), key=lambda e: (e["date"], e.get("time") or "")),
-                               today=datetime.now().date().isoformat(), cal=cal(t) if cal else "",
+                               today=datetime.now().date().isoformat(), cal=cal(t) if cal else "", stage=stage,
                                save_url=f"/api/teams/{tid}/availability", discord=t.discord_info)
 
     @app.post("/teams/<int:tid>/premier/events")

@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-# Premier stage V26A6 (Riot's schedule graphic, Oct–Dec 2026)
+# Premier stage V26A6 (Riot's schedule graphic, Oct–Dec 2026). 4.89: the weekly matches end on Friday 4 December,
+# the playoffs are on 5 and 6 December (Contender and Invite on both days, the divisions below on one of them).
 BUILTIN = {
     "id": "V26A6", "source": "built-in (Riot's stage V26A6 announcement)",
     "weeks": [
@@ -20,9 +21,9 @@ BUILTIN = {
         {"week": 4, "map": "Haven", "starts": "2026-11-11", "ends": "2026-11-15"},
         {"week": 5, "map": "Summit", "starts": "2026-11-18", "ends": "2026-11-22"},
         {"week": 6, "map": "Abyss", "starts": "2026-11-25", "ends": "2026-11-29"},
-        {"week": 7, "map": "Lotus", "starts": "2026-12-02", "ends": "2026-12-05"},
+        {"week": 7, "map": "Lotus", "starts": "2026-12-02", "ends": "2026-12-04"},
     ],
-    "playoffs": {"starts": "2026-12-06", "ends": "2026-12-06", "maps": []},
+    "playoffs": {"starts": "2026-12-05", "ends": "2026-12-06", "maps": []},
 }
 
 
@@ -108,6 +109,28 @@ def schedule(seasons=None, conference: str | None = None, now: datetime | None =
                                        f"{api['weeks'][-1]['ends']}), so the built-in stage is used."}
         return BUILTIN
     return api or BUILTIN
+
+
+PLAYOFF_POINTS = 600          # 4.89: the Premier score a team needs for the playoffs
+WEEK_POINTS = 200             # at most 2 counted matches a week, 100 points a win
+
+
+def playoff_chance(points, sched: dict | None, today: str) -> dict | None:
+    """{points, max (if every match left is won), need, in (qualified), out (can't make it any more)}; None if the
+    points aren't known. The weeks not over yet count fully (if you played this week already, max is too high,
+    never too low: "out" is only said when it's sure)."""
+    if not isinstance(points, (int, float)) or not sched or not sched.get("weeks"):
+        return None
+    left = sum(1 for w in sched["weeks"] if w["ends"] >= today)
+    mx = int(points) + WEEK_POINTS * left
+    return {"points": int(points), "max": mx, "need": PLAYOFF_POINTS, "in": points >= PLAYOFF_POINTS, "out": mx < PLAYOFF_POINTS}
+
+
+def stage_end(sched: dict | None) -> str:
+    """The last day of the stage (the playoffs' end, else the last week's)."""
+    if not sched or not sched.get("weeks"):
+        return ""
+    return max([w["ends"] for w in sched["weeks"]] + [((sched.get("playoffs") or {}).get("ends") or "")])
 
 
 def current(sched: dict, now: datetime | None = None) -> dict:
