@@ -4,6 +4,23 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.88.0
+- **Every Premier day in Availability:** besides your match days, the page now has a column for each Premier day
+  of the next two weeks:
+  - match days: Thursday, Saturday and Sunday (playoffs on their day);
+  - Premier practice: the practice queue on Wednesday and Friday, on the week's map.
+  - These follow the stage: between two stages there are none. The days you ticked before 4.88 still show as
+    before.
+  - *Premier › Brief before each match*: **Premier days** sets the week (match / practice / – per weekday, Riot's
+    week by default), and **Practice queue at** sets the practice time. **Your match days** are the ones you play,
+    for the brief, the ping and the calendar; with none ticked it's every Premier match day (Thursday is now one
+    of them).
+- **Scrims, training matches, tournaments:** add them on the Availability page with the day, time, who against or
+  a note, and the map. Each gets its own column for everyone to mark, and shows in the week ahead (Sunday report,
+  practice page) and the calendar. Anyone in the team can add one; the owner or whoever added it can remove it.
+- **Calendar:** now with Premier practice and your events, and the *📅 In your calendar* link is on the
+  Availability page too (not only on Practice).
+
 ## 4.87.0
 - **Your target colours:** the trainer's *Crosshair* panel has a new *Target colours* section.
   - **Targets:** the spheres you shoot. When your crosshair is on one, it shows in a lighter shade.

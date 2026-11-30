@@ -57,6 +57,34 @@ def events(start: date, days: int, practice: dict | None, match: dict | None, ma
     return out
 
 
+def from_columns(cols: list[dict], team: str = "", minutes: int = 90) -> list[dict]:
+    """4.88: the availability columns (web/availability.event_days: match days, Premier practice, the team's events)
+    as events. An event without a time is left out (a calendar needs one)."""
+    out = []
+    for c in cols:
+        try:
+            hh, mm = (int(x) for x in str(c.get("time") or "").split(":"))
+            y, mo, d = (int(x) for x in c["date"].split("-"))
+        except (ValueError, KeyError):
+            continue
+        st = datetime(y, mo, d, hh, mm)
+        m = c.get("map")
+        if c["kind"] == "match":
+            what = "playoffs" if c.get("playoffs") else "match"
+            title = f"🏆 {team} {what}".strip() + (f": {m}" if m else "")
+            text = (f"Premier {what}" + (f" on {m}" if m else "") +
+                    ". Mark if you can play under Premier › Availability; the match screen has the comp, strats and lineups.")
+        elif c["kind"] == "practice":
+            title = f"🎯 {team} Premier practice".strip() + (f": {m}" if m else "")
+            text = "Premier practice queue" + (f" on the week's map, {m}" if m else "") + "."
+        else:
+            title = f"🤝 {team} {c.get('what') or 'event'}".strip() + (f": {c['title']}" if c.get("title") else "")
+            text = (c.get("what") or "Event") + (f" on {m}" if m else "") + ". Mark if you can play under Premier › Availability."
+        out.append({"uid": c["day"].replace("#", "-").replace("--", "-") if c["kind"] != "match" else f"match-{c['date']}",
+                    "start": st, "end": st + timedelta(minutes=minutes), "title": title, "text": text})
+    return out
+
+
 def ics(evts: list[dict], name: str, uid_base: str, now: datetime | None = None, url: str = "") -> str:
     now = now or datetime.now()
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:{PRODID}", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",

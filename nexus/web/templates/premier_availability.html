@@ -9,6 +9,10 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 .av th{font-size:12px;font-weight:700;text-align:center;padding:4px 6px;white-space:nowrap;vertical-align:bottom}
 .av th .mp{display:block;font-weight:600;color:var(--muted);font-size:11px}
 .av th.today{color:var(--red)}
+.av th .kd{display:block;font-weight:600;font-size:11px;color:var(--text)}
+.av th.k-practice .kd{color:var(--muted)}.av th.k-event .kd{color:var(--amber)}.av th.notours{opacity:.6}
+.evl{list-style:none;padding:0;margin:8px 0 0}.evl li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}
+.evf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.evf label{display:flex;flex-direction:column;font-size:12.5px;gap:3px;margin:0}
 .av td.n{white-space:nowrap;font-weight:600;padding-right:10px;font-size:13.5px}
 .av td.n .k{font-size:10.5px;color:var(--muted);font-weight:500;margin-left:4px}
 .av tr.av-me td.n{color:var(--accent)}
@@ -38,9 +42,9 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 {% include "_premier_nav.html" %}
 <section class="card">
   <div class="row between"><h2 style="margin:0">Who can play</h2>
-    <span class="small muted">{% if days_set %}Match days from <a href="{{ url_for('team_premier', tid=t.id) }}">Brief before each match</a>{% else %}Sat &amp; Sun for now: set your match days under <a href="{{ url_for('team_premier', tid=t.id) }}">Brief before each match</a>{% endif %}</span></div>
+    <span class="small muted">Every Premier day (matches, practice queue, playoffs) and your own events · <a href="{{ url_for('team_premier', tid=t.id) }}#brief-cfg">Premier days and your match days</a> · <a href="#events">Add a scrim or training match</a></span></div>
   {% if not members %}<p class="muted">Add players under the team's ⚙ Settings first.</p>
-  {% elif not days %}<p class="muted">No match days in the next two weeks.</p>
+  {% elif not days %}<p class="muted">No Premier days or events in the next two weeks (between two Premier stages?). Add a scrim or training match below.</p>
   {% else %}
   {% if me %}
   <p class="small muted" style="margin:6px 0 8px">Click your cells (your row is at the top): ✓ yes → ? maybe → ✗ no → empty. Right-click (or long-press) to add a short note like "from 21:00". Everyone sets their own days.</p>
@@ -49,7 +53,9 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
     <a href="{{ url_for('account') }}">Account</a> (like <code translate="no">Name#TAG</code>, the same as your player here), or link yourself to your player on the team page.</div>
   {% endif %}
   <div class="avwrap"><table class="av" id="av">
-    <thead><tr><th></th>{% for d in days %}<th class="{{ 'today' if d.today }}">{{ d.label }}<span class="mp">{{ d.map or ('Playoffs' if d.playoffs else '–') }}</span></th>{% endfor %}</tr></thead>
+    <thead><tr><th></th>{% for d in days %}<th class="{{ 'today' if d.today }} k-{{ d.kind }}{{ ' notours' if d.kind == 'match' and not d.ours }}" title="{{ d.what }}{{ ' ' ~ d.time if d.time }}{{ ' · ' ~ d.title if d.title }}{{ ' (not one of your match days)' if d.kind == 'match' and not d.ours }}">{{ d.label }}
+      <span class="kd">{{ {'match': '🏆', 'practice': '🎯', 'event': '🤝'}[d.kind] }} {{ d.what }}{% if d.time %} {{ d.time }}{% endif %}</span>
+      <span class="mp">{% if d.title %}{{ d.title }}{% if d.map %} · {% endif %}{% endif %}{{ d.map or ('' if d.title else ('Playoffs' if d.playoffs else '–')) }}</span></th>{% endfor %}</tr></thead>
     <tbody>{% for m in members %}<tr class="{{ 'av-me' if m.pid == me }}"><td class="n">{{ m.name }}{% if m.pid == me %}<span class="you">You</span>{% else %}<span class="k">{{ m.kind }}</span>{% endif %}</td>
       {% for s in sums %}{% set st = s.state[m.pid] %}{% set nt = notes.get(m.pid ~ '|' ~ s.day, '') %}
       <td><button type="button" class="cell {{ st or '' }} {{ 'has-note' if nt }}" data-pid="{{ m.pid }}" data-day="{{ s.day }}" data-state="{{ st or '' }}" data-note="{{ nt }}"
@@ -86,6 +92,22 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 </div>
 {% endif %}
 {% if silent and members %}<p class="small muted" style="margin-top:10px">Nobody has answered yet for {{ silent|map(attribute='label')|join(', ') }}.</p>{% endif %}
+<section class="card" id="events" style="margin-top:14px">{# 4.88: scrims, training matches, tournaments #}
+  <h2 style="margin:0">Scrims and training matches</h2>
+  <p class="small muted" style="margin:4px 0 0">Your own events next to the Premier days: each gets a column above, and shows in the week ahead and the calendar.</p>
+  {% set upcoming = events|selectattr('date', 'ge', today)|list %}
+  {% if upcoming %}<ul class="evl">{% for e in upcoming %}<li><span><b>{{ kinds[e.kind] }}</b> {{ e.date[8:10] }}.{{ e.date[5:7] }}.{% if e.time %} {{ e.time }}{% endif %}{% if e.title %} · {{ e.title }}{% endif %}{% if e.map %} <span class="muted">· {{ e.map }}</span>{% endif %}</span>
+    {% if g.team_owner or e.by == g.user.id %}<form method="post" action="{{ url_for('team_event_add', tid=t.id) }}" data-q="Remove this event?" onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="delete" value="{{ e.id }}"><button class="btn sm ghost" title="Remove">×</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  <form class="evf" method="post" action="{{ url_for('team_event_add', tid=t.id) }}">
+    <label>What<select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>Day<input type="date" name="date" min="{{ today }}" required></label>
+    <label>Time<input type="time" name="time" value="20:00"></label>
+    <label>Against / note<input type="text" name="title" maxlength="60" placeholder="vs Team X, BO3"></label>
+    {% if maps %}<label>Map<select name="map"><option value="">–</option>{% for m in maps %}<option>{{ m }}</option>{% endfor %}</select></label>{% endif %}
+    <button class="btn sm primary">Add</button>
+  </form>
+</section>
+<div style="margin-top:14px">{% include "_calendar_card.html" %}</div>
 {% if g.team_owner and members %}
 <details class="card" id="discord-ids" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Discord IDs (so the reminder pings people)</summary>
   <p class="small muted" style="margin:8px 0">In Discord: Settings › Advanced › <i>Developer Mode</i> on, then right-click a player › <i>Copy User ID</i>. Without an ID the reminder just writes the name.</p>

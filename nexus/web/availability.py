@@ -9,16 +9,93 @@ if one of them can't play, the available players are ranked by how much they pla
 (and that role)."""
 from __future__ import annotations
 
+import re
+import secrets
 from datetime import date, datetime, timedelta
 
-from flask import flash, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ..stats import roles
 
 STATES = ("yes", "maybe", "no")
 DAYS_AHEAD = 14
-DEFAULT_DAYS = [5, 6]          # Sat, Sun until match days are set
+DEFAULT_DAYS = [3, 5, 6]       # 4.88: Riot's Premier match days (Thu, Sat, Sun) until your own are set
 WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+# 4.88: a Premier week as Riot runs it: practice (the practice queue, the week's map) Wednesday and Friday, matches
+# Thursday, Saturday and Sunday; the team can change it (Premier › Brief › Premier days)
+PREMIER_WEEK = {2: "practice", 3: "match", 4: "practice", 5: "match", 6: "match"}
+EVENT_KINDS = {"scrim": "Scrim", "training": "Training match", "tournament": "Tournament", "other": "Other"}
+MAX_EVENTS = 80
+
+
+def week_kinds(cfg: dict) -> dict[int, str]:
+    """weekday -> "match" | "practice" from the brief settings (premier_days), else Riot's week."""
+    pd = cfg.get("premier_days")
+    if isinstance(pd, dict):
+        return {int(k): v for k, v in pd.items() if str(k).isdigit() and 0 <= int(k) <= 6 and v in ("match", "practice")}
+    return dict(PREMIER_WEEK)
+
+
+def in_season(sched: dict | None, day: str) -> bool | None:
+    """Is the day in a Premier week or the playoffs? None if there's no schedule to tell."""
+    if not sched or not sched.get("weeks"):
+        return None
+    m, po = map_on(sched, day)
+    return bool(m or po)
+
+
+def label_of(d: date) -> str:
+    return f"{WEEKDAY[d.weekday()]} {d.day:02d}.{d.month:02d}."
+
+
+def event_days(cfg: dict, sched: dict | None, events: list[dict], today: date | None = None, ahead: int = DAYS_AHEAD) -> list[dict]:
+    """4.88: every Premier day of the coming days (matches, the playoffs, practice-queue days, only inside the stage
+    when the schedule is known) and the team's own events (scrims, training matches, tournaments), in order.
+    [{day: the key availability is kept under, date, label, kind: match|practice|event, what, time, map, playoffs,
+      ours (a match day the team plays: the brief's days, all Premier match days if none are set), title, id, today}]
+    A match day keeps the plain date as its key (marks from before 4.88 stay), practice "date#p", an event "date#e<id>"."""
+    today = today or datetime.now().date()
+    kinds = week_kinds(cfg)
+    ours = set(cfg.get("days") or [])
+    mtime = cfg.get("time") or "20:00"
+    ptime = cfg.get("practice_time") or mtime
+    out = []
+    for i in range(ahead):
+        d = today + timedelta(days=i)
+        iso = d.isoformat()
+        m, po = map_on(sched, iso)
+        season = in_season(sched, iso)
+        mine = d.weekday() in ours                            # a day you ticked: always a match column (as before 4.88)
+        kind = "match" if (po or mine) else (kinds.get(d.weekday()) if season is not False else None)
+        if kind == "match":
+            out.append({"day": iso, "date": iso, "label": label_of(d), "kind": "match", "what": "Playoffs" if po else "Match",
+                        "time": mtime, "map": m, "playoffs": po, "ours": (not ours) or mine or po,
+                        "title": "", "id": "", "today": i == 0})
+        elif kind == "practice" and not po:
+            out.append({"day": iso + "#p", "date": iso, "label": label_of(d), "kind": "practice", "what": "Premier practice",
+                        "time": ptime, "map": m, "playoffs": False, "ours": False, "title": "", "id": "", "today": i == 0})
+        for e in events:
+            if e.get("date") == iso:
+                out.append({"day": f"{iso}#e{e['id']}", "date": iso, "label": label_of(d), "kind": "event",
+                            "what": EVENT_KINDS.get(e.get("kind"), "Other"), "time": e.get("time") or "", "map": e.get("map") or None,
+                            "playoffs": False, "ours": False, "title": e.get("title") or "", "id": e["id"], "today": i == 0})
+    out.sort(key=lambda x: (x["date"], x["time"] or "99", x["kind"] != "match"))
+    return out
+
+
+def clean_event(f, maps: list[str]) -> dict | None:
+    """A team event from the form: date (YYYY-MM-DD), time (HH:MM, may be empty), kind, title (≤60), map."""
+    try:
+        d = date.fromisoformat(str(f.get("date") or ""))
+    except ValueError:
+        return None
+    tm = str(f.get("time") or "")
+    if tm and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", tm):
+        return None
+    kind = f.get("kind") if f.get("kind") in EVENT_KINDS else "other"
+    mp = f.get("map") or ""
+    return {"date": d.isoformat(), "time": tm, "kind": kind, "title": str(f.get("title") or "").strip()[:60],
+            "map": mp if mp in maps else ""}
 
 
 def map_on(sched: dict | None, day: str) -> tuple[str | None, bool]:
@@ -226,8 +303,15 @@ def register(app, store, get_team, h: dict):
             out.append(s)
         return out, members, marks
 
+    def events_of(t) -> list[dict]:
+        return [e for e in t.sync_info.get("events") or [] if isinstance(e, dict) and e.get("id") and e.get("date")]
+
+    def columns(t, start: date | None = None, ahead: int = DAYS_AHEAD) -> list[dict]:
+        """4.88: every Premier day and team event from start (today) on (event_days)."""
+        return event_days(h["brief_cfg"](t), schedule(t), events_of(t), start, ahead)
+
     def summary_for(t, day: date | None = None) -> dict | None:
-        """The summary for one day (today by default), if it's a match day."""
+        """The summary for one day (today by default), if it's one of your match days."""
         day = day or datetime.now().date()
         cfg = h["brief_cfg"](t)
         if day.weekday() not in (cfg.get("days") or DEFAULT_DAYS):
@@ -237,7 +321,7 @@ def register(app, store, get_team, h: dict):
         return summaries(t, [d])[0][0]
 
     def next_summary(t) -> dict | None:
-        days = match_days(h["brief_cfg"](t).get("days") or [], schedule(t))
+        days = [d for d in columns(t) if d["kind"] == "match" and d["ours"]]
         return summaries(t, days[:1])[0][0] if days else None
 
     def me(members: list[dict]) -> int | None:
@@ -247,15 +331,50 @@ def register(app, store, get_team, h: dict):
     def team_availability(tid: int):
         t = get_team(tid)
         cfg = h["brief_cfg"](t)
-        days = match_days(cfg.get("days") or [], schedule(t))
+        days = columns(t)                                     # 4.88: every Premier day and your own events
         sums, members, marks = summaries(t, days)
         my = me(members)
         members = sorted(members, key=lambda m: m["pid"] != my)          # your row first
         notes = {f"{pid}|{day}": v["note"] for (pid, day), v in marks.items() if v.get("note")}
+        cal = app.extensions["nexus"].get("cal_url")
         return render_template("premier_availability.html", t=t, tab="premier", tab2="availability", premier_status=None,
                                pi=t.premier_info, days=days, sums=sums, members=members, me=my, notes=notes,
-                               days_set=bool(cfg.get("days")), weekday=WEEKDAY,
+                               days_set=bool(cfg.get("days")), weekday=WEEKDAY, kinds=EVENT_KINDS, maps=list(t.map_list),
+                               events=sorted(events_of(t), key=lambda e: (e["date"], e.get("time") or "")),
+                               today=datetime.now().date().isoformat(), cal=cal(t) if cal else "",
                                save_url=f"/api/teams/{tid}/availability", discord=t.discord_info)
+
+    @app.post("/teams/<int:tid>/premier/events")
+    def team_event_add(tid: int):
+        """4.88: a scrim, training match or tournament: a column in availability, the week ahead and the calendar.
+        Anyone in the team can add one; the owner or whoever added it can take it away."""
+        t = get_team(tid)
+        f = request.form
+        if f.get("delete"):
+            evs = events_of(t)
+            e = next((x for x in evs if x["id"] == f.get("delete")), None)
+            if e is None or not (g.team_owner or e.get("by") == g.user.id):
+                abort(403)
+            info = t.sync_info
+            info["events"] = [x for x in evs if x["id"] != e["id"]]
+            store.update_team(tid, sync=info)
+            flash("Event removed.", "ok")
+            return redirect(url_for("team_availability", tid=tid) + "#events")
+        e = clean_event(f, list(t.map_list))
+        if e is None:
+            flash("That needs a date (and a time like 19:30, or none).", "error")
+            return redirect(url_for("team_availability", tid=tid) + "#events")
+        cut = (datetime.now().date() - timedelta(days=30)).isoformat()
+        evs = [x for x in events_of(t) if x["date"] >= cut]
+        if len(evs) >= MAX_EVENTS:
+            flash(f"That's {MAX_EVENTS} events already: remove some first.", "error")
+            return redirect(url_for("team_availability", tid=tid) + "#events")
+        e.update(id=secrets.token_hex(4), by=g.user.id)
+        info = t.sync_info
+        info["events"] = evs + [e]
+        store.update_team(tid, sync=info)
+        flash(f"{EVENT_KINDS[e['kind']]} on {label_of(date.fromisoformat(e['date']))} added: everyone can mark if they can play.", "ok")
+        return redirect(url_for("team_availability", tid=tid))
 
     @app.post("/teams/<int:tid>/premier/availability/remind")
     def team_availability_remind(tid: int):
@@ -266,7 +385,7 @@ def register(app, store, get_team, h: dict):
         if not url:
             flash("Add a Discord webhook under the team's ⚙ Settings first.", "error")
             return redirect(url_for("team_availability", tid=tid))
-        days = match_days(h["brief_cfg"](t).get("days") or [], schedule(t))[:4]
+        days = columns(t)[:6]                                 # 4.88: the next Premier days and events
         sums, members, _ = summaries(t, days)
         text, ping = reminder_text(sums, {m["pid"]: m["discord_id"] for m in members if m["discord_id"]}, t.name,
                                    url_for("team_availability", tid=tid, _external=True))
@@ -304,9 +423,13 @@ def register(app, store, get_team, h: dict):
         body = request.get_json(silent=True)
         if not isinstance(body, dict):
             return jsonify(error="expected JSON"), 400
+        raw = str(body.get("day") or "")                      # 4.88: "YYYY-MM-DD", "…#p" (practice) or "…#e<id>" (event)
+        mk = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(#p|#e[0-9a-f]{8})?", raw)
         try:
-            day = date.fromisoformat(str(body.get("day"))).isoformat()
-        except (TypeError, ValueError):
+            day = date.fromisoformat(mk.group(1)).isoformat() + (mk.group(2) or "") if mk else None
+        except ValueError:
+            day = None
+        if day is None:
             return jsonify(error="bad day"), 400
         members, _ = members_of(t)
         pid = me(members)                    # always your own row, whatever the page sends
@@ -320,17 +443,17 @@ def register(app, store, get_team, h: dict):
         store.prune_availability((datetime.now().date() - timedelta(days=30)).isoformat())
         return jsonify(ok=True)
 
-    def days_of(t, days: list[date]) -> dict[str, dict]:
-        """4.82: the summaries of the given days that are match days, by ISO day (one pass for the week ahead)."""
-        wd = h["brief_cfg"](t).get("days") or DEFAULT_DAYS
-        sched = schedule(t)
-        ds = []
-        for day in days:
-            if day.weekday() in wd:
-                m, po = map_on(sched, day.isoformat())
-                ds.append({"day": day.isoformat(), "label": f"{WEEKDAY[day.weekday()]} {day.day:02d}.{day.month:02d}.",
-                           "map": m, "playoffs": po, "today": False})
-        return {s["day"]: s for s in summaries(t, ds)[0]} if ds else {}
+    def days_of(t, days: list[date]) -> dict[str, list[dict]]:
+        """4.82: the summaries of the given days, by ISO day (one pass for the week ahead). 4.88: a list per day: the
+        match (your match days) first, then Premier practice and your events, each with who can play."""
+        if not days:
+            return {}
+        cols = [c for c in columns(t, min(days), (max(days) - min(days)).days + 1)
+                if c["date"] in {d.isoformat() for d in days} and (c["kind"] != "match" or c["ours"])]
+        out: dict[str, list[dict]] = {}
+        for s in (summaries(t, cols)[0] if cols else []):
+            out.setdefault(s["date"], []).append(s)
+        return out
 
     def ping_of(t, day: date) -> tuple[dict | None, dict[int, str]]:
         """4.85: the day's summary (None if it's no match day) and the players' Discord ids."""
@@ -343,6 +466,7 @@ def register(app, store, get_team, h: dict):
         return lambda day: map_on(sched, day.isoformat())
 
     app.extensions["nexus"]["match_map"] = map_fn
+    app.extensions["nexus"]["avail_cols"] = columns
     app.extensions["nexus"]["avail_ping"] = ping_of
     app.extensions["nexus"]["avail_days"] = days_of
     app.extensions["nexus"]["avail_line"] = summary_line
