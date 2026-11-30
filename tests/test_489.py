@@ -54,12 +54,13 @@ def test_page(app, monkeypatch):  # noqa: F811 (fixture)
     end = av.label_of(today + datetime.timedelta(days=5))
     assert f"The stage ends on {end}" in page and "Riot hasn&#39;t announced" in page.replace("hasn't", "hasn&#39;t")
     assert f'title="{av.label_of(today + datetime.timedelta(days=6))} ·' not in page           # nothing after the stage
-    # the points: out of reach, the playoff days go
+    # the points: out of reach, the playoff days stay (4.92.1), marked not qualified
     info = store.team(tid).premier_info if hasattr(store.team(tid), "premier_info") else {}
     store.update_team(tid, premier={**info, "name": "Squad", "tag": "SQ", "placement": {"points": 150, "division": 13}})
     page = c.get(f"/teams/{tid}/premier/availability").data.decode()
     po = f'title="{av.label_of(today + datetime.timedelta(days=4))} · Playoffs'
-    assert "Playoffs: out of reach this stage" in page and "can get to 350 at most" in page and po not in page
+    assert "Playoffs: out of reach this stage" in page and "can get to 350 at most" in page and po + " (not qualified)" in page
+    assert "you can say who&#39;s in anyway" in page.replace("who's", "who&#39;s")
     store.update_team(tid, premier={**info, "name": "Squad", "tag": "SQ", "placement": {"points": 650, "division": 13}})
     page = c.get(f"/teams/{tid}/premier/availability").data.decode()
     assert "you&#39;re in with 650 points" in page.replace("you're", "you&#39;re") and po in page
