@@ -4,6 +4,22 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.94.0
+- **Map prep on the real map** (Practice › Aim on maps › *Map prep*, also from Today and the match screen). About 10
+  minutes in the 3D map, one drill after the other:
+  1. **Walk the map:** each rep names one of the map's callouts ("Go to B Main") and you walk there with your keys. It
+     counts the moment you're in it. The name stays on the screen, so there's nothing to read against the clock.
+     - After 20 s it shows on the minimap. After a minute you're put there and the rep counts as missed.
+     - Each rep starts where the last one ended, so it's a walk through the whole map.
+     - At the end you see the time to each callout.
+  2. **Hold** its two most played angles, **enter** its most played site, a **retake** and a **post-plant**, all from
+     your replays on that map.
+  3. **Your lineups** there, if you saved any.
+  Maps without replays get the walk only. *Only walk the map* starts just that.
+- **The old map prep is gone:** the trainer's "Map prep" (one taps and boxes in front of you with a callout to react
+  to) and the *Map angles* scenario. Old runs still count; the trainer now points to the map prep on the map, and its
+  old link goes there.
+
 ## 4.93.0
 - **Match analysis in the review evening**, under the rounds, worked out from the match data (kills with everyone's
   position at that moment, plant, defuse, utility per round). Round numbers jump to the round.

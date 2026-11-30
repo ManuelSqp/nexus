@@ -16,7 +16,6 @@ from flask import abort, g, jsonify, redirect, render_template, request, url_for
 from ..stats import aim as am
 from ..stats import aim_insights as ai
 from ..stats import trainingeffect as te
-from ..stats import mapangles as ma
 from ..stats import sandbox as sbx
 from ..stats import trainer as tr
 from ..stats import drills as dr
@@ -57,19 +56,6 @@ def sens_chart(rec: dict, w: int = 560, h: int = 200) -> dict:
 
 
 def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = ()) -> None:
-    from collections import Counter
-
-    from ..maps import MapRegistry
-    reg = MapRegistry(store.data_dir / "cache")
-
-    def map_order(pid: int) -> list[str]:
-        played = Counter(r.get("map") for r in filter_rows(sr.games(pid).rows(), "everything"))
-        return sorted(set(known_maps) | {m for m in played if m}, key=lambda m: (-played.get(m, 0), m))
-
-    def angle_maps(pid: int, missing: dict | None = None) -> dict:
-        """Map angles: the maps with positions, the ones this player plays most first."""
-        return ma.for_maps(reg, map_order(pid), missing)
-
     def path(pid: int) -> Path:
         return sr.games(pid).path.parent / "trainer.json"
 
@@ -121,13 +107,8 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         play = request.args.get("play")
         rec = tr.recommend(d.get("sensfind", []), runs=runs if d.get("sens_normal") else None)   # 4.69.1
         pl = plans(pid, runs, setup)
-        missing: dict = {}
-        amaps = angle_maps(pid, missing)
-        # 4.69.1: map prep for every map; the ones without map angles get the warm-up, the skill and the quiz
-        prep_plans = {f"prep_{m}": tr.plan_prep(m, amaps.get(m, []), runs) for m in map_order(pid)}
-        prep_map = request.args.get("map", "")
-        if start == "prep" and f"prep_{prep_map}" in prep_plans:
-            start = f"prep_{prep_map}"
+        if start == "prep":                                   # 4.94: map prep is on the real map now
+            return redirect(url_for("aim_prep", pid=pid, map=request.args.get("map", "")))
         cs = customs()
         extra = extra_of(cs)
         skill_plans = {f"skill_{k}_{m}": tr.plan_skill(k, m, runs, extra) for k in tr.SKILLS for m in tr.SESSION_MINUTES}
@@ -142,16 +123,15 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                    "teams": [{"id": t.id, "name": t.name} for t in my_teams().values()],
                    "save": url_for("trainer_sandbox_save", pid=pid), "skills": [[k, v["name"]] for k, v in tr.SKILLS.items()],
                    "skill_names": {k: v["name"] for k, v in tr.SKILLS.items()}}
-        return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=amaps,
-                               angles_missing=missing,
-                               prep_plans=prep_plans, all_plans={**pl, **skill_plans, **prep_plans}, prep_map=prep_map if f"prep_{prep_map}" in prep_plans else next(iter(amaps), ""),
+        return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None,
+                               all_plans={**pl, **skill_plans},
                                skills=tr.skill_ratings(runs, extra), skill_plans=skill_plans, minutes=tr.SESSION_MINUTES,
                                sandbox=sandbox,
                                groups=tr.GROUPS, part_names=tr.PARTS, rec=rec, sens_normal=bool(d.get("sens_normal")),
                                sens_runs=sum(1 for r in runs if "sens" in r), step=tr.sens_step(setup.get("sens"), rec["sens"]) if rec else None,
                                chart=sens_chart(rec) if rec else None,
                                scenarios=tr.scenario_list(), summary=tr.summary(runs), plans=pl, levels=tr.LEVELS,
-                               start=start if start in pl or start in skill_plans or start in prep_plans else "",
+                               start=start if start in pl or start in skill_plans else "",
                                play=play if play in tr.SCENARIOS or play in extra else "", setup=setup, numbers=tr.numbers(setup),
                                target_presets=tr.TARGET_PRESETS, target_defaults=tr.TARGET_DEFAULTS,
                                n_runs=len(runs), today=sum(1 for r in runs if r.get("d") == date.today().isoformat()),
@@ -261,7 +241,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                             "score": total, "t": time.time()})
                 del log[:-MAX_LOG]
                 _write(aim_path(pid), a)
-        row = next(x for x in tr.summary(d["runs"], extra) if x["id"] == run["s"])
+        row = next((x for x in tr.summary(d["runs"], extra) if x["id"] == run["s"]), {"best": None, "runs": 0})
         return jsonify(ok=True, **res, best=row["best"], runs=row["runs"])
 
     @app.post("/profiles/<int:pid>/trainer/sens")

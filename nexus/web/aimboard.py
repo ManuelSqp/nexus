@@ -80,7 +80,7 @@ def register(app, store, sr, get_team) -> None:
             return redirect(url_for("team_aimboard", tid=tid))
         b, name, week, extra = current(t)
         mine = next((m["pid"] for m in t.member_list if m.get("user_id") == g.user.id), None)
-        choices = [(k, v["name"]) for k, v in tr.SCENARIOS.items()] + [(k, v["name"] + " (sandbox)") for k, v in extra.items()]
+        choices = [(k, v["name"]) for k, v in tr.SCENARIOS.items() if k not in tr.HIDDEN] + [(k, v["name"] + " (sandbox)") for k, v in extra.items()]
         return render_template("team_aimboard.html", t=t, tab="aimboard", b=b, ch_name=name, week=week,
                                skills=tr.SKILLS, choices=choices, picked=_read(path(tid), {}).get("challenges", {}).get(week, ""),
                                mine=mine, discord=bool(channel(t.discord_info, "focus")), premier_status=None)

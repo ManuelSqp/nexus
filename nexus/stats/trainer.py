@@ -280,8 +280,11 @@ for _k, _v in SCENARIOS.items():
 WARMUP = [("grid", 30), ("headline", 30), ("micro", 30)]       # short and the same every day
 
 
+HIDDEN = {"map_angles"}          # 4.94: map prep is on the real map now; old runs still count, it's no longer offered
+
+
 def scenario_list() -> list[dict]:
-    return [dict(v, id=k) for k, v in SCENARIOS.items()]
+    return [dict(v, id=k) for k, v in SCENARIOS.items() if k not in HIDDEN]
 
 
 def plan(kind: str, need: list[dict], runs: list[dict]) -> dict:
@@ -295,6 +298,8 @@ def plan(kind: str, need: list[dict], runs: list[dict]) -> dict:
         why: dict[str, str] = {}
         for x in need:
             for s, d in SCENARIOS.items():
+                if s in HIDDEN:
+                    continue
                 hit = len(set(d["focus"]) & set(x["focus"]))
                 if hit:
                     weight[s] = weight.get(s, 0) + hit * x["weight"]
@@ -383,6 +388,8 @@ def summary(runs: list[dict], extra: dict | None = None) -> list[dict]:
     by = {x["name"]: x for x in kv.summary(runs)}
     out = []
     for sid, sc in dict(SCENARIOS, **(extra or {})).items():
+        if sid in HIDDEN:                            # 4.94: not in the library any more
+            continue
         x = by.get(sid)
         acc = [r["acc"] for r in runs if r["s"] == sid and "acc" in r][-10:]
         out.append({"id": sid, "name": sc["name"], "focus": sc.get("focus", []), "group": sc.get("group", "sandbox"),
@@ -774,7 +781,7 @@ SKILLS = {
                  "ladder": ["popups", "reflex", "reflex_close", "side_vision", "friend_foe", "reflex_small", "reflex_head",
                             "friend_foe_fast"]},
     "peeks": {"name": "Peeks and angles", "about": "Hold an angle and win the duel: wide swings, jiggles, runners, real map angles.",
-              "ladder": ["peek", "angle_wide", "holdangle", "peek_far", "angle_close", "map_angles", "angle_jiggle",
+              "ladder": ["peek", "angle_wide", "holdangle", "peek_far", "angle_close", "angle_jiggle",
                          "peek_fast", "angle_long", "angle_runners"]},
 }
 SESSION_MINUTES = (10, 20, 30)
@@ -879,21 +886,3 @@ def warmup_items(runs: list[dict]) -> list[dict]:
     return [{"id": s, "name": SCENARIOS[s]["name"], "seconds": 30, "why": why} for s in ["grid", *ladder]]
 
 
-# ------------------------------------------------------------------ 4.36: map prep before a match
-PREP_ANGLES = 4              # at most this many spots of the map
-
-
-def plan_prep(map_name: str, positions: list[dict], runs: list[dict]) -> dict:
-    """About 10 minutes for one map: one taps to warm up, every spot of the map (map angles, 60 s each, up to
-    PREP_ANGLES), one round of your weakest skill. Then the page offers the callouts quiz of that map.
-    positions: stats/mapangles.positions() of the map."""
-    items = [{"id": "onetap_heads", "name": SCENARIOS["onetap_heads"]["name"], "seconds": 45, "why": "warm-up"}]
-    for p in positions[:PREP_ANGLES]:
-        items.append({"id": "map_angles", "name": f"{map_name}: {p['name']}", "seconds": 60, "why": map_name,
-                      "angle": {"map": map_name, "id": p["id"]}})
-    weak = weakest_skill(runs)
-    if weak:
-        sid = SKILLS[weak]["ladder"][min(2, len(SKILLS[weak]["ladder"]) - 1)]
-        items.append({"id": sid, "name": SCENARIOS[sid]["name"], "seconds": 45, "why": SKILLS[weak]["name"].lower()})
-    return {"kind": "prep", "name": f"Map prep: {map_name}", "map": map_name,
-            "minutes": math.ceil(sum(x["seconds"] + 5 for x in items) / 60), "items": items}

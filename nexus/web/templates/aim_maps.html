@@ -20,6 +20,16 @@
   </div>
 </section>
 
+{# 4.94: map prep on the real map #}
+<section class="card am-warm" id="am-prep">
+  <div><b>Map prep</b> <span class="muted small">about 10 minutes on the real map before a match: walk its callouts, hold its angles, enter its site, a retake and a post-plant from your replays, then your lineups there.</span></div>
+  <form class="row" style="gap:8px;flex-wrap:wrap" method="get" action="{{ url_for('aim_prep', pid=p.id) }}">
+    <select name="map" aria-label="Map">{% for x in prep %}<option value="{{ x.map }}" translate="no">{{ x.map }} · {{ x.why }}</option>{% endfor %}</select>
+    <button class="btn primary">Start map prep</button>
+    {% if prep %}<a class="btn ghost" href="{{ url_for('aim_walk', pid=p.id, map_name=prep[0].map) }}">Only walk the map</a>{% endif %}
+  </form>
+</section>
+
 {% if week and week.total %}
 {# 4.65: your week: the drills you played, week by week, and what got better #}
 <section class="card am-week" id="am-week">

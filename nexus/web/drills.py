@@ -36,6 +36,9 @@ MODES = ("hold", "attack", "track", "clear", "entry", "retake", "postplant", "pl
 GENERAL_ID = re.compile(r"^g-(" + "|".join(MODES) + r")-[0-9a-f]{10}$")
 LINEUP_ID = re.compile(r"^l-[0-9a-f]{10}$")          # 4.81: a map's lineup practice (stats/lineups.py drill_id)
 QUEUE_G = re.compile(r"^g-(" + "|".join(MODES) + r")-([0-9a-f]{10})@([A-Za-z' ]{2,24})$")   # 4.67: a general drill in a queue
+QUEUE_X = re.compile(r"^(walk|lineup)@([A-Za-z' ]{2,24})$")   # 4.94: walk a map, a map's lineups, in a queue
+WALK_ID = re.compile(r"^w-[0-9a-f]{10}$")                    # 4.94: walking a map (stats/drills.py walk_id)
+WALK_REPS = 8
 PEEKS = ("wide", "jiggle", "crouch", "jump", "two")
 DIFFS = {"easy": 0.9, "medium": 0.6, "hard": 0.42, "pro": 0.3}   # the enemies' reaction time (s)
 DEFAULT_REPS = {"hold": 20, "attack": 5, "track": 1, "clear": 3, "entry": 5, "retake": 5, "postplant": 10, "place": 5}
@@ -186,7 +189,7 @@ def register(app, store, sr, view_profile) -> None:
             d["url"] = drill_link(pid, d["id"], d["map"])
         return render_template("aim_maps.html", p=p, active_pid=pid, can_edit=can_edit, boot=boot, week=week,
                                goals=goals, goal_ideas=goal_ideas, goal_fmt=dg.fmt,
-                               match_teams=match_teams(p))
+                               match_teams=match_teams(p), prep=prep_maps(p))
 
     @app.get("/api/profiles/<int:pid>/aim/drills")
     def aim_drills_api(pid: int):
@@ -244,11 +247,14 @@ def register(app, store, sr, view_profile) -> None:
             abort(403)
         g_id = GENERAL_ID.match(drill_id)
         l_id = LINEUP_ID.match(drill_id)
-        if not g_id and not l_id and find_drill(p, drill_id) is None:
+        w_id = WALK_ID.match(drill_id)
+        if not g_id and not l_id and not w_id and find_drill(p, drill_id) is None:
             abort(404)
         body = request.get_json(silent=True) or {}
         if l_id and isinstance(body, dict):
             body["kind"] = "lineup"
+        if w_id and isinstance(body, dict):
+            body["kind"] = "walk"
         run = dr.clean_run(body)
         if run is None:
             return jsonify(error="That's no run."), 400
@@ -265,7 +271,7 @@ def register(app, store, sr, view_profile) -> None:
         out = []
         for x in (request.args.get("queue") or "").split(",")[:40]:
             x = x.strip()
-            if x and x != current and (QUEUE_G.match(x) or re.fullmatch(r"[A-Za-z0-9_-]{1,80}", x)) and x not in out:
+            if x and x != current and (QUEUE_G.match(x) or QUEUE_X.match(x) or re.fullmatch(r"[A-Za-z0-9_-]{1,80}", x)) and x not in out:
                 out.append(x)
         return out
 
@@ -285,6 +291,11 @@ def register(app, store, sr, view_profile) -> None:
         q = {"queue": ",".join(items[1:])} if items[1:] else {}
         if total:
             q["wt"] = total
+        x = QUEUE_X.match(items[0])
+        if x:                                                     # 4.94: walk the map / the map's lineups
+            if x.group(1) == "walk":
+                return url_for("aim_walk", pid=pid, map_name=x.group(2), **q)
+            return url_for("aim_lineup_play", pid=pid, map_name=x.group(2), reps=5, **q)
         m = QUEUE_G.match(items[0])
         if m:
             mode, sid, name = m.groups()
@@ -644,10 +655,94 @@ def register(app, store, sr, view_profile) -> None:
                 "keys_api": url_for("aim_keys"), "defaults": dr.default_keys(), "gun": dr.gun("Classic"),
                 "guns": {n: dr.gun(n) for n in dr.GUNS}, "hp": dr.HP, "history": dr.summary(runs, "lineup"),
                 "chart": dch.chart(runs, "lineup", goal_of(dg.read(stats_dir(pid)), did)),
-                "list": url_for("aim_lineups", pid=pid), "util_col": COLS, "queue": None, "next": None, "step": None,
+                "list": url_for("aim_lineups", pid=pid), "util_col": COLS,
+                "queue": queue_of(f"lineup@{name}"), "next": item_url(pid, queue_of(f"lineup@{name}")),   # 4.94: in map prep
+                "step": step(queue_of(f"lineup@{name}")),
                 "agents": ext.get("agents_boot", dict)(),
                 **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
         return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
+
+    # ---- 4.94: map prep on the real map: walk the map's callouts, then its spots and your lineups there
+    def real_map(name: str) -> str | None:
+        """The map's own name if Nexus knows it (the game's files, replays, valorant-api.com), else None."""
+        if not re.fullmatch(r"[A-Za-z' ]{2,24}", name or ""):
+            return None
+        hit = next((m for m in map_matches() if m.lower() == name.lower()), None)
+        if hit:
+            return hit
+        try:
+            from ..maps import MapRegistry
+            mi = MapRegistry(data_dir / "cache").get(name=name)
+            return mi.name if mi is not None and mi.callouts else None
+        except Exception:
+            return None
+
+    @app.get("/profiles/<int:pid>/aim/walk/<map_name>")
+    def aim_walk(pid: int, map_name: str):
+        p, can_edit = view_profile(pid)
+        name = real_map(map_name)
+        if name is None:
+            abort(404)
+        did = dr.walk_id(name)
+        setup = _read(stats_dir(pid) / "trainer.json", {}).get("setup", {})
+        runs = dr.read_runs(stats_dir(pid)).get(did, [])
+        ext = app.extensions["nexus"]
+        try:
+            reps = max(3, min(20, int(request.args.get("reps") or WALK_REPS)))
+        except ValueError:
+            reps = WALK_REPS
+        title = "Walk the map"
+        me = f"walk@{name}"
+        boot = {"map": name, "api": "/api/maps3d/", "pid": pid, "mode": "walk", "spot": None, "title": title,
+                "drill": {"id": did, "map": name, "mode": "walk", "where": "Callouts"},
+                "opts": {"reps": reps, "react": 0.3, "foes": 0}, "start": None,
+                "runs_api": url_for("aim_drill_runs", pid=pid, drill_id=did), "can_save": can_edit,
+                "sens": setup.get("sens") or 0.4, "dpi": setup.get("dpi") or 800, "scale": setup.get("scale") or 1, "targets": setup.get("targets") or {},
+                "keys": read_keys(data_dir, g.user.id), "actions": [[k, lbl] for k, (lbl, _d) in dr.ACTIONS.items()],
+                "keys_api": url_for("aim_keys"), "defaults": dr.default_keys(), "gun": dr.gun("Classic"),
+                "guns": {n: dr.gun(n) for n in dr.GUNS}, "hp": dr.HP, "history": dr.summary(runs, "walk"),
+                "chart": dch.chart(runs, "walk", goal_of(dg.read(stats_dir(pid)), did)),
+                "list": url_for("aim_maps", pid=pid) + "#am-prep", "util_col": COLS,
+                "queue": queue_of(me), "next": item_url(pid, queue_of(me)), "step": step(queue_of(me)),
+                "agents": ext.get("agents_boot", dict)(),
+                **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
+        return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
+
+    @app.get("/profiles/<int:pid>/aim/prep")
+    def aim_prep(pid: int):
+        """Map prep before a match, on the real map (?map=): walk its callouts, hold its angles, enter its site, a
+        retake and a post-plant from your replays on it, then your lineups there; one after the other."""
+        p, _e = view_profile(pid)
+        name = real_map(request.args.get("map") or "")
+        if name is None:
+            flash("Pick a map for the map prep.", "error")
+            return redirect(url_for("aim_maps", pid=pid) + "#am-prep")
+        by = map_matches()
+        sp = map_spots(p, name, by[name], False)[0] if name in by else None
+        has_lu = any(x["map"] == name for x in lu.read(stats_dir(pid)))
+        q = dr.map_prep(sp, name, has_lu)
+        return redirect(item_url(pid, q, len(q)))
+
+    def prep_maps(p) -> list[dict]:
+        """The maps for map prep: this week's Premier map of your teams first, then the ones you have replays of."""
+        out, seen = [], set()
+        for mt in match_teams(p):
+            if mt["map"] not in seen:
+                out.append({"map": mt["map"], "why": f"{mt['team']}: this week"})
+                seen.add(mt["map"])
+        by = map_matches()
+        for m in sorted(by, key=lambda m: (-len(by[m]), m)):
+            if m not in seen:
+                out.append({"map": m, "why": f"{len(by[m])} replays"})
+                seen.add(m)
+        for t in store.all_teams():                               # the rest of your teams' map pools: walking only
+            if any(x.get("pid") == p.id for x in t.member_list):
+                for m in t.map_list:
+                    if m not in seen and real_map(m):
+                        out.append({"map": m, "why": "map pool"})
+                        seen.add(m)
+        return out
+    app.extensions["nexus"]["prep_maps"] = prep_maps
 
     @app.post("/api/profiles/<int:pid>/aim/lineups")
     def aim_lineup_save(pid: int):

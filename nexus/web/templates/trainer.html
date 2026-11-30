@@ -339,44 +339,12 @@
 </section>
 
 
-{% if prep_plans %}
+{# 4.94: map prep is on the real map now (Practice › Aim on maps); the old "Map angles" is gone #}
 <section class="card tr-prep" id="tr-prep">
   <h2>Map prep</h2>
-  <p class="small muted" style="margin:-4px 0 12px;max-width:80ch">About 10 minutes before a match on that map: one taps to warm up, then every
-    spot of the map you can stand on (map angles), one round of your weakest skill, and at the end the callouts quiz of
-    that map. The match-day page links here with the week's map.</p>
-  <div class="tr-ang-row">
-    <label>Map<select id="tr-prep-map">{% for k, pl in prep_plans.items() %}<option value="{{ k }}" {{ 'selected' if pl.map == prep_map }} translate="no">{{ pl.map }}</option>{% endfor %}</select></label>
-    <button type="button" class="btn primary" id="tr-prep-go" data-plan="prep_{{ prep_map }}">Start map prep</button>
-  </div>
-  <div class="small muted" id="tr-prep-list" style="margin-top:8px"></div>
+  <p class="small muted" style="margin:-4px 0 10px;max-width:80ch">Map prep is on the real 3D map now: walk the map's callouts, hold its angles, enter its site, a retake and a post-plant, then your lineups there.</p>
+  <a class="btn primary" href="{{ url_for('aim_maps', pid=p.id) }}#am-prep">Map prep on the map</a>
 </section>
-<script>
-(function () {
-  const sel = document.getElementById('tr-prep-map'), go = document.getElementById('tr-prep-go'), list = document.getElementById('tr-prep-list');
-  if (!sel) return;
-  const P = window.NEXUS_TRAINER_PREP || {};
-  const show = () => { go.dataset.plan = sel.value; const p = P[sel.value]; list.textContent = p ? p.minutes + ' min · ' + p.items.map(i => i.name).join(' · ') : ''; };
-  sel.addEventListener('change', show); window.addEventListener('DOMContentLoaded', show); show();
-})();
-</script>
-{% endif %}
-
-{% if angles %}
-<section class="card tr-angles" id="tr-angles">
-  <h2>Map angles</h2>
-  <p class="small muted" style="margin:-4px 0 12px;max-width:80ch">Stand on a real site and hold it: enemies peek from the callouts in front of
-    you, at their real direction and distance on the map (from the map's callouts: no walls or heights, so each spot gets a
-    piece of cover and everyone is at your height). The callout shows when one appears: call it. Only a headshot kills.</p>
-  <div class="tr-ang-row">
-    <label>Map<select id="tr-ang-map">{% for m in angles %}<option translate="no">{{ m }}</option>{% endfor %}</select></label>
-    <label>Where<select id="tr-ang-pos"></select></label>
-    <button type="button" class="btn primary" id="tr-ang-play">Play · 60 s</button>
-  </div>
-  <div class="small muted" id="tr-ang-spots" style="margin-top:8px"></div>
-  {% if angles_missing %}<p class="small muted" style="margin:8px 0 0">Not here yet: {% for m, why in angles_missing.items() %}<span translate="no">{{ m }}</span> ({{ why }}){{ ', ' if not loop.last }}{% endfor %}. The map data comes from valorant-api.com and is refreshed every week.</p>{% endif %}
-</section>
-{% endif %}
 
 <h2>Scenario library <span class="muted" style="font-weight:400">{{ summary|length }}</span></h2>
 <p class="small muted" style="margin:-4px 0 12px;max-width:80ch">Click a scenario, then click once more to lock the mouse. Esc pauses,
@@ -542,7 +510,6 @@
 </div>
 
 <script>
-window.NEXUS_TRAINER_PREP = {{ prep_plans|tojson }};
 window.NEXUS_TRAINER = {{ {
   'scenarios': scenarios, 'plans': all_plans, 'start': start, 'play': play, 'can_save': can_save, 'scale': setup.scale or 1,
   'summary': summary, 'angles': angles, 'sandbox': sandbox,

@@ -543,7 +543,8 @@ def read_runs(stats_dir: Path) -> dict:
 KINDS = {"death": "s", "hold": "s", "attack": "s", "track": "%", "clear": "%",      # what a rep's number is
          "entry": "s", "retake": "s", "postplant": "s",                              # 4.54
          "place": "°",                                   # 4.77: crosshair placement, degrees off the heads
-         "lineup": "°"}                                  # 4.81: lineups, degrees off the saved aim
+         "lineup": "°",                                  # 4.81: lineups, degrees off the saved aim
+         "walk": "s"}                                    # 4.94: walk the map, seconds to each callout
 HIGHER = {"track", "clear"}                     # the bigger the better (the others: times, the smaller the better)
 
 
@@ -553,7 +554,7 @@ def clean_run(body: dict) -> dict | None:
     reps = body.get("reps")
     kind = body.get("kind") if body.get("kind") in KINDS else "death"
     top = (100.0 if KINDS[kind] == "%" else 180.0 if KINDS[kind] == "°"
-           else 120.0 if kind in ("attack", "entry", "retake") else 30.0)       # moving: up to a minute
+           else 120.0 if kind in ("attack", "entry", "retake", "walk") else 30.0)       # moving: up to a minute
     if not isinstance(reps, list) or not 0 < len(reps) <= 50:
         return None
     out_reps = []
@@ -611,7 +612,7 @@ def summary(runs: list[dict], kind: str = "death") -> dict:
 # ------------------------------------------------------------------------------------------------ 4.65: your week
 MODE_NAMES = {"death": "Your deaths", "hold": "Hold an angle", "attack": "Take an angle", "track": "Tracking",
               "clear": "Clear a site", "entry": "Entry", "retake": "Retake", "postplant": "Post-plant",
-              "place": "Crosshair placement", "lineup": "Lineups"}
+              "place": "Crosshair placement", "lineup": "Lineups", "walk": "Walk the map"}
 WEEKS = 8
 
 
@@ -761,6 +762,25 @@ WARM_MAX = 6                  # drills in a warm-up (about 10 minutes)
 def token(mode: str, sid: str, map_name: str) -> str:
     """A general drill in a queue: g-<mode>-<spot>@<map>; a death drill is its own id."""
     return f"g-{mode}-{sid}@{map_name}"
+
+
+def walk_id(map_name: str) -> str:
+    """4.94: the runs of walking one map: "w-" + 10 hex digits of the map's name."""
+    return "w-" + hashlib.sha1(map_name.lower().encode()).hexdigest()[:10]
+
+
+def map_prep(sp: dict | None, map_name: str, lineups: bool) -> list[str]:
+    """4.94: map prep on the real map, about 10 minutes: walk the map's callouts first, then the spots your replays
+    know on it (the two most played angles to hold, the most played site to enter, a retake and a post-plant), then
+    your lineups there. -> queue tokens (walk@map, g-…@map, lineup@map)."""
+    out = [f"walk@{map_name}"]
+    if sp:
+        out += [token("hold", a["id"], map_name) for a in (sp.get("angles") or [])[:2]]
+        out += [token("entry", s["id"], map_name) for s in (sp.get("sites") or [])[:1]]
+        out += [token(k, r["id"], map_name) for r in (sp.get("retakes") or [])[:1] for k in ("retake", "postplant")]
+    if lineups:
+        out.append(f"lineup@{map_name}")
+    return out
 
 
 def warmup(week: dict, suggested: list[dict], suggested_map: str, track: tuple[str, str] | None,
