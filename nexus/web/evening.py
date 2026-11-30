@@ -4,8 +4,9 @@ Whoever starts the evening hosts it: the host moves from round to round and ever
 jumps along (the page asks the server every few seconds). Everyone marks his own rounds; the summary at the
 end goes to the practice plan and, if the owner wants, to Discord.
 
-Files: data/teams/<tid>/evenings/<id>.json (facts, marks, state) and <id>.replay.json (the minimap replay,
-made the first time someone opens it).
+Files: data/teams/<tid>/evenings/<id>.json (facts, marks, state), <id>.replay.json (the minimap replay,
+made the first time someone opens it) and (4.93) <id>.review.json (the match analysis: timeline, first deaths, trades,
+ultimates, clutches; stats/matchreview.py).
 
 4.74 (the scrim review): the comp you played against your comp for the map, where each kill was, and per round the
 strat you ran (anyone picks it) against the utility used (stats/evening.py comp_check, strat_util, util_check)."""
@@ -25,9 +26,11 @@ from ..parse import parse_match
 from ..discord import channel as _channel
 from ..stats import econreview
 from ..stats import evening as ev_stats
+from ..stats import matchreview
 from ..stats import prepresult
 
 SID_RE = re.compile(r"[0-9a-f]{10}")
+EXTRA = (".replay.json", ".review.json")          # the files next to an evening's own
 PRESENT_S = 20                   # someone counts as "here" this long after his last refresh
 MAX_NOTE = 200
 REPLAY_V = 2                     # 4.18: the replay file's positions and utility when there is one
@@ -70,7 +73,7 @@ def register(app, store, sr, get_team) -> None:
 
     def evenings(tid: int) -> list[dict]:
         d = edir(tid)
-        out = [x for x in (_read(p) for p in d.glob("*.json") if not p.name.endswith(".replay.json")) if x] if d.exists() else []
+        out = [x for x in (_read(p) for p in d.glob("*.json") if not p.name.endswith(EXTRA)) if x] if d.exists() else []
         return sorted(out, key=lambda e: e.get("created", 0), reverse=True)
 
     def member_puuids(t) -> dict[str, int]:
@@ -117,6 +120,44 @@ def register(app, store, sr, get_team) -> None:
                 return names[m["puuid"]]
         dn = (g.user.display_name or "").split("#")[0].lower()
         return next((p["name"] for p in ev["players"] if p["name"].lower() == dn), "")
+
+    def review_of(t, ev: dict) -> dict | None:
+        """4.93: the match analysis (worked out once from the match data, kept next to the evening) and how this
+        evening compares with the team's last three. None if the match data is gone."""
+        p = edir(t.id) / f"{ev['id']}.review.json"
+        rv = _read(p)
+        if rv is None or rv.get("v") != matchreview.V:
+            raw = _read(cache / "matches" / f"{ev.get('match_id')}.json")
+            if not raw:
+                return None
+            try:
+                m = parse_match(raw)
+                from ..maps import MapRegistry
+                try:
+                    mi = MapRegistry(cache).get(m.map_id, m.map_name)
+                except Exception:
+                    mi = None
+                rv = matchreview.analyse(m, ev["side_team"], mi.area if mi and mi.callouts else None)
+            except Exception:
+                app.logger.exception("match review")
+                return None
+            _write(p, rv)
+        older = [e for e in evenings(t.id) if e.get("created", 0) < ev.get("created", 0) and e.get("id") != ev["id"]][:3]
+
+        def lab(e: dict) -> str:
+            sa = e.get("started_at") or ""
+            return f"{e.get('map') or '?'} {e.get('score') or ''}".strip() + (f" {sa[8:10]}.{sa[5:7]}." if len(sa) >= 10 else "")
+        rv = dict(rv)
+        rv["compare"] = matchreview.compare({"label": "This one", "rounds": ev.get("rounds") or []},
+                                            [{"label": lab(e), "rounds": e.get("rounds") or []} for e in older]) if older else None
+        return rv
+
+    def plan_with(summary: dict, rv: dict | None) -> dict:
+        """4.93: the analysis' practice items after the ones from the marks (none twice, six at most)."""
+        if rv:
+            have = {x["title"] for x in summary["plan"]}
+            summary["plan"] = (summary["plan"] + [x for x in matchreview.plan_items(rv) if x["title"] not in have])[:6]
+        return summary
 
     def can_host(t, ev: dict) -> bool:
         return bool(g.team_owner or ev.get("host_id") == g.user.id)
@@ -252,7 +293,7 @@ def register(app, store, sr, get_team) -> None:
             save(tid, ev)
             old = evenings(tid)[MAX_EVENINGS:]           # keep the newest ones
             for x in old:
-                for suffix in (".json", ".replay.json"):
+                for suffix in (".json",) + EXTRA:
                     (edir(tid) / f"{x['id']}{suffix}").unlink(missing_ok=True)
             return redirect(url_for("team_evening_session", tid=tid, sid=ev["id"]))
         pre = request.args.get("match", "")
@@ -265,10 +306,11 @@ def register(app, store, sr, get_team) -> None:
         ev = load(tid, sid)
         if "econ" not in ev:                                  # 4.76: an evening from before: worked out now
             ev = {**ev, "econ": econ_of(t, ev.get("match_id"))}
-        summary = ev_stats.summarize(ev)
+        rv = review_of(t, ev)                                 # 4.93: timeline, first deaths, trades, ults, clutches
+        summary = plan_with(ev_stats.summarize(ev), rv)
         prep = prep_of(t, ev)                                 # 4.84
         summary["prep"] = prepresult.lines(prep)
-        return render_template("team_evening_session.html", t=t, tab="evening", premier_status=None, ev=ev,
+        return render_template("team_evening_session.html", t=t, tab="evening", premier_status=None, ev=ev, rv=rv,
                                me=my_player(t, ev), host=can_host(t, ev), summary=summary, marks=ev_stats.MARKS,
                                boot=json.dumps({"state": state(t, ev), "rounds": ev["rounds"], "key": ev.get("key") or [],
                                                 "players": ev["players"], "me": my_player(t, ev), "host": can_host(t, ev),
@@ -283,7 +325,7 @@ def register(app, store, sr, get_team) -> None:
                                                 "summary": url_for("team_evening_summary", tid=tid, sid=sid), "marks": ev_stats.MARKS,
                                                 "agent_icon": url_for("agent_icon", name="__A__"),
                                                 "comp": ev.get("comp"), "strat_list": strat_list(tid, ev.get("map") or "", {x["id"] for x in prep}),
-                                                "econ": ev["econ"]}).replace("</", "<\\/"),
+                                                "econ": ev["econ"], "timeline": (rv or {}).get("timeline") or {}}).replace("</", "<\\/"),
                                discord=bool(_channel(t.discord_info, "review")))
 
     @app.get("/teams/<int:tid>/review-evening/<sid>/summary")
@@ -293,7 +335,7 @@ def register(app, store, sr, get_team) -> None:
         ev = load(tid, sid)
         if "econ" not in ev:
             ev = {**ev, "econ": econ_of(t, ev.get("match_id"))}
-        summary = ev_stats.summarize(ev)
+        summary = plan_with(ev_stats.summarize(ev), review_of(t, ev))
         summary["prep"] = prepresult.lines(prep_of(t, ev))    # 4.84
         return render_template("_evening_summary.html", t=t, ev=ev, host=can_host(t, ev), summary=summary,
                                discord=bool(_channel(t.discord_info, "review")))
@@ -389,7 +431,7 @@ def register(app, store, sr, get_team) -> None:
             ev = load(tid, sid)
             if not can_host(t, ev):
                 abort(403)
-            items = ev_stats.summarize(ev)["plan"]
+            items = plan_with(ev_stats.summarize(ev), review_of(t, ev))["plan"]
             if not items:
                 flash("Nothing to add yet: mark a few rounds first.", "error")
                 return redirect(url_for("team_evening_session", tid=tid, sid=sid) + "#summary")
@@ -427,7 +469,7 @@ def register(app, store, sr, get_team) -> None:
         ev = load(tid, sid)
         if not can_host(t, ev):
             abort(403)
-        for suffix in (".json", ".replay.json"):
+        for suffix in (".json",) + EXTRA:
             (edir(tid) / f"{sid}{suffix}").unlink(missing_ok=True)
         flash("Review evening deleted.", "ok")
         return redirect(url_for("team_evening", tid=tid))

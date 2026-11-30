@@ -4,6 +4,27 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.93.0
+- **Match analysis in the review evening**, under the rounds, worked out from the match data (kills with everyone's
+  position at that moment, plant, defuse, utility per round). Round numbers jump to the round.
+  - **Round timeline** (next to the kills): one lane per player, theirs too. It shows first contact, kills, the
+    death and how long they were alive, with the plant and defuse marked.
+  - **First deaths:** who of you died first how often (and in what % of rounds), where (the callout), against which
+    agent, and how many of those rounds were lost. The opening duels won and lost.
+  - **Trades:** for every death of yours, whether it was traded within 3 seconds, per player and for the team. For
+    each untraded death, the nearest teammate alive and how many metres away, in red when over 15 m ("nobody there
+    to trade").
+  - **Ultimates:** the rounds each player used the ultimate, and the rounds it was probably ready but not used.
+    - Points count kills, deaths, plants and defuses since the last ultimate. The orbs aren't in Riot's match data,
+      so it was often ready even earlier.
+    - "Probably ready" means 9 points or more: no ultimate costs more than 9.
+  - **Clutches:** every 1vX, yours and theirs, with who, against how many, from when, and the outcome.
+  - **Compared:** this evening against the team's last three, covering opening duels, untraded deaths per round and
+    every round tag, each marked better, worse or the same. *Keeps coming back* lists what showed up in three of the
+    evenings or more.
+- **Into the practice plan:** a player who dies first in 20 % of the rounds or more (4+ rounds) gets a *first-death
+  check* item, and a team that trades under 40 % of its deaths gets a *trade drill*. Both come with the numbers, after
+  the items from the marks.
 ## 4.92.1
 - **Playoff days stay in availability when the playoffs are out of reach.** 4.89 took them out once 600 points
   couldn't be reached any more. Now they stay as columns marked **Playoffs (not qualified)**, so everyone can still say

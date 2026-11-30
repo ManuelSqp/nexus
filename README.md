@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.92.1** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.93.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -879,6 +879,14 @@ together with the filters:
 
 The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
 days (Practice › Settings) are columns too, so everyone can say whether they're there.
+
+**Match analysis (4.93).** Under the rounds of a review evening: a **round timeline** (one lane per player with first
+contact, kills, death, plant and defuse), **first deaths** (who, how often, where, against which agent, rounds lost
+after it), **trades** (traded within 3 s or not; for each untraded death the nearest teammate and the distance, red
+over 15 m), **ultimates** (used in which rounds; probably ready but unused, from kills, deaths, plants and defuses since
+the last one, orbs not counted, 9 points being enough for any agent), **clutches** (every 1vX with the outcome) and
+**compared** (this evening against the last three, with what keeps coming back). A player who dies first a lot, or a
+team that hardly trades, gets an item in the practice plan.
 
 **Reminders, usual days and the bell (4.92).** *Premier › Availability › Reminders*: as many reminders as the team
 wants. Each one is for some kinds of days (matches, Premier practice, team practice, scrims & training), goes out at a

@@ -1,0 +1,72 @@
+{# 4.93: the match analysis under the review evening: first deaths, trades, ultimates, clutches, compared #}
+{% if rv %}{% set FD = rv.first_deaths %}{% set TR = rv.trades %}{% set UL = rv.ults %}{% set CL = rv.clutches %}
+<section class="card mr" id="analysis" style="margin-top:14px">
+  <div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Match analysis</h2>
+    <nav class="mrtabs" role="tablist" aria-label="Analysis">
+      {% for k, l in [('fd', 'First deaths'), ('tr', 'Trades'), ('ul', 'Ultimates'), ('cl', 'Clutches')] + ([('cmp', 'Compared')] if rv.compare else []) %}
+      <button type="button" role="tab" data-mr="{{ k }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ l }}</button>{% endfor %}
+    </nav></div>
+  <p class="small muted" style="margin:4px 0 10px">From the match data: who died first, which deaths were traded and how far help was, when the ultimates were used, every 1vX. Round numbers jump to the round. The timeline of each round is next to the kills.</p>
+
+  <div data-mrp="fd">
+    <div class="mrk"><div><b>{{ FD.opening.won }}–{{ FD.opening.lost }}</b><span>opening duels won–lost</span></div>
+      <div><b>{{ FD.lost_after }} of {{ FD.total }}</b><span>rounds lost after you died first</span></div></div>
+    {% if FD.rows %}<table class="mrt"><tr><th>Died first</th><th class="x">Rounds</th><th class="x">Lost</th><th>Where</th><th>Against</th></tr>
+      {% for r in FD.rows %}<tr><td><b>{{ r.name }}</b></td><td class="x">{{ r.n }} <span class="muted">({{ r.pct }} %)</span></td><td class="x">{{ r.lost }}</td>
+        <td class="small">{% for w, n in r.where %}{{ w }}{{ ' ×' ~ n if n > 1 }}{{ ', ' if not loop.last }}{% else %}<span class="muted">–</span>{% endfor %}</td>
+        <td class="small">{% for a, n in r.by %}{{ a }}{{ ' ×' ~ n if n > 1 }}{{ ', ' if not loop.last }}{% endfor %}</td></tr>
+      <tr class="rr"><td colspan="5">{% for n in r.rounds %}<a href="#r{{ n }}" data-go="{{ n }}">R{{ n }}</a>{{ ' ' if not loop.last }}{% endfor %}</td></tr>{% endfor %}</table>
+    {% else %}<p class="muted small">None of you died first in any round.</p>{% endif %}
+  </div>
+
+  <div data-mrp="tr" hidden>
+    <div class="mrk"><div><b>{{ TR.pct if TR.pct is not none else '–' }} %</b><span>of {{ TR.deaths }} deaths traded within 3 s</span></div>
+      <div><b>{{ TR.far }}</b><span>untraded with nobody within 15 m</span></div></div>
+    {% if TR.rows %}<table class="mrt"><tr><th>Player</th><th class="x">Deaths</th><th class="x">Traded</th><th class="x">Not traded</th><th class="x">Nobody near</th></tr>
+      {% for r in TR.rows %}<tr><td><b>{{ r.name }}</b></td><td class="x">{{ r.deaths }}</td><td class="x">{{ r.traded }}{% if r.pct is not none %} <span class="muted">({{ r.pct }} %)</span>{% endif %}</td><td class="x">{{ r.untraded }}</td><td class="x">{{ r.far }}</td></tr>{% endfor %}</table>{% endif %}
+    {% if TR.untraded %}<h3 class="mrh">Deaths that weren't traded</h3>
+    {% macro ut(x) %}<li><a href="#r{{ x.n }}" data-go="{{ x.n }}">R{{ x.n }}</a> {{ x.t }} · <b>{{ x.victim }}</b> <span>by</span> <span translate="no">{{ x.killer }}</span>{% if x.ka %} <span class="muted">({{ x.ka }})</span>{% endif %}{% if x.where %} <span>at</span> <span translate="no">{{ x.where }}</span>{% endif %}
+      · {% if x.near %}<span class="muted">nearest:</span> <span translate="no">{{ x.near }}</span> <span class="{{ 'far' if x.far }}">{{ x.m }} m</span>{% else %}<span class="far">nobody of you alive</span>{% endif %}</li>{% endmacro %}
+    <ul class="mrl">{% for x in TR.untraded[:8] %}{{ ut(x) }}{% endfor %}</ul>
+    {% if TR.untraded|length > 8 %}<details><summary class="small" style="cursor:pointer;margin-top:6px">All {{ TR.untraded|length }}</summary>
+      <ul class="mrl">{% for x in TR.untraded[8:] %}{{ ut(x) }}{% endfor %}</ul></details>{% endif %}{% endif %}
+  </div>
+
+  <div data-mrp="ul" hidden>
+    {% if not UL.known %}<p class="muted small">Riot's data for this match has no utility, so the ultimates can't be shown.</p>
+    {% else %}<table class="mrt"><tr><th>Player</th><th>Used in</th><th>Probably ready, not used</th><th class="x">Points at the end</th></tr>
+      {% for r in UL.rows %}<tr><td><b>{{ r.name }}</b> <span class="muted small">{{ r.agent }}</span></td>
+        <td>{% for n in r.used %}<a href="#r{{ n }}" data-go="{{ n }}">R{{ n }}</a>{{ ' ' if not loop.last }}{% else %}<span class="muted">never</span>{% endfor %}</td>
+        <td>{% for n in r.idle %}<a href="#r{{ n }}" data-go="{{ n }}" class="far">R{{ n }}</a>{{ ' ' if not loop.last }}{% else %}<span class="muted">–</span>{% endfor %}</td>
+        <td class="x">{{ r.left }}</td></tr>{% endfor %}</table>
+    <p class="small muted" style="margin:8px 0 0">Points count kills, deaths, plants and defuses since the last ultimate; the orbs aren't in Riot's match data, so it was often ready earlier. "Probably ready": 9 points or more, and no ultimate costs more than 9.</p>{% endif %}
+  </div>
+
+  <div data-mrp="cl" hidden>
+    <div class="mrk"><div><b>{{ CL.won }} of {{ CL.ours }}</b><span>of your clutches won</span></div>
+      <div><b>{{ CL.against_won }} of {{ CL.against }}</b><span>of theirs they won</span></div></div>
+    {% if CL.rows %}<ul class="mrl">{% for c in CL.rows %}<li><a href="#r{{ c.n }}" data-go="{{ c.n }}">R{{ c.n }}</a>
+      {% if c.ours %}<b>{{ c.who }}</b>{% else %}<span class="muted">them:</span> <span translate="no">{{ c.who }}</span>{% endif %} <b>1v{{ c.vs }}</b> <span class="muted small">{{ c.agent }} · from {{ c.t }} · {{ 'attack' if c.side == 'attack' else 'defense' }}</span>
+      <b class="{{ 'win' if c.won else 'loss' }}">{{ 'won' if c.won else 'lost' }}</b></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">No 1vX in this match.</p>{% endif %}
+  </div>
+
+  {% if rv.compare %}{% set C = rv.compare %}
+  <div data-mrp="cmp" hidden>
+    <table class="mrt cmpt"><tr><th></th>{% for c in C.cols %}<th class="x">{{ c }}</th>{% endfor %}<th></th></tr>
+      {% for r in C.rows %}<tr><td>{{ r.label }}</td>{% for v in r['values'] %}<td class="x {{ 'cur' if loop.first }}">{{ '–' if v is none else v }}{{ r.unit if v is not none }}</td>{% endfor %}
+        <td class="small {{ r.trend }}">{{ {'better': '▲ better', 'worse': '▼ worse', 'same': '= same'}.get(r.trend, '') }}</td></tr>{% endfor %}</table>
+    {% if C.back %}<p style="margin:10px 0 0"><b>Keeps coming back:</b> {% for b in C.back %}{{ b.text }} ({{ b.in }} of {{ C.n }} evenings){{ '; ' if not loop.last }}{% endfor %}</p>
+    {% else %}<p class="small muted" style="margin:10px 0 0">Nothing came up in three of the last {{ C.n }} evenings.</p>{% endif %}
+  </div>{% endif %}
+</section>
+<script>
+(function () {
+  const box = document.getElementById('analysis'); if (!box) return;
+  box.querySelectorAll('[data-mr]').forEach(b => b.addEventListener('click', () => {
+    box.querySelectorAll('[data-mr]').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+    box.querySelectorAll('[data-mrp]').forEach(p => { p.hidden = p.dataset.mrp !== b.dataset.mr; });
+  }));
+})();
+</script>
+{% endif %}
