@@ -17,6 +17,9 @@ background, every few minutes, the app:
   custom games (scrims) too. Only the IDs and times are sent; Nexus loads the matches from HenrikDev.
 - **Files only** (4.90): the app reads VALORANT's own files the way any editor would. It never talks to the Riot
   Client or the game, and never touches the game's memory.
+- **shows Nexus notifications as Windows notifications** (4.92): the team's reminders, match day, practice and
+  reports. The window (WebView2) can't use the browser's push notifications, so the app asks the server's bell every
+  minute (`/api/companion/inbox`) and shows what's new through the tray icon.
 
 Each of them can be switched off under *This PC*, which also shows the folders, what the app did lately and
 updates.

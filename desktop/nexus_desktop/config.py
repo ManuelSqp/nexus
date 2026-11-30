@@ -62,6 +62,8 @@ class Settings:
     game_settings_at: float = 0.0                                         # when they were sent
     game_log_sent: list = field(default_factory=list)                     # 4.90: match IDs from the log sent already
     game_log_at: float = 0.0
+    notify: bool = True                  # 4.92: the bell's new notifications as Windows notifications
+    inbox_after: int = 0                 # the newest one shown already (0: not asked yet, nothing old is shown)
 
 
 def load() -> Settings:

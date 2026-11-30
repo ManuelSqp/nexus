@@ -331,6 +331,8 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
     app.extensions["nexus"]["match_ping"] = ping_text
     app.extensions["nexus"].setdefault("ticks", []).append(tick_brief)
     app.extensions["nexus"]["ticks"].append(tick_ping)
+    from .reminders import register as register_reminders     # 4.92: the team's own reminders (after the brief's tick)
+    register_reminders(app, store, get_team)
     app.extensions["nexus"]["premier"] = pj
     app.extensions["nexus"]["week_map"] = lambda t: week_map(t)[0]
     app.extensions["nexus"]["next_avail"] = next_avail

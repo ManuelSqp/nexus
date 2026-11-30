@@ -340,6 +340,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             "nav_week": _nav_week(nav_ts),
             "nav_live": _nav_live(nav_ts),
             "nav_quiz": _nav_quiz(nav_me),
+            "nav_inbox": store.inbox_unread(user.id) if user else 0,     # 4.92: the bell
             "user": user,
             "nav_profiles": nav_ps,
             "nav_teams": nav_ts,
@@ -1607,6 +1608,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_replays(app, store, uploads, get_profile)
     from .gamelog import register as register_gamelog       # 4.90: matches from VALORANT's log (custom games)
     register_gamelog(app, store)
+    from .inbox import register as register_inbox            # 4.92: the bell, also for the Nexus app
+    register_inbox(app, store)
     from .overview import register as register_overview
     register_overview(app, store, started_at)
     if start_workers:

@@ -109,7 +109,7 @@
         <button type="button" class="btn sm" id="pushtest" hidden>Send a test</button>
         <button type="button" class="btn sm ghost" id="pushoff" hidden>Turn off on this device</button>
       </div>
-      <p class="small muted" style="margin:8px 0 0">On {{ push_devices }} device{{ '' if push_devices == 1 else 's' }}. iPhone and iPad: only in the installed app (iOS 16.4 or newer).</p>
+      <p class="small muted" style="margin:8px 0 0">On {{ push_devices }} device{{ '' if push_devices == 1 else 's' }}. iPhone and iPad: only in the installed app (iOS 16.4 or newer). Everything also lands in <a href="{{ url_for('inbox_page') }}">Notifications</a> (the bell); the switches below decide what is sent at all.</p>
       <form method="post" style="margin-top:12px"><input type="hidden" name="notify" value="1">
         {% for k, (label, desc) in push_kinds.items() %}<label class="switch" style="margin-bottom:6px"><input type="checkbox" name="n_{{ k }}" value="1" {{ 'checked' if push_on[k] }}><span class="tr" aria-hidden="true"></span>
           <span><b>{{ label }}</b><span class="small muted">{{ desc }}</span></span></label>{% endfor %}
@@ -135,6 +135,10 @@
   const post = (u, b) => fetch(u, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b || {})});
   async function sub() { const reg = await navigator.serviceWorker.ready; return [reg, await reg.pushManager.getSubscription()]; }
   async function show() {
+    if (window.pywebview) {                       // 4.92: the Nexus app (WebView2) can't do Web Push: the app itself shows them
+      st.innerHTML = 'In the Nexus app, notifications come from the app as <b>Windows notifications</b> (switch: <a href="{{ url_for('this_pc') }}">This PC</a>). They are also all under <a href="{{ url_for('inbox_page') }}">Notifications</a> (the bell).';
+      on.hidden = off.hidden = test.hidden = true; return;
+    }
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) { st.textContent = "This browser can't show notifications from websites" + (/iPhone|iPad/.test(navigator.userAgent) ? " here: install Nexus to your home screen first." : "."); return; }
     if (Notification.permission === 'denied') { st.textContent = "Notifications are blocked for this site: allow them in the browser's site settings."; return; }
     const [, s] = await sub();
@@ -153,7 +157,7 @@
   });
   off.addEventListener('click', async () => { const [, s] = await sub(); if (s) { await post('/api/push/unsubscribe', {endpoint: s.endpoint}); await s.unsubscribe(); } toast('Notifications off on this device'); show(); });
   test.addEventListener('click', async () => { const r = await post('/api/push/test'); toast(r.ok ? 'Test sent' : 'No device has notifications on', r.ok ? '' : 'error'); });
-  show();
+  show(); window.addEventListener('pywebviewready', show);
 })();
 </script>
 

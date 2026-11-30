@@ -62,6 +62,10 @@ class Api:
     def me(self) -> dict:
         return self._call("GET", "/api/companion/me")
 
+    def inbox(self, after: int) -> dict:
+        """4.92: {items: new notifications after that id (oldest first, each with a full link), latest, unread}."""
+        return self._call("GET", "/api/companion/inbox", params={"after": int(after)})
+
     # ---------------------------------------------------------------- KovaaK's
     def playlists(self, pid: int) -> list[dict]:
         return self._call("GET", f"/api/companion/players/{int(pid)}/playlists")["playlists"]

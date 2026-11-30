@@ -205,8 +205,9 @@ def day_summary(day: dict, members: list[dict], marks: dict, plan: list[dict], r
     level = "ok" if n_yes >= 5 else ("maybe" if n_yes + len(maybe) >= 5 else "short")
     notes = [{"name": m["name"], "note": (marks.get((m["pid"], day["day"])) or {}).get("note")} for m in members
              if (marks.get((m["pid"], day["day"])) or {}).get("note")]
+    usual = [m["pid"] for m in members if (marks.get((m["pid"], day["day"])) or {}).get("usual")]
     return {**day, "yes": yes, "maybe": maybe, "unknown": unknown, "no": [m for m in members if state[m["pid"]] == "no"],
-            "level": level, "missing": out_slots, "state": state, "notes": notes}
+            "level": level, "missing": out_slots, "state": state, "notes": notes, "usual": usual}
 
 
 def summary_line(s: dict) -> str:
@@ -267,6 +268,19 @@ def morning_text(s: dict, ids: dict[int, str], team: str, time: str, extra: list
     return "\n".join(lines)[:1900], sorted(set(ping))
 
 
+def usual_marks(marks: dict, usual: dict, members: list[dict], days: list[dict]) -> dict:
+    """4.92: each player's usual days ("I can always on Thursdays") where they haven't answered: {(pid, day key):
+    {state, note, usual: True}} added to marks (a real answer always wins). usual: {pid: {weekday: state}}."""
+    out = dict(marks)
+    for d in days:
+        wd = str(date.fromisoformat(d["date"] if "date" in d else d["day"][:10]).weekday())
+        for m in members:
+            st = (usual.get(str(m["pid"])) or {}).get(wd)
+            if st in STATES and (m["pid"], d["day"]) not in out:
+                out[(m["pid"], d["day"])] = {"state": st, "note": "", "usual": True}
+    return out
+
+
 def find_me(members: list[dict], user_id: int, ingame: str) -> int | None:
     """Which team player you are: the one linked to your account, else the one whose Riot ID (Name#TAG) is your
     in-game name. None if neither."""
@@ -318,7 +332,7 @@ def register(app, store, get_team, h: dict):
 
     def summaries(t, days: list[dict]) -> tuple[list[dict], list[dict], dict]:
         members, rows_by = members_of(t)
-        marks = store.availability(t.id, [d["day"] for d in days])
+        marks = usual_marks(store.availability(t.id, [d["day"] for d in days]), usual_of(t), members, days)
         plans: dict = {}
         out = []
         for d in days:
@@ -330,6 +344,10 @@ def register(app, store, get_team, h: dict):
             s["plan"] = [{"name": next((m["name"] for m in members if m["pid"] == p["pid"]), "?"), "agent": p["agent"]} for p in plan]
             out.append(s)
         return out, members, marks
+
+    def usual_of(t) -> dict:
+        u = t.sync_info.get("usual")
+        return u if isinstance(u, dict) else {}
 
     def events_of(t) -> list[dict]:
         return [e for e in t.sync_info.get("events") or [] if isinstance(e, dict) and e.get("id") and e.get("date")]
@@ -513,6 +531,8 @@ def register(app, store, get_team, h: dict):
         notes = {f"{pid}|{day}": v["note"] for (pid, day), v in marks.items() if v.get("note")}
         cal = app.extensions["nexus"].get("cal_url")
         played, loose = played_of(t)                          # 4.90: custom games found, by event
+        rem = app.extensions["nexus"].get("reminders_page")    # 4.92: the team's reminders
+        usual = usual_of(t).get(str(my)) or {} if my is not None else {}
         return render_template("premier_availability.html", played=played, loose=loose, v=v, week=week, season=season,
                                cal_grid=calendar_grid(week, members) if v["view"] == "calendar" else None,
                                week_label=f"{monday.day:02d}.{monday.month:02d}. – {(monday + timedelta(days=6)).day:02d}.{(monday + timedelta(days=6)).month:02d}.",
@@ -521,7 +541,8 @@ def register(app, store, get_team, h: dict):
                                days_set=bool(cfg.get("days")), weekday=WEEKDAY, kinds=EVENT_KINDS, maps=list(t.map_list),
                                events=sorted(events_of(t), key=lambda e: (e["date"], e.get("time") or "")),
                                today=datetime.now().date().isoformat(), cal=cal(t) if cal else "", stage=stage,
-                               save_url=f"/api/teams/{tid}/availability", discord=t.discord_info)
+                               save_url=f"/api/teams/{tid}/availability", discord=t.discord_info,
+                               usual=usual, reminders=rem(t) if rem else None)
 
     def played_of(t) -> tuple[list[dict], list[dict]]:
         """4.90: the events of the last 30 days with the team's custom games played on their day, and the custom
@@ -574,6 +595,28 @@ def register(app, store, get_team, h: dict):
         store.update_team(tid, sync=info)
         flash(f"{EVENT_KINDS[e['kind']]} on {label_of(date.fromisoformat(e['date']))} added: everyone can mark if they can play.", "ok")
         return redirect(url_for("team_availability", tid=tid))
+
+    @app.post("/teams/<int:tid>/premier/availability/usual")
+    def team_availability_usual(tid: int):
+        """4.92: your usual days: what you are on each weekday unless you mark that day yourself."""
+        t = get_team(tid)
+        members, _ = members_of(t)
+        pid = me(members)
+        if pid is None:
+            flash("Nexus doesn't know which player you are: set your in-game name (Name#TAG) under Account.", "error")
+            return redirect(url_for("team_availability", tid=tid))
+        mine = {str(i): request.form.get(f"u_{i}") for i in range(7) if request.form.get(f"u_{i}") in STATES}
+        info = t.sync_info
+        usual = usual_of(t)
+        if mine:
+            usual[str(pid)] = mine
+        else:
+            usual.pop(str(pid), None)
+        info["usual"] = usual
+        store.update_team(tid, sync=info)
+        flash("Your usual days are saved: they count wherever you haven't answered yourself." if mine else
+              "Usual days cleared.", "ok")
+        return redirect(url_for("team_availability", tid=tid) + "#usual")
 
     @app.post("/teams/<int:tid>/premier/availability/remind")
     def team_availability_remind(tid: int):
@@ -669,4 +712,6 @@ def register(app, store, get_team, h: dict):
     app.extensions["nexus"]["avail_ping"] = ping_of
     app.extensions["nexus"]["avail_days"] = days_of
     app.extensions["nexus"]["avail_line"] = summary_line
+    app.extensions["nexus"]["avail_sums"] = summaries                 # 4.92: for the reminders
+    app.extensions["nexus"]["avail_members"] = members_of
     return summary_for, next_summary

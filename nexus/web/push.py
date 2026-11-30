@@ -9,6 +9,9 @@ What is sent (each can be switched off per user under Account):
   match    match day: 90 minutes before the match time, with a link to the match screen
   practice 60 minutes before a practice session
   warmup   30 minutes before the match: your aim warm-up
+  reminder the team's own reminders (4.92, Premier › Availability)
+4.92: every message also lands in the bell (store.inbox), with or without a device that has push on; the Nexus app
+for Windows shows the bell's new ones as Windows notifications (it can't do Web Push).
 iOS shows them only for the app added to the home screen (iOS 16.4+); everything needs HTTPS.
 """
 from __future__ import annotations
@@ -20,7 +23,8 @@ from datetime import date
 KINDS = {"report": ("Report ready", "When a coaching report you started is done or failed."),
          "match": ("Match day", "90 minutes before your match time, with a link to the match screen."),
          "practice": ("Practice", "60 minutes before a practice session, with what's on the plan."),
-         "warmup": ("Warm-up", "30 minutes before your match: your aim warm-up.")}
+         "warmup": ("Warm-up", "30 minutes before your match: your aim warm-up."),
+         "reminder": ("Team reminders", "The team's reminders for matches, practice and events (Premier › Availability).")}
 
 
 def available() -> bool:
@@ -76,22 +80,25 @@ def _send_one(store, sub: dict, payload: dict, priv: str, claim: str) -> bool:
 
 def send(store, user_id: int, title: str, body: str, url: str = "/", tag: str = "", kind: str | None = None,
          wait: bool = False) -> int:
-    """Send to every device of one user. Returns the number of devices (sending runs in the background)."""
+    """Put it in the user's bell, then send it to every device of theirs with push on. Returns the number of
+    devices (sending runs in the background)."""
+    u = store.user(user_id)
+    if u is None or (kind and not wants(u, kind)):
+        return 0
+    if u.ui.get("lang", "en") != "en":
+        from ..i18n import tr
+        title, body = tr(title, u.ui["lang"]), tr(body, u.ui["lang"])
+    try:
+        store.add_inbox(user_id, title, body, url, kind or tag or "")
+    except Exception:
+        pass
     if not available():
         return 0
     subs = store.push_subs(user_id)
     if not subs:
         return 0
-    if kind:
-        u = store.user(user_id)
-        if u is None or not wants(u, kind):
-            return 0
     _, priv = keys(store)
     claim = store.get("push_claim") or "mailto:Nexus@localhost"
-    u = store.user(user_id)
-    if u is not None and u.ui.get("lang", "en") != "en":
-        from ..i18n import tr
-        title, body = tr(title, u.ui["lang"]), tr(body, u.ui["lang"])
     payload = {"title": title, "body": body, "url": url, "tag": tag or kind or "Nexus"}
 
     def run():
