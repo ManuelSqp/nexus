@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.92.1
+- **Playoff days stay in availability when the playoffs are out of reach.** 4.89 took them out once 600 points
+  couldn't be reached any more. Now they stay as columns marked **Playoffs (not qualified)**, so everyone can still say
+  whether they'd play that day, in every view (week, season, calendar). The stage's banner says why.
+
 ## 4.92.0
 - **Reminders, as many as you want** (*Premier › Availability › Reminders*). Each one has:
   - **For:** matches, Premier practice, team practice and/or scrims & training.

@@ -58,14 +58,15 @@ def label_of(d: date) -> str:
 
 
 def event_days(cfg: dict, sched: dict | None, events: list[dict], today: date | None = None, ahead: int = DAYS_AHEAD,
-               playoffs: bool = True, practice: dict | None = None) -> list[dict]:
+               playoffs: bool = True, practice: dict | None = None, po_out: bool = False) -> list[dict]:
     """4.88: every Premier day of the coming days (matches, the playoffs, practice-queue days, only inside the stage
     when the schedule is known) and the team's own events (scrims, training matches, tournaments), in order.
     [{day: the key availability is kept under, date, label, kind: match|practice|event, what, time, map, playoffs,
       ours (a match day the team plays: the brief's days, all Premier match days if none are set), title, id, today}]
     A match day keeps the plain date as its key (marks from before 4.88 stay), practice "date#p", an event "date#e<id>".
     4.89: outside the stage (the schedule says so) there are no Premier days at all, not even the ones you ticked;
-    playoffs=False leaves the playoff days out (the team can't make it any more).
+    playoffs=False leaves the playoff days out. 4.92.1: po_out (the team can't make it any more) keeps them, as
+    "Playoffs (not qualified)", so the team can still say who's in.
     4.91: practice ({days, time, minutes}, the team's own practice days) adds those as kind "team" ("date#t"); every
     column has its length in minutes; today is the real today (start can be another day)."""
     real = datetime.now().date()
@@ -86,7 +87,8 @@ def event_days(cfg: dict, sched: dict | None, events: list[dict], today: date | 
         else:
             kind = "match" if (po or mine) else kinds.get(d.weekday())
         if kind == "match":
-            out.append({"day": iso, "date": iso, "label": label_of(d), "kind": "match", "what": "Playoffs" if po else "Match",
+            out.append({"day": iso, "date": iso, "label": label_of(d), "kind": "match",
+                        "what": ("Playoffs (not qualified)" if po_out else "Playoffs") if po else "Match", "po_out": bool(po and po_out),
                         "time": mtime, "map": m, "playoffs": po, "ours": (not ours) or mine or po,
                         "title": "", "id": "", "today": d == real, "minutes": MATCH_MINUTES})
         elif kind == "practice" and not po:
@@ -487,7 +489,7 @@ def register(app, store, get_team, h: dict):
         ch = chance_of(t, sched)
         pc = app.extensions["nexus"].get("practice_cfg")       # 4.91: the team's practice days, once set
         practice = pc(t) if pc and t.sync_info.get("practice") else None
-        return event_days(h["brief_cfg"](t), sched, events_of(t), start, ahead, playoffs=not (ch and ch["out"]),
+        return event_days(h["brief_cfg"](t), sched, events_of(t), start, ahead, po_out=bool(ch and ch["out"]),
                           practice=practice)
 
     def summary_for(t, day: date | None = None) -> dict | None:

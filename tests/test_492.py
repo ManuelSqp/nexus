@@ -214,4 +214,4 @@ def test_pages_and_version():
     assert "data-bell" in (ROOT / "nexus/web/templates/base.html").read_text()
     assert 'data-key="notify"' in (ROOT / "nexus/web/templates/this_pc.html").read_text()
     import nexus
-    assert nexus.__version__ == "4.92.0"
+    assert tuple(map(int, nexus.__version__.split("."))) >= (4, 92, 0)

@@ -198,7 +198,7 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
   {% else %}<b>The stage ends on {{ stage.end_label }}</b> Then it's a Premier break until the next stage{% if stage.next %} ({{ stage.next_label }}){% else %}, which Riot hasn't announced yet{% endif %}.{% endif %}
   {% if stage.chance and not stage.in_break %}<span class="small" style="display:block;margin-top:4px">
     {% if stage.chance['in'] %}✓ Playoffs: you're in with {{ stage.chance.points }} points ({{ stage.chance.need }} needed).
-    {% elif stage.chance.out %}Playoffs: out of reach this stage. {{ stage.chance.need }} points needed, you have {{ stage.chance.points }} and can get to {{ stage.chance.max }} at most (2 counted matches a week, 100 a win), so the playoff days aren't listed.
+    {% elif stage.chance.out %}Playoffs: out of reach this stage. {{ stage.chance.need }} points needed, you have {{ stage.chance.points }} and can get to {{ stage.chance.max }} at most (2 counted matches a week, 100 a win). The playoff days are still here, marked "not qualified", so you can say who's in anyway.
     {% else %}Playoffs: {{ stage.chance.need }} points needed, you have {{ stage.chance.points }}; win enough of the matches left (up to {{ stage.chance.max }} possible).{% endif %}</span>{% endif %}
 </div>
 {% endif %}
