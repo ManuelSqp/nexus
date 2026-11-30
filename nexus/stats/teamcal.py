@@ -81,7 +81,7 @@ def from_columns(cols: list[dict], team: str = "", minutes: int = 90) -> list[di
             title = f"🤝 {team} {c.get('what') or 'event'}".strip() + (f": {c['title']}" if c.get("title") else "")
             text = (c.get("what") or "Event") + (f" on {m}" if m else "") + ". Mark if you can play under Premier › Availability."
         out.append({"uid": c["day"].replace("#", "-").replace("--", "-") if c["kind"] != "match" else f"match-{c['date']}",
-                    "start": st, "end": st + timedelta(minutes=minutes), "title": title, "text": text})
+                    "start": st, "end": st + timedelta(minutes=int(c.get("minutes") or minutes)), "title": title, "text": text})
     return out
 
 

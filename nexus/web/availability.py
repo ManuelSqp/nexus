@@ -9,6 +9,7 @@ if one of them can't play, the available players are ranked by how much they pla
 (and that role)."""
 from __future__ import annotations
 
+import json
 import re
 import secrets
 from datetime import date, datetime, timedelta
@@ -25,6 +26,14 @@ WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 # Thursday, Saturday and Sunday; the team can change it (Premier › Brief › Premier days)
 PREMIER_WEEK = {2: "practice", 3: "match", 4: "practice", 5: "match", 6: "match"}
 EVENT_KINDS = {"scrim": "Scrim", "training": "Training match", "tournament": "Tournament", "other": "Other"}
+# 4.91: how long each one is (the calendar view, the calendar feed): a Premier match day ~90 min, the practice
+# queue 60, a team event as entered (else 2 h), team practice as set
+MATCH_MINUTES, PRACTICE_MINUTES, EVENT_MINUTES = 90, 60, 120
+EVENT_LENGTHS = (60, 90, 120, 180, 240)
+# the view's filters -> the columns' kinds
+SHOW = {"match": "match", "premier": "practice", "scrim": "event", "team": "team"}
+SHOW_OF = {v: k for k, v in SHOW.items()}
+VIEWS = ("week", "season", "calendar")
 MAX_EVENTS = 80
 
 
@@ -49,15 +58,18 @@ def label_of(d: date) -> str:
 
 
 def event_days(cfg: dict, sched: dict | None, events: list[dict], today: date | None = None, ahead: int = DAYS_AHEAD,
-               playoffs: bool = True) -> list[dict]:
+               playoffs: bool = True, practice: dict | None = None) -> list[dict]:
     """4.88: every Premier day of the coming days (matches, the playoffs, practice-queue days, only inside the stage
     when the schedule is known) and the team's own events (scrims, training matches, tournaments), in order.
     [{day: the key availability is kept under, date, label, kind: match|practice|event, what, time, map, playoffs,
       ours (a match day the team plays: the brief's days, all Premier match days if none are set), title, id, today}]
     A match day keeps the plain date as its key (marks from before 4.88 stay), practice "date#p", an event "date#e<id>".
     4.89: outside the stage (the schedule says so) there are no Premier days at all, not even the ones you ticked;
-    playoffs=False leaves the playoff days out (the team can't make it any more)."""
-    today = today or datetime.now().date()
+    playoffs=False leaves the playoff days out (the team can't make it any more).
+    4.91: practice ({days, time, minutes}, the team's own practice days) adds those as kind "team" ("date#t"); every
+    column has its length in minutes; today is the real today (start can be another day)."""
+    real = datetime.now().date()
+    today = today or real
     kinds = week_kinds(cfg)
     ours = set(cfg.get("days") or [])
     mtime = cfg.get("time") or "20:00"
@@ -76,15 +88,21 @@ def event_days(cfg: dict, sched: dict | None, events: list[dict], today: date | 
         if kind == "match":
             out.append({"day": iso, "date": iso, "label": label_of(d), "kind": "match", "what": "Playoffs" if po else "Match",
                         "time": mtime, "map": m, "playoffs": po, "ours": (not ours) or mine or po,
-                        "title": "", "id": "", "today": i == 0})
+                        "title": "", "id": "", "today": d == real, "minutes": MATCH_MINUTES})
         elif kind == "practice" and not po:
             out.append({"day": iso + "#p", "date": iso, "label": label_of(d), "kind": "practice", "what": "Premier practice",
-                        "time": ptime, "map": m, "playoffs": False, "ours": False, "title": "", "id": "", "today": i == 0})
+                        "time": ptime, "map": m, "playoffs": False, "ours": False, "title": "", "id": "", "today": d == real,
+                        "minutes": PRACTICE_MINUTES})
+        if practice and d.weekday() in (practice.get("days") or []):
+            out.append({"day": iso + "#t", "date": iso, "label": label_of(d), "kind": "team", "what": "Team practice",
+                        "time": practice.get("time") or "19:00", "map": m, "playoffs": False, "ours": False, "title": "",
+                        "id": "", "today": d == real, "minutes": int(practice.get("minutes") or 90)})
         for e in events:
             if e.get("date") == iso:
                 out.append({"day": f"{iso}#e{e['id']}", "date": iso, "label": label_of(d), "kind": "event",
                             "what": EVENT_KINDS.get(e.get("kind"), "Other"), "time": e.get("time") or "", "map": e.get("map") or None,
-                            "playoffs": False, "ours": False, "title": e.get("title") or "", "id": e["id"], "today": i == 0})
+                            "playoffs": False, "ours": False, "title": e.get("title") or "", "id": e["id"], "today": d == real,
+                            "minutes": int(e.get("minutes") or EVENT_MINUTES)})
     out.sort(key=lambda x: (x["date"], x["time"] or "99", x["kind"] != "match"))
     return out
 
@@ -100,8 +118,12 @@ def clean_event(f, maps: list[str]) -> dict | None:
         return None
     kind = f.get("kind") if f.get("kind") in EVENT_KINDS else "other"
     mp = f.get("map") or ""
+    try:
+        mins = int(f.get("minutes") or EVENT_MINUTES)
+    except ValueError:
+        mins = EVENT_MINUTES
     return {"date": d.isoformat(), "time": tm, "kind": kind, "title": str(f.get("title") or "").strip()[:60],
-            "map": mp if mp in maps else ""}
+            "map": mp if mp in maps else "", "minutes": mins if mins in EVENT_LENGTHS else EVENT_MINUTES}
 
 
 def map_on(sched: dict | None, day: str) -> tuple[str | None, bool]:
@@ -318,6 +340,111 @@ def register(app, store, get_team, h: dict):
         pts = ((t.premier_info or {}).get("placement") or {}).get("points")
         return playoff_chance(pts, sched, datetime.now().date().isoformat())
 
+    def view_of() -> dict:
+        """4.91: the view and filters from the address (?view=, ?show=, ?w=), else the ones you used last (kept in
+        your account's settings), else the week with everything."""
+        try:
+            prefs = json.loads(g.user.prefs or "{}")
+        except ValueError:
+            prefs = {}
+        saved = prefs.get("avail") if isinstance(prefs.get("avail"), dict) else {}
+        a = request.args
+        view = a.get("view") if a.get("view") in VIEWS else (saved.get("view") if saved.get("view") in VIEWS else "week")
+        if "show" in a:
+            show = [k for k in SHOW if k in a.get("show", "").split(",")]
+        else:
+            show = [k for k in SHOW if k in (saved.get("show") or list(SHOW))]
+        try:
+            w = max(-8, min(26, int(a.get("w", 0))))
+        except ValueError:
+            w = 0
+        new = {"view": view, "show": show}
+        if ("view" in a or "show" in a) and new != {"view": saved.get("view"), "show": saved.get("show")}:
+            prefs["avail"] = new
+            store.update_user(g.user.id, prefs=json.dumps(prefs))
+        return {**new, "w": w, "links": {k: ",".join(x for x in SHOW if (x in show) != (x == k)) for k in SHOW}}
+
+    def week_view(monday: date, sums: list[dict]) -> list[dict]:
+        """The 7 days of the week, each with its columns (summaries) in order: [{date, label, today, cols}]."""
+        out = []
+        for i in range(7):
+            d = monday + timedelta(days=i)
+            out.append({"date": d.isoformat(), "label": label_of(d), "wd": WEEKDAY[d.weekday()], "num": d.day,
+                        "today": d == datetime.now().date(), "cols": [s for s in sums if s["date"] == d.isoformat()]})
+        return out
+
+    def season_of(t, show: list[str]) -> dict:
+        """4.91: the stage week by week (Monday to Sunday) and, after it, the weeks of the break that have your own
+        events (up to 6 weeks on): {rows: [{title, sub, current, past, cells: [[columns of that weekday]]}], cols}."""
+        from ..stats.premier_schedule import stage_end
+        sched = schedule(t)
+        today = datetime.now().date()
+        weeks = (sched or {}).get("weeks") or []
+        if weeks:
+            first = date.fromisoformat(weeks[0]["starts"])
+            last = date.fromisoformat(stage_end(sched) or weeks[-1]["ends"])
+        else:
+            first = last = today
+        start = first - timedelta(days=first.weekday())
+        end = max(last, today) + timedelta(weeks=6)
+        end = end - timedelta(days=end.weekday()) + timedelta(days=6)
+        cols = [c for c in columns(t, start, (end - start).days + 1) if SHOW_OF.get(c["kind"]) in show]
+        rows = []
+        m = start
+        while m <= end:
+            sun = m + timedelta(days=6)
+            wk = next((w for w in weeks if m.isoformat() <= w["starts"] <= sun.isoformat()), None)
+            po = (sched or {}).get("playoffs") or {}
+            in_stage = m <= last
+            cells = [[c for c in cols if c["date"] == (m + timedelta(days=i)).isoformat()] for i in range(7)]
+            if in_stage or any(cells):
+                title = (f"Week {wk['week']} · {wk['map']}" if wk else
+                         ("Playoffs" if po.get("starts") and m.isoformat() <= po["starts"] <= sun.isoformat() else "Premier break"))
+                rows.append({"title": title, "sub": f"{m.day:02d}.{m.month:02d}. – {sun.day:02d}.{sun.month:02d}.",
+                             "current": m <= today <= sun, "past": sun < today, "cells": cells,
+                             "w": (m - (today - timedelta(days=today.weekday()))).days // 7})
+            m += timedelta(weeks=1)
+        return {"rows": rows, "cols": cols, "first": first.isoformat() if weeks else "", "last": last.isoformat() if weeks else ""}
+
+    def calendar_grid(week: list[dict] | None, members: list[dict]) -> dict | None:
+        """4.91: the week as blocks on a 24-hour grid: per day [{top, height (in % of the day), col (the summary),
+        lane, lanes}] (blocks at the same time sit side by side), and the data the side panel shows."""
+        if not week:
+            return None
+        days = []
+        for d in week:
+            blocks = []
+            for s in d["cols"]:
+                try:
+                    hh, mm = (int(x) for x in (s.get("time") or "").split(":"))
+                except ValueError:
+                    hh, mm = 0, 0
+                start = hh * 60 + mm
+                mins = int(s.get("minutes") or 60)
+                blocks.append({"s": s, "start": start, "end": min(24 * 60, start + mins), "untimed": not s.get("time")})
+            blocks.sort(key=lambda b: (b["start"], -b["end"]))
+            lanes: list[int] = []
+            for b in blocks:                                  # side by side when they overlap
+                lane = next((i for i, e in enumerate(lanes) if e <= b["start"]), None)
+                if lane is None:
+                    lanes.append(b["end"])
+                    lane = len(lanes) - 1
+                else:
+                    lanes[lane] = b["end"]
+                b["lane"] = lane
+            for b in blocks:
+                b["lanes"] = max(1, len(lanes))
+                b["top"] = round(b["start"] / 14.4, 3)
+                b["height"] = round(max(25, b["end"] - b["start"]) / 14.4, 3)
+            days.append({**d, "blocks": blocks})
+        names = {m["pid"]: m["name"] for m in members}
+        panel = {s["day"]: {"label": s["label"], "what": s["what"], "time": s.get("time") or "", "title": s.get("title") or "",
+                            "map": s.get("map") or "", "minutes": s.get("minutes") or 60, "kind": s["kind"],
+                            "states": {str(pid): st or "" for pid, st in s["state"].items()}, "yes": len(s["yes"])}
+                 for d in week for s in d["cols"]}
+        now = datetime.now()
+        return {"days": days, "panel": panel, "names": names, "now": round((now.hour * 60 + now.minute) / 14.4, 3)}
+
     def stage_of(t) -> dict:
         """4.89: {end (the stage's last day, label), ends_soon (within the two weeks shown), in_break, next (the next
         stage's first day, label, if the schedule has it), chance (playoff_chance)}."""
@@ -340,7 +467,10 @@ def register(app, store, get_team, h: dict):
         when the team can't make it any more."""
         sched = schedule(t)
         ch = chance_of(t, sched)
-        return event_days(h["brief_cfg"](t), sched, events_of(t), start, ahead, playoffs=not (ch and ch["out"]))
+        pc = app.extensions["nexus"].get("practice_cfg")       # 4.91: the team's practice days, once set
+        practice = pc(t) if pc and t.sync_info.get("practice") else None
+        return event_days(h["brief_cfg"](t), sched, events_of(t), start, ahead, playoffs=not (ch and ch["out"]),
+                          practice=practice)
 
     def summary_for(t, day: date | None = None) -> dict | None:
         """The summary for one day (today by default), if it's one of your match days."""
@@ -366,15 +496,27 @@ def register(app, store, get_team, h: dict):
     def team_availability(tid: int):
         t = get_team(tid)
         cfg = h["brief_cfg"](t)
-        days = columns(t)                                     # 4.88: every Premier day and your own events
+        v = view_of()                                         # 4.91: week (default), season or calendar, and filters
+        today = datetime.now().date()
+        monday = today - timedelta(days=today.weekday()) + timedelta(weeks=v["w"])
+        if v["view"] == "season":
+            season = season_of(t, v["show"])
+            days = [c for c in season["cols"] if c["date"] >= today.isoformat()]
+        else:
+            season = None
+            days = [c for c in columns(t, monday, 7) if SHOW_OF.get(c["kind"]) in v["show"]]
         stage = stage_of(t)                                   # 4.89: the stage's end, the break, the playoffs
         sums, members, marks = summaries(t, days)
+        week = week_view(monday, sums) if v["view"] != "season" else None
         my = me(members)
         members = sorted(members, key=lambda m: m["pid"] != my)          # your row first
         notes = {f"{pid}|{day}": v["note"] for (pid, day), v in marks.items() if v.get("note")}
         cal = app.extensions["nexus"].get("cal_url")
         played, loose = played_of(t)                          # 4.90: custom games found, by event
-        return render_template("premier_availability.html", played=played, loose=loose, t=t, tab="premier", tab2="availability", premier_status=None,
+        return render_template("premier_availability.html", played=played, loose=loose, v=v, week=week, season=season,
+                               cal_grid=calendar_grid(week, members) if v["view"] == "calendar" else None,
+                               week_label=f"{monday.day:02d}.{monday.month:02d}. – {(monday + timedelta(days=6)).day:02d}.{(monday + timedelta(days=6)).month:02d}.",
+                               lengths=EVENT_LENGTHS, t=t, tab="premier", tab2="availability", premier_status=None,
                                pi=t.premier_info, days=days, sums=sums, members=members, me=my, notes=notes,
                                days_set=bool(cfg.get("days")), weekday=WEEKDAY, kinds=EVENT_KINDS, maps=list(t.map_list),
                                events=sorted(events_of(t), key=lambda e: (e["date"], e.get("time") or "")),
@@ -481,7 +623,7 @@ def register(app, store, get_team, h: dict):
         if not isinstance(body, dict):
             return jsonify(error="expected JSON"), 400
         raw = str(body.get("day") or "")                      # 4.88: "YYYY-MM-DD", "…#p" (practice) or "…#e<id>" (event)
-        mk = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(#p|#e[0-9a-f]{8})?", raw)
+        mk = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(#p|#t|#e[0-9a-f]{8})?", raw)
         try:
             day = date.fromisoformat(mk.group(1)).isoformat() + (mk.group(2) or "") if mk else None
         except ValueError:
@@ -506,7 +648,7 @@ def register(app, store, get_team, h: dict):
         if not days:
             return {}
         cols = [c for c in columns(t, min(days), (max(days) - min(days)).days + 1)
-                if c["date"] in {d.isoformat() for d in days} and (c["kind"] != "match" or c["ours"])]
+                if c["date"] in {d.isoformat() for d in days} and (c["kind"] != "match" or c["ours"]) and c["kind"] != "team"]
         out: dict[str, list[dict]] = {}
         for s in (summaries(t, cols)[0] if cols else []):
             out.setdefault(s["date"], []).append(s)

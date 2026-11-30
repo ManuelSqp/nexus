@@ -590,7 +590,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 old_prefs = {}
             if f.get("lang") in i18n.LANGS:
                 prefs["lang"] = f.get("lang")
-            for k in ("home_seen", "home_prev", "notify", "lang"):
+            for k in ("home_seen", "home_prev", "notify", "lang", "avail"):     # 4.91: availability's view
                 if old_prefs.get(k) and k not in prefs:
                     prefs[k] = old_prefs[k]
             from .ui import NAVS, WIDTHS

@@ -415,6 +415,7 @@ def register(app, store, sr, get_team) -> None:
         return out
 
     app.extensions["nexus"]["week_ahead"] = week_of
+    app.extensions["nexus"]["practice_cfg"] = cfg_of                 # 4.91: for availability's team practice columns
 
     # ------------------------------------------------------------------ 4.86: the team calendar (iCalendar feed)
     CAL_DAYS_BACK, CAL_DAYS = 14, 84
@@ -446,7 +447,7 @@ def register(app, store, sr, get_team) -> None:
         except Exception:
             app.logger.exception("calendar: Premier days")
             cols = []
-        evts += teamcal.from_columns([c for c in cols if c["kind"] != "match" or c["ours"]], t.name, MATCH_MINUTES)
+        evts += teamcal.from_columns([c for c in cols if (c["kind"] != "match" or c["ours"]) and c["kind"] != "team"], t.name, MATCH_MINUTES)
         evts.sort(key=lambda e: e["start"])
         body = teamcal.ics(evts, f"{t.name} (Nexus)", f"t{t.id}", url=url_for("team_practice", tid=tid, _external=True))
         r = app.response_class(body, mimetype="text/calendar")
