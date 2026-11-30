@@ -8,7 +8,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from . import demos, kovaaks, medal, valsettings
+from . import demos, gamelog, kovaaks, medal, valsettings
 from .api import Api, ApiError
 from .config import Settings
 
@@ -89,8 +89,8 @@ GAME_SETTINGS_RESEND_S = 7 * 86400  # unchanged settings are sent again after a 
 
 
 def game_settings(s: Settings, api: Api, log, now: float | None = None, base: Path | None = None) -> None:
-    """VALORANT's sens, crosshair and keys to the trainer when they changed (4.71). Read from the Riot Client while
-    it runs, else from VALORANT's files; nothing found: nothing to do."""
+    """VALORANT's sens, crosshair and keys to the trainer when they changed (4.71). 4.90: from VALORANT's files
+    only (valsettings.py); nothing found: nothing to do."""
     if not (s.send_game_settings and s.player_id):
         return
     now = now or time.time()
@@ -104,6 +104,25 @@ def game_settings(s: Settings, api: Api, log, now: float | None = None, base: Pa
     s.game_settings_sent, s.game_settings_at = key, now
     if r.get("changed"):
         log("VALORANT settings: " + ", ".join(r["changed"]) + (" (in the trainer now)" if r.get("applied") else " (the trainer keeps its own)"))
+
+
+GAME_LOG_KEEP = 400
+
+
+def game_log(s: Settings, api: Api, log, base: Path | None = None) -> None:
+    """The match IDs in VALORANT's log that Nexus wasn't sent yet (4.90): custom games (scrims) get onto Nexus
+    that way. Only IDs and times; the server loads the matches from HenrikDev."""
+    if not (s.send_game_log and s.player_id):
+        return
+    sent = set(s.game_log_sent)
+    todo = [x for x in gamelog.read(base) if x["id"] not in sent]
+    if not todo:
+        return
+    r = api.send_game_log(s.player_id, todo)
+    s.game_log_sent = (s.game_log_sent + [x["id"] for x in todo])[-GAME_LOG_KEEP:]
+    s.game_log_at = time.time()
+    if r.get("new"):
+        log(f"VALORANT's log: {r['new']} match{'es' if r['new'] != 1 else ''} for Nexus to load (custom games too)")
 
 
 RETRY_S = 3 * 86400        # a file the server couldn't read is tried again after this (a server fix may help)
@@ -151,7 +170,7 @@ def run_once(s: Settings, api: Api, ffmpeg: str, log, workdir: Path | None = Non
     """Everything once. -> False when the server says the device isn't logged in anymore."""
     for step in (lambda: playlists(s, api, log), lambda: scores(s, api, log),
                  lambda: recordings(s, api, ffmpeg, log, workdir=workdir), lambda: replays(s, api, log),
-                 lambda: game_settings(s, api, log)):
+                 lambda: game_settings(s, api, log), lambda: game_log(s, api, log)):
         try:
             step()
         except ApiError as e:

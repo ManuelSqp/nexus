@@ -83,7 +83,7 @@ def test_crosshair_and_sens():
 
 def test_the_app_reads_valorant(tmp_path, monkeypatch):
     base = tmp_path / "Local"
-    assert valsettings.lockfile(base) is None and valsettings.from_client(base) is None and valsettings.read(base) is None
+    assert valsettings.read(base) is None
     # VALORANT's files: the account used last, Unreal's quoted string, the keybinds file
     cfg = base / "VALORANT" / "Saved" / "Config"
     for acc in ("aaaa-eu", "bbbb-eu"):
@@ -101,34 +101,12 @@ def test_the_app_reads_valorant(tmp_path, monkeypatch):
     assert d["source"] == "files" and d["floats"] == {"MouseSensitivity": 0.35}            # nothing else of the account
     assert set(d["strings"]) == {"SavedCrosshairProfileData"} and json.loads(d["strings"]["SavedCrosshairProfileData"]) == PROFILES
     assert len(d["actions"]) == 6 and gs.read(gs.clean(d))["crosshair_name"] == "Main"
-    # the Riot Client first, while it runs
+    # 4.90: never the Riot Client, even while it runs (its lockfile there): VALORANT's files only
     lf = base / "Riot Games" / "Riot Client" / "Config"
     lf.mkdir(parents=True)
     (lf / "lockfile").write_text("Riot Client:1234:55555:s3cret:https")
-    assert valsettings.lockfile(base) == {"port": 55555, "password": "s3cret", "protocol": "https"}
-    seen = {}
-
-    class Conn:
-        def __init__(self, host, port, timeout, context):
-            seen.update(host=host, port=port)
-
-        def request(self, method, url, headers):
-            seen.update(url=url, auth=headers["Authorization"])
-
-        def getresponse(self):
-            body = json.dumps({"data": {"floatSettings": [{"settingEnum": "EAresFloatSettingName::MouseSensitivity", "value": 0.5},
-                                                          {"settingEnum": "EAresFloatSettingName::SoundEffectsVolume", "value": 1}],
-                                        "stringSettings": [], "actionMappings": [], "axisMappings": []}}).encode()
-            return type("R", (), {"status": 200, "read": lambda self, n: body})()
-
-        def close(self):
-            pass
-    monkeypatch.setattr(valsettings.http.client, "HTTPSConnection", Conn)
-    d = valsettings.read(base)
-    assert d == {"source": "client", "floats": {"MouseSensitivity": 0.5}, "strings": {}, "actions": [], "axes": []}
-    assert seen["host"] == "127.0.0.1" and seen["port"] == 55555 and seen["url"] == valsettings.ENDPOINT
-    assert seen["auth"] == "Basic " + __import__("base64").b64encode(b"riot:s3cret").decode()
-    assert valsettings.digest(d) == valsettings.digest(dict(d, source="files"))
+    assert valsettings.read(base)["source"] == "files" and not hasattr(valsettings, "from_client")
+    assert "127.0.0.1" not in (ROOT / "desktop/nexus_desktop/valsettings.py").read_text()
 
     # one sync: sent once, again only when they change (or after a week)
     sent = []

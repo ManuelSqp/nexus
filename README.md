@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.89.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.90.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -193,7 +193,7 @@ the coach finds more online.
 **Aim trainer:** *Practice › Aim trainer* is an aim trainer in the browser (and in the Nexus app) that plays like
 Valorant (4.55: with your own keys from Aim on maps, the *Keys* button in the trainer): your Valorant sensitivity (0.07° per mouse count × sens), Valorant's field of view and raw mouse input
 (Chrome, Edge, the Nexus app; other browsers get a warning). With the Nexus app on your PC (4.71) your sens, crosshair and keys come
-straight from VALORANT: the app reads them from the Riot Client while it runs (else from VALORANT's files) and sends
+straight from VALORANT: the app reads them from VALORANT's files (4.90: files only, never the Riot Client) and sends
 them when they change; *Keep in step with the game* (on by default) takes them over into the trainer and the drills,
 and the trainer shows what's different (*Use the game's*). A **scenario library** of 100 scenarios (4.24) in eight
 groups, each marked easy, medium or hard: *flicks* (head-line, close, mid, far, wide, vertical, tiny, spider, low,
@@ -865,6 +865,12 @@ the owner can replace it with *New link* (`stats/teamcal.py`).
 you set (12:00 by default) until the match, once a day to Discord: the time and map, who's playing (who can't, the
 sub), the ones who haven't answered pinged (with their Discord ID set), the boards against opponents on the map
 and when the brief comes. *Send the match-day ping now* posts the next one by hand.
+
+**Scrims from VALORANT's log (4.90).** The Nexus app finds the match IDs in VALORANT's log file on your PC, custom
+games too, and sends only those; the server loads the matches from HenrikDev. In Availability, the team's custom games
+(two or more of you on one side) show under the scrim or training match of their day, or as *Custom games without
+an event*, each with *Review it* (a review evening). The app reads VALORANT's files only, never the Riot Client or
+the game (`desktop/nexus_desktop/gamelog.py`, `nexus/web/gamelog.py`).
 
 **Did the prep work (4.84).** The boards drafted against a scouted team (4.79) are checked against the rounds you
 tag with them in review evenings. In the evening of a match against that team they come first in the strat pick

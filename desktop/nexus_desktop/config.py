@@ -46,6 +46,7 @@ class Settings:
     demos_dir: str = ""                  # VALORANT's replay files (4.9): %LOCALAPPDATA%\VALORANT\Saved\Demos
     send_replays: bool = True
     send_game_settings: bool = True      # 4.71: VALORANT's sens, crosshair and keys to the trainer (valsettings.py)
+    send_game_log: bool = True           # 4.90: the match IDs in VALORANT's log, custom games too (gamelog.py)
     autostart: bool = False
     check_updates: bool = True
     last_update_check: float = 0.0
@@ -59,6 +60,8 @@ class Settings:
     last_playlists: str = ""                                              # the day playlists were last written
     game_settings_sent: str = ""                                          # digest of VALORANT's settings sent last
     game_settings_at: float = 0.0                                         # when they were sent
+    game_log_sent: list = field(default_factory=list)                     # 4.90: match IDs from the log sent already
+    game_log_at: float = 0.0
 
 
 def load() -> Settings:

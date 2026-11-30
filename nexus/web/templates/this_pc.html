@@ -107,12 +107,14 @@
 
     <section class="panel" id="pc-game" hidden>
       <header><h2>VALORANT settings</h2></header>
-      <p class="small muted" style="margin-top:0">Your sensitivity, crosshair and keys go to the aim trainer and the drills, so they play
-        like your game. Read from the Riot Client while it runs (else from VALORANT's files on this PC), sent when they change.
+      <p class="small muted" style="margin-top:0">Your sensitivity, crosshair, keys and enemy highlight colour go to the aim trainer and the drills, so they
+        play like your game. Read from VALORANT's files on this PC only, never from the game or the Riot Client, sent when they change.
         Nothing else of your account is sent.</p>
       <div class="pc-switches">
         <label class="switch"><input type="checkbox" data-key="send_game_settings"><span class="tr" aria-hidden="true"></span><span>Send my VALORANT settings to the trainer</span></label>
+        <label class="switch" id="pc-gamelog" hidden><input type="checkbox" data-key="send_game_log"><span class="tr" aria-hidden="true"></span><span>Find my matches in VALORANT's log (custom games and scrims too)</span></label>
       </div>
+      <p class="small muted" id="pc-gamelog-note" hidden>From VALORANT's log file only the match IDs and times are sent; Nexus loads the matches from HenrikDev like any other.</p>
     </section>
   </div>
 
@@ -172,6 +174,7 @@
     if (s.send_game_settings !== undefined) {        // 4.71
       $('t-game-tile').hidden = false; $('pc-game').hidden = false;
       tile('t-game', s.send_game_settings, true, s.game_settings_at ? 'Sent ' + s.game_settings_at : 'Start VALORANT once');
+      if (s.send_game_log !== undefined) { $('pc-gamelog').hidden = false; $('pc-gamelog-note').hidden = false; }   // 4.90
     }
     if (s.log.length !== logLen) {
       const l = $('pc-log'), atEnd = l.scrollTop + l.clientHeight >= l.scrollHeight - 4;

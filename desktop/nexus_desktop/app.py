@@ -30,7 +30,7 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 OLD_RUN_VALUE = "valcoach companion"          # the autostart entry up to 4.4
 UPDATE_EVERY_S = 24 * 3600
 BG = "#0e131b"
-SWITCHES = ("put_playlists", "send_scores", "upload_matches", "send_replays", "send_game_settings", "autostart",
+SWITCHES = ("put_playlists", "send_scores", "upload_matches", "send_replays", "send_game_settings", "send_game_log", "autostart",
             "check_updates")
 
 
@@ -323,7 +323,8 @@ class App:
         else:
             return {"error": "That can't be changed here."}
         config.save(s)
-        if key in ("player_id", "put_playlists", "send_scores", "upload_matches", "send_replays", "send_game_settings") and value:
+        if key in ("player_id", "put_playlists", "send_scores", "upload_matches", "send_replays", "send_game_settings",
+                   "send_game_log") and value:
             self.sync_now()
         return {"ok": True}
 

@@ -4,6 +4,24 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.90.0
+- **Files only:** the Nexus app no longer talks to the Riot Client. Up to 4.89 it asked the client's local interface
+  for your settings while it ran. That interface is Riot's own: tolerated, but never approved for other programs.
+  Now it reads only VALORANT's files on your PC, like any editor would. It never touches the game or its memory.
+- **Enemy highlight colour and minimap** from VALORANT's settings file:
+  - When VALORANT's value names the colour (yellow, purple, red), it becomes the trainer's target and enemy colour
+    (4.87), as long as *Keep in step with the game* is on. Red is the default, so the default shade stays.
+  - The trainer's *From VALORANT* bar shows the colour. If VALORANT stores a number instead, it shows the raw value
+    and nothing is guessed.
+  - The minimap settings show there too (*Minimap settings from VALORANT*), ready for the minimap and game-sense
+    drills once it's clear what's in them.
+- **Scrims from VALORANT's log:** the app reads the match IDs in `ShooterGame.log` and its backups, custom games
+  too, and sends only the IDs and times (*This PC › Find my matches in VALORANT's log*, on by default).
+  - The server loads those matches from HenrikDev, a few every 5 minutes, like the replay files' Custom games.
+  - Availability lists the team's custom games of the last 30 days (two or more of you on one side). Each one shows
+    under the scrim or training match of its day, or under *Custom games without an event*, with the map, score and
+    time and **Review it** (straight into a review evening).
+
 ## 4.89.0
 - **The Premier break:** between two stages, Availability, the week ahead, the calendar, the brief and the
   match-day ping have no Premier days any more, not even the match days you ticked. Before, ticked Saturdays and

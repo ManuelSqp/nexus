@@ -1605,6 +1605,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_companion(app, store, uploads, check_login)
     from .replays import register as register_replays
     register_replays(app, store, uploads, get_profile)
+    from .gamelog import register as register_gamelog       # 4.90: matches from VALORANT's log (custom games)
+    register_gamelog(app, store)
     from .overview import register as register_overview
     register_overview(app, store, started_at)
     if start_workers:
