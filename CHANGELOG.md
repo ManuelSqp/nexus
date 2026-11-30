@@ -4,6 +4,25 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.99.0
+- **Which role suits you?** (Performance › *Which role?*): eight questions about how you like to play (where you are
+  when the round starts, comms, clutches, utility, defense…).
+  - The answers are put together with what your games show (the team-role scores) and what your team is missing.
+  - The result ranks Entry, Second entry, Lurker, Anchor, Support, IGL and Operator, and names the agents that fit
+    the top role and the numbers to watch in it.
+  - *Ask the coach about it* opens the coach with the question already written.
+- **Badges** (Performance › *Badges*): bronze, silver and gold, worked out from what you do. Nothing to tick.
+  - They cover days in a row, practice days, aim trainer rounds, drill sessions on the maps, maps walked with every
+    callout, lineups, goals reached, games and review evenings.
+  - Each shows how far it is to the next level. A new level lands in the bell.
+- **Player cards** (team › *Player cards*): each player at a glance. It shows ACS, K/D, headshots, best agents and
+  maps, the team roles their games fit best and least, what to watch and their badges.
+- **Team letter** (team › *Team letter*): like each player's Monday letter, for the team.
+  - It covers last week's Premier matches, the review evenings and what came up, each player's practice days and
+    streak, the strat of the week, and the next days with who hasn't answered.
+  - *Post to Discord*, or every Monday at 10:00.
+- Already there before this version: personal goals (Habits) and where you stand against your rank (Rank & progress).
+
 ## 4.98.0
 - **Nexus as a Discord app (a bot)**, for what webhooks can't do. Set it up once in Settings › *Discord app* (the steps
   are on the page). Then, per team, ⚙ Settings › *Discord bot* (server, channel, the team's role) and *Save and set up

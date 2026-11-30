@@ -31,6 +31,7 @@ def register(app, store, sr, view_profile) -> None:
     def streak_of(pid: int) -> dict:
         return mo.streak(days_of(pid))
     app.extensions["nexus"]["practice_streak"] = streak_of
+    app.extensions["nexus"]["practice_days"] = days_of         # 4.99: badges, the team's letter
 
     @app.get("/profiles/<int:pid>/month")
     def month_report(pid: int):

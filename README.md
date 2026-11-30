@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.98.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.99.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -879,6 +879,11 @@ together with the filters:
 
 The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
 days (Practice › Settings) are columns too, so everyone can say whether they're there.
+
+**Role quiz, badges, player cards, team letter (4.99).** *Which role?* puts eight questions about how you play
+together with your games and your team's open roles, with agents for the top role and *Ask the coach about it*.
+*Badges* come from what you do (streaks, practice, drills, maps walked, lineups, goals). The team gets *Player cards*
+and a weekly *Team letter*, also to Discord on Mondays.
 
 **Discord app, buttons, commands (4.98).** With a Discord app of your own (Settings › *Discord app*, steps on the
 page) and each team's server, channel and role (⚙ Settings › *Discord bot*), reminders and the match-day ping come with

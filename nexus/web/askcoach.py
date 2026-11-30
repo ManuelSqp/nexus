@@ -61,7 +61,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
         return render_template("ask_coach.html", p=p, active_pid=pid, items=items, pending=st if "step" in st else None,
                                letter=letter_state(pid), can_edit=_,
                                search_on=bool(ws.provider(store)), search_name=" → ".join(ws.PROVIDERS[x].split(" (")[0] for x in (ws.provider(store), ws.backup(store)) if x),
-                               games=len(sr.games(pid).rows()))
+                               games=len(sr.games(pid).rows()), prefill=request.args.get("q", "")[:600])   # 4.99
 
     @app.post("/api/profiles/<int:pid>/ask")
     def ask_coach_post(pid: int):

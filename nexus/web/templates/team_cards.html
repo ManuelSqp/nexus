@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Player cards · {{ t.name }} · Nexus{% endblock %}
+{% block head %}<style>
+.pc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.pcard h3{margin:0;font-size:17px}.pcard .k{font-size:12px;color:var(--muted)}
+.pcard .nums{display:flex;gap:14px;margin:8px 0}.pcard .nums b{display:block;font-size:18px}.pcard .nums span{font-size:11px;color:var(--muted)}
+.pcard dl{display:grid;grid-template-columns:84px 1fr;gap:3px 8px;margin:0;font-size:13px}.pcard dt{color:var(--muted)}.pcard dd{margin:0}
+.pcard .up{color:var(--win)}.pcard .down{color:var(--red)}
+</style>{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<p class="small muted">Each player at a glance: best agents and maps, the team roles their games fit best and least, what to watch, their badges.</p>
+<div class="pc">{% for c in cards %}<article class="pcard">
+  <h3><a href="{{ url_for('profile', pid=c.pid) }}" translate="no">{{ c.name }}</a></h3>
+  <div class="k">{{ c.kind or 'player' }}{% if c.roles %} · {{ c.roles|join(', ') }}{% endif %} · {{ c.games }} games{% if c.gold or c.silver %} · 🏅 {{ c.gold }} gold, {{ c.silver }} silver{% endif %}</div>
+  <div class="nums"><div><b>{{ c.acs if c.acs is not none else '–' }}</b><span>ACS</span></div><div><b>{{ c.kd if c.kd is not none else '–' }}</b><span>K/D</span></div><div><b>{{ (c.hs ~ ' %') if c.hs is not none else '–' }}</b><span>headshots</span></div></div>
+  <dl>
+    <dt>Agents</dt><dd>{% for a in c.agents %}{{ a.name }} <span class="muted small">{{ a.games }}× {{ a.win }} %</span>{{ ', ' if not loop.last }}{% else %}–{% endfor %}</dd>
+    <dt>Best maps</dt><dd>{% for m in c.maps %}{{ m.name }} <span class="muted small">{{ m.win }} %</span>{{ ', ' if not loop.last }}{% else %}–{% endfor %}</dd>
+    {% if c.strong %}<dt>Strong as</dt><dd class="up">{% for r, s in c.strong %}{{ r }} {{ s }}{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
+    {% if c.weak %}<dt>Less as</dt><dd class="down">{% for r, s in c.weak %}{{ r }} {{ s }}{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
+    {% if c.watch %}<dt>Watch</dt><dd>{{ c.watch|join('; ') }}</dd>{% endif %}
+  </dl>
+  <div class="row" style="gap:6px;margin-top:10px"><a class="btn sm ghost" href="{{ url_for('role_quiz', pid=c.pid) }}">Role quiz</a><a class="btn sm ghost" href="{{ url_for('badges_page', pid=c.pid) }}">Badges</a></div>
+</article>{% else %}<p class="muted">No players in the team yet.</p>{% endfor %}</div>
+{% endblock %}
