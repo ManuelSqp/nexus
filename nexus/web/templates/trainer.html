@@ -94,6 +94,9 @@
 .tr-xpanel input:not([type=checkbox]):not([type=color]){background:#0f1620;color:#e7ecf3;border:1px solid #36445a}
 .tr-xpanel .muted,.tr-xpanel label{color:#9aa6b8}
 .tr-xpanel label.chk{color:#e7ecf3}
+.tr-tcol{margin:0 0 10px}.tr-sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.tr-sw .sw{width:24px;height:24px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer}
+.tr-sw .sw.on{border-color:#fff;box-shadow:0 0 0 2px #0f1620 inset}.tr-sw input[type=color]{width:34px;height:26px;padding:0;border:0;background:none}
 .tr-stall{font-size:12.5px;color:#f4b740;margin:0 0 12px}
 .tr-parts{font-size:13px;color:#9aa6b8}.tr-parts b{color:#e7ecf3}
 .tr-xh-body{display:grid;grid-template-columns:1fr;gap:14px;margin-top:10px;align-items:start}
@@ -518,6 +521,17 @@
         <button type="button" class="btn sm ghost" id="tr-xcode-copy">Copy code</button>
       </div>
       <p class="small muted" style="margin:6px 0 0">Sizes are screen pixels like in Valorant. The preview is 4× enlarged.</p>
+      <h3 style="margin:18px 0 6px;font-size:16px;color:#e7ecf3">Target colours</h3>{# 4.87 #}
+      <p class="small muted" style="margin:0 0 8px">What you shoot at. Yellow and purple are VALORANT's other enemy highlight colours, if you play with one of them.</p>
+      <div class="tr-tcols" id="tr-tcols">
+        {% for k, label in [('color', 'Targets'), ('enemy', 'Enemies (agent targets, 3D map drills)'), ('bad', "Don't shoot")] %}
+        <div class="tr-tcol"><span class="small">{{ label }}</span>
+          <div class="tr-sw">{% for n, hx in target_presets %}<button type="button" class="sw" data-t="{{ k }}" data-c="{{ hx }}" style="background:{{ hx }}" title="{{ n }}" aria-label="{{ label }}: {{ n }}"></button>{% endfor %}
+            <input type="color" data-t="{{ k }}" aria-label="{{ label }}: your own colour"></div></div>
+        {% endfor %}
+        <div class="small" id="tr-tmsg" style="min-height:18px;color:#f2c94c"></div>
+        <button type="button" class="btn sm ghost" id="tr-treset">Default colours</button>
+      </div>
     </div>
   </div>
   </div>
@@ -530,6 +544,7 @@ window.NEXUS_TRAINER = {{ {
   'scenarios': scenarios, 'plans': all_plans, 'start': start, 'play': play, 'can_save': can_save, 'scale': setup.scale or 1,
   'summary': summary, 'angles': angles, 'sandbox': sandbox,
   'sens_base': setup.sens or 0.4, 'dpi': setup.get('dpi'), 'crosshair': setup.get('crosshair'), 'sens_rec': rec.sens if rec and rec.edge else None,
+  'targets': setup.get('targets') or {}, 'target_defaults': target_defaults,
   'keys': keys, 'defaults': key_defaults, 'actions': key_actions, 'keys_api': url_for('aim_keys'),
   'urls': {'sens': url_for('trainer_sens', pid=p.id), 'run': url_for('trainer_run', pid=p.id), 'setup': url_for('trainer_setup', pid=p.id), 'aim': url_for('aim', pid=p.id), 'callouts': url_for('callouts', pid=p.id)}
 }|tojson }};

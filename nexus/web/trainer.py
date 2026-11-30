@@ -153,6 +153,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                                scenarios=tr.scenario_list(), summary=tr.summary(runs), plans=pl, levels=tr.LEVELS,
                                start=start if start in pl or start in skill_plans or start in prep_plans else "",
                                play=play if play in tr.SCENARIOS or play in extra else "", setup=setup, numbers=tr.numbers(setup),
+                               target_presets=tr.TARGET_PRESETS, target_defaults=tr.TARGET_DEFAULTS,
                                n_runs=len(runs), today=sum(1 for r in runs if r.get("d") == date.today().isoformat()),
                                keys=read_keys(store.data_dir, g.user.id), key_defaults=dr.default_keys(),
                                key_actions=TRAINER_KEYS, game=d.get("game"), follow_game=d.get("follow_game", True),

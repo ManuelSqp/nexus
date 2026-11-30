@@ -52,7 +52,10 @@
   const EYE = 1.85, EYE_CROUCH = 1.35, MAP_EYE = 1.6;   // your eyes above your feet; map3d.js adds MAP_EYE
   const HEAD_R = 0.14, BODY_R = 0.2, ARM_R = 0.07, LEG_R = 0.1;
   const WATCH = 0.35;                       // "watch how he did it": this fast
-  const ENEMY = [0.86, 0.3, 0.36];
+  // 4.87: your enemy colour (the trainer's Target colours), else the red
+  const hexRgb = hx => /^#[0-9a-f]{6}$/i.test(hx || '') ? [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16) / 255) : null;
+  const ENEMY = hexRgb((C.targets || {}).enemy) || [0.86, 0.3, 0.36];
+  const HEAD_ON = hexRgb((C.targets || {}).color) || [1, 0.22, 0.28];
   // moving like Valorant (m/s): running, walking, crouching; how fast you speed up and stop; above ACCURATE the
   // first shot goes wide (up to SPREAD degrees at full speed)
   const RUN = 6.75, WALK = 3.6, CROUCH = 2.4, ACCEL = 40, STOP = 55, ACCURATE = 1.75, SPREAD = 6;
@@ -1118,7 +1121,7 @@
     if (SPIKE && SP && SP.plant) {           // the spike (blinking faster as it runs out)
       const P = SP.plant, y = floor(P[0], P[2], P[1]) ?? P[1], left = S.spike ? S.spike.left : SP.left;
       const on = Math.sin(performance.now() / 1000 * Math.PI * (left < 10 ? 8 : 3)) > -0.2;
-      out.push({x: P[0], y: y + 0.18, z: P[2], r: 0.3, sc: [1, 0.6, 1], col: on ? [1, 0.22, 0.28] : [0.45, 0.1, 0.12], a: 0.95, seed: 0, cloudy: false});
+      out.push({x: P[0], y: y + 0.18, z: P[2], r: 0.3, sc: [1, 0.6, 1], col: on ? HEAD_ON : HEAD_ON.map(v => v * 0.45), a: 0.95, seed: 0, cloudy: false});
     }
     return out;
   }
