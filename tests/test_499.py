@@ -15,7 +15,7 @@ def test_quiz_logic():
     lean = rq.lean(entry)
     assert max(lean, key=lean.get) == "Entry" and all(0 <= v <= 100 for v in lean.values())
     r = rq.result(entry, {}, ["Anchor"], {}, lambda role: ["Jett"])
-    assert r["top"] == "Entry" and r["quiz_only"] and r["agents"] == ["Jett"] and r["answered"] == len(rq.QUESTIONS)
+    assert r["top"] == "Entry" and r["quiz_only"] and r["agents"] == ["Jett"] and r["answered"] == len(rq.QUESTIONS) and r["of"] == rq.TOTAL
     assert next(x for x in r["rows"] if x["role"] == "Anchor")["open"]
     games = {"Anchor": {"score": 100, "evidence": ["holds B"]}, "Entry": {"score": 0, "evidence": []}}
     r2 = rq.result(entry, games, [], {"def_site_focus": 0.7, "def_survive": 0.4}, None)
@@ -38,14 +38,17 @@ def test_pages(app):  # noqa: F811 (fixture)
     store = app.extensions["nexus"]["store"]
     pid = add_profile(c)
     page = c.get(f"/profiles/{pid}/role-quiz").data.decode()
-    assert page.count("<fieldset>") == len(rq.QUESTIONS) and "Show my role" in page
-    r = c.post(f"/profiles/{pid}/role-quiz", data={q["id"]: "0" for q in rq.QUESTIONS})
-    assert r.status_code == 302
+    assert "Start the quiz" in page                                                    # 4.99.1: one at a time
+    c.post(f"/profiles/{pid}/role-quiz", data={"act": "start"})
+    for _ in range(rq.TOTAL):
+        page = c.get(f"/profiles/{pid}/role-quiz").data.decode()
+        import re
+        qid = re.search(r'name="q" value="([^"]+)"', page).group(1)
+        c.post(f"/profiles/{pid}/role-quiz", data={"act": "answer", "q": qid, "a": "0"})
     page = c.get(f"/profiles/{pid}/role-quiz").data.decode()
     assert 'id="result"' in page and "Ask the coach about it" in page and f"/profiles/{pid}/ask?q=I+did+the+role+quiz" in page
     page = c.get(f"/profiles/{pid}/ask?q=Hello+coach").data.decode()
     assert ">Hello coach</textarea>" in page
-    assert c.post(f"/profiles/{pid}/role-quiz", data={"start": "0"}).status_code == 302          # too few: not saved over
     page = c.get(f"/profiles/{pid}/badges").data.decode()
     assert "Every day" in page and "Aim trainer" in page and "Grinder" in page
     uid = store.user_by_name("manuel").id
