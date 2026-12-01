@@ -376,3 +376,22 @@ body.embed{background:var(--bg)}body.embed .page{max-width:none;padding:12px 14p
 /* 4.92: the bell */
 .mobilebar .bellbtn{position:relative;margin-left:auto}
 .bellbtn .badge{position:absolute;top:1px;right:0;font-size:10px;line-height:15px;min-width:15px;padding:0 4px;margin:0}
+/* 5.1: the keyboard shortcuts list (? on any page) */
+.kbhelp{position:fixed;inset:0;z-index:90;background:rgba(5,8,12,.55);display:grid;place-items:center;padding:16px}
+.kbhelp-box{background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);padding:18px 20px;width:min(460px,100%);max-height:90vh;overflow:auto}
+.kbhelp-box h2{margin:0 0 10px;font-size:18px}.kbhelp-box ul{list-style:none;margin:0 0 10px;padding:0}
+.kbhelp-box li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+kbd{font:600 12px/1 var(--font);padding:3px 6px;border-radius:5px;border:1px solid var(--line2);background:var(--panel3);color:var(--text)}
+/* 5.1: printing any page: no menu or buttons, light colours, cards kept whole */
+@media print{
+  :root,[data-theme=dark],[data-theme=light]{--bg:#fff;--side:#fff;--panel:#fff;--panel2:#fff;--panel3:#eef1f5;--line:#c9d0da;--line2:#aab3c0;
+    --text:#000;--muted:#3d4654;--faint:#5d6675;--ink:#eef1f5;--btn:#fff;--navbg:#fff;color-scheme:light}
+  .vc-side,.mobilebar,.scrim,.ptabs,.noprint,#toasts,.cmdk,.tip-pop,.kbhelp,.banner,.flash,button,.btn,.onb{display:none!important}
+  html,body{background:#fff!important;color:#000!important}
+  body{display:block!important}
+  .page{margin:0!important;padding:0!important;max-width:none!important;width:auto!important}
+  .card,.panel,section,tr,li{break-inside:avoid}
+  .card,.panel{box-shadow:none!important;border-color:#c9d0da!important}
+  a{color:#000!important;text-decoration:none!important}
+  img,canvas,svg{max-width:100%!important}
+}

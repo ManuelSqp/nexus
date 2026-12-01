@@ -16,7 +16,7 @@
 .wkline{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px}
 .wkline .up{color:var(--win);font-weight:650}.wkline .down{color:var(--red);font-weight:650}
 .stk{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}.stk .n{font-family:var(--font-head);font-size:30px;font-weight:850}
-.stk .days{display:flex;gap:3px}.stk .days i{width:12px;height:12px;border-radius:3px;background:var(--ink);border:1px solid var(--line)}
+.stk .days{display:flex;flex-wrap:wrap;gap:3px;max-width:100%}.stk .days i{width:12px;height:12px;border-radius:3px;background:var(--ink);border:1px solid var(--line)}
 .stk .days i.on{background:var(--win);border-color:var(--win)}
 </style>{% endblock %}
 {% block content %}

@@ -56,7 +56,7 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
 </style>
 {% endblock %}
 {% block content %}
-<div class="ms-head">
+<div class="ms-head" data-own-keys>
   <div>
     <div class="ms-crumbs"><a href="{{ url_for('teams') }}">Teams</a> / <a href="{{ url_for('team_premier', tid=t.id) }}">{{ t.name }}</a> / Match screen{% if live %}<span class="live"><i></i>Match time</span>{% endif %}</div>
     <div class="ms-map">{{ sel or 'Pick a map' }}</div>
