@@ -183,15 +183,26 @@ def possible(answers: dict) -> dict[str, int]:
     return top
 
 
+def picks(v, n: int) -> list[int]:
+    """5.1: an answer is one option (int, as saved before) or several (list); valid, unique, in order."""
+    vals = v if isinstance(v, list) else [v]
+    out = []
+    for x in vals:
+        if isinstance(x, int) and not isinstance(x, bool) and 0 <= x < n and x not in out:
+            out.append(x)
+    return out
+
+
 def lean(answers: dict) -> dict[str, int]:
-    """0-100 per role: points got / points the asked questions could give that role (4.99.1)."""
-    raw = {r: 0 for r in ROLES}
-    for qid, i in answers.items():
+    """0-100 per role: points got / points the asked questions could give that role (4.99.1). 5.1: with several
+    options picked, each gives its share (the average), so ticking more doesn't score more."""
+    raw = {r: 0.0 for r in ROLES}
+    for qid, v in answers.items():
         q = BY_ID.get(qid)
-        if q is None or not (0 <= i < len(q["a"])):
-            continue
-        for r, w in q["a"][i][1].items():
-            raw[r] += w
+        ps = picks(v, len(q["a"])) if q else []
+        for i in ps:
+            for r, w in q["a"][i][1].items():
+                raw[r] += w / len(ps)
     top = possible(answers)
     return {r: round(100 * raw[r] / top[r]) if top[r] else 0 for r in ROLES}
 

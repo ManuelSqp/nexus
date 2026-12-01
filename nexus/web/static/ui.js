@@ -203,8 +203,18 @@
 (function () {
   const src = document.getElementById('kbmap');
   if (!src) return;
+  // The addresses are built here from fixed paths and the two numeric ids, never taken from the page (5.1, CodeQL)
+  const num = v => { const n = parseInt(v, 10); return Number.isInteger(n) && n > 0 ? n : 0; };
+  const pid = num(src.dataset.pid), tid = num(src.dataset.tid);
+  const PATHS = {
+    h: () => '/', i: () => '/inbox', r: () => '/recording-check',
+    t: () => pid && `/profiles/${pid}/today`, m: () => pid && `/profiles/${pid}`, s: () => pid && `/profiles/${pid}/stats`,
+    a: () => pid && `/profiles/${pid}/trainer`, c: () => pid && `/profiles/${pid}/ask`,
+    w: () => tid && `/teams/${tid}/premier`, v: () => tid && `/teams/${tid}/premier/availability`,
+    b: () => tid && `/teams/${tid}/strats`, e: () => tid && `/teams/${tid}/review-evening`,
+  };
   let map = [];
-  try { map = JSON.parse(src.textContent) || []; } catch (e) { return; }
+  try { map = (JSON.parse(src.textContent) || []).filter(([k]) => PATHS[k] && PATHS[k]()); } catch (e) { return; }
   const OWN = 'script[src*="strat.js"],script[src*="drill.js"],script[src*="trainer.js"],script[src*="map3d.js"],script[src*="replay.js"],' +
               'script[src*="vodreview.js"],script[src*="callouts.js"],script[src*="evening.js"],.qo,[data-own-keys]';
   const own = () => !!document.querySelector(OWN);
@@ -232,8 +242,9 @@
     if (pending) {
       const fresh = Date.now() - pending < 1500;
       pending = 0;
-      const hit = fresh && map.find(([k]) => k === e.key.toLowerCase());
-      if (hit) { e.preventDefault(); location.href = hit[2]; }
+      const k = e.key.toLowerCase();
+      const to = fresh && map.some(([x]) => x === k) ? PATHS[k]() : '';
+      if (to) { e.preventDefault(); location.assign(to); }
     }
   });
 })();

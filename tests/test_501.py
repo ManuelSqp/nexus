@@ -31,14 +31,14 @@ def test_home_shortcuts_print(app):  # noqa: F811 (fixture)
     page = c.get("/").data.decode()
     assert re.search(r'class="done[^"]*">\s*<span class="ck" aria-hidden="true">✓</span>\s*<span><a href="/profiles/new">Add your player', page)
     assert f'href="/profiles/{pid}/today">Do a first practice session' in page
-    m = re.search(r'<script type="application/json" id="kbmap">(.*?)</script>', page, re.S)
-    keys = {k: url for k, _, url in json.loads(m.group(1))}
-    assert keys["h"] == "/" and keys["t"] == f"/profiles/{pid}/today" and keys["r"] == "/recording-check"
+    m = re.search(r'<script type="application/json" id="kbmap"[^>]*>(.*?)</script>', page, re.S)
+    keys = {k for k, _ in json.loads(m.group(1))}
+    assert {"h", "t", "r"} <= keys and f'data-pid="{pid}"' in page
     uid = store.user_by_name("manuel").id
     tid = store.create_team(uid, "Squad")
     store.update_team(tid, members=[{"pid": pid, "kind": "starter"}])
     page = c.get(f"/teams/{tid}").data.decode()
-    keys = {k for k, _, _ in json.loads(re.search(r'id="kbmap">(.*?)</script>', page, re.S).group(1))}
+    keys = {k for k, _ in json.loads(re.search(r'id="kbmap"[^>]*>(.*?)</script>', page, re.S).group(1))}
     assert {"w", "v", "b", "e"} <= keys and len(keys) == len(set(keys))
     assert c.post("/onboarding/hide").status_code == 302
     assert 'id="onboard"' not in c.get("/").data.decode()
@@ -52,3 +52,29 @@ def test_home_shortcuts_print(app):  # noqa: F811 (fixture)
     assert "@media print" in css and ".kbhelp" in css
     import nexus
     assert tuple(map(int, nexus.__version__.split("."))) >= (5, 1, 0)
+
+
+def test_shortcut_addresses_and_drill_cards():
+    ui = (STATIC / "ui.js").read_text()
+    assert "location.href = hit" not in ui and "location.assign(to)" in ui          # CodeQL: no address from the page
+    tpl = (STATIC.parent / "templates" / "team_practice.html").read_text()
+    assert ".pdr .pi{display:block" in tpl
+
+
+def test_quiz_several_answers(app):  # noqa: F811 (fixture)
+    from nexus.stats import rolequiz as rq
+    assert rq.picks([1, 1, 9, "x", True, 0], 4) == [1, 0] and rq.picks(2, 4) == [2]
+    one, both = rq.lean({"start": 0}), rq.lean({"start": [0, 3]})                 # Entry 3 / Support 3
+    assert one["Entry"] == 100 and both["Entry"] == 50 and both["Support"] == 50
+    c = setup_admin(app)
+    pid = add_profile(c)
+    url = f"/profiles/{pid}/role-quiz"
+    c.post(url, data={"act": "start"})
+    page = c.get(url).data.decode()
+    assert 'type="checkbox" name="a"' in page and "Tick one, or several" in page
+    qid = re.search(r'name="q" value="([^"]+)"', page).group(1)
+    c.post(url, data={"act": "answer", "q": qid, "a": ["0", "2"]})
+    store = app.extensions["nexus"]["store"]
+    sr = app.extensions["nexus"]["stats"]
+    run = json.loads((sr.games(pid).path.parent / "role_quiz.json").read_text())["run"]
+    assert run["answers"][qid] == [0, 2] and "Question 2 of 20" in c.get(url).data.decode() and store

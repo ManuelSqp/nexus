@@ -58,12 +58,15 @@ def register(app, store, sr, view_profile, get_team) -> None:
             elif run is not None and act == "answer":
                 ra = dict(run.get("answers") or {})
                 q = rq.next_question(ra, run["seed"])
-                try:
-                    i = int(request.form.get("a", ""))
-                except ValueError:
-                    i = -1
-                if q is not None and request.form.get("q") == q["id"] and 0 <= i < len(q["a"]):
-                    ra[q["id"]] = i
+                chosen = []                                   # 5.1: one or more options
+                for v in request.form.getlist("a"):
+                    try:
+                        chosen.append(int(v))
+                    except ValueError:
+                        pass
+                chosen = rq.picks(chosen, len(q["a"])) if q is not None else []
+                if q is not None and request.form.get("q") == q["id"] and chosen:
+                    ra[q["id"]] = chosen if len(chosen) > 1 else chosen[0]
                 run["answers"] = ra
                 if rq.next_question(ra, run["seed"]) is None:            # that was the last one
                     _write(f, {"answers": ra, "at": datetime.now().isoformat(timespec="seconds")})
