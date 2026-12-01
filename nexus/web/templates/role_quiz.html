@@ -6,7 +6,9 @@
 .rq .qtext{font-size:19px;font-weight:700;margin:6px 0 14px}
 .rq .opt{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);
   background:var(--panel2);color:var(--text);font:inherit;font-size:15px;cursor:pointer}
-.rq .opt:hover,.rq .opt:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
+.rq .opt:hover,.rq .opt:focus-within{border-color:var(--accent)}
+.rq .opt{display:flex;gap:10px;align-items:flex-start}.rq .opt input{margin-top:3px;width:17px;height:17px;flex:none}
+.rq .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .rq .prog{height:6px;border-radius:3px;background:var(--ink);overflow:hidden;margin:8px 0 4px}.rq .prog i{display:block;height:100%;background:var(--accent)}
 .rr{display:grid;grid-template-columns:120px 1fr 46px;gap:6px 10px;align-items:center;font-size:14px}
 .rr .bar{height:10px;border-radius:5px;background:var(--ink);overflow:hidden}.rr .bar i{display:block;height:100%;background:var(--accent)}
@@ -23,10 +25,16 @@
     <form method="post" data-q="Stop the quiz? Your answers so far are dropped." onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="act" value="stop"><button class="btn sm ghost">Stop</button></form></div>
   <div class="prog" role="img" aria-label="{{ cur.n - 1 }} of {{ cur.of }} answered"><i style="width:{{ cur.pct }}%"></i></div>
   <div class="qtext">{{ cur.q.q }}</div>
-  <form method="post"><input type="hidden" name="act" value="answer"><input type="hidden" name="q" value="{{ cur.q.id }}">
-    {% for i, text in cur.opts %}<button class="opt" name="a" value="{{ i }}">{{ text }}</button>{% endfor %}</form>
+  <form method="post" id="rq-form"><input type="hidden" name="act" value="answer"><input type="hidden" name="q" value="{{ cur.q.id }}">
+    {% for i, text in cur.opts %}<label class="opt"><input type="checkbox" name="a" value="{{ i }}"> <span>{{ text }}</span></label>{% endfor %}
+    <div class="row" style="margin-top:4px"><button class="btn primary" id="rq-next" disabled>{{ 'Show my role' if cur.n == cur.of else 'Next' }}</button>
+      <span class="small muted">Tick one, or several when more than one fits you.</span></div></form>
+  <script>(function () { const f = document.getElementById('rq-form'), b = document.getElementById('rq-next');
+    const upd = () => { b.disabled = !f.querySelector('input[name=a]:checked'); };
+    f.addEventListener('change', upd); upd(); })();</script>
   {% if cur.n > 1 %}<form method="post"><input type="hidden" name="act" value="back"><button class="btn sm ghost">← Previous question</button></form>{% endif %}
-  <p class="small muted" style="margin:10px 0 0">Pick what you'd really do or like, not what sounds right. The next questions depend on your answers.</p>
+  <p class="small muted" style="margin:10px 0 0">Pick what you'd really do or like, not what sounds right. Several ticks share the points, so ticking more doesn't
+    count more. The next questions depend on your answers.</p>
 </section>
 {% else %}
 {% if res %}

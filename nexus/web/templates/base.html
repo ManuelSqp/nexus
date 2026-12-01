@@ -264,14 +264,12 @@
 </script>{% endif %}
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.vcInstall = e; document.dispatchEvent(new Event('vc-installable')); });</script>
-{% if user and not embed %}{# 5.1: keyboard shortcuts, g + letter (ui.js) #}
-{% set kb = [('h', 'Home', url_for('index')), ('i', 'Notifications', url_for('inbox_page'))] %}
-{% if navP is defined and navP %}{% set _ = kb.extend([('t', 'Today', url_for('today', pid=navP.id)), ('m', 'Matches & reports', url_for('profile', pid=navP.id)),
-  ('s', 'Stats & maps', url_for('stats', pid=navP.id)), ('a', 'Aim trainer', url_for('trainer', pid=navP.id)), ('c', 'Ask the coach', url_for('ask_coach', pid=navP.id))]) %}{% endif %}
-{% if navT is defined and navT %}{% set _ = kb.extend([('w', 'This week', url_for('team_premier', tid=navT.id)), ('v', 'Availability', url_for('team_availability', tid=navT.id)),
-  ('b', 'Strat book', url_for('team_strats', tid=navT.id)), ('e', 'Review evening', url_for('team_evening', tid=navT.id))]) %}{% endif %}
-{% set _ = kb.append(('r', 'Recording check', url_for('recording_check'))) %}
-<script type="application/json" id="kbmap">{{ kb|tojson }}</script>
+{% if user and not embed %}{# 5.1: keyboard shortcuts, g + letter (ui.js builds the addresses from the two ids) #}
+{% set kb = [('h', 'Home'), ('i', 'Notifications')] %}
+{% if navP is defined and navP %}{% set _ = kb.extend([('t', 'Today'), ('m', 'Matches & reports'), ('s', 'Stats & maps'), ('a', 'Aim trainer'), ('c', 'Ask the coach')]) %}{% endif %}
+{% if navT is defined and navT %}{% set _ = kb.extend([('w', 'This week'), ('v', 'Availability'), ('b', 'Strat book'), ('e', 'Review evening')]) %}{% endif %}
+{% set _ = kb.append(('r', 'Recording check')) %}
+<script type="application/json" id="kbmap" data-pid="{{ navP.id if navP is defined and navP else '' }}" data-tid="{{ navT.id if navT is defined and navT else '' }}">{{ kb|tojson }}</script>
 {% endif %}
 <script src="{{ url_for('static', filename='ui.js') }}?v={{ app_version }}" defer></script>
 </body>

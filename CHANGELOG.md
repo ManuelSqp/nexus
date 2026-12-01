@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.1.1
+- **Role quiz: several answers per question.** Tick one, or several when more than one fits you, then *Next*. The
+  ticked answers share the question's points, so ticking more doesn't count more.
+- Fixed: on the team's practice plan, *Drills this week* squeezed each player's name and drill into a column a few
+  letters wide. The cards use their full width again.
+- Fixed a CodeQL alert from 5.1.0 (*DOM text reinterpreted as HTML*). The keyboard shortcuts took their addresses
+  from the page. They're now built in the script from fixed paths and the team's and player's numeric IDs.
+
 ## 5.1.0
 - **Getting started** on Home: the seven things to set up once, each ticked by itself when Nexus sees it done.
   - Your player, the HenrikDev key (admins), a team, the Nexus app, notifications, a first report and a first
