@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.93.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.94.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -879,6 +879,12 @@ together with the filters:
 
 The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
 days (Practice › Settings) are columns too, so everyone can say whether they're there.
+
+**Map prep on the real map (4.94).** *Practice › Aim on maps › Map prep* (also from Today and the match screen): about
+10 minutes in the 3D map. First **walk the map**: a callout is named and you walk there with your keys (after 20 s it
+shows on the minimap, after a minute you're put there; each rep starts where the last ended). Then hold its angles,
+enter its site, a retake and a post-plant from your replays, and your lineups there. The old trainer map prep and the
+*Map angles* scenario are gone.
 
 **Match analysis (4.93).** Under the rounds of a review evening: a **round timeline** (one lane per player with first
 contact, kills, death, plant and defuse), **first deaths** (who, how often, where, against which agent, rounds lost

@@ -25,7 +25,7 @@ def register(app, store, sr, view_profile) -> None:
             m = m or (list(t.map_list)[0] if t.map_list else None)
             if m and m not in [x["map"] for x in prep]:
                 prep.append({"map": m, "team": t.name, "week": week,
-                             "url": url_for("trainer", pid=pid, plan="prep", map=m) + "#tr-prep"})
+                             "url": url_for("aim_prep", pid=pid, map=m)})                # 4.94: on the real map
         try:
             q = sr.read_quiz(pid)
             played = {r.get("created") for r in q.get("results") or []}

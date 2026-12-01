@@ -96,7 +96,7 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
         {% elif wr.kind == 'kovaaksfile' %}<a class="btn sm {{ 'primary' if not warm.done }}" href="{{ wr.url }}" download>Download for KovaaK's</a>
         {% elif wr.kind == 'trainer' %}<a class="btn sm {{ 'primary' if not warm.done }}" href="{{ wr.url }}">Open the trainer</a>
         {% elif wr.kind == 'kovaaks' %}<code class="small">{{ wr.code }}</code>{% endif %}
-        {% if sel %}<a class="btn sm ghost" href="{{ url_for('trainer', pid=warm.pid, plan='prep', map=sel) }}#tr-prep" title="One taps, the spots of the map, your weakest skill, the callouts quiz: about 10 minutes"><span>Map prep:</span> <span translate="no">{{ sel }}</span></a>{% endif %}
+        {% if sel %}<a class="btn sm ghost" href="{{ url_for('aim_prep', pid=warm.pid, map=sel) }}" title="On the real map: walk its callouts, hold its angles, enter its site, a retake and a post-plant, your lineups: about 10 minutes"><span>Map prep:</span> <span translate="no">{{ sel }}</span></a>{% endif %}
         {% if warm.done %}<span class="small" style="color:var(--win);font-weight:700">Done today</span>
         {% else %}<form method="post" action="{{ url_for('aim', pid=warm.pid) }}"><input type="hidden" name="action" value="done"><input type="hidden" name="rid" value="{{ wr.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn sm">Done</button></form>{% endif %}
       </div>

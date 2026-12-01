@@ -37,6 +37,10 @@
 // 4.81: lineups ("lineup"): practice: each rep starts a few metres from one of your saved lineups; walk to its spot,
 // aim and throw (your shoot key): how far you stood from the spot and how many degrees your aim was off. Record
 // (C.record): walk anywhere, aim, and your shoot key saves where you stand and look as the lineup.
+// 4.94: walk the map ("walk"): the map's callouts on the real map. Each rep names one ("Go to B Main"); walk there
+// with your keys. It counts the moment you're in its area (or within a few metres of its point); after 20 s it shows
+// on the minimap, after 60 s the rep is missed and you're put there. Each rep starts where the last one ended, so it's
+// a walk through the map. No shooting, no reading against the clock: the callout stays on the screen.
 // The spots and routes come from the fights in all replays of the map (stats/drills.py spots()).
 (function () {
   'use strict';
@@ -59,7 +63,9 @@
   // moving like Valorant (m/s): running, walking, crouching; how fast you speed up and stop; above ACCURATE the
   // first shot goes wide (up to SPREAD degrees at full speed)
   const RUN = 6.75, WALK = 3.6, CROUCH = 2.4, ACCEL = 40, STOP = 55, ACCURATE = 1.75, SPREAD = 6;
-  const MOVING = MODE === 'attack' || MODE === 'clear' || MODE === 'entry' || MODE === 'retake' || MODE === 'lineup';
+  const MOVING = MODE === 'attack' || MODE === 'clear' || MODE === 'entry' || MODE === 'retake' || MODE === 'lineup' || MODE === 'walk';
+  const WALKS = MODE === 'walk';            // 4.94: walk the map
+  const WALK_HINT = 20, WALK_OUT = 60, WALK_NEAR = 3.5, WALK_MIN = 14;   // s, s, m (there), m (a target this far at least)
   const SPIKE = MODE === 'retake' || MODE === 'postplant';
   const PLACE = MODE === 'place';
   const PLACE_SPEED = 3.6, PLACE_SHOW = 1.4;   // walked at walking speed; a head stays this long (or until shot)
@@ -111,6 +117,7 @@
   function home() {                       // where a rep starts: [x, y, z, yaw]
     if (MODE === 'death') return D.me;
     if (LINEUP) return RECORD || !LU.length ? C.start : lineupStart(curLU());
+    if (WALKS) return S.walkFrom || C.start || walkStart();
     if (MODE === 'attack') return SP._start || [...SP.start, SP.start_yaw];
     if (ROUTE) {
       const i = SP._from || 0, p = SP.route[i];
@@ -428,6 +435,46 @@
   // ---- 4.81: lineups
   const curLU = () => LU[S.reps.length % LU.length];
   const lookDir = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+  // ------------------------------------------------------------------------------------------ 4.94: walk the map
+  function walkCallouts() {
+    const M = V().map();
+    return ((M && M.callouts) || []).filter(c => c && c.label && Number.isFinite(c.x) && Number.isFinite(c.z) &&
+      !/spawn/i.test(c.label));
+  }
+  function walkStart() {                    // the attackers' spawn (the map's own start), looking at the map's middle
+    const M = V().map() || {}, st = M.start || [0, 0, 0];
+    const cs = walkCallouts(), mx = cs.reduce((a, c) => a + c.x, 0) / (cs.length || 1), mz = cs.reduce((a, c) => a + c.z, 0) / (cs.length || 1);
+    return [st[0], st[1], st[2], cs.length ? yawTo(st, [mx, st[1], mz]) : 0];
+  }
+  function walkTarget() {                   // somewhere at least 14 m away, not one of the last ones
+    const all = walkCallouts(), me = S.me, here = V().zoneAt ? V().zoneAt(me.x, me.y, me.z) : '';
+    S.walkSeen = S.walkSeen || [];
+    let pool = all.filter(c => c.label !== here && Math.hypot(c.x - me.x, c.z - me.z) >= WALK_MIN && !S.walkSeen.includes(c.label));
+    if (!pool.length) { S.walkSeen = []; pool = all.filter(c => c.label !== here && Math.hypot(c.x - me.x, c.z - me.z) >= WALK_MIN); }
+    if (!pool.length) pool = all.filter(c => c.label !== here);
+    const c = pool[Math.floor(Math.random() * pool.length)] || null;
+    if (c) S.walkSeen.push(c.label);
+    return c;
+  }
+  function walkThere(c) {
+    const me = S.me;
+    if (V().zoneAt && V().zoneAt(me.x, me.y, me.z) === c.label) return true;
+    return Math.hypot(c.x - me.x, c.z - me.z) <= WALK_NEAR && Math.abs((c.y ?? me.y) - me.y) < 2.5;
+  }
+  function walkTick() {
+    const c = S.walkTo;
+    if (!c) { failRep(T('No callouts on this map')); return; }
+    if (walkThere(c)) {
+      S.reps.push(S.t); (S.walkLog = S.walkLog || []).push({label: c.label, t: S.t});
+      S.walkFrom = [S.me.x, S.me.y, S.me.z, S.yaw];
+      endRep(S.t, `${c.label}:`);
+    } else if (S.t > WALK_OUT) {
+      (S.walkLog = S.walkLog || []).push({label: c.label, t: null});
+      const y = floor(c.x, c.z, c.y ?? S.me.y) ?? c.y ?? S.me.y;
+      S.walkFrom = [c.x, y, c.z, S.yaw];                // you're put there: the next one starts from it
+      failRep(`${T('Out of time: it was here')} (${c.label})`);
+    }
+  }
   function lineupStart(l) {                 // a few metres behind the spot, looking somewhere near it
     const st = l.stand, f = lookDir(l.yaw, 0);
     for (const d of [7, 5, 3]) {
@@ -504,6 +551,7 @@
 
   // ------------------------------------------------------------------------------------------ shooting
   function shoot() {
+    if (WALKS) return;                                               // 4.94: nothing to shoot
     if (LINEUP && S.phase === 'run') { lineupThrow(); return; }      // 4.81: the throw
     if (S.phase !== 'run' || S.dead || S.defusing) return;
     const now = performance.now() / 1000;
@@ -579,6 +627,9 @@
     const uset = chooseUtil();
     if (MODE === 'death') {
       S.foes = [foe(0, S.R.paths[D.killer], {key: D.killer, agent: D.killer_agent, weapon: D.weapon, replay: true})];
+    } else if (WALKS) {                       // 4.94: where to go
+      S.walkTo = walkTarget();
+      S.msg = S.walkTo ? `${esc(T('Go to'))} <b translate="no">${esc(S.walkTo.label)}</b>` : '';
     } else if (LINEUP) {                      // 4.81: what to find
       S.luShow = null;
       const l = !RECORD && curLU();
@@ -952,6 +1003,7 @@
       if (MODE === 'clear' && S.phase === 'run') clearTick();
       if (PLACE && S.phase === 'run') placeTick(dt);
       if (MODE === 'attack' && S.phase === 'run' && S.t > 60) failRep(T('Out of time'));
+      if (WALKS && S.phase === 'run') walkTick();
       if (MODE === 'entry' && S.phase === 'run') entryTick();
       if (SPIKE && S.phase === 'run') spikeTick(dt);
       if (MODE === 'hold' && S.phase === 'run' && S.t > 40) failRep(T('Out of time'));
@@ -1144,6 +1196,11 @@
     g.closePath(); g.stroke(); g.fill();
   }
   function radar(g, toR) {                  // the route, the hiding places, the spike on the minimap
+    if (WALKS && S.walkTo && (S.t > WALK_HINT || S.phase !== 'run')) {   // 4.94: where it is, after a while
+      const [x, y] = toR(S.walkTo.x, S.walkTo.z);
+      g.strokeStyle = '#ff4f8b'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#ff4f8b'; g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
+    }
     if (!SP) return;
     if (ROUTE) routeOnRadar(g, toR, SP.route.slice(SP._from || 0));
     if (MODE === 'retake') routeOnRadar(g, toR, myRoute());
@@ -1171,6 +1228,7 @@
   const fromTo = (a, b) => (a === b ? a : `${a} ${T('from')} ${b}`);
   function title() {                        // the spot's name (translated)
     if (LINEUP) return C.title || T('Lineups');   // 4.81: no spot
+    if (WALKS) return C.title || T('Walk the map');
     switch (MODE) {
       case 'hold': return `${T('Hold:')} ${fromTo(SP.az, SP.dz)}`;
       case 'attack': return `${T('Take:')} ${fromTo(SP.dz, SP.az)}`;
@@ -1194,7 +1252,7 @@
     if (MODE === 'track' && S.track) clock = S.track.all ? Math.round(S.track.head / S.track.all * 100) + ' %' : '0 %';
     else if (MODE === 'clear') clock = S.hides.some(h => h.off !== null) ? Math.round(placement()) + ' %' : '–';
     else if (PLACE) { const sm = AI.placeSummary(S.hides.filter(h => h.off !== null)); clock = sm.median === null ? '–' : sm.median.toFixed(1) + '°'; }
-    else if (MODE === 'attack' || MODE === 'entry') clock = S.phase === 'run' || S.phase === 'between' ? S.t.toFixed(1) + ' s' : '–';
+    else if (MODE === 'attack' || MODE === 'entry' || WALKS) clock = S.phase === 'run' || S.phase === 'between' ? S.t.toFixed(1) + ' s' : '–';
     else if (SPIKE) clock = S.spike ? Math.max(0, S.spike.left).toFixed(1) + ' s' : (SP.left || 45).toFixed(0) + ' s';
     else if (S.phase === 'run' && seen.length && live.length) clock = (S.t - Math.min(...seen)).toFixed(2) + ' s';
     else if (S.reps.length && S.phase === 'between' && S.reps[S.reps.length - 1] !== null) clock = S.reps[S.reps.length - 1].toFixed(2) + ' s';
@@ -1202,6 +1260,7 @@
     const sub2 = MODE === 'death' ? [T('his time'), D.his !== null && D.his !== undefined ? D.his.toFixed(2) + ' s' : '–']
       : MODE === 'hold' ? [T('they shoot after'), react.toFixed(2) + ' s']
       : MODE === 'track' ? [T('time left'), Math.max(0, (S.track ? S.track.secs : 30) - S.t).toFixed(0) + ' s']
+      : WALKS ? [T('go to'), S.walkTo ? S.walkTo.label : '–']
       : MODE === 'attack' || MODE === 'entry' ? [T('defenders left'), `${live.length} / ${S.foes.length}`]
       : MODE === 'retake' ? (S.spike && S.spike.prog > 0 ? [T('defusing'), `${S.spike.prog.toFixed(1)} / ${DEFUSE} s`] : [T('attackers left'), `${live.length} / ${S.foes.length}`])
       : MODE === 'postplant' ? (() => {
@@ -1227,7 +1286,7 @@
     $('dr-flash').style.opacity = String(Math.min(1, S.flash * 1.1));
     $('dr-msg').innerHTML = S.msg;
     $('dr-msg').hidden = !S.msg || S.phase === 'done';
-    if (MOVING) {
+    if (MOVING && !WALKS) {
       const sp = speed(), el = $('dr-move');
       el.hidden = S.phase === 'done';
       const band = sp <= ACCURATE ? ['good', T('Still: accurate')] : sp <= WALK ? ['warn', T('Slowing down')] : ['bad', T('Moving: shots go wide')];
@@ -1248,6 +1307,7 @@
     attack: 'Take the spot: move up and peek the defenders on their usual places. Stop before you shoot (counter-strafe): shots while moving go wide.',
     track: 'He strafes left and right. Stay on his head for 30 seconds.',
     clear: 'Walk the route onto the site. Have your crosshair on each hiding place, at head height, the moment it opens. Some have an enemy.',
+    walk: 'Walk the map: each rep names one of the map\'s callouts. Walk there with your keys; it counts the moment you\'re in it. It stays on the screen, so take your time. After 20 seconds it shows on the minimap; after a minute you\'re put there and the next one starts from it.',
     lineup: 'Each rep starts a few metres from one of your lineups (its spot is the ring on the ground). Walk onto it, aim where the lineup aims, and throw with your shoot key: how far off you stood and how many degrees off your aim was. Off the spot by more than 0.6 m: missed.',
     place: 'You\'re walked along the attackers\' route onto the site: only your mouse to think about. A head shows on every hiding place the moment it comes into view, and where your crosshair was right then counts. Keep it at head height on the next angle, before you see anyone. Shoot them if you like; it doesn\'t change the score.',
     entry: 'You are first onto the site. Defenders wait on the places they hid in your replays, and one of them swings you when you get close. Take the site.',
@@ -1318,19 +1378,21 @@
       : MODE === 'clear' ? `${esc(T('Crosshair placement'))} <span class="good">${fmt(med)}</span>`
       : PLACE ? `${esc(T('Off their heads'))} <span class="good">${fmt(med)}</span>`
       : LINEUP ? `${esc(T('Off your lineups'))} <span class="good">${fmt(med)}</span>`
+      : WALKS ? `${esc(T('Found'))} <span class="good">${vals.length} / ${S.reps.length}</span> · ${esc(T('median'))} <span class="good">${fmt(med)}</span>`
       : MODE === 'entry' ? `${esc(T('Site taken'))} <span class="good">${vals.length} / ${S.reps.length}</span>`
       : MODE === 'retake' ? `${esc(T('Retakes won'))} <span class="good">${vals.length} / ${S.reps.length}</span>`
       : MODE === 'postplant' ? `${esc(T('Post-plants won'))} <span class="good">${vals.length} / ${S.reps.length}</span>`
       : `${esc(T('Kills'))} <span class="good">${vals.length} / ${S.reps.length}</span>`;
     const facts = [];
-    if (MODE !== 'track') facts.push(`<div><b>${esc(T('Your first shots'))}</b><p><span class="hd">${esc(T('head'))} ${S.firsts.head}</span> <span>${esc(T('body'))} ${S.firsts.body}</span> <span>${esc(T('legs'))} ${S.firsts.legs}</span> <span class="bad">${esc(T('missed'))} ${S.firsts.miss}</span></p></div>`);
+    if (WALKS) facts.push(`<div class="dr-wide"><b>${esc(T('Each callout'))}</b><p>${(S.walkLog || []).map(w => `<span translate="no">${esc(w.label)}</span> <b class="${w.t === null ? 'bad' : ''}">${w.t === null ? esc(T('not found')) : w.t.toFixed(1) + ' s'}</b>`).join(' · ') || '–'}</p></div>`);
+    if (MODE !== 'track' && !WALKS) facts.push(`<div><b>${esc(T('Your first shots'))}</b><p><span class="hd">${esc(T('head'))} ${S.firsts.head}</span> <span>${esc(T('body'))} ${S.firsts.body}</span> <span>${esc(T('legs'))} ${S.firsts.legs}</span> <span class="bad">${esc(T('missed'))} ${S.firsts.miss}</span></p></div>`);
     if (['death', 'hold', 'attack', 'entry', 'retake', 'postplant'].includes(MODE))
       facts.push(`<div><b>${esc(T('Your crosshair when he appeared'))}</b><p>${off !== null ? `${esc(T('On average'))} ${Math.round(off)}° ${esc(T('off him'))}.` : '–'}${mo !== null ? ` ${esc(T('In the match:'))} ${Math.round(mo)}°.` : ''}</p></div>`);
     if (MODE === 'hold') {
       const rows = Object.entries(S.styles).map(([k, v]) => `<span>${esc(T(STYLE[k] || k))} <b>${median(v).toFixed(2)} s</b></span>`).join(' ');
       facts.push(`<div><b>${esc(T('By kind of peek'))}</b><p>${rows || '–'}</p></div>`);
     }
-    if (MOVING && !LINEUP) {
+    if (MOVING && !LINEUP && !WALKS) {
       const sh = S.shots, st = sh.filter(s => s.sp <= ACCURATE);
       const stopT = avg(st.filter(s => s.still > 0).map(s => s.still * 1000));
       facts.push(`<div><b>${esc(T('Stopped when you shot'))}</b><p>${sh.length ? `${Math.round(st.length / sh.length * 100)} % ${esc(T('of your shots'))}${stopT !== null ? ` · ${esc(T('after'))} ${Math.round(stopT)} ms` : ''}` : '–'}</p></div>`);
@@ -1491,6 +1553,7 @@
   } else {
     const what = MODE === 'hold' ? (O.styles || []).map(s => T(STYLE[s] || s)).join(', ') : MODE === 'track' ? 'ADAD'
       : LINEUP ? (RECORD ? T('recording') : `${LU.length} ${T(LU.length === 1 ? 'lineup' : 'lineups')}`)
+      : WALKS ? `${opt.reps} ${T('callouts')}`
       : MODE === 'attack' ? `${Math.min(3, SP.defs.length)} ${T('defenders')}`
       : MODE === 'entry' ? `${Math.min(NFOES, SP.hides.length)} ${T('defenders')}`
       : MODE === 'retake' ? `${Math.min(NFOES, SP.posts.length)} ${T('attackers')}`
@@ -1509,7 +1572,9 @@
                                       foes: S.foes.length, me: {...S.me}, speed: speed(), mode: MODE, dead: S.dead,
                                       hides: S.hides.map(h => ({open: h.open, off: h.off})),
                                       spike: S.spike ? {...S.spike} : null, defusing: S.defusing,
-                                      myhp: S.hp, revealed: S.t < S.revealed, slowed: S.slowed, util: S.U.length}),
+                                      myhp: S.hp, revealed: S.t < S.revealed, slowed: S.slowed, util: S.U.length,
+                                      walk: S.walkTo ? {label: S.walkTo.label, x: S.walkTo.x, y: S.walkTo.y, z: S.walkTo.z} : null,
+                                      walkLog: (S.walkLog || []).slice(), msg: S.msg}),
                        utilNow: () => S.U.map(u => ({type: u.type, agent: u.agent, t0: u.t0, t1: u.t1, x: u.x, z: u.z, arm: u.arm, live: NM.live(u, S.t), team: !!u.team})),
                        hitboxes: (i = 0) => (S.foes[i] ? hitboxes(S.foes[i]) : []),
                        aimAt: p => { const v = sub(p, eye()), L = Math.hypot(...v); S.yaw = Math.atan2(v[0], -v[2]); S.pitch = Math.asin(v[1] / L); },

@@ -53,6 +53,6 @@ def test_library_page_shows_all(app):  # noqa: F811 (fixture)
     c = setup_admin(app)
     pid = add_profile(c)
     page = c.get(f"/profiles/{pid}/trainer").data.decode()
-    assert page.count('class="tr-card"') == len(tr.SCENARIOS)
+    assert page.count('class="tr-card"') == len(tr.scenario_list())
     assert 'data-v="moving">Moving targets <span>' in page and 'data-v="trackswitch">Switch tracking <span>' in page
     assert 'data-play="friend_foe"' in page and 'data-play="tswitch_float"' in page

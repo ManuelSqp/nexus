@@ -72,7 +72,7 @@ def test_page(app):  # noqa: F811 (fixture)
     pid = add_profile(c)
     page = c.get(f"/profiles/{pid}/trainer").data.decode()
     assert "Count my normal scenarios too" in page and 'name="on" value="1"' in page
-    assert page.count('<option value="prep_') >= 13                       # every map in Map prep
+    assert '<option value="prep_' not in page                            # 4.94: map prep is on the real map
     c.post(f"/profiles/{pid}/trainer/sens-normal", data={"on": "1"})
     page = c.get(f"/profiles/{pid}/trainer").data.decode()
     assert 'name="on" value="0"' in page and "runs remember their sens from now on" in page

@@ -43,6 +43,6 @@ def test_trainer_page_has_the_card(app):  # noqa: F811 (fixture)
     (store.data_dir / "cache" / "valorant_api_maps.json").write_text(json.dumps(payload()))
     pid = add_profile(c)
     page = c.get(f"/profiles/{pid}/trainer").data.decode()
-    assert 'id="tr-angles"' in page and 'id="tr-ang-map"' in page
-    boot = json.loads(re.search(r"window.NEXUS_TRAINER = (\{.*?\});\s*</script>", page, re.S).group(1))
-    assert {"B-hold", "B-take"} <= {p["id"] for p in boot["angles"]["Ascent"]}
+    # 4.94: the abstract "Map angles" is gone (map prep is on the real map); old runs still read
+    assert 'id="tr-angles"' not in page and "map_angles" not in {s["id"] for s in tr.scenario_list()}
+    assert all("map_angles" not in v["ladder"] for v in tr.SKILLS.values())

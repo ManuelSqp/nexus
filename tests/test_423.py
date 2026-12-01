@@ -40,7 +40,7 @@ def test_new_scenarios_save_runs_and_join_training():
     p = tr.plan("training", [{"focus": ["tracking", "micro"], "weight": 3, "key": "aim", "why": "aim"}], [])
     assert p["items"] and all(i["id"] in tr.SCENARIOS for i in p["items"])
     s = {x["id"]: x for x in tr.summary([run])}
-    assert s["double_tap"]["runs"] == 1 and s["six_shot"]["runs"] == 0 and len(s) == len(tr.SCENARIOS)
+    assert s["double_tap"]["runs"] == 1 and s["six_shot"]["runs"] == 0 and len(s) == len(tr.scenario_list())
 
 
 def test_library_page(app):  # noqa: F811 (fixture)
@@ -48,7 +48,7 @@ def test_library_page(app):  # noqa: F811 (fixture)
     pid = add_profile(c)
     page = c.get(f"/profiles/{pid}/trainer").data.decode()
     assert "Scenario library" in page and 'id="tr-search"' in page and 'data-f="level"' in page
-    assert page.count('class="tr-card"') == len(tr.SCENARIOS)
+    assert page.count('class="tr-card"') == len(tr.scenario_list())
     for g, name in tr.GROUPS.items():
         assert f'data-v="{g}">{name} <span>' in page
     assert 'data-play="orbit_vert"' in page and "Hard</span>" in page

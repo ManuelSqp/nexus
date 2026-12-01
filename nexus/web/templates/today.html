@@ -38,7 +38,7 @@
   <section class="card {{ 'first' if warm.done and loop.first }}">
     <div class="small muted">2 · {% if x.week %}<span>This week's Premier map</span>{% else %}<span>First map in the team's pool</span>{% endif %} · <span translate="no">{{ x.team }}</span></div>
     <div class="big"><span>Map prep:</span> <span translate="no">{{ x.map }}</span></div>
-    <div class="small muted">About 10 minutes: one taps, every spot of the map, your weakest skill, the callouts quiz.</div>
+    <div class="small muted">About 10 minutes on the real map: walk its callouts, hold its angles, enter its site, a retake and a post-plant, your lineups there.</div>
     <div class="btns"><a class="btn primary" href="{{ x.url }}">Start map prep</a><a class="btn ghost" href="{{ url_for('callouts', pid=p.id, map=x.map) }}">Callouts</a></div>
   </section>
   {% endfor %}

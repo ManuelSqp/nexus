@@ -32,20 +32,14 @@ def test_warmup_from_the_weakest_skill():
     assert all(i["seconds"] == 30 for i in w["items"])
 
 
-def test_prep_plan():
-    pos = [{"id": f"p{i}", "name": f"Spot {i}"} for i in range(6)]
-    p = tr.plan_prep("Ascent", pos, [run("track", on=0.2)] * 4 + [run("flick_speed")] * 4)
-    ids = [i["id"] for i in p["items"]]
-    assert ids[0] == "onetap_heads" and ids[1:5] == ["map_angles"] * 4 and ids[5] in tr.SKILLS["tracking"]["ladder"]
-    assert p["items"][1]["angle"] == {"map": "Ascent", "id": "p0"} and p["map"] == "Ascent" and p["minutes"] <= 10
-
-
 def test_trainer_page_prep(app):  # noqa: F811 (fixture)
     c = setup_admin(app)
     store = app.extensions["nexus"]["store"]
     (store.data_dir / "cache" / "valorant_api_maps.json").write_text(json.dumps(payload()))
     pid = add_profile(c)
-    page = c.get(f"/profiles/{pid}/trainer?plan=prep&map=Ascent").data.decode()
+    # 4.94: map prep is on the real map: the old plan link goes there, the trainer only points to it
+    r = c.get(f"/profiles/{pid}/trainer?plan=prep&map=Ascent")
+    assert r.status_code == 302 and f"/profiles/{pid}/aim/prep?map=Ascent" in r.headers["Location"]
+    page = c.get(f"/profiles/{pid}/trainer").data.decode()
     boot = json.loads(re.search(r"window.NEXUS_TRAINER = (\{.*?\});\s*</script>", page, re.S).group(1))
-    assert boot["start"] == "prep_Ascent" and boot["plans"]["prep_Ascent"]["items"][1]["angle"]["id"] in ("A-hold", "B-hold")   # 4.69.1: A too
-    assert 'id="tr-prep"' in page and boot["urls"]["callouts"].endswith("/callouts")
+    assert 'id="tr-prep"' in page and "#am-prep" in page and boot["urls"]["callouts"].endswith("/callouts")
