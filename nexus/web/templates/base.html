@@ -121,7 +121,7 @@
   {# 4.38: the menu has topics; a topic's pages are tabs at the top of the page. (endpoint, label, endpoints it covers, needs, badge)
      needs: t = a team, o = owning that team, p = a player #}
   {% set quiz_badge = nav_quiz if navP and nav_me and navP.id == nav_me.id and nav_quiz else '' %}
-  {% macro nav_ok(need) %}{{ '1' if (need == 't' and navT) or (need == 'o' and navT and navT.owner_id == user.id) or (need == 'p' and navP) }}{% endmacro %}
+  {% macro nav_ok(need) %}{{ '1' if (need == 't' and navT) or (need == 'o' and navT and nav_manage) or (need == 'p' and navP) }}{% endmacro %}
   {% macro nav_url(e, need) %}{{ url_for(e, tid=navT.id) if need in ('t', 'o') else url_for(e, pid=navP.id) }}{% endmacro %}
   <nav class="side-nav">
     <a class="si home {{ 'on' if ep == 'index' }}" href="{{ url_for('index') }}">{{ nav_ico('home') }}Home</a>

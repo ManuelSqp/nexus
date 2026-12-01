@@ -499,6 +499,10 @@ class Store:
             if "perms" not in ucols:
                 # v2.21 database: rights an admin can give without making someone admin
                 c.execute("ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT ''")
+            acols = [r[1] for r in c.execute("PRAGMA table_info(team_access)")]
+            if "role" not in acols:
+                # 5.2 database: people added to a team can view (member) or manage it like its owner (manager)
+                c.execute("ALTER TABLE team_access ADD COLUMN role TEXT NOT NULL DEFAULT 'member'")
             jcols = [r[1] for r in c.execute("PRAGMA table_info(jobs)")]
             if "share_token" not in jcols:
                 # v3.4 database: read-only links to a report
@@ -945,6 +949,28 @@ class Store:
 
     def has_team_access(self, tid: int, uid: int) -> bool:
         return bool(self._all("SELECT 1 FROM team_access WHERE team_id = ? AND user_id = ?", (tid, uid)))
+
+    TEAM_ROLES = ("member", "manager")
+
+    def team_role(self, tid: int, uid: int) -> str | None:
+        """5.2: 'owner', 'manager' (may change the team like its owner, except deleting it and who has access),
+        'member' (view, notes, availability) or None."""
+        t = self.team(tid)
+        if t is None:
+            return None
+        if t.owner_id == uid:
+            return "owner"
+        rows = self._all("SELECT role FROM team_access WHERE team_id = ? AND user_id = ?", (tid, uid))
+        return (rows[0]["role"] or "member") if rows else None
+
+    def team_roles(self, tid: int) -> dict[int, str]:
+        return {int(r["user_id"]): r["role"] or "member"
+                for r in self._all("SELECT user_id, role FROM team_access WHERE team_id = ?", (tid,))}
+
+    def set_team_role(self, tid: int, uid: int, role: str) -> bool:
+        if role not in self.TEAM_ROLES:
+            return False
+        return self._exec("UPDATE team_access SET role = ? WHERE team_id = ? AND user_id = ?", (role, tid, uid)).rowcount > 0
 
     def add_team_access(self, tid: int, uid: int) -> None:
         self._exec("INSERT OR IGNORE INTO team_access(team_id, user_id, created_at) VALUES(?, ?, ?)", (tid, uid, now()))

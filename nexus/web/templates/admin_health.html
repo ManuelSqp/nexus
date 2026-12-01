@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_ui.html" as vc %}
+{% block title %}Health · Nexus{% endblock %}
+{% block head %}<style>
+.hl ul{list-style:none;margin:0;padding:0}
+.hl li{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}.hl li:last-child{border-bottom:0}
+.hl .ic{font-weight:800;text-align:center}.hl .ok .ic{color:var(--win)}.hl .warn .ic{color:var(--amber)}.hl .bad .ic{color:var(--red)}
+.hl .dt{grid-column:2;font-size:13px;color:var(--muted)}
+.hl .st{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.hl .st.ok{color:var(--win)}.hl .st.warn{color:var(--amber)}.hl .st.bad{color:var(--red)}
+</style>{% endblock %}
+{% block content %}
+{% call vc.pagehead('Health', [('Overview', url_for('overview'))], 'Nexus ' ~ version ~ ': everything that has to work, in one list') %}{% endcall %}
+<section class="card hl">
+  <header class="row between"><h2 style="margin:0">Checks</h2>
+    <span class="st {{ state }}">{{ {'ok': 'All fine', 'warn': 'Check this', 'bad': 'Something is broken'}[state] }}</span></header>
+  <ul>{% for i in items %}<li class="{{ i.state }}"><span class="ic" aria-hidden="true">{{ {'ok': '✓', 'warn': '!', 'bad': '✗'}[i.state] }}</span>
+    <span>{{ i.title }}</span>{% if i.detail %}<span class="dt">{{ i.detail }}</span>{% endif %}</li>{% endfor %}</ul>
+</section>
+<section class="card">
+  <h2>Uptime monitor</h2>
+  <p class="small" style="margin:0">Point Uptime Kuma (or any monitor) at <code translate="no">{{ request.host_url }}healthz</code>: it answers
+    <code>200</code> while nothing on this list is broken and <code>503</code> when something is. It says nothing else without logging in.</p>
+</section>
+{% endblock %}

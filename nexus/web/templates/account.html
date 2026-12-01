@@ -185,6 +185,10 @@
   <p class="small muted" style="margin-top:0">Press <kbd>?</kbd> on any page for the keyboard shortcuts.</p>
   <form method="post" action="{{ url_for('onboarding_hide') }}"><input type="hidden" name="show" value="1">
     <button class="btn sm ghost">Show "Getting started" on Home again</button></form>
+  <h3 style="margin:16px 0 4px">Your data</h3>{# 5.2 #}
+  <p class="small muted" style="margin-top:0">Everything you put into Nexus as one zip: your players and their files, your reports' data, the teams
+    you own (without their Discord keys) and your notifications. Videos are left out.</p>
+  <a class="btn sm ghost" href="{{ url_for('account_export') }}">Download my data</a>
 </section>
 </div>
 

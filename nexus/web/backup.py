@@ -7,7 +7,10 @@ rebuilt or are huge: the match cache, uploaded VODs, clips, raw replay files and
 take the backups with it.
 
 Restore: stop Nexus, unpack the archive into the data folder (it contains nexus.db,
-profiles/, teams/, reports/ ...), start Nexus again."""
+profiles/, teams/, reports/ ...), start Nexus again.
+
+5.2: every nightly backup is tested right after (verify): the whole archive is read back and its database checked
+by SQLite, so a backup that couldn't be restored is noticed the next morning, not on the day it's needed."""
 from __future__ import annotations
 
 import errno
@@ -145,8 +148,81 @@ def make_backup(store) -> Path:
     return out
 
 
-def run(store) -> dict:
-    """Make a backup now; remember the result for Settings and the server overview."""
+COUNT_TABLES = ("users", "profiles", "teams", "jobs")
+
+
+def verify(path: Path) -> dict:
+    """5.2, the restore test: read the whole archive back (every file decompresses), take its database out to a
+    temporary folder, let SQLite check it, and count what's in it. -> {ok, file, users, profiles, teams, jobs,
+    files, folders, error}"""
+    path = Path(path)
+    out: dict = {"file": path.name, "ok": False}
+    try:
+        files, folders = 0, set()
+        with tempfile.TemporaryDirectory() as td, tarfile.open(path, "r:gz") as tar:
+            db = None
+            for ti in tar:                              # reading every member proves the archive is whole
+                if not ti.isfile():
+                    continue
+                files += 1
+                parts = Path(ti.name).parts
+                if len(parts) > 1:
+                    folders.add(parts[0])
+                f = tar.extractfile(ti)
+                if ti.name == "nexus.db" and f is not None:
+                    db = Path(td) / "nexus.db"
+                    with open(db, "wb") as w:
+                        while chunk := f.read(1 << 20):
+                            w.write(chunk)
+                elif f is not None:
+                    while f.read(1 << 20):
+                        pass
+            if db is None:
+                raise ValueError("the archive has no nexus.db")
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            try:
+                check = con.execute("PRAGMA integrity_check").fetchone()[0]
+                for t in COUNT_TABLES:
+                    try:
+                        out[t] = int(con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0])   # noqa: S608 (fixed names)
+                    except sqlite3.Error:
+                        out[t] = None
+            finally:
+                con.close()
+        out.update(files=files, folders=sorted(folders))
+        if check != "ok":
+            out["error"] = f"SQLite says the database is damaged: {str(check)[:200]}"
+        elif not out.get("users"):
+            out["error"] = "the database has no accounts"
+        else:
+            out["ok"] = True
+    except (OSError, tarfile.TarError, EOFError, ValueError, sqlite3.Error) as e:
+        out["error"] = f"{e.__class__.__name__}: {str(e)[:200]}"
+    return out
+
+
+def verify_newest(store) -> dict:
+    """The restore test on the newest backup; remembered for Settings, the overview and the health page."""
+    bs = list_backups(store)
+    if not bs:
+        res = {"ok": False, "at": time.time(), "error": "No backup to test yet."}
+    else:
+        t0 = time.time()
+        res = dict(verify(backup_dir(store) / bs[0]["name"]), at=time.time(), secs=round(time.time() - t0, 1))
+    store.set("backup_verify_last", json.dumps(res))
+    return res
+
+
+def last_verify(store) -> dict:
+    try:
+        return json.loads(store.get("backup_verify_last") or "{}")
+    except ValueError:
+        return {}
+
+
+def run(store, verify_after: bool = False) -> dict:
+    """Make a backup now; remember the result for Settings and the server overview. 5.2: verify_after runs the
+    restore test on it right away (the nightly backup does)."""
     t0 = time.time()
     try:
         f = make_backup(store)
@@ -154,6 +230,8 @@ def run(store) -> dict:
     except Exception as e:
         res = {"ok": False, "at": time.time(), "error": explain(e, backup_dir(store))[:600]}
     store.set("backup_last", json.dumps(res))
+    if res["ok"] and verify_after:
+        verify_newest(store)
     return res
 
 
@@ -173,6 +251,6 @@ def tick(store, now: datetime | None = None) -> bool:
     done_today = l.get("at") and datetime.fromtimestamp(l["at"]).date() == now.date() and l.get("ok")
     tried_recently = l.get("at") and time.time() - l["at"] < 3600
     if now.hour >= 4 and not done_today and not tried_recently:
-        run(store)
+        run(store, verify_after=True)
         return True
     return False
