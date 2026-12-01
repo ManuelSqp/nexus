@@ -4,6 +4,22 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.96.0
+- **Kinds of strats:** each strat is an execute, a default, a fake, a post-plant (attack), a setup, a retake or a stack
+  (defense), or anti-eco. It's guessed from the name and side; set it on the strat's card or in the editor.
+  - The strat book filters by kind.
+  - Each map shows how many defaults, executes, retakes and post-plants it has.
+- **Jobs per agent** (editor › *Kind and jobs*): one line for each agent on the board, for example "Sova: recon A main
+  at 1:30, then trade". The board's own saves never touch them.
+- **Strat quiz: know your job** (strat book). It asks "A Split, Sova: what does Sova do?" with four of the jobs to
+  choose from, per map or all maps. *Who knows the strats* shows each person's score.
+- **Call cards:** every strat of a map on one page, with the call per step and the jobs. It has a *Print* button and
+  works on a phone.
+- **Retake boards:** *Make retake boards* makes a board per site of a map. Each has the steps info, utility, entry and
+  defuse, with the site marked and the calls to fill in.
+- **Strat of the week:** one strat to drill this week, on the strat book and the practice plan ("run it 5 times in a
+  custom"). Pick it yourselves, or let Nexus suggest one: on this week's map, the one you ran least in review evenings.
+
 ## 4.95.0
 - **Practice streak, counted by itself:** every day you practised counts, whatever it was: aim trainer rounds, drills on
   the 3D maps, the sound trainer, the callouts quiz, or a day ticked under Training. *Today* shows the days in a row,

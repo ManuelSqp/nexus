@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Strat quiz · {{ t.name }} · Nexus{% endblock %}
+{% block head %}<style>
+.sq{max-width:760px}.sq-q{padding:12px 0;border-top:1px solid var(--line)}.sq-q:first-of-type{border-top:0}
+.sq-q h3{margin:0 0 6px;font-size:15px}.sq-o{display:grid;gap:6px}
+.sq-o button{text-align:left;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:14px}
+.sq-o button:hover{border-color:var(--accent)}.sq-o button.right{border-color:var(--win);background:var(--win-soft)}
+.sq-o button.wrong{border-color:var(--red);background:var(--red-soft)}.sq-o button:disabled{cursor:default}
+.sq-res{font-size:18px;font-weight:700;margin:10px 0}
+.sq-b{width:100%;border-collapse:collapse;font-size:14px}.sq-b td{padding:5px 6px;border-top:1px solid var(--line)}.sq-b .x{text-align:right}
+</style>{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><h2 style="margin:0">Strat quiz: know your job</h2>
+  <form method="get" class="row" style="gap:6px"><select name="map" onchange="this.form.submit()" aria-label="Map"><option value="">All maps</option>{% for m in maps %}<option {{ 'selected' if m == sel }}>{{ m }}</option>{% endfor %}</select></form></div>
+<div class="grid2">
+<section class="card sq" id="sq">
+  {% if qs %}<p class="small muted" style="margin:0 0 6px">Pick what that agent does in the strat. The jobs come from the strat book (Kind and jobs, in each strat).</p>
+  {% for q in qs %}<div class="sq-q" data-sid="{{ q.sid }}" data-answer="{{ q.answer }}">
+    <h3>{{ q.strat }} <span class="muted small">{{ q.map }} · {{ q.side }}</span>: what does <b>{{ q.agent }}</b> do?</h3>
+    <div class="sq-o">{% for o in q.options %}<button type="button" data-i="{{ loop.index0 }}">{{ o }}</button>{% endfor %}</div></div>{% endfor %}
+  <div class="sq-res" id="sq-res" hidden></div>
+  <a class="btn sm" href="{{ request.full_path }}" id="sq-again" hidden>Another round</a>
+  {% else %}<p class="muted">No strat has jobs for two agents or more yet{% if sel %} on {{ sel }}{% endif %}. Open a strat and fill in <b>Kind and jobs</b>: one line per agent.</p>{% endif %}
+</section>
+<section class="card">
+  <h3 style="margin-top:0">Who knows the strats</h3>
+  {% if board %}<table class="sq-b">{% for b in board %}<tr><td>{{ b.name }}</td><td class="x"><b>{{ b.pct }} %</b></td><td class="x muted small">{{ b.right }} of {{ b.asked }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="muted small">Nobody has played it yet.</p>{% endif %}
+</section>
+</div>
+<script>
+(function () {
+  const box = document.getElementById('sq'); if (!box) return;
+  const qs = [...box.querySelectorAll('.sq-q')], answers = [];
+  qs.forEach(q => q.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (q.dataset.done) return;
+    q.dataset.done = '1';
+    const right = +b.dataset.i === +q.dataset.answer;
+    b.classList.add(right ? 'right' : 'wrong');
+    q.querySelectorAll('button').forEach(x => { x.disabled = true; if (+x.dataset.i === +q.dataset.answer) x.classList.add('right'); });
+    answers.push({sid: +q.dataset.sid, right});
+    if (answers.length === qs.length) {
+      const n = answers.filter(a => a.right).length, res = document.getElementById('sq-res');
+      res.hidden = false; res.textContent = `${n} of ${qs.length} right`;
+      document.getElementById('sq-again').hidden = false;
+      fetch({{ save|tojson }}, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({answers})}).catch(() => {});
+    }
+  })));
+})();
+</script>
+{% endblock %}
