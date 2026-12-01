@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 
 from flask import flash, g, redirect, render_template, request, url_for
 
+from ..stats import agentquiz as aq
 from ..stats import badges as bd
 from ..stats import drills as dr
 from ..stats import lineups as lu
@@ -91,6 +92,82 @@ def register(app, store, sr, view_profile, get_team) -> None:
                        "pct": round(100 * len(ra) / rq.TOTAL)}
         return render_template("role_quiz.html", p=p, active_pid=pid, res=res, cur=cur, can_edit=can_edit,
                                total=rq.TOTAL, bank=len(rq.BANK))
+
+    # ------------------------------------------------------------------ 5.3: the agent quiz
+    def my_classes(pid: int) -> tuple[list[str], str, str | None]:
+        """The agent roles to suggest from: (classes, where from, role). The team's Main / Also first (Roles page),
+        else the role quiz's top role, else all of them."""
+        for t in teams_of(pid):
+            m = next((x for x in t.member_list if x.get("pid") == pid), None)
+            allowed, _main, src = trl.class_plan(m or {})
+            if allowed:
+                return allowed, ("team" if src == "set" else "team role"), (m.get("roles") or [None])[0]
+        saved = _read(sdir(pid) / "role_quiz.json", {})
+        if saved.get("answers"):
+            le = rq.lean(saved["answers"])
+            top = max(le, key=le.get)
+            return list(trl.ROLE_AGENTS.get(top, [])), "role quiz", top
+        return [], "", None
+
+    @app.route("/profiles/<int:pid>/agent-quiz", methods=["GET", "POST"])
+    def agent_quiz(pid: int):
+        p, can_edit = view_profile(pid)
+        f = sdir(pid) / "agent_quiz.json"
+        saved = _read(f, {})
+        answers = saved.get("answers") or {}
+        run = saved.get("run") if isinstance(saved.get("run"), dict) else None
+        if request.method == "POST" and can_edit:
+            act = request.form.get("act", "")
+            if act == "start":
+                saved["run"] = {"seed": aq.new_seed(), "answers": {}}
+            elif act == "stop":
+                saved.pop("run", None)
+            elif run is not None and act == "back":
+                ra = dict(run.get("answers") or {})
+                if ra:
+                    ra.pop(list(ra)[-1])
+                run["answers"] = ra
+            elif run is not None and act == "answer":
+                ra = dict(run.get("answers") or {})
+                q = aq.next_question(ra, run["seed"])
+                chosen = []
+                for v in request.form.getlist("a"):
+                    try:
+                        chosen.append(int(v))
+                    except ValueError:
+                        pass
+                chosen = rq.picks(chosen, len(q["a"])) if q is not None else []
+                if q is not None and request.form.get("q") == q["id"] and chosen:
+                    ra[q["id"]] = chosen if len(chosen) > 1 else chosen[0]
+                run["answers"] = ra
+                if aq.next_question(ra, run["seed"]) is None:
+                    _write(f, {"answers": ra, "at": datetime.now().isoformat(timespec="seconds")})
+                    return redirect(url_for("agent_quiz", pid=pid) + "#result")
+            _write(f, saved)
+            return redirect(url_for("agent_quiz", pid=pid) + ("#quiz" if act in ("start", "answer", "back") else ""))
+        from ..stats import roles as agent_roles
+        agent_roles.load(store.data_dir / "cache")             # new agents from valorant-api.com
+        classes, src, role = my_classes(pid)
+        res = None
+        if answers and run is None:
+            games: dict = {}
+            for r in sr.games(pid).rows():
+                g = games.setdefault(r["agent"], {"n": 0, "w": 0})
+                g["n"] += 1
+                g["w"] += 1 if r.get("won") else 0
+            for g in games.values():
+                g["wr"] = g["w"] / g["n"] if g["n"] else None
+            res = aq.result(answers, classes, games)
+            res["ask"] = url_for("ask_coach", pid=pid, q=aq.coach_question(res, role))
+        cur = None
+        if run is not None:
+            ra = run.get("answers") or {}
+            q = aq.next_question(ra, run["seed"])
+            if q is not None:
+                cur = {"q": q, "opts": aq.options(q, run["seed"]), "n": len(ra) + 1, "of": len(aq.QUESTIONS),
+                       "pct": round(100 * len(ra) / len(aq.QUESTIONS))}
+        return render_template("agent_quiz.html", p=p, active_pid=pid, res=res, cur=cur, can_edit=can_edit,
+                               classes=classes, src=src, role=role, total=len(aq.QUESTIONS))
 
     # ------------------------------------------------------------------ badges
     def counts(pid: int) -> dict:

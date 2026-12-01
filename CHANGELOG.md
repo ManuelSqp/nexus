@@ -4,6 +4,20 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.3.0
+- **Which agent suits you?** (Performance › *Which agent?*, or *Next: which agent?* under the role quiz's result):
+  14 questions, one at a time in a shuffled order, about 3 minutes.
+  - The questions ask what you want your agent to do: go in first, move fast, use utility for yourself or the team,
+    get info, hold a site, smoke from far or with walls, lineups, flashes, healing, the Operator, lurking, post-plant,
+    how complicated it may be, how you win duels.
+  - You can tick several answers, which share the question's points like in the role quiz.
+  - Every agent has a profile of what it's good at, and the agents that match your answers best come first.
+  - The suggestions only cover your agent roles: the team's Main / Also from the Roles page, else your team role,
+    else the role quiz's result, else all.
+  - Each agent shows why it fits and your games on it. The score is 80 % answers and up to 20 for games.
+  - New agents Nexus has no profile for yet are listed without a score.
+  - *Ask the coach about it* asks which one to learn first and how to start.
+
 ## 5.2.0
 - **Restore test for backups**: after every nightly backup, Nexus reads the whole archive back and lets SQLite check
   its database. It counts the accounts, players and teams in it, so a backup that couldn't be restored shows up the

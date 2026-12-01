@@ -49,7 +49,8 @@
   {% if res.watch %}<p style="margin:6px 0 0"><b>Watch in your games:</b> {% for w in res.watch %}{{ w.value }} {{ w.label }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
   {% set ev = (res.rows|selectattr('role', 'equalto', res.top)|first).evidence %}{% if ev %}<p class="small muted" style="margin:6px 0 0">From your games: {{ ev|join('; ') }}.</p>{% endif %}
   <p class="small muted" style="margin:6px 0 0">From {{ res.answered }} answers.</p>
-  <a class="btn primary" style="margin-top:12px" href="{{ res.ask }}">Ask the coach about it</a>
+  <div class="row" style="margin-top:12px"><a class="btn primary" href="{{ res.ask }}">Ask the coach about it</a>
+    <a class="btn" href="{{ url_for('agent_quiz', pid=p.id) }}">Next: which agent?</a></div>
 </section>{% endif %}
 <section class="card rq">
   <p style="margin-top:0">{{ total }} questions, one at a time, about 5 minutes. The first ones are broad; after that every
