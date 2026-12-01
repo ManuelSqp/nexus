@@ -68,6 +68,7 @@ class PremierJobs:
     def schedule_for(self, team) -> dict:
         """4.96.1: kept per (season file, conference, day): every page's sidebar asks for it, and reading the season
         file plus building the schedule took ~20 ms each time. A newly fetched season file has a new mtime."""
+        from ..stats import premier_schedule as ps
         from ..stats.premier_schedule import schedule
         pi = team.premier_info
         region = pi.get("region") or "eu"
@@ -78,7 +79,8 @@ class PremierJobs:
             stamp = (st.st_mtime_ns, st.st_size)
         except OSError:
             stamp = None
-        key = (str(path), stamp, conference, date.today().isoformat())
+        # 4.97.2: the built-in stage is part of the key too (it's used when the API's season doesn't cover today)
+        key = (str(path), stamp, conference, date.today().isoformat(), id(ps.BUILTIN))
         cache = self.__dict__.setdefault("_sched_cache", {})
         hit = cache.get(key)
         if hit is None:

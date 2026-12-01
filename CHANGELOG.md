@@ -4,6 +4,19 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.97.2
+- **A main agent role now wins in every comp mode.** With *Most comfortable*, the head start for the main role was
+  far smaller than the points a mode gives for many games on an agent. So a player with Duelist as Main and lots
+  of Clove games still got Clove, and the team ended up without a duelist.
+  - The agent roles are now applied last, after the mode has scored the agent. So no mode (and no agent pool on the
+    comp sheet) can undo them.
+  - Main now decides: an *Also* role is only used when all his main role's agents are taken. *Won't play* on the
+    comp sheet still wins over Main.
+- Two tests failed since 4.97.1: the kept Premier schedule didn't notice when the built-in stage changed, which
+  the tests do. The built-in stage is part of what's kept now. On a running server nothing changes (that stage
+  only changes with an update, which restarts Nexus).
+- *Ask the coach* under a round: a finished answer could rarely look done but not show until the page was reloaded.
+
 ## 4.97.1
 - **Faster pages:** Home went from ~145 ms to a few ms of server time on a slow disk; every other page is faster too.
   - The database connection stays open per thread instead of being opened and closed for every query (each close

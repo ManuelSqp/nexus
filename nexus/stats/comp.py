@@ -44,8 +44,9 @@ POOL_BONUS = 15            # 4.14: #1 in the player's agent pool, down to 0 for 
 POOL_NO = -200             # 4.14: "won't play" in the agent pool: practically excluded
 POOL_COMFORT = 60          # 4.14, Most comfortable + pools followed: the player's own order is his comfort
 CLASS_MIN = 2              # 4.96.1: fewer played agents of his agent roles than this: the easy ones are added
-MAIN_BONUS = 60            # 4.96.2: an agent of his main role over one of his "also" roles (more than a good
-                           # win rate on a comfort pick: the team decided where he plays)
+MAIN_BONUS = 400           # 4.96.2; 4.97.1: his main role over his "also" roles, in every mode. Bigger than any
+                           # score a mode gives (Most comfortable goes to ~300), so an "also" role is only used
+                           # when his main role's agents are all taken; "won't play" (POOL_NO) still wins
 
 META_EXAMPLE = """# Optional: your own map meta. Agents and role patterns here override what the stats suggest.
 # roles: D = Duelist, I = Initiator, C = Controller, S = Sentinel (must add up to 5)
@@ -203,15 +204,6 @@ def rate(pool: Pool, agent: str, map_name: str, local: dict | None = None, meta:
         score += pts
         if reason:
             why.append(reason)
-    if pool.classes and roles.role_of(agent) not in pool.classes:     # 4.96.1: not one of his agent roles
-        score += POOL_NO
-        why.append(f"{pool.label} plays {', '.join(sorted(pool.classes))} only (team roles)")
-    else:
-        if pool.main and pool.classes and pool.main != pool.classes and roles.role_of(agent) in pool.main:
-            score += MAIN_BONUS
-            why.append(f"{roles.role_of(agent)} is {pool.label}'s main role")
-        if pool.classes and not n_a and not (pool.pref and agent in pool.pref["rank"]):
-            why.append(f"an easy {roles.role_of(agent)} to start with ({pool.label} has few games in his roles)")
     if pool.pref:
         if agent in pool.pref["no"]:
             score += POOL_NO
@@ -227,6 +219,17 @@ def rate(pool: Pool, agent: str, map_name: str, local: dict | None = None, meta:
             else:
                 score += POOL_BONUS * top
             why.append(f"#{rank} in {pool.label}'s agent pool" + (" (added by hand)" if agent in pool.pref["added"] else ""))
+    # 4.96.1 / 4.97.1: the agent roles come last, so no mode (Most comfortable resets the score above) can undo them
+    excluded = bool(pool.pref) and (agent in pool.pref["no"] or pool.off_map(agent, map_name))
+    if pool.classes and roles.role_of(agent) not in pool.classes:     # not one of his agent roles
+        score += POOL_NO
+        why.append(f"{pool.label} plays {', '.join(sorted(pool.classes))} only (team roles)")
+    elif not excluded:
+        if pool.main and pool.classes and pool.main != pool.classes and roles.role_of(agent) in pool.main:
+            score += MAIN_BONUS
+            why.append(f"{roles.role_of(agent)} is {pool.label}'s main role")
+        if pool.classes and not n_a and not (pool.pref and agent in pool.pref["rank"]):
+            why.append(f"an easy {roles.role_of(agent)} to start with ({pool.label} has few games in his roles)")
     return {"agent": agent, "role": roles.role_of(agent), "score": round(score, 1), "n_map": n_am, "n_all": n_a,
             "wr_map": pool.wm.get((m, agent), 0) / n_am if n_am else None,
             "acs_map": pool.acsm.get((m, agent), 0) / n_am if n_am else None,

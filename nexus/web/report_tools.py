@@ -198,11 +198,13 @@ def register(app, store, get_job, llm_for, discord_url_for):
         j = get_job(jid)
         _, jp = report_of(j)
         rnd = request.args.get("round", type=int)
-        d = read_asks(jp).get("rounds", {})
+        # 4.97.2: the answers are read under the lock too; read before it, an answer that finished in between
+        # looked done but was missing
         with _lock:
             state = _pending.get((jid, rnd)) if rnd is not None else None
             if state:                                  # an error is shown once
                 _pending.pop((jid, rnd), None)
+            d = read_asks(jp).get("rounds", {})
         items = d.get(str(rnd), []) if rnd is not None else d
         return jsonify(items=items, pending=state == "", error=state or "")
 
