@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.96.1
+- **The comps follow the agent roles each player plays.**
+  - Before, the team roles (Entry, Anchor…) didn't reach the comp maker at all. It picked purely by stats, so an
+    Entry with many Clove games still got Clove.
+  - Now team › Roles › **Agent roles each player plays** has a Duelist / Initiator / Controller / Sentinel tick for
+    every player. Comps, drafts and the comp sheet only give a player agents of his ticked roles.
+  - Nothing ticked: it follows his team role. Entry = Duelist or Initiator, Second entry = Initiator or Duelist,
+    Anchor = Sentinel or Controller, Support = Initiator or Controller, Lurker and Operator = Sentinel or Duelist.
+    IGL (when it's his only role) = Controller or Initiator. Flex or no role = any agent.
+  - Someone with fewer than two played agents in his roles gets the easy agents of those roles suggested, marked as
+    such.
+
 ## 4.96.0
 - **Kinds of strats:** each strat is an execute, a default, a fake, a post-plant (attack), a setup, a retake or a stack
   (defense), or anti-eco. It's guessed from the name and side; set it on the strat's card or in the editor.
