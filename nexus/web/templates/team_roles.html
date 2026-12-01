@@ -81,26 +81,33 @@
 </section>
 </form>
 
-<form method="post" id="classes">{# 4.96.1 #}<input type="hidden" name="what" value="classes">
+<form method="post" id="classes">{# 4.96.1; 4.96.2: main / also #}<input type="hidden" name="what" value="classes">
 <section class="card">
   <div class="row between"><h2 style="margin:0">Agent roles each player plays</h2>
     {% if is_owner %}<button class="btn sm primary">Save agent roles</button>{% endif %}</div>
-  <p class="small muted" style="margin:6px 0 12px">The comps, drafts and comp sheet only give a player agents of the roles ticked here.
-    Nothing ticked: it follows the team role above (Entry = Duelist or Initiator, Anchor = Sentinel or Controller,
-    Support = Initiator or Controller…; Flex or no role = any agent). Someone with only a few games in his roles gets the
-    easy agents of those roles suggested.</p>
+  <p class="small muted" style="margin:6px 0 12px"><b>Main</b>: the comps give him this role first, even when his games say
+    he's better on another one. <b>Also</b>: allowed when the team needs it. Roles left on – are never given to him.
+    Nothing picked: it follows the team role above (Entry = Duelist, also Initiator; Anchor = Sentinel, also Controller;
+    Support = Initiator, also Controller…; Flex or no role = any agent). Someone with only a few games in his main role
+    gets its easy agents suggested.</p>
   <div class="tablewrap"><table class="ctable">
     <thead><tr><th>Player</th>{% for c in agent_classes %}<th>{{ c }}</th>{% endfor %}<th>Comps give him</th></tr></thead>
     <tbody>{% for p in classes %}<tr>
       <td><b>{{ p.label }}</b> <span class="muted small">{{ p.kind }}</span>{% if p.roles %}<div class="muted small">{{ p.roles|join(', ') }}</div>{% endif %}</td>
-      {% for c in agent_classes %}<td><label class="chk" title="{{ p.label }} plays {{ c }}"><input type="checkbox" name="classes_{{ p.pid }}" value="{{ c }}"
-        {{ 'checked' if c in p.set }} {{ 'disabled' if not is_owner }}><span class="sr-only">{{ c }}</span></label></td>{% endfor %}
-      <td class="small">{% if p.now %}{{ p.now|join(', ') }}{% if p['from'] == 'roles' %} <span class="muted">(from {{ p.roles|reject('in', ['IGL', 'Operator'])|join(', ') or p.roles|join(', ') }})</span>{% endif %}{% else %}<span class="muted">any agent</span>{% endif %}</td>
+      {% for c in agent_classes %}<td><label class="sr-only" for="cls-{{ p.pid }}-{{ loop.index }}">{{ p.label }}: {{ c }}</label>
+        <select id="cls-{{ p.pid }}-{{ loop.index }}" name="cls_{{ p.pid }}_{{ c }}" class="clsel {{ p.pick[c] }}" {{ 'disabled' if not is_owner }}>
+          <option value="" {{ 'selected' if not p.pick[c] }}>–</option><option value="main" {{ 'selected' if p.pick[c] == 'main' }}>Main</option>
+          <option value="also" {{ 'selected' if p.pick[c] == 'also' }}>Also</option></select></td>{% endfor %}
+      <td class="small">{% if p.main %}<b>{{ p.main|join(', ') }}</b>{% if p.also %}, also {{ p.also|join(', ') }}{% endif %}{% if p['from'] == 'roles' %} <span class="muted">(from {{ p.roles|reject('in', ['IGL', 'Operator'])|join(', ') or p.roles|join(', ') }})</span>{% endif %}{% else %}<span class="muted">any agent</span>{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
+  <p class="small muted" style="margin:10px 0 0">The fit numbers above show how someone plays <i>now</i>, from his games. When you're
+    moving players to new roles, they'll be low at first; what you pick here is what the comps follow.</p>
 </section>
 </form>
-<style>.ctable td,.ctable th{text-align:center}.ctable td:first-child,.ctable th:first-child,.ctable td:last-child,.ctable th:last-child{text-align:left}</style>
+<style>.ctable td,.ctable th{text-align:center}.ctable td:first-child,.ctable th:first-child,.ctable td:last-child,.ctable th:last-child{text-align:left}
+.clsel{width:auto;min-width:74px;padding:4px 6px}.clsel.main{border-color:var(--accent);color:var(--accent);font-weight:700}.clsel.also{border-color:var(--line2)}</style>
+<script>document.querySelectorAll('.clsel').forEach(s => s.addEventListener('change', () => { s.className = 'clsel ' + s.value; }));</script>
 
 <section class="card">
   <h2>Per player</h2>

@@ -45,23 +45,35 @@ FALLBACK_AGENTS = {      # when nobody at your level plays the role, start with 
 AGENT_CLASSES = ["Duelist", "Initiator", "Controller", "Sentinel"]
 
 
-def classes_for(member: dict) -> tuple[list[str], str]:
-    """4.96.1: the agent roles a team member is given in comps -> (classes, where from).
-    "set": ticked on the Roles page; "roles": from the team roles (Entry -> Duelist, Initiator; see ROLE_AGENTS;
-    a hat like IGL only counts when no other role is set); ([], "") = no limit (nothing set, or Flex)."""
-    own = [c for c in AGENT_CLASSES if c in (member.get("classes") or [])]
-    if own:
-        return own, "set"
+def class_plan(member: dict) -> tuple[list[str], list[str], str]:
+    """4.96.2: the agent roles a team member is given in comps -> (allowed, main, where from).
+    "set": picked on the Roles page, each as Main or Also (4.96.1 saved only "classes": all of them Main);
+    "roles": from the team roles, the first agent role of each (ROLE_AGENTS: Entry -> Duelist) is Main, the
+    rest Also; a hat like IGL only counts when no other role is set; ([], [], "") = no limit (nothing set, Flex)."""
+    main = [c for c in AGENT_CLASSES if c in (member.get("classes") or [])]
+    also = [c for c in AGENT_CLASSES if c in (member.get("also") or []) and c not in main]
+    if main or also:
+        return [c for c in AGENT_CLASSES if c in main or c in also], main or also, "set"
     team = [r for r in (member.get("roles") or []) if r in ROLE_AGENTS]
-    main = [r for r in team if r not in HATS] or team
-    if not main or "Flex" in main:
-        return [], ""
-    out = []
-    for r in main:
+    picked = [r for r in team if r not in HATS] or team
+    if not picked or "Flex" in picked:
+        return [], [], ""
+    allowed, first = [], []
+    for r in picked:
+        if ROLE_AGENTS[r][0] not in first:
+            first.append(ROLE_AGENTS[r][0])
         for c in ROLE_AGENTS[r]:
-            if c not in out:
-                out.append(c)
-    return (out, "roles") if len(out) < len(AGENT_CLASSES) else ([], "")
+            if c not in allowed:
+                allowed.append(c)
+    if len(allowed) >= len(AGENT_CLASSES):
+        return [], [], ""
+    return allowed, first, "roles"
+
+
+def classes_for(member: dict) -> tuple[list[str], str]:
+    """4.96.1: (the agent roles he may get, where from); see class_plan."""
+    allowed, _, src = class_plan(member)
+    return allowed, src
 
 
 DESCRIPTION = {

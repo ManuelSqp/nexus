@@ -44,6 +44,8 @@ POOL_BONUS = 15            # 4.14: #1 in the player's agent pool, down to 0 for 
 POOL_NO = -200             # 4.14: "won't play" in the agent pool: practically excluded
 POOL_COMFORT = 60          # 4.14, Most comfortable + pools followed: the player's own order is his comfort
 CLASS_MIN = 2              # 4.96.1: fewer played agents of his agent roles than this: the easy ones are added
+MAIN_BONUS = 60            # 4.96.2: an agent of his main role over one of his "also" roles (more than a good
+                           # win rate on a comfort pick: the team decided where he plays)
 
 META_EXAMPLE = """# Optional: your own map meta. Agents and role patterns here override what the stats suggest.
 # roles: D = Duelist, I = Initiator, C = Controller, S = Sentinel (must add up to 5)
@@ -70,6 +72,7 @@ class Pool:
     games: int = 0
     pref: dict | None = None   # 4.14: {"rank": {agent: rank}, "size": n, "no": set, "added": set} (compsheet.prefs)
     classes: set | None = None  # 4.96.1: the agent roles he plays (team Roles page; teamroles.classes_for); None = any
+    main: set | None = None     # 4.96.2: of those, his main ones: preferred by MAIN_BONUS over the "also" ones
 
     def agents(self, map_name: str | None = None) -> list[str]:
         """The agents a comp may give this player: the ones he played, plus the ones he added to his pool,
@@ -88,9 +91,10 @@ class Pool:
             return out
         from .teamroles import FALLBACK_AGENTS
         out = [a for a in out if roles.role_of(a) in self.classes]
-        if len(out) < CLASS_MIN:
+        main = self.main or self.classes
+        if sum(1 for a in out if roles.role_of(a) in main) < CLASS_MIN:     # 4.96.2: few games in his main roles
             no = self.pref["no"] if self.pref else set()
-            for c in sorted(self.classes):
+            for c in sorted(main):
                 out += [a for a in FALLBACK_AGENTS.get(c, []) if a not in out and a not in no]
         return out
 
@@ -202,8 +206,12 @@ def rate(pool: Pool, agent: str, map_name: str, local: dict | None = None, meta:
     if pool.classes and roles.role_of(agent) not in pool.classes:     # 4.96.1: not one of his agent roles
         score += POOL_NO
         why.append(f"{pool.label} plays {', '.join(sorted(pool.classes))} only (team roles)")
-    elif pool.classes and not n_a and not (pool.pref and agent in pool.pref["rank"]):
-        why.append(f"an easy {roles.role_of(agent)} to start with ({pool.label} has few games in his roles)")
+    else:
+        if pool.main and pool.classes and pool.main != pool.classes and roles.role_of(agent) in pool.main:
+            score += MAIN_BONUS
+            why.append(f"{roles.role_of(agent)} is {pool.label}'s main role")
+        if pool.classes and not n_a and not (pool.pref and agent in pool.pref["rank"]):
+            why.append(f"an easy {roles.role_of(agent)} to start with ({pool.label} has few games in his roles)")
     if pool.pref:
         if agent in pool.pref["no"]:
             score += POOL_NO

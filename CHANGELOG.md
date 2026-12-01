@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.96.2
+- **Agent roles as Main or Also** (team › Roles › *Agent roles each player plays*). Each role is now *–*, *Main* or
+  *Also* instead of a tick.
+  - In 4.96.1 every ticked role counted the same, so someone with Duelist and Controller ticked still got the
+    Controller he has the most good games on.
+  - Now the comps give a player his **main** role first, even when his games say he's better on another one. *Also*
+    roles are allowed, without that head start.
+  - Roles ticked in 4.96.1 count as Main: set the backup ones to *Also*.
+  - From the team role: the first agent role is Main, the second Also (Entry = Duelist, also Initiator).
+- The Roles page says what the fit numbers are: how someone plays *now*. They're low for a new role while the team
+  reshuffles; the comps follow what you pick, not the numbers.
+
 ## 4.96.1
 - **The comps follow the agent roles each player plays.**
   - Before, the team roles (Entry, Anchor…) didn't reach the comp maker at all. It picked purely by stats, so an
