@@ -45,7 +45,8 @@ STORED_PAGE = 20      # stored-archive rows per page (one API request per page)
 PLAYBOOK_EXAMPLE = (Path(__file__).parent / "playbook_example.yaml").read_text()
 PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shared_vod", "manifest", "service_worker", "offline",
                     "i18n_catalog", "set_lang", "companion_login", "team_calendar_feed",   # 4.86: calendar apps don't log in
-                    "discord_interactions"}                  # 4.98: Discord signs its calls instead (Ed25519)
+                    "discord_interactions",                  # 4.98: Discord signs its calls instead (Ed25519)
+                    "healthz"}                               # 5.2: an uptime monitor; says only ok or not
 MAX_LOGIN_FAILS = 5
 LOCKOUT_S = 600
 MAX_CACHE_ENTRIES = 200                # match-list cache (one entry per player / queue / page)
@@ -338,6 +339,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         nav_player = next((p for p in nav_ps if p.id == session.get("nav_pid")), nav_me)
         return {
             "nav_team": nav_team,
+            "nav_manage": bool(nav_team and user and store.team_role(nav_team.id, user.id) in ("owner", "manager")),
             "nav_player": nav_player,
             "nav_week": _nav_week(nav_ts),
             "nav_live": _nav_live(nav_ts),
@@ -1511,6 +1513,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                                claude_hint=("…" + s["claude_api_key"][-4:]) if s["claude_api_key"] else "",
                                claude_month=claude_month_cost(), auto_choices=model_choices(store, g.user),
                                backups=_backups.list_backups(store)[:5], backup_last=_backups.last(store),
+                               backup_verify=_backups.last_verify(store),
                                backup_folder=str(_backups.backup_dir(store)))
 
     @app.post("/settings/backup-now")
@@ -1641,6 +1644,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_apphealth(app, store, admin_required)
     from .usability import register as register_usability   # 5.1: getting started
     register_usability(app, store)
+    from .ops import register as register_ops                # 5.2: health, restore test, exports
+    register_ops(app, store, admin_required)
     if start_workers:
         from . import backup as _backup
         app.extensions["nexus"].setdefault("ticks", []).append(lambda: _backup.tick(store))

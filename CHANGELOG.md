@@ -4,6 +4,28 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.2.0
+- **Restore test for backups**: after every nightly backup, Nexus reads the whole archive back and lets SQLite check
+  its database. It counts the accounts, players and teams in it, so a backup that couldn't be restored shows up the
+  next morning.
+  - Settings › Backups shows the result and has *Test the newest backup*. Each backup in the list can be downloaded.
+- **Health** (Overview › *Health*): everything that has to work, in one list, each with what to do:
+  - background work running, the HenrikDev key, disk space;
+  - last backup, backups on the same disk as Nexus, the restore test;
+  - failed jobs, ffmpeg, push notifications, the local model.
+  - **`/healthz`** for Uptime Kuma or any monitor: `200` while nothing is broken, `503` when something is. It shows
+    no details without logging in.
+- **Export**:
+  - **Download my data** (Account › Help): one zip with your players and their files, your reports' data, the
+    teams you own (without their Discord keys) and your notifications.
+  - **Export everything** (Settings › Backups, admins): a fresh backup, downloaded.
+- **Team managers**: in a team's ⚙ Settings › *Teammates with access*, each person can be *Can view* or *Can
+  manage*. A manager changes members, maps, strats and settings like the owner. Deleting the team and choosing
+  who has access stay with the owner.
+- **Clean up the match cache** too (Overview › Storage). It's not ticked by default: deleted matches are loaded
+  again from HenrikDev when needed.
+- Already there before this version: several teams per account (the team picker at the top of the menu), nightly
+  backups to a NAS folder (4.5), and cleaning up old videos and clips (5.0).
 ## 5.1.1
 - **Role quiz: several answers per question.** Tick one, or several when more than one fits you, then *Next*. The
   ticked answers share the question's points, so ticking more doesn't count more.

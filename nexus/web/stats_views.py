@@ -44,17 +44,19 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             out.extend(sr.games(p.id).rows())
         return out
 
-    def get_team(tid: int, manage: bool = False):
-        """Owner: everything. Teammates you added: view, notes, link themselves. Others: 404."""
+    def get_team(tid: int, manage: bool = False, owner_only: bool = False):
+        """Owner: everything. Managers (5.2): what the owner can, except deleting the team and who has access
+        (owner_only). Teammates you added: view, notes, link themselves. Others: 404."""
         t = store.team(tid)
         if t is None:
             abort(404)
-        owner = t.owner_id == g.user.id
-        if not owner and not store.has_team_access(tid, g.user.id):
+        role = store.team_role(tid, g.user.id)
+        if role is None:
             abort(404)
-        if manage and not owner:
+        if (owner_only and role != "owner") or (manage and role not in ("owner", "manager")):
             abort(403)
-        g.team_owner = owner
+        g.team_owner = role in ("owner", "manager")       # templates: may change the team
+        g.team_is_owner = role == "owner"
         return t
 
     def view_profile(pid: int):
@@ -830,7 +832,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         others = [u for u in store.users() if u.id != t.owner_id and u.id not in {a.id for a in access} and not u.disabled]
         return render_template(
             "team_settings.html", t=t, premier_status=sr.status(f"premier:{tid}"), own=own, kinds={m["pid"]: m["kind"] for m in c["members"]},
-            access=access, others=others, discord=t.discord_info, plays_as=plays_as,
+            access=access, others=others, discord=t.discord_info, plays_as=plays_as, access_roles=store.team_roles(t.id),
             games={pid: len(rs) for pid, rs in c["rows_by"].items()},
             map_choices=sorted(set(KNOWN_MAPS) | set(c["seen_maps"])), meta_example=META_EXAMPLE,
             comp_methods=COMP_METHODS, follow_pools=pools_followed(t),
@@ -1055,8 +1057,14 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
 
     @app.post("/teams/<int:tid>/access")
     def team_access_edit(tid: int):
-        t = get_team(tid, manage=True)
+        t = get_team(tid, owner_only=True)
         f = request.form
+        if f.get("role") and f.get("uid", "").isdigit():          # 5.2: member or manager
+            u = store.user(int(f["uid"]))
+            if u is None or not store.set_team_role(tid, u.id, f["role"]):
+                abort(400)
+            flash(f"{u.label} can now {'change this team like you' if f['role'] == 'manager' else 'open this team'}.", "ok")
+            return redirect(url_for("team_settings", tid=tid) + "#access")
         if f.get("add"):
             u = store.user(int(f["add"])) if f["add"].isdigit() else None
             if u is None or u.id == t.owner_id:
@@ -1192,7 +1200,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
 
     @app.post("/teams/<int:tid>/delete")
     def team_delete(tid: int):
-        get_team(tid, manage=True)
+        get_team(tid, owner_only=True)
         store.delete_team(tid)
         flash("Team deleted.", "ok")
         return redirect(url_for("teams"))

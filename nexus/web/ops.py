@@ -1,0 +1,271 @@
+"""5.2: running Nexus. The health page (every check in one list, ok / warn / bad), /healthz for an uptime monitor,
+the backup restore test and downloading a backup (admins), and "Download my data" for everyone (Account)."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import tempfile
+import time
+import zipfile
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+from flask import abort, flash, g, jsonify, redirect, render_template, send_file, url_for
+
+from . import backup as bk
+
+EXPORT_FILE_MAX = 25 * 1024 ** 2          # bigger single files (videos, raw caches) stay out of the export
+EXPORT_SKIP_SUFFIX = {".mp4", ".mkv", ".mov", ".webm", ".part", ".tmp", ".vrf"}
+TICK_OK_S = 15 * 60                       # the scheduler ticks every 5 min
+BACKUP_OK_S = 36 * 3600
+VERIFY_OK_S = 8 * 86400
+
+
+def _age(s: float) -> str:
+    s = max(0, int(s))
+    if s < 3600:
+        return f"{max(1, s // 60)} min ago"
+    if s < 2 * 86400:
+        return f"{s // 3600} h ago"
+    return f"{s // 86400} days ago"
+
+
+def checks(app, store, now: float | None = None) -> list[dict]:
+    """[{key, state: ok|warn|bad, title, detail}] for the health page and /healthz."""
+    from .overview import disk
+    from .report_tools import ffmpeg
+    now = now or time.time()
+    ext = app.extensions["nexus"]
+    out: list[dict] = []
+
+    def add(key, state, title, detail=""):
+        out.append({"key": key, "state": state, "title": title, "detail": detail})
+
+    sr = ext.get("stats")
+    last_tick = getattr(sr, "last_tick", 0) if sr else 0
+    if not last_tick:
+        add("ticks", "warn", "Background work hasn't run yet", "It runs every 5 minutes once Nexus is up (syncs, reminders, backups).")
+    elif now - last_tick > TICK_OK_S:
+        add("ticks", "bad", f"Background work last ran {_age(now - last_tick)}",
+            "Syncs, reminders and backups have stopped: restart Nexus and check the server log.")
+    else:
+        add("ticks", "ok", "Background work is running")
+    if store.get("henrik_api_key"):
+        add("henrik", "ok", "HenrikDev API key is set")
+    else:
+        add("henrik", "bad", "No HenrikDev API key", "Settings › Match data: without it no matches load.")
+    d = disk(store.data_dir)
+    fp = d.get("free_pct")
+    try:
+        free = shutil.disk_usage(store.data_dir).free
+    except OSError:
+        free = None
+    gb = 1024 ** 3
+    if free is not None and (free < 5 * gb or (fp is not None and fp < 0.03)):
+        add("disk", "bad", f"Disk almost full: {d['free']} free", "Overview › Storage: delete old videos and clips.")
+    elif free is not None and (free < 20 * gb or (fp is not None and fp < 0.1)):
+        add("disk", "warn", f"Disk getting full: {d['free']} free", "Overview › Storage: delete old videos and clips.")
+    else:
+        add("disk", "ok", f"Disk: {d['free']} free")
+    last = bk.last(store)
+    if store.get("backup_on") != "1":
+        add("backup", "warn", "Nightly backups are off", "Settings › Backups: switch them on and point them at your NAS.")
+    elif not last.get("at"):
+        add("backup", "warn", "No backup yet", "The first one runs tonight from 04:00, or press Back up now.")
+    elif not last.get("ok"):
+        add("backup", "bad", "The last backup failed", str(last.get("error") or "")[:240])
+    elif now - float(last["at"]) > BACKUP_OK_S:
+        add("backup", "bad", f"The last backup is from {_age(now - float(last['at']))}", "Backups should run every night.")
+    else:
+        add("backup", "ok", f"Last backup {_age(now - float(last['at']))}")
+    if not (store.get("backup_dir") or "").strip() and store.get("backup_on") == "1":
+        add("backup_place", "warn", "Backups are on the same disk as Nexus", "Settings › Backups › Folder: use your NAS so a dead disk can't take them along.")
+    v = bk.last_verify(store)
+    if not v.get("at"):
+        add("restore", "warn", "No restore test yet", "Settings › Backups › Test the newest backup (it runs after every nightly backup).")
+    elif not v.get("ok"):
+        add("restore", "bad", "The restore test failed", str(v.get("error") or "")[:240])
+    elif now - float(v["at"]) > VERIFY_OK_S:
+        add("restore", "warn", f"Last restore test {_age(now - float(v['at']))}", "")
+    else:
+        add("restore", "ok", f"Restore test passed {_age(now - float(v['at']))}",
+            f"{v.get('users', '?')} accounts, {v.get('profiles', '?')} players, {v.get('teams', '?')} teams, {v.get('files', '?')} files")
+    if sr is not None:
+        failed = sum(1 for s in sr.states().values() if s["status"] == "error" and now - s["t"] < 86400)
+        if failed:
+            add("jobs", "warn", f"{failed} background job{'s' if failed != 1 else ''} failed today", "Overview lists them.")
+        else:
+            add("jobs", "ok", "No failed background jobs today")
+    stuck = [j for j in store.jobs_with_status("running")]
+    if len(stuck) > 3:
+        add("reports", "warn", f"{len(stuck)} reports are running at once", "If they don't finish, restart Nexus.")
+    add("ffmpeg", "ok" if ffmpeg() else "warn", "Video tools (ffmpeg) found" if ffmpeg() else "ffmpeg not found",
+        "" if ffmpeg() else "Clips, highlights and VOD cuts need ffmpeg on the server (sudo apt install ffmpeg).")
+    try:
+        from .push import available
+        add("push", "ok" if available() else "warn", "Push notifications ready" if available() else "Push isn't installed",
+            "" if available() else "pip install -e . on the server and restart Nexus.")
+    except Exception:
+        pass
+    llm = (store.get("ollama_url") or "").strip()
+    if llm:
+        from .overview import model_usage
+        m = model_usage(llm, now)
+        add("model", "ok" if m.get("reachable") else "bad", "The local model answers" if m.get("reachable") else "The local model isn't reachable",
+            "" if m.get("reachable") else f"{llm}: {m.get('error') or 'no answer'}")
+    return out
+
+
+def summary(items: list[dict]) -> str:
+    states = {i["state"] for i in items}
+    return "bad" if "bad" in states else ("warn" if "warn" in states else "ok")
+
+
+def _redact_team(row: dict) -> dict:
+    """Webhook URLs and bot settings are secrets of the team's Discord, not data: left out of an export."""
+    out = dict(row)
+    try:
+        d = json.loads(out.get("discord") or "{}")
+        out["discord"] = {k: ("(left out)" if "url" in k or "token" in k else v) for k, v in d.items()}
+    except ValueError:
+        out["discord"] = {}
+    for k in ("members", "maps", "premier", "sync"):
+        try:
+            out[k] = json.loads(out.get(k) or "null")
+        except (ValueError, TypeError):
+            pass
+    return out
+
+
+def _add_tree(z: zipfile.ZipFile, folder: Path, arc: str) -> int:
+    n = 0
+    if not folder.is_dir():
+        return 0
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if d not in ("cache", "clips", "tmp", "__pycache__")]
+        for f in files:
+            p = Path(root) / f
+            try:
+                if p.suffix.lower() in EXPORT_SKIP_SUFFIX or p.stat().st_size > EXPORT_FILE_MAX:
+                    continue
+            except OSError:
+                continue
+            z.write(p, f"{arc}/{p.relative_to(folder).as_posix()}")
+            n += 1
+    return n
+
+
+def export_user(store, user, dest: Path) -> dict:
+    """Everything this account put into Nexus, as a zip: the account, its players and their files, the teams it
+    owns, its reports' data and its notifications. -> counts"""
+    profiles = store.profiles(user.id)
+    teams = [t for t in store.teams_for_user(user.id) if t.owner_id == user.id]
+    counts = {"players": len(profiles), "teams": len(teams), "reports": 0, "files": 0}
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        acc = {"username": user.username, "display_name": user.display_name, "created_at": getattr(user, "created_at", ""),
+               "is_admin": bool(user.is_admin), "exported_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        try:
+            acc["prefs"] = json.loads(user.prefs or "{}")
+        except ValueError:
+            pass
+        z.writestr("account.json", json.dumps(acc, indent=1, ensure_ascii=False))
+        for p in profiles:
+            z.writestr(f"players/{p.id}-{p.name}/player.json", json.dumps(asdict(p), indent=1, ensure_ascii=False))
+            counts["files"] += _add_tree(z, store.profile_dir(p.id), f"players/{p.id}-{p.name}/files")
+            for j in store.jobs(p.id, 10000):
+                meta = {k: getattr(j, k, None) for k in ("id", "match_id", "map", "score", "mode", "status", "created_at",
+                                                         "finished_at", "started_at_match", "vod_name")}
+                z.writestr(f"players/{p.id}-{p.name}/reports/{j.id}/job.json", json.dumps(meta, indent=1, ensure_ascii=False, default=str))
+                jp = store.resolve(j.json_path) if j.json_path else None
+                if jp:
+                    for f in Path(jp).parent.glob("*.json"):
+                        if f.stat().st_size <= EXPORT_FILE_MAX:
+                            z.write(f, f"players/{p.id}-{p.name}/reports/{j.id}/{f.name}")
+                    counts["reports"] += 1
+        for t in teams:
+            row = {k: getattr(t, k) for k in t.__dataclass_fields__}
+            z.writestr(f"teams/{t.id}-{t.name}/team.json", json.dumps(_redact_team(row), indent=1, ensure_ascii=False))
+            counts["files"] += _add_tree(z, store.data_dir / "teams" / str(t.id), f"teams/{t.id}-{t.name}/files")
+        z.writestr("notifications.json", json.dumps(store.inbox(user.id, 1000), indent=1, ensure_ascii=False, default=str))
+        z.writestr("README.txt", "Your data from Nexus.\n\naccount.json: your account (no password).\nplayers/: each player, "
+                   "the files Nexus keeps for it (games, stats, practice, notes) and the data of its coaching reports.\n"
+                   "teams/: the teams you own and their files (plans, strats, notes, availability). Discord webhook "
+                   "addresses and bot settings are left out: they're keys to the team's Discord.\n"
+                   "Videos and clips are left out (too big); they're on the server or in your Medal folder.\n")
+    return counts
+
+
+def register(app, store, admin_required) -> None:
+    ext = app.extensions["nexus"]
+
+    def can_overview():
+        if not g.user.can("overview"):
+            abort(403)
+
+    @app.get("/admin/health")
+    def admin_health():
+        can_overview()
+        from .. import __version__
+        items = checks(app, store)
+        return render_template("admin_health.html", items=items, state=summary(items), version=__version__,
+                               verify=bk.last_verify(store))
+
+    @app.get("/healthz")
+    def healthz():
+        """For an uptime monitor (Uptime Kuma, a cron curl): 200 when nothing is broken, 503 when something is.
+        No details without logging in."""
+        items = checks(app, store)
+        bad = summary(items) == "bad"
+        return jsonify(ok=not bad), (503 if bad else 200)
+
+    @app.post("/settings/backup-verify")
+    @admin_required
+    def backup_verify():
+        res = bk.verify_newest(store)
+        if res.get("ok"):
+            flash(f"Restore test passed: {res['file']} reads back whole, the database is fine "
+                  f"({res.get('users')} accounts, {res.get('profiles')} players, {res.get('teams')} teams, {res.get('files')} files).", "ok")
+        else:
+            flash(f"Restore test failed: {res.get('error')}", "error")
+        return redirect(url_for("settings") + "#backup")
+
+    @app.get("/admin/backups/<name>")
+    @admin_required
+    def backup_download(name: str):
+        """Export everything (admins): a backup archive, only by a name from the list."""
+        names = {b["name"] for b in bk.list_backups(store)}
+        if name not in names:
+            abort(404)
+        return send_file(bk.backup_dir(store) / name, as_attachment=True, download_name=name, mimetype="application/gzip")
+
+    @app.post("/admin/backups/new")
+    @admin_required
+    def backup_new_download():
+        res = bk.run(store, verify_after=True)
+        if not res.get("ok"):
+            flash(f"Backup failed: {res.get('error')}", "error")
+            return redirect(url_for("settings") + "#backup")
+        return redirect(url_for("backup_download", name=res["file"]))
+
+    @app.get("/account/export")
+    def account_export():
+        tmpdir = store.data_dir / "tmp"
+        tmpdir.mkdir(parents=True, exist_ok=True)
+        fd, name = tempfile.mkstemp(prefix=f"export-{g.user.id}-", suffix=".zip", dir=tmpdir)
+        os.close(fd)
+        path = Path(name)
+        try:
+            export_user(store, g.user, path)
+        except Exception:
+            path.unlink(missing_ok=True)
+            app.logger.exception("export for user %s", g.user.id)
+            flash("The export failed (details in the server log).", "error")
+            return redirect(url_for("account"))
+        fh = open(path, "rb")                       # the open file is sent; its name is gone already
+        path.unlink(missing_ok=True)
+        return send_file(fh, as_attachment=True, mimetype="application/zip",
+                         download_name=f"nexus-{g.user.username}-{datetime.now().strftime('%Y-%m-%d')}.zip")
+
+    ext["health_checks"] = lambda: checks(app, store)

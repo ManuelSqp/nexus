@@ -25,7 +25,7 @@
       <noscript><button class="btn sm ghost">Show</button></noscript></form></header>
   <form method="post">
     <input type="hidden" name="do" value="clean"><input type="hidden" name="days" value="{{ days }}">
-    {% for r in rows %}<label class="cl"><input type="checkbox" name="kind" value="{{ r.kind }}" {{ 'disabled' if not r.files }} {{ 'checked' if r.files and r.kind != 'vods' }}>
+    {% for r in rows %}<label class="cl"><input type="checkbox" name="kind" value="{{ r.kind }}" {{ 'disabled' if not r.files }} {{ 'checked' if r.files and r.kind not in ('vods', 'cache') }}>
       <span><b>{{ r.label }}</b></span><span>{{ r.files }} file{{ 's' if r.files != 1 }} · {{ r.size }}</span>
       <span class="w">{{ r.what }}{% if r.kind == 'tmp' %} (older than a day){% endif %}</span></label>{% endfor %}
     <div class="row" style="margin-top:12px"><button class="btn" data-q="Delete these files for good?">Delete what's ticked</button></div>

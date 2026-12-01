@@ -25,6 +25,7 @@ KINDS = {
     "clips": ("Cut clips", "clips cut from reports (highlights, downloads); they're cut again when someone asks"),
     "app_clips": ("Videos from the Nexus app", "matches the app uploaded that no report used yet"),
     "tmp": ("Unfinished uploads", "uploads that stopped half way"),
+    "cache": ("Match cache", "match data loaded from HenrikDev longer ago than this; it's loaded again when needed (5.2)"),
 }
 DAY_CHOICES = (3, 7, 14, 30, 60, 90)
 
@@ -79,6 +80,8 @@ def candidates(data_dir: Path, kind: str, days: int, now: float | None = None) -
         files = _files(data_dir / "companion", "*/*.mp4")
     elif kind == "tmp":
         files = _files(data_dir / "tmp")
+    elif kind == "cache":
+        files = _files(data_dir / "cache")
     else:
         return []
     out = []

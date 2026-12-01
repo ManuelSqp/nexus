@@ -199,12 +199,20 @@ section.card[id]{scroll-margin-top:60px}
   <p class="small" style="margin:6px 0 0">{% if backup_last.at %}Last backup: {{ backup_last.at|epoch }} ·
     {% if backup_last.ok %}<span style="color:var(--win)">✓ {{ backup_last.file }} ({{ '%.1f'|format(backup_last.size / 1048576) }} MB, {{ backup_last.secs }} s)</span>
     {% else %}<span style="color:var(--red)">✗ {{ backup_last.error }}</span>{% endif %}{% else %}No backup yet.{% endif %}
-    {% if backups %}<br><span class="muted">In {{ backup_folder }}: {% for b in backups %}{{ b.name }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</p>
+    {% if backups %}<br><span class="muted">In {{ backup_folder }}: {% for b in backups %}<a href="{{ url_for('backup_download', name=b.name) }}" title="Download">{{ b.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</p>
+  {% if backup_verify.at %}<p class="small" style="margin:4px 0 0">Restore test: {{ backup_verify.at|epoch }} ·
+    {% if backup_verify.ok %}<span style="color:var(--win)">✓ {{ backup_verify.file }} reads back whole ({{ backup_verify.users }} accounts, {{ backup_verify.profiles }} players, {{ backup_verify.teams }} teams, {{ backup_verify.files }} files)</span>
+    {% else %}<span style="color:var(--red)">✗ {{ backup_verify.error }}</span>{% endif %}</p>{% endif %}
+  <p class="hint" style="margin:4px 0 0">After every nightly backup Nexus tests it: the whole archive is read back and SQLite checks its database.</p>
 </section>
 
 <button class="btn primary" type="submit">Save settings</button>
 </form>
-<form method="post" action="{{ url_for('backup_now') }}" style="margin-top:10px"><button class="btn ghost">Back up now</button></form>
+<div class="row" style="margin-top:10px">
+  <form method="post" action="{{ url_for('backup_now') }}"><button class="btn ghost">Back up now</button></form>
+  <form method="post" action="{{ url_for('backup_verify') }}"><button class="btn ghost">Test the newest backup</button></form>
+  <form method="post" action="{{ url_for('backup_new_download') }}"><button class="btn ghost" title="A fresh backup of everything, downloaded">Export everything</button></form>
+</div>
 <script>
 document.querySelectorAll('.tbtn').forEach(b => b.onclick = async () => {
   const out = document.querySelector(`.tres[data-for="${b.dataset.test}"]`);
