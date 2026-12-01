@@ -1121,6 +1121,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_today(app, store, sr, view_profile)
     from .monthly import register as register_monthly       # 4.95: the monthly report, the practice streak
     register_monthly(app, store, sr, view_profile)
+    from .motivation import register as register_motivation  # 4.99: role quiz, badges, player cards, the team's letter
+    register_motivation(app, store, sr, view_profile, get_team)
     from .maps3d import register as register_maps3d
     register_maps3d(app, store, sr, view_profile, KNOWN_MAPS)
     from .replayview import register as register_replayview      # 4.44: replay in 3D, comments, utility check

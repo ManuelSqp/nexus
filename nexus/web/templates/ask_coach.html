@@ -91,7 +91,7 @@
 <p class="askerr" id="askerr" hidden></p>
 <form class="askbox" id="askform">
   <label class="sr-only" for="askq">Your question</label>
-  <textarea id="askq" name="question" maxlength="600" placeholder="Ask the coach…" required></textarea>
+  <textarea id="askq" name="question" maxlength="600" placeholder="Ask the coach…" required>{{ prefill or '' }}</textarea>
   <div class="askrow">
     <span class="l">{% include "_llm_pick.html" %}{% if search_on %}<span>Web search: <span translate="no">{{ search_name }}</span></span>{% endif %}</span>
     <button class="btn primary sm" id="askbtn">Ask</button>

@@ -39,7 +39,9 @@
         ('team_match', 'Match screen', ('team_match',), 't', 'Live' if navT and nav_live.get(navT.id) else ''),
         ('team_brief', 'Match-day brief', ('team_brief',), 't', ''),
         ('team_availability', 'Availability', ('team_availability',), 't', ''),
-        ('team_checkin', 'Check-in', ('team_checkin',), 't', '')]),
+        ('team_checkin', 'Check-in', ('team_checkin',), 't', ''),
+        ('team_letter', 'Team letter', ('team_letter',), 't', ''),
+        ('team_cards', 'Player cards', ('team_cards',), 't', '')]),
       ('Opponents', [
         ('team_division', 'Opponents', ('team_division', 'team_scouted'), 't', ''),
         ('team_replay_prep', 'Replay scouting', ('team_replay_prep',), 't', '')])]),
@@ -59,6 +61,8 @@
       ('Stats', [
         ('stats', 'Stats & maps', ('stats',), 'p', ''),
         ('agents_roles', 'Agents & roles', ('agents_roles',), 'p', ''),
+        ('role_quiz', 'Which role?', ('role_quiz',), 'p', ''),
+        ('badges_page', 'Badges', ('badges_page',), 'p', ''),
         ('rounds_page', 'Rounds & economy', ('rounds_page',), 'p', ''),
         ('teammates_page', 'Teammates', ('teammates_page',), 'p', ''),
         ('progress', 'Rank & progress', ('progress',), 'p', '')])]),
