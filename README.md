@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.96.2** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.97.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -879,6 +879,11 @@ together with the filters:
 
 The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
 days (Practice › Settings) are columns too, so everyone can say whether they're there.
+
+**Points and season review (4.97).** *Premier › This week › Points this stage* draws the points over your reviewed
+matches with Riot's rule (win 100, loss 25, two counted a week) towards the 600 for the playoffs, next to Riot's own
+number (kept once a day). *Season review* has the stage's record, points, place, maps, the strats that worked, what kept
+coming back in the review evenings and every match, and posts it to Discord.
 
 **Strat book tools (4.96).** Each strat has a kind (execute, default, fake, post-plant, setup, retake, stack, anti-eco)
 and a job per agent (editor › *Kind and jobs*). From them: the **strat quiz** ("A Split, Sova: what's your job?", four

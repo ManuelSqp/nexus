@@ -1,3 +1,3 @@
 """Nexus v2 - match-data-first Valorant coach."""
 
-__version__ = "4.96.2"
+__version__ = "4.97.0"

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Season review · {{ t.name }} · Nexus{% endblock %}
+{% block head %}<style>
+.sr-k{display:flex;gap:26px;flex-wrap:wrap}.sr-k b{display:block;font-family:var(--font-head);font-size:30px;font-weight:850}.sr-k span{font-size:12.5px;color:var(--muted)}
+.sr-t{width:100%;border-collapse:collapse;font-size:14px}.sr-t th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 6px}
+.sr-t td{padding:6px;border-top:1px solid var(--line)}.sr-t .x{text-align:right}.sr-t .w{color:var(--win)}.sr-t .l{color:var(--red)}
+.sr-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px}.sr-g .card{margin:0}
+</style>{% endblock %}
+{% block content %}
+{% include "_premier_nav.html" %}
+<section class="card">
+  <div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Season review{% if stage %} <span class="muted" style="font-weight:500">{{ stage }}</span>{% endif %}</h2>
+    {% if discord and g.team_owner %}<form method="post" action="{{ url_for('team_season_post', tid=t.id) }}"><button class="btn sm">Post to Discord</button></form>{% endif %}</div>
+  <div class="sr-k" style="margin-top:8px">
+    <div><b>{{ rv.won }}–{{ rv.lost }}</b><span>{{ rv.games }} Premier matches</span></div>
+    <div><b>{{ rv.points if rv.points is not none else '–' }}</b><span>points</span></div>
+    {% if rv.place %}<div><b>{{ rv.place }}</b><span>place in division {{ rv.division }}</span></div>{% endif %}
+    {% if rv.best_map %}<div><b>{{ rv.best_map.map }}</b><span>best map ({{ rv.best_map.won }}–{{ rv.best_map.lost }})</span></div>{% endif %}
+  </div>
+  {% if pchart %}<div style="margin-top:12px">{% include "_points_chart.html" %}</div>{% endif %}
+</section>
+<div class="sr-g">
+  <section class="card"><h3 style="margin-top:0">Maps</h3>
+    {% if rv.maps %}<table class="sr-t"><tr><th>Map</th><th class="x">Won</th><th class="x">Lost</th><th class="x">%</th></tr>
+      {% for m in rv.maps %}<tr><td>{{ m.map }}</td><td class="x">{{ m.won }}</td><td class="x">{{ m.lost }}</td><td class="x"><b>{{ m.pct }} %</b></td></tr>{% endfor %}</table>
+    {% else %}<p class="muted small">No reviewed Premier match in this stage.</p>{% endif %}</section>
+  <section class="card"><h3 style="margin-top:0">Strats</h3>
+    {% if rv.strats_best %}<b class="small">Worked</b><ul>{% for s in rv.strats_best %}<li>{{ s.name }} <span class="muted small">{{ s.map }} · {{ s.side }}</span> <b>{{ s.pct }} %</b> <span class="muted small">of {{ s.ran }}</span></li>{% endfor %}</ul>{% endif %}
+    {% if rv.strats_worst %}<b class="small">Didn't</b><ul>{% for s in rv.strats_worst %}<li>{{ s.name }} <span class="muted small">{{ s.map }}</span> <b>{{ s.pct }} %</b> <span class="muted small">of {{ s.ran }}</span></li>{% endfor %}</ul>{% endif %}
+    {% if not rv.strats_best and not rv.strats_worst %}<p class="muted small">Tag rounds with strats in the review evenings to see which worked (3 rounds or more each).</p>{% endif %}</section>
+  <section class="card"><h3 style="margin-top:0">What kept coming back</h3>
+    {% if rv.back %}<ul>{% for b in rv.back %}<li>{{ b.text|capitalize }} <span class="muted small">({{ b.in }} of {{ b.of }} review evenings)</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">Nothing came up in three review evenings or more this stage.</p>{% endif %}</section>
+  <section class="card"><h3 style="margin-top:0">Every match</h3>
+    {% if rv.matches %}<table class="sr-t">{% for r in rv.matches %}<tr><td class="small">W{{ r.week }} · {{ r.day[8:10] }}.{{ r.day[5:7] }}.</td><td>{{ r.map }}</td><td class="{{ 'w' if r.won else 'l' }}"><b>{{ r.score }}</b></td><td class="small muted" translate="no">{{ r.opponent }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="muted small">None yet.</p>{% endif %}</section>
+</div>
+{% endblock %}

@@ -108,6 +108,15 @@
 </div>
 
 {% if sched %}
+{% if pts %}{# 4.97 #}
+<section class="card" id="points" style="margin-top:14px">
+  <div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Points this stage</h2>
+    <a class="btn sm ghost" href="{{ url_for('team_season_review', tid=t.id) }}">Season review</a></div>
+  {% if pchart %}<p class="small muted" style="margin:4px 0 6px">From your reviewed Premier matches: a win 100, a loss 25, two counted matches a week (green won, red lost, faded not counted). {{ pts.total }} so far{% if pi.placement and pi.placement.points is not none %}; Riot says {{ pi.placement.points }}{% endif %}.</p>
+  {% include "_points_chart.html" %}
+  {% else %}<p class="small muted" style="margin:4px 0 0">No reviewed Premier match in this stage yet: they show here as a line towards the {{ pts.need }} points for the playoffs.</p>{% endif %}
+</section>
+{% endif %}
 <section class="card" id="schedule" style="margin-top:14px">
   <div class="row between"><h2 style="margin:0">Season schedule {% if sched.id %}<span class="muted" style="font-weight:500">{{ sched.id }}</span>{% endif %}</h2>
     {% if g.team_owner %}<form method="post" action="{{ url_for('team_premier_settings', tid=t.id) }}" class="row" style="gap:6px">
