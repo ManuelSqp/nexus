@@ -249,6 +249,9 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
             s["kind"], s["kind_set"] = sbk.kind_of(data, s["name"], s["side"])
             s["kinds"] = sbk.SIDE_KINDS[s["side"]]
             s["jobs"] = len(sbk.clean_jobs(data.get("jobs")))
+            pr = data.get("prep")
+            if isinstance(pr, dict) and pr.get("auto"):          # 4.98: prepared ahead: under "Prepared against"
+                continue
             c = counts.setdefault(s["map"], {})
             c[s["kind"]] = c.get(s["kind"], 0) + 1
             if want in sbk.KINDS and s["kind"] != want:
@@ -276,7 +279,8 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
         return render_template("team_strats.html", t=t, tab="strats", by_map=by_map, maps=maps_for(t),
                                sel=request.args.get("map", ""), premier_status=sr.status(f"premier:{tid}"),
                                styles=compstyle.STYLES, **counters, best=best, kinds=sbk.KINDS, kind_sel=want,
-                               kind_counts=counts, week=wk, all_strats=sorted(strats, key=lambda x: (x["map"], x["name"].lower())))
+                               kind_counts=counts, week=wk, all_strats=sorted(strats, key=lambda x: (x["map"], x["name"].lower())),
+                               prep=prep_view(t))
 
     def counter_box(t, strats: list[dict]) -> dict:
         """4.68: against the team picked on the comps page (Against): per map the counter style, the strats of
@@ -556,11 +560,141 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
         return sorted(out, key=lambda x: x["made"], reverse=True)
     app.extensions["nexus"]["prep_strats"] = prep_strats
 
+    def draft_against(t, team_id: str, s: dict, uid: int | None, want: str = "", auto: bool = False) -> tuple[list, int]:
+        """Boards against one scouted team (s: its scouting), on its maps in your pool (or one). -> (new ids, kept)"""
+        from ..stats import scouting as sc
+        from ..stats import stratprep
+        maps = [m for m in (s.get("play") or {}) if m in maps_for(t) and (not want or m == want)]
+        have = {(x["map"], x["name"]) for x in store.strats(t.id)}
+        made, kept = [], 0
+        for m in maps:
+            for p in stratprep.plans(s, m, zone_centres(m), sc.map_lines(s, m)):
+                if (m, p["name"]) in have:
+                    kept += 1
+                    continue
+                pr = {"team_id": team_id, "team": s.get("name") or team_id, "tag": s.get("tag") or "",
+                      "made": time.strftime("%Y-%m-%d")}
+                if auto:
+                    pr["auto"] = True                       # 4.98: prepared by Nexus ahead, kept out of the main list
+                data = clean_board({"steps": [{"name": "Their " + ("setup" if p["side"] == "attack" else "hit"),
+                                               "call": p["call"], "items": p["items"]}], "notes": p["notes"], "prep": pr})
+                made.append(store.create_strat(t.id, uid, m, p["side"], p["name"], data))
+                have.add((m, p["name"]))
+        return made, kept
+
+    def prep_all(t, uid: int | None = None) -> int:
+        """4.98: boards against every scouted team, ahead of time. -> how many new boards."""
+        pj = app.extensions["nexus"].get("premier")
+        if not pj:
+            return 0
+        n = 0
+        for team_id, x in (pj.scout_index(t.id).get("teams") or {}).items():
+            if not x.get("matches"):
+                continue
+            s = pj.scouted(t.id, team_id)
+            if s:
+                n += len(draft_against(t, team_id, s, uid or t.owner_id, auto=True)[0])
+        return n
+    app.extensions["nexus"]["prep_all"] = prep_all
+
+    def tick_prep(now=None) -> list[int]:
+        """Once a day per team (unless switched off on the strat book): boards against every scouted team."""
+        import datetime as _dt
+        today = (now or _dt.datetime.now()).date().isoformat()
+        done = []
+        for t in store.all_teams():
+            info = t.sync_info
+            if info.get("prep_auto") is False or info.get("prep_auto_day") == today or not t.premier_info.get("tag"):
+                continue
+            info["prep_auto_day"] = today
+            store.update_team(t.id, sync=info)
+            try:
+                if prep_all(t):
+                    done.append(t.id)
+            except Exception:
+                app.logger.exception("preparing boards")
+        return done
+    app.extensions["nexus"].setdefault("ticks", []).append(tick_prep)
+
+    def prepared(tid: int, team_id: str | None = None) -> list[dict]:
+        """The boards prepared against teams: [{id, name, map, side, team_id, team, tag, auto, edited}]"""
+        out = []
+        for row in store.strats(tid):
+            full = store.strat(row["id"]) or {}
+            pr = (full.get("data") or {}).get("prep") if isinstance(full.get("data"), dict) else None
+            if not isinstance(pr, dict) or (team_id and str(pr.get("team_id")) != team_id):
+                continue
+            out.append({**row, "team_id": str(pr.get("team_id") or ""), "team": pr.get("team") or "", "tag": pr.get("tag") or "",
+                        "auto": bool(pr.get("auto")), "edited": (full.get("updated_at") or "")[:16] != (full.get("created_at") or "")[:16],
+                        "tid": tid})
+        return out
+    app.extensions["nexus"]["prepared"] = prepared
+
+    def prep_view(t) -> dict:
+        """The strat book's "Prepared against": the teams with boards, the chosen one's boards by map."""
+        allb = prepared(t.id)
+        teams: dict[str, dict] = {}
+        for b in allb:
+            x = teams.setdefault(b["team_id"], {"id": b["team_id"], "name": b["team"], "tag": b["tag"], "n": 0})
+            x["n"] += 1
+        vs = request.args.get("vs") or ""
+        sel = teams.get(vs)
+        boards = sorted((b for b in allb if b["team_id"] == vs), key=lambda b: (b["map"], b["side"], b["name"])) if sel else []
+        return {"teams": sorted(teams.values(), key=lambda x: x["name"].lower()), "sel": sel, "boards": boards,
+                "auto": t.sync_info.get("prep_auto", True)}
+
+    @app.post("/teams/<int:tid>/strats/prepared")
+    def strat_prepared(tid: int):
+        """Prepare now (all scouted teams), draft again (one team: its untouched boards made new), switch the
+        daily preparing on/off, post one team's boards to Discord."""
+        t = get_team(tid)
+        f = request.form
+        act = f.get("action")
+        team_id = str(f.get("team_id") or "")
+        back = redirect(url_for("team_strats", tid=tid, vs=team_id or None) + "#prepared")
+        if act == "all":
+            n = prep_all(t, g.user.id)
+            flash(f"{n} new board{'s' if n != 1 else ''} against the scouted teams." if n else "Every scouted team already has its boards.", "ok")
+        elif act == "auto":
+            info = t.sync_info
+            info["prep_auto"] = not (info.get("prep_auto", True))
+            store.update_team(tid, sync=info)
+            flash("Nexus prepares boards against every scouted team every day." if info["prep_auto"] else "Daily preparing is off.", "ok")
+        elif act == "redo":
+            pj = app.extensions["nexus"].get("premier")
+            s = pj.scouted(tid, team_id) if pj and team_id else None
+            if not s:
+                abort(404)
+            gone = [b for b in prepared(tid, team_id) if not b["edited"]]
+            for b in gone:
+                store.delete_strat(b["id"])
+            made, kept = draft_against(t, team_id, s, g.user.id, auto=True)
+            flash(f"Drafted again against {s.get('name') or team_id}: {len(made)} boards ({kept} you edited kept).", "ok")
+        elif act == "discord":
+            from ..discordbot import prep_text
+            boards = prepared(tid, team_id)
+            if not boards:
+                abort(404)
+            text = prep_text(boards[0]["team"] or team_id, boards, (store.get("site_url") or request.host_url).rstrip("/"))
+            send = app.extensions["nexus"].get("discord_send")
+            try:
+                if send and send(t, text):
+                    flash("Posted to Discord.", "ok")
+                else:
+                    url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
+                    if not url:
+                        flash("Add a Discord webhook or the bot under the team's ⚙ Settings first.", "error")
+                    else:
+                        from ..discord import post as dpost
+                        dpost(url, text)
+                        flash("Posted to Discord.", "ok")
+            except Exception as e:
+                flash(f"Discord: {e}", "error")
+        return back
+
     @app.post("/teams/<int:tid>/strats/prep")
     def strat_prep(tid: int):
         """4.79: draft boards against a scouted team (one map, or all their maps), from its scouting."""
-        from ..stats import scouting as sc
-        from ..stats import stratprep
         t = get_team(tid)
         pj = app.extensions["nexus"].get("premier")
         team_id = str(request.form.get("team_id") or "")
@@ -568,19 +702,7 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
         if not s:
             abort(404)
         want = request.form.get("map") or ""
-        maps = [m for m in (s.get("play") or {}) if m in maps_for(t) and (not want or m == want)]
-        have = {(x["map"], x["name"]) for x in store.strats(tid)}
-        made, kept = [], 0
-        for m in maps:
-            for p in stratprep.plans(s, m, zone_centres(m), sc.map_lines(s, m)):
-                if (m, p["name"]) in have:
-                    kept += 1
-                    continue
-                data = clean_board({"steps": [{"name": "Their " + ("setup" if p["side"] == "attack" else "hit"),
-                                               "call": p["call"], "items": p["items"]}], "notes": p["notes"],
-                                    "prep": {"team_id": team_id, "team": s.get("name") or team_id, "tag": s.get("tag") or "",
-                                             "made": time.strftime("%Y-%m-%d")}})
-                made.append(store.create_strat(tid, g.user.id, m, p["side"], p["name"], data))
+        made, kept = draft_against(t, team_id, s, g.user.id, want)
         if made:
             flash(f"Drafted {len(made)} board{'s' if len(made) != 1 else ''} against {s.get('name') or team_id}"
                   + (f" ({kept} already there)" if kept else "") + ". Edit them like any strat.", "ok")

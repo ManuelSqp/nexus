@@ -43,7 +43,8 @@ HISTORY_PAGE = 10     # full matches per page (each uncached match costs one API
 STORED_PAGE = 20      # stored-archive rows per page (one API request per page)
 PLAYBOOK_EXAMPLE = (Path(__file__).parent / "playbook_example.yaml").read_text()
 PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shared_vod", "manifest", "service_worker", "offline",
-                    "i18n_catalog", "set_lang", "companion_login", "team_calendar_feed"}   # 4.86: calendar apps don't log in
+                    "i18n_catalog", "set_lang", "companion_login", "team_calendar_feed",   # 4.86: calendar apps don't log in
+                    "discord_interactions"}                  # 4.98: Discord signs its calls instead (Ed25519)
 MAX_LOGIN_FAILS = 5
 LOCKOUT_S = 600
 MAX_CACHE_ENTRIES = 200                # match-list cache (one entry per player / queue / page)
@@ -1353,6 +1354,20 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 history_cache.clear()
             if f.get("clear_api_key"):
                 store.set("henrik_api_key", "")
+            if "discord_app_id" in f:                      # 4.98: the Discord app (bot): buttons and commands
+                from ..discordbot import snowflake
+                aid, pk = f.get("discord_app_id", "").strip(), f.get("discord_public_key", "").strip().lower()
+                if aid and not snowflake(aid):
+                    errors.append("Discord application ID: the number on the app's General Information page")
+                elif pk and not re.fullmatch(r"[0-9a-f]{64}", pk):
+                    errors.append("Discord public key: the 64 characters on the app's General Information page")
+                else:
+                    store.set("discord_app_id", aid)
+                    store.set("discord_public_key", pk)
+                if f.get("discord_bot_token", "").strip():
+                    store.set("discord_bot_token", f["discord_bot_token"].strip())
+                if f.get("clear_discord_token"):
+                    store.set("discord_bot_token", "")
             numeric = {
                 "ollama_temperature": (float, 0, 2), "ollama_num_ctx": (int, 2048, 262144),
                 "ollama_parallel": (int, 1, 64), "ollama_timeout_s": (int, 10, 3600),
@@ -1478,7 +1493,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from ..stats.comprules import DEFAULT_RULES
         from ..coach.websearch import PROVIDERS as search_providers
         from .. import replayfile
-        return render_template("settings.html", s=s, key_set=bool(s["henrik_api_key"]), search_providers=search_providers,
+        dapp = {"app_id": store.get("discord_app_id") or "", "public_key": store.get("discord_public_key") or "",
+                "token": bool(store.get("discord_bot_token")), "endpoint": request.host_url.rstrip("/") + "/api/discord/interactions"}
+        return render_template("settings.html", s=s, key_set=bool(s["henrik_api_key"]), search_providers=search_providers, dapp=dapp,
                                rules_text=s["comp_rules_yaml"] or DEFAULT_RULES.read_text(), rules_custom=bool(s["comp_rules_yaml"]),
                                vrfkit_found=replayfile.vrfkit_path(s["vrfkit_path"]),
                                replays_n=len(replayfile.stored(store.data_dir / "replays")),

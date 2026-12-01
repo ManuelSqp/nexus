@@ -275,11 +275,17 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
     def post_ping(t, day=None, url: str = "") -> bool:
         from ..discord import post as dpost
         hook = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
-        if not hook:
+        if not hook and not app.extensions["nexus"]["discord_ready"](t):
             raise RuntimeError("Add a Discord webhook under the team's ⚙ Settings first.")
-        text, ping = ping_text(t, day or datetime.now().date(), url)
+        d = day or datetime.now().date()
+        text, ping = ping_text(t, d, url)
         if not text:
             return False
+        send = app.extensions["nexus"].get("discord_send")              # 4.98: through the bot, with the buttons
+        if send and app.extensions["nexus"]["discord_ready"](t):
+            from ..discordbot import buttons
+            send(t, text, [buttons(t.id, d.isoformat() if hasattr(d, "isoformat") else str(d))], mentions=ping)
+            return True
         dpost(hook, text, mentions=ping)
         return True
 
@@ -334,6 +340,8 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
     app.extensions["nexus"]["ticks"].append(tick_ping)
     from .reminders import register as register_reminders     # 4.92: the team's own reminders (after the brief's tick)
     register_reminders(app, store, get_team)
+    from .discordbot import register as register_bot          # 4.98: buttons and slash commands
+    register_bot(app, store, get_team)
     app.extensions["nexus"]["premier"] = pj
     app.extensions["nexus"]["week_map"] = lambda t: week_map(t)[0]
     app.extensions["nexus"]["next_avail"] = next_avail

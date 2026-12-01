@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.97.2** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.98.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -879,6 +879,12 @@ together with the filters:
 
 The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
 days (Practice › Settings) are columns too, so everyone can say whether they're there.
+
+**Discord app, buttons, commands (4.98).** With a Discord app of your own (Settings › *Discord app*, steps on the
+page) and each team's server, channel and role (⚙ Settings › *Discord bot*), reminders and the match-day ping come with
+**Yes / Maybe / No** buttons that save the answer of whoever pressed them, and `/next`, `/availability`, `/strat`,
+`/prep` work in the server. Reminders to everyone ping the team's role. *Strat book › Prepared against*: boards drafted
+ahead of time against every scouted team, sent to Discord with one click.
 
 **Points and season review (4.97).** *Premier › This week › Points this stage* draws the points over your reviewed
 matches with Riot's rule (win 100, loss 25, two counted a week) towards the 600 for the playoffs, next to Riot's own

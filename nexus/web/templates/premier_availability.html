@@ -237,7 +237,8 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 {% endif %}
 {% if reminders %}{% set R = reminders %}
 <section class="card" id="reminders" style="margin-top:14px">{# 4.92: the team's own reminders #}
-  <h2 style="margin:0">Reminders</h2>
+  <div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Reminders</h2>
+    {% if R.bot %}<form method="post" action="{{ url_for('team_availability_ask', tid=t.id) }}"><button class="btn sm" title="The next days in the bot's channel, with Yes / Maybe / No buttons">Ask in Discord (with buttons)</button></form>{% endif %}</div>
   <p class="small muted" style="margin:4px 0 0">As many as you want, each for the days and people you pick: to Discord{% if not R.discord %} (add the webhook under the team's ⚙ Settings first){% endif %} and to everyone's Nexus (the bell, push on phones, Windows notifications in the Nexus app). Each one has the link to this page.</p>
   {% if R.rows %}<ul class="reml">{% for r in R.rows %}
     <li class="{{ 'off' if r.off }}"><div><b>{{ r.describe }}</b>{% if r.off %} <span class="small muted">· paused</span>{% endif %}

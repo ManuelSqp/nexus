@@ -4,6 +4,31 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.98.0
+- **Nexus as a Discord app (a bot)**, for what webhooks can't do. Set it up once in Settings › *Discord app* (the steps
+  are on the page). Then, per team, ⚙ Settings › *Discord bot* (server, channel, the team's role) and *Save and set up
+  the commands*.
+  - **Yes / Maybe / No buttons** come under the reminders, the match-day ping and *Ask in Discord* (Premier ›
+    Availability). Pressing one saves it for whoever pressed it, using the Discord ID on the team page, and the
+    message updates with the new counts.
+  - **Slash commands:**
+    - `/next`: the next match or event, with the buttons.
+    - `/availability`: the next five days, with buttons for each.
+    - `/strat <name>`: a strat's calls and jobs, with the link.
+    - `/prep <opponent>`: the boards prepared against a team.
+  - Without the app, everything keeps going through the webhooks as before.
+- **Role pings:** with the team's role set, reminders "to everyone" ping the role (also through the webhook).
+- **Boards ready against every opponent:** Nexus drafts the boards against every scouted team ahead of time, once a
+  day.
+  - *Strat book › Prepared against*: pick the opponent before the match, open the boards, *Send to Discord* (the list
+    with links).
+  - *Draft again* makes the untouched ones new; the ones you edited stay.
+  - *Prepare now* does it right away. It can be switched off.
+  - These boards stay out of the map lists, so the strat book doesn't fill up.
+  - Drafting against one team by hand works as before.
+- Already there before this version: the Premier match review posted after each match, the weekly drill leaderboard,
+  and strat pictures per step from the editor.
+
 ## 4.97.2
 - **A main agent role now wins in every comp mode.** With *Most comfortable*, the head start for the main role was
   far smaller than the points a mode gives for many games on an agent. So a player with Duelist as Main and lots

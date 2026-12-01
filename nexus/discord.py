@@ -74,14 +74,18 @@ def _translate(lang: str | None, content: str, embeds: list[dict]) -> tuple[str,
     return tr(content, lang), out
 
 
-def post(url: str, content: str = "", embeds: list[dict] | None = None, session=None, mentions: list[str] | None = None) -> None:
-    """mentions: Discord user IDs that may be pinged (<@id> in content); nobody else, no @everyone."""
+def post(url: str, content: str = "", embeds: list[dict] | None = None, session=None, mentions: list[str] | None = None,
+         roles: list[str] | None = None) -> None:
+    """mentions: Discord user IDs that may be pinged (<@id> in content); roles (4.98): role IDs (<@&id>); nobody
+    else, no @everyone."""
     if not valid_url(url):
         raise DiscordError("That's not a Discord webhook URL")
     content, embeds = _translate(_lang(url), content, embeds or [])
     chunks = [embeds[i:i + MAX_EMBEDS] for i in range(0, len(embeds), MAX_EMBEDS)] or [[]]
     for i, chunk in enumerate(chunks):
         allowed = {"parse": [], "users": [m for m in (mentions or []) if str(m).isdigit()][:20]} if mentions else {"parse": []}
+        if roles:
+            allowed["roles"] = [r for r in roles if str(r).isdigit()][:20]
         body = {"username": "Nexus", "allowed_mentions": allowed, "embeds": chunk}
         if i == 0 and content:
             body["content"] = _cut(content, 1900)

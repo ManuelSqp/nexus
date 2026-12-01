@@ -59,6 +59,20 @@
     <form method="post" action="{{ url_for('strat_retakes', tid=t.id) }}" class="row" style="gap:4px"><select name="map" aria-label="Map">{% for m in maps %}<option {{ 'selected' if m == sel }}>{{ m }}</option>{% endfor %}</select><button class="btn sm ghost" title="A retake board per site, with the steps info, utility, entry, defuse">Make retake boards</button></form>
   </div>
 </section>
+{# 4.98: boards prepared against every scouted team, ahead of time #}
+<section class="card" id="prepared">
+  <div class="row between" style="flex-wrap:wrap;gap:8px"><div><b>Prepared against</b> <span class="muted small">Nexus drafts boards against every scouted team ahead of time{{ ' (every day)' if prep.auto else ' (daily preparing is off)' }}: pick the team before the match, no waiting.</span></div>
+    <div class="row" style="gap:6px">
+      <form method="post" action="{{ url_for('strat_prepared', tid=t.id) }}"><button class="btn sm ghost" name="action" value="all">Prepare now</button></form>
+      <form method="post" action="{{ url_for('strat_prepared', tid=t.id) }}"><button class="btn sm ghost" name="action" value="auto">{{ 'Turn daily preparing off' if prep.auto else 'Prepare every day' }}</button></form></div></div>
+  {% if prep.teams %}<form method="get" class="row" style="gap:6px;margin-top:8px"><select name="vs" onchange="this.form.submit()" aria-label="Opponent"><option value="">Pick a team…</option>
+    {% for x in prep.teams %}<option value="{{ x.id }}" {{ 'selected' if prep.sel and prep.sel.id == x.id }} translate="no">{{ x.name }}{{ ' #' ~ x.tag if x.tag }} · {{ x.n }}</option>{% endfor %}</select><noscript><button class="btn sm">Show</button></noscript></form>
+  {% if prep.sel %}<ul style="margin:8px 0 0;padding-left:18px">{% for b in prep.boards %}<li><a href="{{ url_for('strat_edit', tid=t.id, sid=b.id) }}">{{ b.name }}</a> <span class="muted small">{{ b.map }} · {{ b.side }}{{ ' · edited' if b.edited }}</span></li>{% endfor %}</ul>
+    <div class="row" style="gap:6px;margin-top:8px">
+      <form method="post" action="{{ url_for('strat_prepared', tid=t.id) }}"><input type="hidden" name="team_id" value="{{ prep.sel.id }}"><button class="btn sm primary" name="action" value="discord">Send to Discord</button></form>
+      <form method="post" action="{{ url_for('strat_prepared', tid=t.id) }}" data-q="Draft the boards against them again? The ones you edited stay." onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="team_id" value="{{ prep.sel.id }}"><button class="btn sm ghost" name="action" value="redo">Draft again</button></form></div>{% endif %}
+  {% else %}<p class="small muted" style="margin:6px 0 0">No team scouted yet: scout opponents under Premier, then the boards appear here.</p>{% endif %}
+</section>
 <nav class="kchips" aria-label="Kind">
   <a href="{{ url_for('team_strats', tid=t.id) }}" class="{{ 'on' if not kind_sel }}">All</a>
   {% for k, l in kinds.items() %}<a href="{{ url_for('team_strats', tid=t.id, kind=k) }}" class="{{ 'on' if kind_sel == k }}">{{ l }}</a>{% endfor %}

@@ -33,7 +33,9 @@ def register(app, store, get_team) -> None:
             out.append({**r, "describe": rm.describe(r), "next": f"{rm.headline(nx[0])}: goes out {nx[1].strftime('%a %d.%m. %H:%M')}"
                         if nx else "", "mine": r.get("by") == g.user.id})
         return {"rows": out, "presets": rm.PRESETS, "kinds": rm.KINDS, "who": rm.WHO, "max": rm.MAX,
-                "discord": bool(t.discord_info.get("prep_url") or t.discord_info.get("focus_url"))}
+                "discord": bool(t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
+                                or (ext.get("discord_ready") and ext["discord_ready"](t))),
+                "bot": bool(ext.get("discord_ready") and ext["discord_ready"](t))}
 
     def users_by_pid(t, members: list[dict]) -> dict[int, int]:
         """pid -> the account that is that player (linked on the team page, or by in-game name)."""
@@ -63,13 +65,22 @@ def register(app, store, get_team) -> None:
         line = ext["avail_line"](s) if ext.get("avail_line") else ""
         if "discord" in rem.get("to", []):
             hook = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
-            if hook:
+            bot = bool(ext.get("discord_ready") and ext["discord_ready"](t))
+            if hook or bot:
                 from ..discord import post as dpost
+                from ..discordbot import buttons, role_ping
                 text, ping = rm.discord_text(rem, col, s, people, {m["pid"]: m["discord_id"] for m in members
                                                                    if m.get("discord_id")}, t.name,
                                              (site + path) if site else "", line)
+                role = role_ping(t.discord_info.get("role_id")) if rem.get("who") == "all" else ""
+                roles = [t.discord_info["role_id"]] if role else None
+                if role:                                         # 4.98: "everyone": the team's role
+                    text = f"{role} {text}"
                 try:
-                    dpost(hook, text, mentions=ping)
+                    if bot:                                      # 4.98: with Yes / Maybe / No to press
+                        ext["discord_send"](t, text, [buttons(t.id, col["day"])], mentions=ping, roles=roles)
+                    else:
+                        dpost(hook, text, mentions=ping, roles=roles)
                     out["discord"] = True
                 except Exception:
                     app.logger.exception("reminder to Discord")
