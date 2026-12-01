@@ -4,6 +4,17 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.3.1
+- **Miks in the agent quiz.** His profile comes from the guides at his release (March 2026):
+  - smokes placed from a map targeter (Waveform);
+  - M-Pulse, which concusses enemies or heals teammates;
+  - Harmonize, a combat stim for him and a teammate;
+  - Bassquake, an ultimate that knocks back, deafens and slows.
+
+  So he fits answers about smoking from far, utility for the team and healing.
+- Miks is also a Controller in the offline agent list, used when valorant-api.com can't be reached.
+- The comp styles know him too: a strong fit for utility executes, medium for aggressive, low for defensive.
+
 ## 5.3.0
 - **Which agent suits you?** (Performance › *Which agent?*, or *Next: which agent?* under the role quiz's result):
   14 questions, one at a time in a shuffled order, about 3 minutes.
