@@ -38,19 +38,40 @@ def register(app, store, sr, view_profile, get_team) -> None:
     # ------------------------------------------------------------------ the role quiz
     @app.route("/profiles/<int:pid>/role-quiz", methods=["GET", "POST"])
     def role_quiz(pid: int):
+        """4.99.1: one question at a time; the run (seed, answers so far) is kept until the last answer."""
         p, can_edit = view_profile(pid)
         f = sdir(pid) / "role_quiz.json"
         saved = _read(f, {})
         answers = saved.get("answers") or {}
+        run = saved.get("run") if isinstance(saved.get("run"), dict) else None
         if request.method == "POST" and can_edit:
-            answers = rq.clean_answers(request.form)
-            if len(answers) < len(rq.QUESTIONS) // 2:
-                flash("Answer most of the questions first.", "error")
-                return redirect(url_for("role_quiz", pid=pid))
-            _write(f, {"answers": answers, "at": datetime.now().isoformat(timespec="seconds")})
-            return redirect(url_for("role_quiz", pid=pid) + "#result")
+            act = request.form.get("act", "")
+            if act == "start":
+                saved["run"] = {"seed": rq.new_seed(), "answers": {}}
+            elif act == "stop":
+                saved.pop("run", None)
+            elif run is not None and act == "back":
+                ra = dict(run.get("answers") or {})
+                if ra:
+                    ra.pop(list(ra)[-1])
+                run["answers"] = ra
+            elif run is not None and act == "answer":
+                ra = dict(run.get("answers") or {})
+                q = rq.next_question(ra, run["seed"])
+                try:
+                    i = int(request.form.get("a", ""))
+                except ValueError:
+                    i = -1
+                if q is not None and request.form.get("q") == q["id"] and 0 <= i < len(q["a"]):
+                    ra[q["id"]] = i
+                run["answers"] = ra
+                if rq.next_question(ra, run["seed"]) is None:            # that was the last one
+                    _write(f, {"answers": ra, "at": datetime.now().isoformat(timespec="seconds")})
+                    return redirect(url_for("role_quiz", pid=pid) + "#result")
+            _write(f, saved)
+            return redirect(url_for("role_quiz", pid=pid) + ("#quiz" if act in ("start", "answer", "back") else ""))
         res = None
-        if answers:
+        if answers and run is None:
             rows = sr.games(pid).rows()
             m = trl.metrics(rows)
             taken = {r for t in teams_of(pid) for mm in t.member_list if mm.get("pid") != pid for r in mm.get("roles", [])}
@@ -58,8 +79,15 @@ def register(app, store, sr, view_profile, get_team) -> None:
             res = rq.result(answers, trl.scores(m), open_roles, m, agents_for)
             res["ask"] = url_for("ask_coach", pid=pid, q=rq.coach_question(res))
             res["describe"] = {r: trl.DESCRIPTION.get(r, "") for r in rq.ROLES}
-        return render_template("role_quiz.html", p=p, active_pid=pid, qs=rq.QUESTIONS, answers=answers, res=res,
-                               can_edit=can_edit)
+        cur = None
+        if run is not None:
+            ra = run.get("answers") or {}
+            q = rq.next_question(ra, run["seed"])
+            if q is not None:
+                cur = {"q": q, "opts": rq.options(q, run["seed"]), "n": len(ra) + 1, "of": rq.TOTAL,
+                       "pct": round(100 * len(ra) / rq.TOTAL)}
+        return render_template("role_quiz.html", p=p, active_pid=pid, res=res, cur=cur, can_edit=can_edit,
+                               total=rq.TOTAL, bank=len(rq.BANK))
 
     # ------------------------------------------------------------------ badges
     def counts(pid: int) -> dict:

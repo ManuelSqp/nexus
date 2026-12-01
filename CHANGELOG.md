@@ -4,6 +4,20 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.99.1
+- **The role quiz takes about 5 minutes now**: 20 questions, one at a time, from a bank of 39 instead of the same 8
+  for everyone.
+  - The first six are broad ones, picked at random.
+  - After that, each question is the one that best tells apart the roles your answers lean to so far, plus roles
+    it hasn't asked enough about. So when you answer like an entry and a teammate like a support, you get different
+    follow-ups. Taking it again gives a partly different set, and the answers come in a shuffled order.
+  - The new questions cover peeking, trading, holding a site alone, ecos, the Operator, late-round calls, retakes,
+    post-plants, comms, reviews, practice, risk, timing and rotating.
+  - The score for a role is measured against what the asked questions could give it. So a role isn't ahead only
+    because it came up more often.
+  - The result says when your top roles are close. *Previous question* goes back one, *Stop* drops the run.
+  - Answers from 4.99 still show their result.
+
 ## 4.99.0
 - **Which role suits you?** (Performance › *Which role?*): eight questions about how you like to play (where you are
   when the round starts, comms, clutches, utility, defense…).

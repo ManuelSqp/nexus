@@ -2,8 +2,12 @@
 {% import "_ui.html" as vc %}
 {% block title %}Which role? · {{ p.riot_id }} · Nexus{% endblock %}
 {% block head %}<style>
-.rq{max-width:820px}.rq fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0}.rq legend{font-weight:650;padding:0;margin-bottom:6px}
-.rq label{display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:14px;cursor:pointer}
+.rq{max-width:720px}
+.rq .qtext{font-size:19px;font-weight:700;margin:6px 0 14px}
+.rq .opt{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);
+  background:var(--panel2);color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+.rq .opt:hover,.rq .opt:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
+.rq .prog{height:6px;border-radius:3px;background:var(--ink);overflow:hidden;margin:8px 0 4px}.rq .prog i{display:block;height:100%;background:var(--accent)}
 .rr{display:grid;grid-template-columns:120px 1fr 46px;gap:6px 10px;align-items:center;font-size:14px}
 .rr .bar{height:10px;border-radius:5px;background:var(--ink);overflow:hidden}.rr .bar i{display:block;height:100%;background:var(--accent)}
 .rr .open{font-size:11px;color:var(--amber)}
@@ -11,22 +15,39 @@
 </style>{% endblock %}
 {% block content %}
 {% call vc.pagehead('Which role suits you?', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
-     'Eight questions about how you like to play, put together with what your games show and what your team is missing') %}{% endcall %}
+     'About 5 minutes: ' ~ total ~ ' questions about how you like to play, put together with what your games show and what your team is missing') %}{% endcall %}
+
+{% if cur %}
+<section class="card rq" id="quiz">
+  <div class="row between small muted"><span>Question {{ cur.n }} of {{ cur.of }}</span>
+    <form method="post" data-q="Stop the quiz? Your answers so far are dropped." onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="act" value="stop"><button class="btn sm ghost">Stop</button></form></div>
+  <div class="prog" role="img" aria-label="{{ cur.n - 1 }} of {{ cur.of }} answered"><i style="width:{{ cur.pct }}%"></i></div>
+  <div class="qtext">{{ cur.q.q }}</div>
+  <form method="post"><input type="hidden" name="act" value="answer"><input type="hidden" name="q" value="{{ cur.q.id }}">
+    {% for i, text in cur.opts %}<button class="opt" name="a" value="{{ i }}">{{ text }}</button>{% endfor %}</form>
+  {% if cur.n > 1 %}<form method="post"><input type="hidden" name="act" value="back"><button class="btn sm ghost">← Previous question</button></form>{% endif %}
+  <p class="small muted" style="margin:10px 0 0">Pick what you'd really do or like, not what sounds right. The next questions depend on your answers.</p>
+</section>
+{% else %}
 {% if res %}
 <section class="card" id="result" style="margin-bottom:14px">
   <span class="muted small">Your role{{ ' (from your answers only: too few games with round data yet)' if res.quiz_only else ' (your answers and your games together)' }}</span>
   <div class="rtop">{{ res.top }}</div>
-  <p style="margin:2px 0 10px">{{ res.describe[res.top] }}. Then: <b>{{ res.second }}</b>.</p>
+  <p style="margin:2px 0 10px">{{ res.describe[res.top] }}. Then: <b>{{ res.second }}</b>.
+    {% if res.sure == 'close' %}<span class="muted">Your answers are close between the top roles.</span>{% endif %}</p>
   <div class="rr">{% for r in res.rows %}<span>{{ r.role }}{% if r.open %} <span class="open">team needs</span>{% endif %}</span>
     <span class="bar" title="Answers {{ r.quiz }}{{ ', games ' ~ r.games if r.games is not none }}"><i style="width:{{ r.score }}%"></i></span><b>{{ r.score }}</b>{% endfor %}</div>
   {% if res.agents %}<p style="margin:12px 0 0"><b>Agents for {{ res.top }}:</b> {{ res.agents|join(', ') }}</p>{% endif %}
   {% if res.watch %}<p style="margin:6px 0 0"><b>Watch in your games:</b> {% for w in res.watch %}{{ w.value }} {{ w.label }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
   {% set ev = (res.rows|selectattr('role', 'equalto', res.top)|first).evidence %}{% if ev %}<p class="small muted" style="margin:6px 0 0">From your games: {{ ev|join('; ') }}.</p>{% endif %}
+  <p class="small muted" style="margin:6px 0 0">From {{ res.answered }} answers.</p>
   <a class="btn primary" style="margin-top:12px" href="{{ res.ask }}">Ask the coach about it</a>
 </section>{% endif %}
-<form method="post" class="card rq">
-  {% for q in qs %}<fieldset><legend>{{ loop.index }}. {{ q.q }}</legend>
-    {% for a in q.a %}<label><input type="radio" name="{{ q.id }}" value="{{ loop.index0 }}" {{ 'checked' if answers.get(q.id) == loop.index0 }} {{ 'disabled' if not can_edit }}> {{ a[0] }}</label>{% endfor %}</fieldset>{% endfor %}
-  {% if can_edit %}<button class="btn primary">{{ 'Again' if res else 'Show my role' }}</button>{% endif %}
-</form>
+<section class="card rq">
+  <p style="margin-top:0">{{ total }} questions, one at a time, about 5 minutes. The first ones are broad; after that every
+    question is picked to tell apart the roles your answers lean to, so everyone gets different follow-ups (from {{ bank }} questions).
+    The answers come in a shuffled order.</p>
+  {% if can_edit %}<form method="post"><input type="hidden" name="act" value="start"><button class="btn primary">{{ 'Take it again' if res else 'Start the quiz' }}</button></form>{% endif %}
+</section>
+{% endif %}
 {% endblock %}
