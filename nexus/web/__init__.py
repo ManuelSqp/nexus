@@ -694,7 +694,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     def index():
         profiles = store.profiles(g.user.id)
         names = {p.id: p.riot_id for p in profiles}
-        counts = {p.id: len(store.jobs(p.id, 1000)) for p in profiles}
+        counts = {p.id: store.job_count(p.id, 1000) for p in profiles}
         teams = []
         for t in store.teams_for_user(g.user.id):
             tnames = {p.id: p.name for p in store.profiles(t.owner_id)}
@@ -712,12 +712,15 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         # a "visit" lasts 30 minutes: coming back to Home within it still shows what was new when it started
         now_ = time.time()
         last_seen = float(prefs.get("home_seen") or 0)
-        if now_ - last_seen > 1800:
+        new_visit = now_ - last_seen > 1800
+        if new_visit:
             prefs["home_prev"] = last_seen or (now_ - 3 * 86400)
-        prefs["home_seen"] = now_
         since = float(prefs.get("home_prev") or (now_ - 3 * 86400))
         td = today(app, store, app.extensions["nexus"]["stats"], g.user, since)
-        store.update_user(g.user.id, prefs=json.dumps(prefs))
+        # 4.96.1: saved when a visit starts, else at most every 5 minutes (was: a database write on every Home load)
+        if new_visit or now_ - last_seen > 300:
+            prefs["home_seen"] = now_
+            store.update_user(g.user.id, prefs=json.dumps(prefs))
         return render_template("index.html", profiles=profiles, jobs=store.jobs_for_owner(g.user.id, 20),
                                names=names, counts=counts, teams=teams, td=td, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
 

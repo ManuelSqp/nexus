@@ -429,15 +429,24 @@ class Store:
         self.db_path = self.data_dir / "nexus.db"
         _adopt_old_db(self.data_dir)
         self._lock = threading.RLock()
+        self._local = threading.local()       # 4.96.1: one connection per thread, kept open (see _conn)
         self._migrate()
         if not self.get("secret_key"):
             self.set("secret_key", secrets.token_hex(32))
 
     # ---- connection / migration --------------------------------------------
     def _conn(self) -> sqlite3.Connection:
-        c = sqlite3.connect(self.db_path, timeout=30)       # timeout = busy timeout: waits up to 30 s for a lock
-        c.row_factory = sqlite3.Row
-        c.execute("PRAGMA foreign_keys = ON")
+        """This thread's connection, opened once and then kept (4.96.1). Opening and closing one per query cost a
+        WAL checkpoint (a wait for the disk) at every close: ~40 ms per page on a VM disk on network storage.
+        synchronous=NORMAL (safe with WAL): a commit doesn't wait for the disk any more, only checkpoints do; after a
+        power cut the last commits can be missing, the database is never damaged."""
+        c = getattr(self._local, "conn", None)
+        if c is None:
+            c = sqlite3.connect(self.db_path, timeout=30)       # timeout = busy timeout: waits up to 30 s for a lock
+            c.row_factory = sqlite3.Row
+            c.execute("PRAGMA foreign_keys = ON")
+            c.execute("PRAGMA synchronous = NORMAL")
+            self._local.conn = c
         return c
 
     def _migrate(self) -> None:
@@ -510,16 +519,13 @@ class Store:
                 cur = c.execute(sql, params)
                 c.commit()
                 return cur
-            finally:
-                c.close()
+            except BaseException:
+                c.rollback()                  # the kept connection must not stay inside a failed transaction
+                raise
 
     def _all(self, sql: str, params: tuple = ()) -> list[sqlite3.Row]:
         with self._lock:
-            c = self._conn()
-            try:
-                return c.execute(sql, params).fetchall()
-            finally:
-                c.close()
+            return self._conn().execute(sql, params).fetchall()
 
     # ---- settings ---------------------------------------------------------
     def get(self, key: str) -> str:
@@ -740,8 +746,9 @@ class Store:
                 c.executemany("UPDATE profiles SET position = ? WHERE id = ? AND owner_id = ?",
                               [(i, pid, owner_id) for i, pid in enumerate(ordered_ids)])
                 c.commit()
-            finally:
-                c.close()
+            except BaseException:
+                c.rollback()
+                raise
 
     def find_profile(self, owner_id: int, name: str, tag: str) -> Profile | None:
         rows = self._all("SELECT * FROM profiles WHERE owner_id = ? AND name = ? AND tag = ?",
@@ -835,6 +842,12 @@ class Store:
         rows = self._all("SELECT * FROM jobs WHERE profile_id = ? ORDER BY created_at DESC LIMIT ?",
                          (profile_id, limit))
         return [_load(Job, r) for r in rows]
+
+    def job_count(self, profile_id: int, limit: int = 1000) -> int:
+        """How many jobs a profile has (counted up to limit), without loading them and their logs (4.96.1)."""
+        rows = self._all("SELECT COUNT(*) AS n FROM (SELECT 1 FROM jobs WHERE profile_id = ? LIMIT ?)",
+                         (profile_id, limit))
+        return int(rows[0]["n"])
 
     def jobs_for_owner(self, owner_id: int, limit: int = 50) -> list[Job]:
         rows = self._all("SELECT j.* FROM jobs j JOIN profiles p ON p.id = j.profile_id "

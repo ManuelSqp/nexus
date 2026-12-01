@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 4.97.1
+- **Faster pages:** Home went from ~145 ms to a few ms of server time on a slow disk; every other page is faster too.
+  - The database connection stays open per thread instead of being opened and closed for every query (each close
+    waited for the disk).
+  - With WAL, a commit no longer waits for the disk (`synchronous=NORMAL`). After a power cut the last few seconds of
+    changes can be missing; the database is never damaged.
+  - Home saves your visit time at most every 5 minutes instead of on every load, and counts jobs without loading them.
+  - The Premier schedule (sidebar and Home) is read and built once per day and season file instead of on every page.
+
 ## 4.97.0
 - **Points this stage** (Premier › This week): the Premier points as a line over your reviewed matches, using Riot's
   rule.

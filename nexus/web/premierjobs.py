@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import time
 import traceback
+from datetime import date
 from pathlib import Path
 
 from ..parse import parse_match
@@ -65,10 +66,28 @@ class PremierJobs:
         return d.get("data"), float(d.get("fetched_at") or 0)
 
     def schedule_for(self, team) -> dict:
+        """4.96.1: kept per (season file, conference, day): every page's sidebar asks for it, and reading the season
+        file plus building the schedule took ~20 ms each time. A newly fetched season file has a new mtime."""
         from ..stats.premier_schedule import schedule
         pi = team.premier_info
-        data, _ = self.read_seasons(pi.get("region") or "eu")
-        return schedule(data, (pi.get("placement") or {}).get("conference"))
+        region = pi.get("region") or "eu"
+        conference = (pi.get("placement") or {}).get("conference")
+        path = self.seasons_path(region)
+        try:
+            st = path.stat()
+            stamp = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            stamp = None
+        key = (str(path), stamp, conference, date.today().isoformat())
+        cache = self.__dict__.setdefault("_sched_cache", {})
+        hit = cache.get(key)
+        if hit is None:
+            data, _ = self.read_seasons(region)
+            hit = schedule(data, conference)
+            if len(cache) > 32:
+                cache.clear()
+            cache[key] = hit
+        return hit
 
     def apply_pool(self, team) -> bool:
         """Premier teams follow the stage's map pool (in week order) unless turned off."""
