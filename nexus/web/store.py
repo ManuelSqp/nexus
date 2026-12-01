@@ -228,6 +228,9 @@ DEFAULTS: dict[str, str] = {
     "allow_signup": "0",
     "max_upload_gb": "20",         # per uploaded VOD
     "companion_keep_days": "14",   # clips from the companion app that no report used yet
+    "auto_clips": "1",             # 5.00: cut a report's highlights when it's done
+    "storage_auto_days": "0",      # 5.00: delete uploaded videos and cut clips older than this, daily (0 = never)
+    "storage_auto_last": "0",
     "max_jobs_per_user": "3",      # queued + running at the same time
     "youtube_api_key": "",         # optional: inline videos on the Pro & videos page
     # web search for the coach (Settings › Web search): "", "duckduckgo", "searxng" or "claude", plus a backup

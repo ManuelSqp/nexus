@@ -783,7 +783,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                         "status": sr.status(f"import:{m['pid']}"),
                         "user": users.get(m.get("user_id")), "me": m.get("user_id") == g.user.id} for m in members]
         return render_template(
-            "team.html", t=t, premier_status=sr.status(f"premier:{tid}"), member_info=member_info, n_starters=len(starters), n_subs=len(subs),
+            "team.html", t=t, apps=(app.extensions["nexus"].get("app_lines") or (lambda _t: []))(t),
+            premier_status=sr.status(f"premier:{tid}"), member_info=member_info, n_starters=len(starters), n_subs=len(subs),
             starters=[s.label for s in starters], plan=plan, maps=maps, sel=sel,
             detail=next((m for m in plan if m["map"] == sel), None) if plan else None,
             meta_error=meta_error, queues=QUEUE_TABS, tab="comps", alts=alts, ours=ours, comp_method=method, style=style, styles=compstyle.STYLES, style_about=compstyle.ABOUT,

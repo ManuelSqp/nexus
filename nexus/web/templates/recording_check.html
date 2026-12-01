@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_ui.html" as vc %}
+{% block title %}Recording check · Nexus{% endblock %}
+{% block head %}<style>
+.rc{display:grid;gap:12px}
+.rc ul{list-style:none;margin:0;padding:0}
+.rc li{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}.rc li:last-child{border-bottom:0}
+.rc .ic{font-weight:800;text-align:center}.rc .ok .ic{color:var(--good,#4caf7a)}.rc .warn .ic{color:var(--warn,#e0a63a)}.rc .bad .ic{color:var(--bad,#e05252)}
+.rc .fx{grid-column:2;font-size:13px;color:var(--muted)}
+.rc .st{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.rc .st.ok{color:var(--good,#4caf7a)}.rc .st.warn{color:var(--warn,#e0a63a)}.rc .st.bad{color:var(--bad,#e05252)}
+</style>{% endblock %}
+{% block content %}
+{% call vc.pagehead('Recording check', [('This PC', url_for('this_pc'))],
+     'Is everything set so your next match is recorded and on its coach page? From what the Nexus app reports.') %}{% endcall %}
+<div class="rc">
+{% for pc in pcs %}<section class="card">
+  <header class="row between"><h2 style="margin:0">{{ pc.device or 'Nexus app' }}</h2>
+    <span class="st {{ pc.state }}">{{ {'ok': 'Ready', 'warn': 'Check this', 'bad': 'Not ready'}[pc.state] }}</span></header>
+  <ul>{% for i in pc['items'] %}<li class="{{ i.state }}"><span class="ic" aria-hidden="true">{{ {'ok': '✓', 'warn': '!', 'bad': '✗'}[i.state] }}</span>
+    <span>{{ i.title }}</span>{% if i.fix and i.state != 'ok' %}<span class="fx">{{ i.fix }}</span>{% endif %}</li>{% endfor %}</ul>
+</section>{% endfor %}
+<p class="small muted">The app sends its version, which folders it found, the last session recording and the last uploaded match every few
+  minutes. Nothing else of your PC. Before a match: Medal recording the whole session, the app running, done.</p>
+</div>
+{% endblock %}

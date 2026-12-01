@@ -261,6 +261,9 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
                 vod["your_death"] = round(sync.vod_time(my_death.t_match_ms, r.index), 2)
             if r.kills:
                 vod["first_kill"] = vod["kills"][0]
+            mine = [round(sync.vod_time(k.t_match_ms, r.index), 2) for k in r.kills if k.killer == an.focus_puuid]
+            if mine:                                   # 5.00: the player's own kills (highlights are cut from them)
+                vod["your_kills"] = mine
         rounds_out.append({
             "number": r.number,
             "team_facts": asdict(an.team_facts[i]),

@@ -289,4 +289,5 @@
 {% else %}
 <section class="card"><p class="muted">No maps yet: choose a map pool under <a href="{{ url_for('team_settings', tid=t.id) }}">Members &amp; maps</a>, or update everyone's stats.</p></section>
 {% endif %}
+{% include "_app_status.html" %}
 {% endblock %}

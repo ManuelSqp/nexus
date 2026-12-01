@@ -1,0 +1,11 @@
+{# 5.00: the Nexus app on each player's PC (apphealth.py) #}
+{% if apps %}<section class="card" id="apps">
+  <header class="row between"><h2 style="margin:0">Nexus app</h2><a class="small" href="{{ url_for('recording_check') }}">Your recording check</a></header>
+  <ul class="appl">{% for a in apps %}<li class="{{ a.state }}"><span class="dot" aria-hidden="true"></span><b>{{ a.name }}</b>
+    <span class="muted small">{{ a.text }}</span></li>{% endfor %}</ul>
+  <style>.appl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.appl li{display:flex;gap:8px;align-items:center;font-size:13.5px}
+  .appl .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}.appl .ok .dot{background:var(--good,#4caf7a)}
+  .appl .warn .dot{background:var(--warn,#e0a63a)}.appl .bad .dot{background:var(--bad,#e05252)}</style>
+  <p class="small muted" style="margin:8px 0 0">Whether each player's app is running and set up to record matches; what's wrong is on their own recording check.
+    A player shows up here once their Nexus account is linked (Account › in-game name).</p>
+</section>{% endif %}

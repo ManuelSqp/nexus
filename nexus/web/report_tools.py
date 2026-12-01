@@ -136,6 +136,55 @@ def make_clip(vod: Path, out: Path, start: float, length: float) -> Path:
     return out
 
 
+_cutting: set[str] = set()           # 5.00: reports whose highlights are being cut right now
+
+
+def _report_path(store, j) -> Path | None:
+    p = store.resolve(j.json_path) if j.json_path else None
+    return Path(p) if p else None
+
+
+def highlight_items(store, j) -> list[dict]:
+    """The report's highlights (stats/highlights.py), each with ready: its clip is cut already."""
+    from ..stats import highlights
+    jp = _report_path(store, j)
+    if jp is None:
+        return []
+    try:
+        report = json.loads(jp.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    folder = jp.parent / "clips"
+    return [dict(h, ready=(folder / highlights.file_name(h)).is_file()) for h in highlights.pick(report)]
+
+
+def cut_highlights(store, j) -> int:
+    """Cut every highlight of this report, one after the other (5.00: right after the report is done).
+    -> how many clips are ready."""
+    from ..stats import highlights
+    vod = store.resolve(j.vod_path) if j.vod_path else None
+    jp = _report_path(store, j)
+    if vod is None or jp is None or not ffmpeg():
+        return 0
+    with _lock:
+        if j.id in _cutting:
+            return 0
+        _cutting.add(j.id)
+    n = 0
+    try:
+        for h in highlight_items(store, j):
+            try:
+                make_clip(vod, jp.parent / "clips" / highlights.file_name(h), h["t"], h["len"])
+                n += 1
+            except ClipError as e:
+                log.warning("highlight of report %s, round %s: %s", j.id, h["round"], clip_message(e))
+                break
+    finally:
+        with _lock:
+            _cutting.discard(j.id)
+    return n
+
+
 def register(app, store, get_job, llm_for, discord_url_for):
     """llm_for(profile, choice) -> llm (checked); discord_url_for(job) -> webhook URL or ""."""
 
@@ -257,6 +306,21 @@ def register(app, store, get_job, llm_for, discord_url_for):
             return jsonify(error="Discord didn't take the clip (details in the server log)."), 502
         return jsonify(ok=True)
 
+    # ---- 5.00: highlights (aces, multi-kills, clutches) cut automatically when the report is done
+    @app.get("/api/jobs/<jid>/highlights")
+    def job_highlights(jid: str):
+        j = get_job(jid)
+        items = [dict(h, url=f"/jobs/{j.id}/clip?t={h['t']:.1f}&len={h['len']}") for h in highlight_items(store, j)]
+        return jsonify(items=items, cutting=j.id in _cutting, can_cut=bool(j.vod_path and ffmpeg()))
+
+    @app.post("/api/jobs/<jid>/highlights")
+    def job_highlights_cut(jid: str):
+        j = get_job(jid)
+        if not (j.vod_path and ffmpeg()):
+            return jsonify(error="This report has no video, or the server can't cut clips (ffmpeg)."), 400
+        threading.Thread(target=cut_highlights, args=(store, j), daemon=True).start()
+        return jsonify(ok=True)
+
     # ---- 4.20: notes on the playback (only the report's owner sees them), a moment as a picture on Discord
     def pins_path(jp: Path) -> Path:
         return Path(jp).parent / "pins.json"
@@ -309,7 +373,7 @@ def register(app, store, get_job, llm_for, discord_url_for):
                 "llm": [{"value": c["value"], "label": c["label"]} for c in choices(store, g.user)], "llm_last": last_choice(g.user),
                 "pins_url": f"/api/jobs/{j.id}/pins", "replay_js": url_for("replay_js") + f"?v={__version__}",
                 "moment_url": f"/jobs/{j.id}/moment/discord" if discord_url_for(j) else "", "map": j.map or "",
-                "strat": strat}
+                "strat": strat, "highlights_url": f"/api/jobs/{j.id}/highlights" if j.vod_path else ""}
     return boot
 
 

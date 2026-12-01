@@ -64,6 +64,8 @@ class Settings:
     game_log_at: float = 0.0
     notify: bool = True                  # 4.92: the bell's new notifications as Windows notifications
     inbox_after: int = 0                 # the newest one shown already (0: not asked yet, nothing old is shown)
+    medal_keep_days: int = 0             # 5.00: delete session recordings this long after they're done (0 = never)
+    last_upload: dict = field(default_factory=dict)                       # 5.00: {"name": "Ascent 13-9", "at": unix time}
 
 
 def load() -> Settings:

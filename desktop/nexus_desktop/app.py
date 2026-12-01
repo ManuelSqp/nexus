@@ -188,6 +188,7 @@ class App:
         self.wake = threading.Event()
         self.ffmpeg = ffmpeg_path()
         self.last_sync = ""
+        self.medal_gb = 0.0                  # 5.00: the size of Medal's session recordings, after each check
         self.update_info: dict | None = None
         self.update_progress: float | None = None
         self.update_error = ""
@@ -312,6 +313,7 @@ class App:
             **{k: bool(getattr(s, k)) for k in SWITCHES},
             "every_min": s.every_min, "last_playlists": s.last_playlists, "scores_sent": len(s.stats_sent),
             "matches_uploaded": sum(len(x.get("matches", [])) for x in s.recordings.values()),
+            "medal_keep_days": s.medal_keep_days, "medal_gb": self.medal_gb,
             "busy": self.busy.locked(), "last_sync": self.last_sync, "log": list(self.lines),
             "update": {"version": info["version"], "can_install": updater.can_install()} if info else None,
             "update_progress": self.update_progress, "update_error": self.update_error,
@@ -327,6 +329,10 @@ class App:
                     set_autostart(on)
                 except OSError as e:
                     self.say(f"Start with Windows: {e}")
+        elif key == "medal_keep_days":                   # 5.00
+            if type(value) is not int or value not in sync.KEEP_CHOICES:
+                return {"error": "Pick one of the choices."}
+            s.medal_keep_days = value
         elif key == "player_id":
             if type(value) is not int or value <= 0:
                 return {"error": "That isn't a player."}
@@ -407,6 +413,7 @@ class App:
                 with self.busy:
                     ok = sync.run_once(self.s, self.api, self.ffmpeg, self.say)
                     config.save(self.s)
+                    self.medal_gb = sync.medal_size(self.s)[1]
                 self.last_sync = time.strftime("%H:%M")
                 if not ok:                            # the key was removed (Account) or the password changed
                     self.say("This PC was logged out: open Nexus in the app and log in again")

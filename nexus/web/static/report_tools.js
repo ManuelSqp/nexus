@@ -116,6 +116,32 @@
     document.head.appendChild(s);
   }
 
+  // ------------------------------------------------------------- 5.00: highlights, cut when the report is done
+  if (C.highlights_url) {
+    const box = document.createElement('section'); box.className = 'vhl';
+    const first = document.querySelector('.round[id^="r"]');
+    const hlCss = document.createElement('style');
+    hlCss.textContent = `.vhl{margin:14px 0;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.03)}
+.vhl h3{margin:0 0 8px;font-size:15px}.vhl ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.vhl li{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.05);font-size:13px}
+.vhl .m{opacity:.7;font-size:12px}.vhl button,.vhl a.b{font:inherit;font-size:12px;padding:3px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;cursor:pointer;text-decoration:none}`;
+    document.head.appendChild(hlCss);
+    const draw = d => {
+      if (!d.items || !d.items.length) { box.remove(); return; }
+      const ready = d.items.filter(h => h.ready).length;
+      box.innerHTML = `<h3>Highlights</h3><ul>${d.items.map(h => `<li><b>R${h.round}</b> ${esc(h.label)}
+        <button type="button" data-seek="${h.t}" title="Play it in the video">▶</button>
+        ${h.ready ? `<a class="b" href="${esc(h.url)}&dl=1" title="Download the clip">⬇ clip</a>` : '<span class="m">not cut yet</span>'}</li>`).join('')}</ul>
+        <div class="m" style="margin-top:8px">${d.cutting ? 'Cutting the clips…' : (ready < d.items.length && d.can_cut ? '<button type="button" data-cut>Cut the clips now</button>' : `${ready} clip${ready === 1 ? '' : 's'} ready`)}</div>`;
+      box.querySelectorAll('[data-seek]').forEach(b => b.addEventListener('click', () => { if (window.seek) window.seek(+b.dataset.seek); }));
+      const cut = box.querySelector('[data-cut]');
+      if (cut) cut.addEventListener('click', async () => { cut.disabled = true; await fetch(C.highlights_url, {method: 'POST'}); setTimeout(load, 1500); });
+      if (d.cutting) setTimeout(load, 4000);
+    };
+    const load = () => fetch(C.highlights_url).then(r => r.json()).then(draw).catch(() => {});
+    if (first) { first.parentNode.insertBefore(box, first); load(); }
+  }
+
   // ------------------------------------------------------------- clips
   if (!C.clip_url) return;
   document.querySelectorAll('button.jump').forEach(b => {

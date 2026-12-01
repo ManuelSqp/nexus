@@ -97,7 +97,8 @@
     {% set big = (disk.parts|map(attribute='bytes')|max) if disk.parts else 1 %}
     {% for p in disk.parts %}<div class="drow"><span>{{ p.label }} <span class="muted small">{{ p.files }} files</span></span><b>{{ p.size }}</b>
       <div class="bar" style="grid-column:1/-1"><i style="width:{{ ((p.bytes / (big or 1)) * 100)|round|int }}%"></i></div></div>{% endfor %}
-    <p class="small muted" style="margin:8px 0 0">Measured every 5 minutes. The match cache can be deleted when space is short: matches are loaded again when needed.</p>
+    <p class="small muted" style="margin:8px 0 0">Measured every 5 minutes. The match cache can be deleted when space is short: matches are loaded again when needed.{% if g.user.is_admin %}
+      <a href="{{ url_for('admin_storage') }}">Clean up old videos and clips</a>{% endif %}</p>
   </section>
 
   <section class="card" id="replays">
