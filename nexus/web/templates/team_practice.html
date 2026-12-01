@@ -41,6 +41,9 @@
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
+{% if wstrat %}{# 4.96 #}<section class="card" style="border-color:var(--accent);margin-bottom:14px"><span class="muted small">Strat of the week</span><br>
+  <b><a href="{{ url_for('strat_edit', tid=t.id, sid=wstrat.id) }}">{{ wstrat.name }}</a></b> <span class="muted small">{{ wstrat.map }} · {{ wstrat.side }}</span>
+  · <span class="small">run it 5 times in a custom game this week, everyone on their job (<a href="{{ url_for('strat_quiz', tid=t.id, map=wstrat.map) }}">strat quiz</a>, <a href="{{ url_for('strat_cards', tid=t.id, map=wstrat.map) }}">call cards</a>).</span></section>{% endif %}
 <div class="pp-top">
   <div class="pbar"><span>Week {{ plan.week[-2:]|int }}{% if plan.map %}, map {{ plan.map }}{% endif %}</span>
     <span class="t"><i id="pfill" style="width:{{ (done / (total or 1) * 100)|round|int }}%"></i></span><span id="pcount">{{ done }} of {{ total }} done</span></div>

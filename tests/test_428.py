@@ -1,6 +1,5 @@
 """4.28: map angles, the aim trainer's duel on a real map layout."""
 import json
-import re
 import sys
 from pathlib import Path
 

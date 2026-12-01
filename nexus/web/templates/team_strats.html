@@ -21,6 +21,13 @@
 .srate .bar i{display:block;height:100%;background:var(--win)}.srate .few{color:var(--muted)}
 .sprep{margin-top:6px;border-left:3px solid var(--amber);padding-left:7px}
 .sbest{font-size:12.5px;font-weight:500;color:var(--muted);margin-left:10px}.sbest b{color:var(--text)}
+/* 4.96: kinds, strat of the week, the tools */
+.kchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.kchips a{font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--muted)}
+.kchips a.on{border-color:var(--accent);color:var(--text);background:var(--accent-soft)}
+.kcount{font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}
+.skind{font-size:10.5px;font-weight:700;color:var(--muted);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
+.wk{border-color:var(--accent)}.wk .row{gap:8px;flex-wrap:wrap;align-items:center}
+.sjobs{font-size:11.5px;color:var(--muted)}
 </style>
 {% endblock %}
 {% block content %}
@@ -36,6 +43,26 @@
   </form>
   <p class="hint">Everyone in the team can open and change strats. On the <a href="{{ url_for('team_plans', tid=t.id) }}">Game plans</a> tab, <i>Draw it</i> turns a plan into a strat with its steps as notes.</p>
 </section>
+{# 4.96: one strat to drill this week, and the tools #}
+<section class="card wk">
+  <div class="row between"><div>{% if week %}<span class="muted small">Strat of the week{{ '' if week.picked else ' (suggested: the one you ran least on this week\'s map)' }}</span><br>
+    <b style="font-size:17px"><a href="{{ url_for('strat_edit', tid=t.id, sid=week.id) }}">{{ week.name }}</a></b> <span class="muted small">{{ week.map }} · {{ week.side }}</span>
+    <div class="small muted">Run it 5 times in a custom before the match; the practice plan shows it too.</div>
+    {% else %}<span class="muted small">No strat of the week.</span>{% endif %}</div>
+  <form method="post" action="{{ url_for('strat_week', tid=t.id) }}" class="row">
+    <select name="sid" aria-label="Strat of the week"><option value="auto">Let Nexus suggest one</option><option value="none">None this week</option>
+      {% for s in all_strats %}<option value="{{ s.id }}" {{ 'selected' if week and week.picked and week.id == s.id }}>{{ s.map }} · {{ s.name }}</option>{% endfor %}</select>
+    <button class="btn sm">Set</button></form></div>
+  <div class="row" style="margin-top:10px">
+    <a class="btn sm ghost" href="{{ url_for('strat_quiz', tid=t.id) }}">Strat quiz: know your job</a>
+    <a class="btn sm ghost" href="{{ url_for('strat_cards', tid=t.id) }}">Call cards</a>
+    <form method="post" action="{{ url_for('strat_retakes', tid=t.id) }}" class="row" style="gap:4px"><select name="map" aria-label="Map">{% for m in maps %}<option {{ 'selected' if m == sel }}>{{ m }}</option>{% endfor %}</select><button class="btn sm ghost" title="A retake board per site, with the steps info, utility, entry, defuse">Make retake boards</button></form>
+  </div>
+</section>
+<nav class="kchips" aria-label="Kind">
+  <a href="{{ url_for('team_strats', tid=t.id) }}" class="{{ 'on' if not kind_sel }}">All</a>
+  {% for k, l in kinds.items() %}<a href="{{ url_for('team_strats', tid=t.id, kind=k) }}" class="{{ 'on' if kind_sel == k }}">{{ l }}</a>{% endfor %}
+</nav>
 {% if scouted_teams %}
 {# 4.68: against a scouted team: the strats that fit the counter style on each map, and what's missing #}
 <section class="card" id="counter">
@@ -66,16 +93,23 @@
 {% endif %}
 {% for m, ss in by_map|dictsort %}
 <div class="mapblock" id="map-{{ m }}">
-  <h3>{{ m }} <span class="muted small">{{ ss|length }}</span>
+  <h3>{{ m }} <span class="muted small">{{ ss|length }}</span>{% set kc = kind_counts.get(m) or {} %}
+    <span class="kcount">{% for k in ('default', 'execute', 'retake', 'postplant') if kc.get(k) %}{{ kc[k] }} {{ kinds[k]|lower }}{{ 's' if kc[k] != 1 and k != 'postplant' }}{{ ' · ' if not loop.last }}{% endfor %}</span>
     {% for side, b in (best.get(m) or {})|dictsort %}<span class="sbest">best on {{ side }}: <b>{{ b.name }}</b> {{ b.pct }} % of {{ b.ran }}</span>{% endfor %}</h3>
   <div class="sgrid">{% for s in ss %}
     <div class="scard-w"><a class="scard" href="{{ url_for('strat_edit', tid=t.id, sid=s.id) }}">
-      <div class="side {{ s.side }}">{{ s.side|capitalize }}</div><b>{{ s.name }}</b>
+      <div class="side {{ s.side }}">{{ s.side|capitalize }}<span class="skind">{{ kinds[s.kind] }}</span>{% if week and week.id == s.id %} <span class="skind" style="color:var(--accent)">★ this week</span>{% endif %}</div><b>{{ s.name }}</b>
+      {% if s.jobs %}<div class="sjobs">{{ s.jobs }} {{ 'job' if s.jobs == 1 else 'jobs' }} written</div>{% endif %}
       <div class="muted small">changed {{ s.updated_at|localtime }}{% if s.author %} by {{ s.author }}{% endif %}</div>
       {% if s.rate %}<div class="srate"><span>{{ s.rate }}</span>{% if s.few %} <span class="few">· few rounds yet</span>{% endif %}
         {% if s.rate_util %}<div class="muted">{{ s.rate_util }}</div>{% endif %}
         <div class="bar" role="img" aria-label="{{ s.pct }} % won"><i style="width:{{ s.pct }}%"></i></div></div>{% endif %}
       {% if s.prep_for %}<div class="sprep small">Prep against <b>{{ s.prep_for }}</b>{% if s.prep_rec %} · {{ s.prep_rec|replace('Against ' ~ s.prep_for ~ ': ', '') }}{% else %} <span class="muted">· not tagged in a review evening yet</span>{% endif %}</div>{% endif %}</a>
+      <form method="post" action="{{ url_for('strat_meta', tid=t.id, sid=s.id) }}" class="sstyle"><input type="hidden" name="back" value="book">
+        <select name="kind" aria-label="Kind of {{ s.name }}" onchange="this.form.submit()">
+          <option value="">{{ ('looks like: ' ~ kinds[s.kind]|lower) if not s.kind_set else 'kind: guess' }}</option>
+          {% for k in s.kinds %}<option value="{{ k }}" {{ 'selected' if s.kind_set and s.kind == k }}>{{ kinds[k] }}</option>{% endfor %}
+        </select><noscript><button class="btn sm">Set</button></noscript></form>
       <form method="post" action="{{ url_for('strat_style', tid=t.id, sid=s.id) }}" class="sstyle">
         <select name="style" aria-label="Style of {{ s.name }}" onchange="this.form.submit()">
           <option value="">{{ ('looks ' ~ styles[s.style]|lower) if s.style and not s.style_set else 'no style' }}</option>

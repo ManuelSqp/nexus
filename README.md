@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.95.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.96.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -879,6 +879,11 @@ together with the filters:
 
 The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
 days (Practice › Settings) are columns too, so everyone can say whether they're there.
+
+**Strat book tools (4.96).** Each strat has a kind (execute, default, fake, post-plant, setup, retake, stack, anti-eco)
+and a job per agent (editor › *Kind and jobs*). From them: the **strat quiz** ("A Split, Sova: what's your job?", four
+choices, with who knows the strats), **call cards** (every strat of a map with the call per step and the jobs, to print),
+**retake boards** per site to fill in, and the **strat of the week** on the strat book and the practice plan.
 
 **Practice streak and monthly report (4.95).** Every day you practised counts on its own (aim trainer, drills on the
 maps, sound, callouts, or ticked under Training): *Today* and the home page show the days in a row. *Practice › Monthly

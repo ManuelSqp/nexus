@@ -186,7 +186,13 @@ def register(app, store, sr, get_team) -> None:
             ahead = week_of(t, start=0)                              # 4.82: today and the 6 days after
         except Exception:
             ahead = []
+        ws = app.extensions["nexus"].get("week_strat")                 # 4.96: the strat to drill this week
+        try:
+            wstrat = ws(t) if ws else None
+        except Exception:
+            wstrat = None
         return render_template("team_practice.html", t=t, tab="practice", premier_status=None, plan=plan, cfg=cfg_of(t), ahead=ahead,
+                               wstrat=wstrat,
                                cal=cal_url(t),
                                weekday=pr.WEEKDAY, done=done, total=total, links=links(t, plan), pids=pids, today_iso=date.today().isoformat(),
                                discord=bool(t.discord_info.get("focus_url") or t.discord_info.get("prep_url")),

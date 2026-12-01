@@ -236,12 +236,22 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
             sid = store.create_strat(tid, g.user.id, m, side, name, data)
             return redirect(url_for("strat_edit", tid=tid, sid=sid))
         from ..stats import compstyle, stratstyle
+        from ..stats import stratbook as sbk
         strats = store.strats(tid)
         by_map: dict[str, list] = {}
+        want = request.args.get("kind", "")                     # 4.96: only one kind
+        counts: dict[str, dict] = {}
         for s in strats:
             data = (store.strat(s["id"]) or {}).get("data")
             data = data if isinstance(data, dict) else {}
             s["style"], s["style_set"] = stratstyle.style_of({**s, "data": data})
+            s["kind"], s["kind_set"] = sbk.kind_of(data, s["name"], s["side"])
+            s["kinds"] = sbk.SIDE_KINDS[s["side"]]
+            s["jobs"] = len(sbk.clean_jobs(data.get("jobs")))
+            c = counts.setdefault(s["map"], {})
+            c[s["kind"]] = c.get(s["kind"], 0) + 1
+            if want in sbk.KINDS and s["kind"] != want:
+                continue
             by_map.setdefault(s["map"], []).append(s)
         counters = counter_box(t, strats)
         from ..stats import stratrates
@@ -257,9 +267,15 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
                 s["prep_for"] = p["team"] or "them"
                 s["prep_rec"] = prepresult.record_text(prepresult.record(rates.get(p["id"]), p), p["team"])
         best = {m: stratrates.best(ss, rates) for m, ss in by_map.items()}
+        try:
+            wk = week_strat(t)                                   # 4.96
+        except Exception:
+            app.logger.exception("strat of the week")
+            wk = None
         return render_template("team_strats.html", t=t, tab="strats", by_map=by_map, maps=maps_for(t),
                                sel=request.args.get("map", ""), premier_status=sr.status(f"premier:{tid}"),
-                               styles=compstyle.STYLES, **counters, best=best)
+                               styles=compstyle.STYLES, **counters, best=best, kinds=sbk.KINDS, kind_sel=want,
+                               kind_counts=counts, week=wk, all_strats=sorted(strats, key=lambda x: (x["map"], x["name"].lower())))
 
     def counter_box(t, strats: list[dict]) -> dict:
         """4.68: against the team picked on the comps page (Against): per map the counter style, the strats of
@@ -281,6 +297,145 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
                 out.append({"map": m, "counter": c, **stratstyle.for_counter(c["style"], m, strats)})
         return {"vs_team": {"id": vs, **teams[vs]}, "counter_maps": out,
                 "scouted_teams": sorted(teams.items(), key=lambda kv: (kv[1].get("name") or "").lower())}
+
+    # ---- 4.96: kinds, jobs, the strat quiz, call cards, retake boards, strat of the week (stats/stratbook.py)
+    @app.post("/teams/<int:tid>/strats/<int:sid>/meta")
+    def strat_meta(tid: int, sid: int):
+        """The strat's kind (execute, default, retake…) and each agent's job."""
+        from ..stats import stratbook as sbk
+        _t, s = get_strat(tid, sid)
+        data = dict(s["data"]) if isinstance(s.get("data"), dict) else {}
+        f = request.form
+        if "kind" in f:
+            if f["kind"] in sbk.SIDE_KINDS[s["side"]]:
+                data["kind"] = f["kind"]
+            else:
+                data.pop("kind", None)
+        if f.get("jobs") == "1":
+            agents = sbk.agents_on(data)
+            data["jobs"] = sbk.clean_jobs({a: f.get(f"job_{i}", "") for i, a in enumerate(agents)}, agents)
+        store.update_strat(sid, g.user.id, data=data)
+        if f.get("back") == "book":
+            return redirect(url_for("team_strats", tid=tid) + f"#map-{s['map']}")
+        flash("Saved.", "ok")
+        return redirect(url_for("strat_edit", tid=tid, sid=sid) + "#jobs")
+
+    def full_strats(tid: int, map_name: str | None = None) -> list[dict]:
+        out = []
+        for row in store.strats(tid):
+            if map_name and row["map"] != map_name:
+                continue
+            full = store.strat(row["id"]) or {}
+            out.append({**row, "data": full.get("data") if isinstance(full.get("data"), dict) else {}})
+        return out
+
+    def week_strat(t) -> dict | None:
+        """This week's strat to drill: the one picked (this week), else the suggestion for the week's map."""
+        from ..stats import stratbook as sbk
+        from ..stats.weekly import week_id
+        strats = full_strats(t.id)
+        pick = t.sync_info.get("strat_week") or {}
+        if pick.get("week") == week_id():
+            s = next((x for x in strats if x["id"] == pick.get("sid")), None)
+            if s:
+                return {**s, "picked": True}
+            if pick.get("sid") is None:
+                return None                                   # switched off for this week
+        wm = app.extensions["nexus"].get("week_map")
+        try:
+            m = wm(t) if wm and t.premier_info.get("tag") else None
+        except Exception:
+            m = None
+        s = sbk.week_pick(strats, team_rates(t.id, strats), m)
+        return {**s, "picked": False} if s else None
+    app.extensions["nexus"]["week_strat"] = week_strat
+
+    @app.post("/teams/<int:tid>/strats/week")
+    def strat_week(tid: int):
+        from ..stats.weekly import week_id
+        t = get_team(tid)
+        v = request.form.get("sid", "")
+        info = t.sync_info
+        if v == "auto":
+            info.pop("strat_week", None)
+        elif v == "none":
+            info["strat_week"] = {"week": week_id(), "sid": None}
+        else:
+            try:
+                sid = int(v)
+            except ValueError:
+                abort(400)
+            get_strat(tid, sid)
+            info["strat_week"] = {"week": week_id(), "sid": sid}
+        store.update_team(tid, sync=info)
+        flash("Strat of the week set." if v not in ("auto", "none") else "Strat of the week: " + ("Nexus suggests one." if v == "auto" else "none this week."), "ok")
+        if request.form.get("back") == "practice":
+            return redirect(url_for("team_practice", tid=tid))
+        return redirect(url_for("team_strats", tid=tid))
+
+    @app.get("/teams/<int:tid>/strats/quiz")
+    def strat_quiz(tid: int):
+        """Know your job: per strat and agent, four jobs to pick from."""
+        from ..stats import stratbook as sbk
+        t = get_team(tid)
+        m = request.args.get("map") or ""
+        strats = full_strats(tid, m if m in maps_for(t) else None)
+        qs = sbk.quiz(strats, n=12)
+        names = {str(u.id): u.display_name or u.username for u in store.users()}
+        board = sbk.quiz_board(t.sync_info.get("strat_quiz") or {}, names)
+        maps = sorted({s["map"] for s in full_strats(tid) if len(sbk.clean_jobs(s["data"].get("jobs"))) >= 2})
+        return render_template("strat_quiz.html", t=t, tab="strats", premier_status=None, qs=qs, board=board, maps=maps,
+                               sel=m, save=url_for("strat_quiz_save", tid=tid))
+
+    @app.post("/api/teams/<int:tid>/strats/quiz")
+    def strat_quiz_save(tid: int):
+        t = get_team(tid)
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get("answers"), list):
+            return jsonify(error="expected JSON"), 400
+        ids = {s["id"] for s in store.strats(tid)}
+        info = t.sync_info
+        mine = (info.setdefault("strat_quiz", {})).setdefault(str(g.user.id), {})
+        n = 0
+        for a in body["answers"][:50]:
+            if not isinstance(a, dict) or a.get("sid") not in ids:
+                continue
+            r = mine.setdefault(str(a["sid"]), [0, 0])
+            r[0] += 1 if a.get("right") is True else 0
+            r[1] += 1
+            n += 1
+        store.update_team(tid, sync=info)
+        return jsonify(ok=True, saved=n)
+
+    @app.get("/teams/<int:tid>/strats/cards")
+    def strat_cards(tid: int):
+        """Every strat of a map on one page: the call per step and the jobs. Prints on paper or fits a phone."""
+        from ..stats import stratbook as sbk
+        t = get_team(tid)
+        m = request.args.get("map") or ""
+        maps = sorted({s["map"] for s in store.strats(tid)})
+        if m not in maps:
+            m = maps[0] if maps else ""
+        cards = [sbk.card(s) for s in full_strats(tid, m)] if m else []
+        cards.sort(key=lambda c: (c["side"], list(sbk.KINDS.values()).index(c["kind"]), c["name"].lower()))
+        return render_template("strat_cards.html", t=t, tab="strats", premier_status=None, cards=cards, maps=maps, sel=m)
+
+    @app.post("/teams/<int:tid>/strats/retakes")
+    def strat_retakes(tid: int):
+        """A retake board per site of a map, to fill in."""
+        from ..stats import stratbook as sbk
+        t = get_team(tid)
+        m = request.form.get("map", "")
+        if m not in maps_for(t):
+            abort(400)
+        have = {(x["map"], x["name"]) for x in store.strats(tid)}
+        made = []
+        for b in sbk.retake_boards(m, zone_centres(m)):
+            if (m, b["name"]) not in have:
+                made.append(store.create_strat(tid, g.user.id, m, b["side"], b["name"], clean_board(b["data"])))
+        flash(f"{len(made)} retake board{'s' if len(made) != 1 else ''} for {m}: place the agents and utility." if made
+              else f"The retake boards for {m} are already there (or the map has no sites in its data).", "ok" if made else "error")
+        return redirect(url_for("team_strats", tid=tid, map=m) + f"#map-{m}")
 
     @app.post("/teams/<int:tid>/strats/<int:sid>/style")
     def strat_style(tid: int, sid: int):
@@ -327,7 +482,12 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
             for u in st["uses"]:
                 if u["lineup"] and u["lineup"].get("url"):
                     u["lineup"]["clip"] = clip_info(u["lineup"]["url"])
-        return render_template("strat_edit.html", t=t, s=s, tab="strats", can_delete=can_delete, needs=needs,
+        from ..stats import stratbook as sbk
+        data = s["data"] if isinstance(s.get("data"), dict) else {}
+        kind, kind_set = sbk.kind_of(data, s["name"], s["side"])
+        meta = {"kind": kind, "kind_set": kind_set, "kinds": {k: sbk.KINDS[k] for k in sbk.SIDE_KINDS[s["side"]]},
+                "agents": sbk.agents_on(data), "jobs": sbk.clean_jobs(data.get("jobs"))}
+        return render_template("strat_edit.html", t=t, s=s, tab="strats", can_delete=can_delete, needs=needs, meta=meta,
                                boot=json.dumps(boot).replace("</", "<\\/"), premier_status=None,
                                rate=rate, rate_text=stratrates.text(rate), rate_util=stratrates.util_text(rate))
 
@@ -353,6 +513,12 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
                 st = old["data"].get("style") if isinstance(old.get("data"), dict) else None
                 if st:
                     data["style"] = st
+            od = old["data"] if isinstance(old.get("data"), dict) else {}
+            for k in ("kind", "jobs", "prep"):            # 4.96: set on their own forms, never by the board's save
+                if k in od:
+                    data[k] = od[k]
+                else:
+                    data.pop(k, None)
             raw = json.dumps(data)
             if len(raw) > MAX_BOARD_BYTES:
                 return jsonify(error="board too big"), 413

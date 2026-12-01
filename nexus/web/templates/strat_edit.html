@@ -40,6 +40,7 @@
 .sb-right h2{margin:12px 0 6px}
 kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
 #sb-notes{min-height:130px;font-family:inherit;font-size:13px}
+.sb-meta label{display:block;margin:6px 0 0}.sb-meta input,.sb-meta select{width:100%}
 #sb-histbox{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:320px;max-height:360px;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #sb-histbox .hv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:12.5px}
 #sb-histbox .hv:last-child{border-bottom:0}
@@ -106,6 +107,17 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
     <div id="sb-props"></div>
     <h2>Notes</h2>
     <textarea id="sb-notes" maxlength="4000" placeholder="Calls, timings, who does what…"></textarea>
+    {# 4.96: what kind of strat, and each agent's job (for the strat quiz and the call cards) #}
+    <h2 id="jobs">Kind and jobs</h2>
+    <form method="post" action="{{ url_for('strat_meta', tid=t.id, sid=s.id) }}" class="sb-meta" data-save-first>
+      <label class="small">Kind<select name="kind"><option value="">{{ 'Guess: ' ~ meta.kinds.get(meta.kind, meta.kind) if not meta.kind_set else 'Guess from the name' }}</option>
+        {% for k, l in meta.kinds.items() %}<option value="{{ k }}" {{ 'selected' if meta.kind_set and meta.kind == k }}>{{ l }}</option>{% endfor %}</select></label>
+      {% if meta.agents %}<input type="hidden" name="jobs" value="1">
+      {% for a in meta.agents %}<label class="small">{{ a }}<input type="text" name="job_{{ loop.index0 }}" maxlength="160" value="{{ meta.jobs.get(a, '') }}" placeholder="What {{ a }} does in this strat"></label>{% endfor %}
+      {% else %}<p class="small muted" style="margin:4px 0">Place agents on the board (and reload) to write their jobs.</p>{% endif %}
+      <button class="btn sm" style="margin-top:6px">Save kind and jobs</button>
+      <p class="small muted" style="margin:6px 0 0">The jobs make the <a href="{{ url_for('strat_quiz', tid=t.id, map=s.map) }}">strat quiz</a> and the <a href="{{ url_for('strat_cards', tid=t.id, map=s.map) }}">call cards</a>.</p>
+    </form>
     <div class="row between" style="margin-top:12px">
       <form method="post" action="{{ url_for('strat_copy', tid=t.id, sid=s.id) }}"><button class="btn sm ghost">Duplicate</button></form>
       {% if can_delete %}<form method="post" action="{{ url_for('strat_delete', tid=t.id, sid=s.id) }}" onsubmit="return confirm('Delete this strat?')"><button class="btn sm ghost danger">Delete strat</button></form>{% endif %}
@@ -154,6 +166,11 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
     if (r.ok) location.reload();
   });
   document.addEventListener('click', () => { box.hidden = true; });
+  document.querySelectorAll('form[data-save-first]').forEach(f => f.addEventListener('submit', async e => {   // 4.96
+    e.preventDefault();
+    try { if (window.nexusStrat) await window.nexusStrat.save(); } catch (err) {}
+    f.submit();
+  }));
 })();
 </script>
 {% endblock %}
