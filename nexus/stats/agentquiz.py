@@ -42,6 +42,9 @@ TRAITS: dict[str, dict[str, int]] = {
     "Astra": {"smokes_far": 3, "team_util": 2, "lineups": 1, "hold": 1},
     "Harbor": {"walls": 3, "team_util": 2, "aggro": 1, "simple": 2},
     "Clove": {"smokes_far": 2, "aggro": 2, "sustain": 2, "self_util": 1, "simple": 2},
+    # 5.3.1, from the guides at his release (March 2026): smokes placed from a map targeter, M-Pulse (concuss or
+    # heal teammates), Harmonize (a combat stim for himself and a teammate), Bassquake (knockback, deafen, slow)
+    "Miks": {"smokes_far": 3, "team_util": 3, "sustain": 2, "flash": 1, "aggro": 1},
     # sentinels
     "Killjoy": {"hold": 3, "info": 2, "lineups": 1, "postplant": 2, "simple": 2},
     "Cypher": {"hold": 3, "info": 3, "lurk": 2, "lineups": 1},

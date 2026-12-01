@@ -37,13 +37,13 @@ MIX = {"aggressive": "Duelist", "defensive": "Sentinel", "execute": "Controller"
 FIT = {
     "aggressive": {"Jett": 10, "Raze": 10, "Neon": 10, "Waylay": 9, "Phoenix": 8, "Breach": 8, "Skye": 8, "KAY/O": 8,
                    "Yoru": 7, "Reyna": 7, "Iso": 6, "Gekko": 6, "Clove": 6, "Fade": 5, "Tejo": 5, "Omen": 4,
-                   "Chamber": 3, "Brimstone": 3},
+                   "Chamber": 3, "Brimstone": 3, "Miks": 6},
     "defensive": {"Killjoy": 10, "Cypher": 10, "Vyse": 10, "Deadlock": 9, "Veto": 9, "Sage": 8, "Viper": 8,
                   "Chamber": 7, "Sova": 7, "Astra": 6, "Fade": 6, "Gekko": 5, "Harbor": 5, "Tejo": 4, "Omen": 3,
-                  "Brimstone": 3, "Clove": 3},
+                  "Brimstone": 3, "Clove": 3, "Miks": 3},
     "execute": {"Brimstone": 10, "Breach": 9, "Tejo": 9, "Viper": 8, "KAY/O": 8, "Astra": 7, "Harbor": 7, "Skye": 7,
                 "Gekko": 7, "Omen": 6, "Clove": 6, "Fade": 6, "Sova": 6, "Raze": 6, "Phoenix": 5, "Sage": 5,
-                "Killjoy": 4, "Deadlock": 4, "Waylay": 4},
+                "Killjoy": 4, "Deadlock": 4, "Waylay": 4, "Miks": 9},
 }
 
 

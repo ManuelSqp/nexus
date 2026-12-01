@@ -12,7 +12,7 @@ FALLBACK = {
     "Sova": "Initiator", "Breach": "Initiator", "Skye": "Initiator", "KAY/O": "Initiator", "Fade": "Initiator",
     "Gekko": "Initiator", "Tejo": "Initiator",
     "Brimstone": "Controller", "Omen": "Controller", "Viper": "Controller", "Astra": "Controller",
-    "Harbor": "Controller", "Clove": "Controller",
+    "Harbor": "Controller", "Clove": "Controller", "Miks": "Controller",
     "Killjoy": "Sentinel", "Cypher": "Sentinel", "Sage": "Sentinel", "Chamber": "Sentinel",
     "Deadlock": "Sentinel", "Vyse": "Sentinel", "Veto": "Sentinel",
 }
