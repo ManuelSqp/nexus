@@ -4,6 +4,23 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.1.0
+- **Getting started** on Home: the seven things to set up once, each ticked by itself when Nexus sees it done.
+  - Your player, the HenrikDev key (admins), a team, the Nexus app, notifications, a first report and a first
+    practice session.
+  - The next step is marked. *Hide* puts it away; Account › *Help* brings it back.
+- **Keyboard shortcuts**: `g` then a letter opens a page of the team and player you're looking at.
+  - `h` Home, `t` Today, `m` matches, `s` stats, `a` aim trainer,
+    `c` coach, `w` this week, `v` availability, `b` strat book, `e`
+    review evening, `i` notifications, `r` recording check.
+  - `?` shows the list. Pages with their own keys keep them (strat editor, drills, aim trainer, 3D maps,
+    replays, match screen, quizzes).
+- **Printing any page** gives a clean sheet: no menu, no buttons, dark colours turned light, and cards aren't cut in
+  half between pages. Useful for the brief, strats, the team letter and player cards.
+- **Phones**: every page was checked at phone width. Today's 28-day streak strip ran off the screen; it wraps now.
+- Already there before this version: the search (Ctrl K or /), the notification bell (4.92) and the phone layout
+  with its menu drawer.
+
 ## 5.0.0
 - **Highlights cut by themselves**: when a report with video is done, its aces, 3k and 4k rounds, won clutches and
   opening kills that won the round become clips. They're at the top of the report, with ▶ to watch the moment and

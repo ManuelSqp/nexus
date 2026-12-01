@@ -63,6 +63,20 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 {% endblock %}
 {% macro ic(name) %}<svg viewBox="0 0 24 24" aria-hidden="true">{% if name == 'fire' %}<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.4 2.6-5.3 3.9-8.4.6 2 1.7 3 2.9 3.5.2-2.4 1.5-4.6 3.4-6 .1 3.3 2.8 5.4 2.8 9.3 0 4.1-2.6 7.7-6.5 7.7z"/>{% elif name == 'rank' %}<path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/>{% elif name == 'quiz' %}<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/>{% elif name == 'report' %}<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>{% elif name == 'dl' %}<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>{% elif name == 'run' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>{% elif name == 'warn' %}<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>{% elif name == 'target' %}<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>{% elif name == 'new' %}<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>{% endif %}</svg>{% endmacro %}
 {% block content %}
+{% if onboard %}{# 5.1 #}<section class="card onb" id="onboard">
+  <header class="row between"><h2 style="margin:0">Getting started</h2>
+    <form method="post" action="{{ url_for('onboarding_hide') }}"><button class="btn sm ghost" title="Hide this list (Account brings it back)">Hide</button></form></header>
+  <div class="onb-bar" role="img" aria-label="{{ onboard.done }} of {{ onboard.total }} done"><i style="width:{{ onboard.pct }}%"></i></div>
+  <p class="small muted" style="margin:6px 0 10px">{{ onboard.done }} of {{ onboard.total }} done. Each step ticks itself once Nexus sees it.</p>
+  <ol class="onb-list">{% for s in onboard.steps %}<li class="{{ 'done' if s.done }}{{ ' next' if s.id == onboard.next }}">
+    <span class="ck" aria-hidden="true">{{ '✓' if s.done else loop.index }}</span>
+    <span><a href="{{ s.url }}">{{ s.title }}</a>{% if s.done %}<span class="sr-only"> (done)</span>{% endif %}<span class="small muted">{{ s.why }}</span></span></li>{% endfor %}</ol>
+  <style>.onb-bar{height:6px;border-radius:3px;background:var(--ink);overflow:hidden;margin-top:10px}.onb-bar i{display:block;height:100%;background:var(--accent)}
+  .onb-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.onb-list li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:6px 0}
+  .onb-list li>span:last-child{display:grid;gap:1px}.onb-list .ck{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--panel3);color:var(--muted)}
+  .onb-list .done .ck{background:var(--win-soft);color:var(--win)}.onb-list .done a{color:var(--muted);text-decoration:line-through}
+  .onb-list .next .ck{background:var(--accent);color:var(--accent-ink)}.onb-list .next a{font-weight:700}</style>
+</section>{% endif %}
 {% for x in td.teams %}{% set a = x.avail %}{% set f = x.own or x.focus %}
 <section class="wk" aria-label="{{ x.t.name }} this week">
   <div class="wk-grid"></div>

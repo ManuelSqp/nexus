@@ -180,6 +180,12 @@
   {% endif %}
   <p class="hint">{% if user.is_admin %}Change it under <a href="{{ url_for('user_edit', uid=user.id) }}">Users</a>.{% else %}Only the admin can change this, because it's a folder on the server.{% endif %}</p>
 </section>
+<section class="card" id="help">{# 5.1 #}
+  <h2>Help</h2>
+  <p class="small muted" style="margin-top:0">Press <kbd>?</kbd> on any page for the keyboard shortcuts.</p>
+  <form method="post" action="{{ url_for('onboarding_hide') }}"><input type="hidden" name="show" value="1">
+    <button class="btn sm ghost">Show "Getting started" on Home again</button></form>
+</section>
 </div>
 
 <section class="card" id="devices">

@@ -197,3 +197,43 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
   window.addEventListener('scroll', hide, {passive: true});
 })();
+
+// Keyboard shortcuts (5.1): g then a letter opens a page of the team and player in view, ? lists them.
+// Off on pages that use letters themselves (strat editor, drills, trainer, 3D maps, replays, match screen, quiz).
+(function () {
+  const src = document.getElementById('kbmap');
+  if (!src) return;
+  let map = [];
+  try { map = JSON.parse(src.textContent) || []; } catch (e) { return; }
+  const OWN = 'script[src*="strat.js"],script[src*="drill.js"],script[src*="trainer.js"],script[src*="map3d.js"],script[src*="replay.js"],' +
+              'script[src*="vodreview.js"],script[src*="callouts.js"],script[src*="evening.js"],.qo,[data-own-keys]';
+  const own = () => !!document.querySelector(OWN);
+  const typing = () => { const a = document.activeElement; return a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable); };
+  let pending = 0, help = null;
+  function showHelp() {
+    if (help) { help.remove(); help = null; return; }
+    help = document.createElement('div');
+    help.className = 'kbhelp';
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const rows = map.map(([k, label]) => `<li><span><kbd>g</kbd> <kbd>${esc(k)}</kbd></span><span>${esc(label)}</span></li>`).join('');
+    help.innerHTML = `<div class="kbhelp-box" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts"><h2>Keyboard shortcuts</h2>
+      <ul>${rows}<li><span><kbd>/</kbd> <kbd>Ctrl</kbd> <kbd>K</kbd></span><span>Search</span></li><li><span><kbd>?</kbd></span><span>This list</span></li>
+      <li><span><kbd>Esc</kbd></span><span>Close</span></li></ul>
+      <p class="small muted">Pages with their own keys (the strat editor, drills, the aim trainer, 3D maps, replays, the match screen, quizzes) keep them; there these are off.</p></div>`;
+    help.addEventListener('click', e => { if (e.target === help) showHelp(); });
+    document.body.appendChild(help);
+  }
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
+    if (e.key === 'Escape' && help) { showHelp(); return; }
+    if (own()) return;
+    if (e.key === '?') { e.preventDefault(); showHelp(); return; }
+    if (e.key === 'g' && !pending) { pending = Date.now(); return; }
+    if (pending) {
+      const fresh = Date.now() - pending < 1500;
+      pending = 0;
+      const hit = fresh && map.find(([k]) => k === e.key.toLowerCase());
+      if (hit) { e.preventDefault(); location.href = hit[2]; }
+    }
+  });
+})();

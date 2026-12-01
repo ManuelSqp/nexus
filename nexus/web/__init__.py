@@ -724,7 +724,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             prefs["home_seen"] = now_
             store.update_user(g.user.id, prefs=json.dumps(prefs))
         return render_template("index.html", profiles=profiles, jobs=store.jobs_for_owner(g.user.id, 20),
-                               names=names, counts=counts, teams=teams, td=td, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+                               names=names, counts=counts, teams=teams, td=td, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+                               onboard=app.extensions["nexus"]["onboarding"](g.user) if "onboarding" in app.extensions["nexus"] else None)
 
     # --------------------------------------------------------------- profiles
     def _profile_form_values() -> dict:
@@ -1638,6 +1639,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_overview(app, store, started_at)
     from .apphealth import register as register_apphealth   # 5.00: app status, recording checklist, storage
     register_apphealth(app, store, admin_required)
+    from .usability import register as register_usability   # 5.1: getting started
+    register_usability(app, store)
     if start_workers:
         from . import backup as _backup
         app.extensions["nexus"].setdefault("ticks", []).append(lambda: _backup.tick(store))
