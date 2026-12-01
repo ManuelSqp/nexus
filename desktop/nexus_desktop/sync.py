@@ -3,12 +3,13 @@ VALORANT's settings (4.71).
 The app runs this every few minutes (and on "Sync now"); it only touches what changed since the last round."""
 from __future__ import annotations
 
+import shutil
 import tempfile
 import time
 from datetime import date
 from pathlib import Path
 
-from . import demos, gamelog, kovaaks, medal, valsettings
+from . import __version__, demos, gamelog, kovaaks, medal, valsettings
 from .api import Api, ApiError
 from .config import Settings
 
@@ -80,6 +81,7 @@ def recordings(s: Settings, api: Api, ffmpeg: str, log, now: float | None = None
                 log(f"Medal: uploading {m['map']} ({mb:.0f} MB)")
                 api.upload_clip(s.player_id, m["match_id"], out, rec.name)
             state["matches"].append(m["match_id"])
+            s.last_upload = {"name": f"{m['map']} {m['score']}".strip(), "at": time.time()}
             log(f"Medal: {m['map']} {m['score']} is ready on its coach page")
         if now - rec.end > WAIT_FOR_MATCH_DATA_S:
             state["state"] = "done"
@@ -166,11 +168,86 @@ def replays(s: Settings, api: Api, log, now: float | None = None) -> None:
         log(f"Replay: {info.get('players', '?')} players, {info.get('rounds', '?')} rounds are on Nexus now")
 
 
+KEEP_CHOICES = (0, 3, 7, 14, 30)
+
+
+def cleanup_recordings(s: Settings, log, now: float | None = None) -> int:
+    """5.00, only when switched on (This PC › Medal): delete Medal's session recordings medal_keep_days after the
+    app is done with them (every match in them uploaded). Recordings it skipped or still waits on, and Medal's
+    own clips, are never touched. -> how many were deleted."""
+    if not (s.medal_keep_days and s.medal_dir):
+        return 0
+    now = now or time.time()
+    n = 0
+    for f in medal.session_files(Path(s.medal_dir)):
+        if s.recordings.get(f.name, {}).get("state") != "done":
+            continue
+        try:
+            st = f.stat()
+            if now - st.st_mtime < s.medal_keep_days * 86400:
+                continue
+            f.unlink()
+        except OSError as e:
+            log(f"Medal: {f.name} couldn't be deleted ({e.__class__.__name__})")
+            continue
+        n += 1
+        log(f"Medal: deleted {f.name} ({st.st_size / 1024 ** 3:.1f} GB), its matches are on Nexus")
+    return n
+
+
+def medal_size(s: Settings) -> tuple[int, float, dict | None]:
+    """(session recordings, their size in GB, the newest {name, at}) in Medal's folder."""
+    files, size, last = 0, 0, None
+    for f in medal.session_files(Path(s.medal_dir)) if s.medal_dir else ():
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        files += 1
+        size += st.st_size
+        start = medal.start_of(f.name)
+        if start and (last is None or start > last["at"]):
+            last = {"name": f.name, "at": start}
+    return files, round(size / 1024 ** 3, 1), last
+
+
+def status_report(s: Settings, ffmpeg: str, version: str) -> dict:
+    """What the app tells Nexus about itself (5.00, the recording check): folders found, ffmpeg, the last session
+    recording and upload. No paths, no file names other than Medal's recording name."""
+    files, gb, last = medal_size(s)
+    skipped = [x for x in s.recordings.values() if x.get("state") == "skipped"]
+    ff = bool(ffmpeg) and (Path(ffmpeg).is_file() or shutil.which(ffmpeg) is not None)
+
+    def folder_ok(path: str) -> bool:
+        return bool(path) and Path(path).is_dir()
+    return {
+        "version": version, "player_id": s.player_id, "upload_matches": s.upload_matches, "send_replays": s.send_replays,
+        "notify": s.notify, "medal_ok": folder_ok(s.medal_dir), "demos_ok": folder_ok(s.demos_dir),
+        "kovaaks_ok": folder_ok(s.kovaaks_dir), "ffmpeg_ok": ff, "medal_files": files,
+        "medal_gb": gb, "medal_keep_days": s.medal_keep_days,
+        "waiting": sum(1 for x in s.recordings.values() if x.get("state") == "waiting"),
+        "skipped": len(skipped), "last_skip": (skipped[-1].get("why") or "") if skipped else "",
+        "uploaded": sum(len(x.get("matches", [])) for x in s.recordings.values()),
+        "replays_sent": sum(1 for x in s.replays.values() if x.get("state") == "done"),
+        "last_recording": last, "last_upload": s.last_upload or None,
+    }
+
+
+def send_status(s: Settings, api: Api, ffmpeg: str, version: str) -> None:
+    try:
+        api.send_status(status_report(s, ffmpeg, version))
+    except ApiError as e:
+        if e.status in (401,):
+            raise
+        # a Nexus before 5.00 doesn't know the status (404): nothing to say about it
+
+
 def run_once(s: Settings, api: Api, ffmpeg: str, log, workdir: Path | None = None) -> bool:
     """Everything once. -> False when the server says the device isn't logged in anymore."""
     for step in (lambda: playlists(s, api, log), lambda: scores(s, api, log),
                  lambda: recordings(s, api, ffmpeg, log, workdir=workdir), lambda: replays(s, api, log),
-                 lambda: game_settings(s, api, log), lambda: game_log(s, api, log)):
+                 lambda: game_settings(s, api, log), lambda: game_log(s, api, log),
+                 lambda: cleanup_recordings(s, log), lambda: send_status(s, api, ffmpeg, __version__)):
         try:
             step()
         except ApiError as e:

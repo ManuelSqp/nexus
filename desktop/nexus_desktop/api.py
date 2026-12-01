@@ -66,6 +66,10 @@ class Api:
         """4.92: {items: new notifications after that id (oldest first, each with a full link), latest, unread}."""
         return self._call("GET", "/api/companion/inbox", params={"after": int(after)})
 
+    def send_status(self, status: dict) -> dict:
+        """5.00: the app's status for the recording check (sync.status_report)."""
+        return self._call("POST", "/api/companion/status", json=status)
+
     # ---------------------------------------------------------------- KovaaK's
     def playlists(self, pid: int) -> list[dict]:
         return self._call("GET", f"/api/companion/players/{int(pid)}/playlists")["playlists"]

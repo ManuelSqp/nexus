@@ -129,7 +129,8 @@ def disk(data_dir: Path) -> dict:
         parts = []
         for name, label in (("cache", "Match cache (HenrikDev)"), ("profiles", "Players (games, tips, quizzes)"),
                             ("teams", "Teams (plans, focus, scouting, reviews)"), ("reports", "Coaching reports"),
-                            ("uploads", "Uploaded VODs"), ("replays", "Replay files"), ("tmp", "Uploads in progress")):
+                            ("uploads", "Uploaded VODs"), ("replays", "Replay files"), ("tmp", "Uploads in progress"),
+                            ("companion", "Videos from the Nexus app"), ("vodreview", "VOD reviews")):
             p = data_dir / name
             if p.exists():
                 size, n = dir_size(p)

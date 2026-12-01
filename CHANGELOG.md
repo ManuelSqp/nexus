@@ -4,6 +4,29 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.0.0
+- **Highlights cut by themselves**: when a report with video is done, its aces, 3k and 4k rounds, won clutches and
+  opening kills that won the round become clips. They're at the top of the report, with ▶ to watch the moment and
+  *⬇ clip* to download it.
+  - Reports from 5.0.0 on (older ones don't have your own kill times on the video).
+  - It can be switched off in Overview › Storage.
+- **Recording check** (This PC › *Recording check*): is everything set for the next match?
+  - It covers the app running and up to date, uploading on, Medal's folder found, a full session recording lately,
+    recordings that couldn't be used and why, the last uploaded match, and Medal's folder getting big.
+  - Each point that isn't fine says what to do. The Nexus app sends its status for it every few minutes (versions,
+    folders found, the last recording and upload; nothing else of the PC).
+- **The app on the team page**: one line per player. It shows whether the app is running, its version, and
+  whether recording is fine or what isn't.
+- **Storage** (Overview › Disk › *Clean up old videos and clips*, admins):
+  - What takes space, and deleting uploaded match videos, cut clips, unused videos from the app and unfinished
+    uploads older than 3 to 90 days. Reports, stats, strats and replay files are never deleted there.
+  - It can also run by itself once a day.
+- **The app deletes old Medal recordings** if you want (This PC › Medal): session recordings a few days after their
+  matches were uploaded. It's off unless you pick a number of days. Recordings it skipped and Medal's own clips are
+  never touched.
+- Already there before this version: notes at a moment of the video (the report's playback, since 4.20).
+- Not built: the app for Mac and Linux. VALORANT and Medal only run on Windows, so there would be nothing for it to
+  read.
 ## 4.99.1
 - **The role quiz takes about 5 minutes now**: 20 questions, one at a time, from a bank of 39 instead of the same 8
   for everyone.

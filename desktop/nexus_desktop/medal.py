@@ -68,6 +68,17 @@ def find(root: Path, since: float, now: float) -> list[Recording]:
     return sorted(out, key=lambda r: r.start)
 
 
+def session_files(root: Path):
+    """Every session recording below root (up to 3 folders deep), finished or not; Medal's clips (with a suffix)
+    don't match the name and are never included."""
+    if not root or not Path(root).is_dir():
+        return
+    for depth in ("", "*/", "*/*/", "*/*/*/"):
+        for f in Path(root).glob(depth + "MedalTVValorant*.mp4"):
+            if NAME_RE.match(f.name):
+                yield f
+
+
 def matches_in(rec: Recording, matches: list[dict]) -> list[dict]:
     """The matches (start: unix time, length_s) that lie inside this recording, each with where to cut:
     {match..., cut_from, cut_length}."""
