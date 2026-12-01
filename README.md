@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 4.94.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 4.95.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -879,6 +879,11 @@ together with the filters:
 
 The filters (*Matches*, *Premier practice*, *Scrims & training*, *Team practice*) apply to all three. Team practice
 days (Practice › Settings) are columns too, so everyone can say whether they're there.
+
+**Practice streak and monthly report (4.95).** Every day you practised counts on its own (aim trainer, drills on the
+maps, sound, callouts, or ticked under Training): *Today* and the home page show the days in a row. *Practice › Monthly
+report* puts a month next to the one before: days practised (with a calendar), the matches' numbers, the aim trainer's
+scenarios and the drills that got better or worse.
 
 **Map prep on the real map (4.94).** *Practice › Aim on maps › Map prep* (also from Today and the match screen): about
 10 minutes in the 3D map. First **walk the map**: a callout is named and you walk there with your keys (after 20 s it

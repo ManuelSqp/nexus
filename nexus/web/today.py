@@ -36,5 +36,6 @@ def register(app, store, sr, view_profile) -> None:
         tools = [("trainer", "Aim trainer", "100+ scenarios, skill sessions, your own"), ("callouts", "Callouts", "every map's callouts"),
                  ("maps3d", "3D maps", "walk the maps"), ("sound_trainer", "Sound", "where a sound comes from"),
                  ("habits", "Habits", "what your matches keep showing"), ("ask_coach", "Ask the coach", "anything about your games")]
+        st = ext["practice_streak"](pid) if "practice_streak" in ext else None     # 4.95
         return render_template("today.html", p=p, active_pid=pid, week=week, warm=warm, prep=prep, quiz_n=quiz_n, own=own,
-                               tools=tools, can_edit=can_edit)
+                               tools=tools, can_edit=can_edit, streak=st)

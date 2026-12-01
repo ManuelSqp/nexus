@@ -15,10 +15,21 @@
 .tool b{display:block;font-size:15px}.tool span{font-size:12.5px;color:var(--muted)}
 .wkline{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px}
 .wkline .up{color:var(--win);font-weight:650}.wkline .down{color:var(--red);font-weight:650}
+.stk{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}.stk .n{font-family:var(--font-head);font-size:30px;font-weight:850}
+.stk .days{display:flex;gap:3px}.stk .days i{width:12px;height:12px;border-radius:3px;background:var(--ink);border:1px solid var(--line)}
+.stk .days i.on{background:var(--win);border-color:var(--win)}
 </style>{% endblock %}
 {% block content %}
 {{ vc.pagehead('Today', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
    'What to practise today, in order') }}
+{% if streak %}{# 4.95: every day you practised counts, automatically #}
+<section class="card stk">
+  <div><span class="n">{{ streak.now }}</span> <span class="muted">{{ 'day' if streak.now == 1 else 'days' }} in a row</span>
+    <div class="small muted">{% if streak.today %}Done for today.{% elif streak.now %}Practise today to keep it.{% else %}Practise today to start one.{% endif %} Best: {{ streak.best }}.</div></div>
+  <div class="days" role="img" aria-label="The last 28 days">{% for d in streak.last28 %}<i class="{{ 'on' if d.what }}" title="{{ d.day[8:10] }}.{{ d.day[5:7] }}.{% if d.what %}: {{ d.what|join(', ') }}{% endif %}"></i>{% endfor %}</div>
+  <a class="btn sm ghost" href="{{ url_for('month_report', pid=p.id) }}">Monthly report</a>
+</section>
+{% endif %}
 
 <div class="td">
   <section class="card {{ 'first' if not warm.done }}">

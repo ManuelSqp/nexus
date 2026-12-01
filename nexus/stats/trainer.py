@@ -534,7 +534,11 @@ def numbers(setup: dict) -> dict:
 # counts twice in the recommendation.
 MODE_WEIGHT = {"quick": 1, "thorough": 2, "standard": 2, "full": 3}     # thorough: 4.6's 11-minute mode
 MODES = {"quick": "5 min", "standard": "15 min", "full": "30 min", "thorough": "11 min"}
-PARTS = {"fc": "Close flicks", "ff": "Far flicks", "tc": "Close tracking", "tf": "Far tracking", "tr": "Reactive tracking"}
+PARTS = {"fc": "Close flicks", "ff": "Far flicks", "tc": "Close tracking", "tf": "Far tracking", "tr": "Reactive tracking",
+         # 4.95: a fresh mix every session from more parts (tracking parts start with t: their values are 0..1)
+         "fw": "Wide flicks", "fv": "Up and down", "fm": "Mid flicks", "sp": "Spider", "sw": "Head switches", "rf": "Reflex",
+         "bs": "Moving targets", "mi": "Micro corrections", "ts": "Smooth tracking", "tt": "Small target tracking",
+         "tj": "Jumping target", "to": "Orbit"}
 SENS_KEEP_DAYS = 90
 MAX_SESSIONS = 60
 
