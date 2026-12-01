@@ -50,8 +50,8 @@ def test_roles_page(app):  # noqa: F811 (fixture)
     tid = store.create_team(uid, "Squad")
     store.update_team(tid, members=[{"pid": pid, "kind": "starter", "roles": ["Entry"]}])
     page = c.get(f"/teams/{tid}/roles").data.decode()
-    assert "Agent roles each player plays" in page and "Duelist, Initiator" in page and "(from Entry)" in page
-    r = c.post(f"/teams/{tid}/roles", data={"what": "classes", f"classes_{pid}": ["Duelist"]})
+    assert "Agent roles each player plays" in page and "(from Entry)" in page
+    r = c.post(f"/teams/{tid}/roles", data={"what": "classes", f"cls_{pid}_Duelist": "main"})
     assert r.status_code == 302 and r.headers["Location"].endswith("#classes")
     m = store.team(tid).member_list[0]
     assert m["classes"] == ["Duelist"] and m["roles"] == ["Entry"]

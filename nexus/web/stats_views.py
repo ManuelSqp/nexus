@@ -455,7 +455,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         """[(name, pid, rows)] -> comp Pools. With "Follow our agent pools" on (Comp sheet, 4.14) each one carries
         the player's own agent pool, so every comp mode leaves out agents he won't play and prefers his top ones."""
         from ..stats import compsheet
-        from ..stats.teamroles import classes_for
+        from ..stats.teamroles import class_plan
         sheet = compsheet.load(sr.team_dir(t.id))
         member = {m["pid"]: m for m in t.member_list}
         out = []
@@ -463,8 +463,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             p = Pool.from_rows(name, rows)
             if sheet["follow"]:
                 p.pref = compsheet.prefs(rows, sheet["pools"].get(str(pid)))
-            cls = classes_for(member.get(pid, {}))[0]          # 4.96.1: only agents of his agent roles
-            p.classes = set(cls) or None
+            allowed, main, _ = class_plan(member.get(pid, {}))   # 4.96.1: only agents of his agent roles
+            p.classes, p.main = set(allowed) or None, set(main) or None
             out.append(p)
         return out
 
@@ -841,7 +841,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         t = get_team(tid)
         roles.load(cache_dir)
         c = team_context(t)
-        from ..stats.teamroles import AGENT_CLASSES, classes_for
+        from ..stats.teamroles import AGENT_CLASSES, class_plan
         if request.method == "POST":
             if not g.team_owner:
                 abort(403)
@@ -849,8 +849,10 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             members = []
             for m in t.member_list:
                 if m["pid"] in c["byid"]:
-                    if what == "classes":            # 4.96.1: which agent roles he plays (comps follow it)
-                        m = {**m, "classes": [x for x in AGENT_CLASSES if x in request.form.getlist(f"classes_{m['pid']}")]}
+                    if what == "classes":            # 4.96.1: which agent roles he plays (comps follow it); 4.96.2: main / also
+                        pick = {x: request.form.get(f"cls_{m['pid']}_{x}", "") for x in AGENT_CLASSES}
+                        m = {**m, "classes": [x for x in AGENT_CLASSES if pick[x] == "main"],
+                             "also": [x for x in AGENT_CLASSES if pick[x] == "also"]}
                     else:
                         picked = [r for r in request.form.getlist(f"roles_{m['pid']}") if r in TEAM_ROLES][:3]
                         m = {**m, "roles": picked}
@@ -860,8 +862,13 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             return redirect(url_for("team_roles_page", tid=tid) + ("#classes" if what == "classes" else ""))
         members = [{"label": c["byid"][m["pid"]].name, "pid": m["pid"], "kind": m["kind"],
                     "rows": c["rows_by"][m["pid"]], "assigned": m.get("roles", [])} for m in c["members"]]
-        classes = [{"pid": m["pid"], "label": c["byid"][m["pid"]].name, "kind": m["kind"], "set": m.get("classes") or [],
-                    "now": classes_for(m)[0], "from": classes_for(m)[1], "roles": m.get("roles") or []} for m in c["members"]]
+        classes = []
+        for m in c["members"]:
+            allowed, main, src = class_plan(m)
+            classes.append({"pid": m["pid"], "label": c["byid"][m["pid"]].name, "kind": m["kind"],
+                            "pick": {x: ("main" if x in (m.get("classes") or []) else ("also" if x in (m.get("also") or []) else ""))
+                                     for x in AGENT_CLASSES},
+                            "main": main, "also": [x for x in allowed if x not in main], "from": src, "roles": m.get("roles") or []})
         maps = t.map_list or [m["map"] for m in by_map([r for rs in c["rows_by"].values() for r in rs])][:7]
         res = checkin_igl(t, team_roles(members, local_meta(filter_rows(owner_rows(t.owner_id), t.queue)), maps)) if members else None
         return render_template("team_roles.html", t=t, tab="roles", res=res, team_roles=TEAM_ROLES, is_owner=g.team_owner,
