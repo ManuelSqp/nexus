@@ -455,12 +455,16 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         """[(name, pid, rows)] -> comp Pools. With "Follow our agent pools" on (Comp sheet, 4.14) each one carries
         the player's own agent pool, so every comp mode leaves out agents he won't play and prefers his top ones."""
         from ..stats import compsheet
+        from ..stats.teamroles import classes_for
         sheet = compsheet.load(sr.team_dir(t.id))
+        member = {m["pid"]: m for m in t.member_list}
         out = []
         for name, pid, rows in entries:
             p = Pool.from_rows(name, rows)
             if sheet["follow"]:
                 p.pref = compsheet.prefs(rows, sheet["pools"].get(str(pid)))
+            cls = classes_for(member.get(pid, {}))[0]          # 4.96.1: only agents of his agent roles
+            p.classes = set(cls) or None
             out.append(p)
         return out
 
@@ -837,24 +841,32 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         t = get_team(tid)
         roles.load(cache_dir)
         c = team_context(t)
+        from ..stats.teamroles import AGENT_CLASSES, classes_for
         if request.method == "POST":
             if not g.team_owner:
                 abort(403)
+            what = request.form.get("what", "roles")
             members = []
             for m in t.member_list:
                 if m["pid"] in c["byid"]:
-                    picked = [r for r in request.form.getlist(f"roles_{m['pid']}") if r in TEAM_ROLES][:3]
-                    m = {**m, "roles": picked}
+                    if what == "classes":            # 4.96.1: which agent roles he plays (comps follow it)
+                        m = {**m, "classes": [x for x in AGENT_CLASSES if x in request.form.getlist(f"classes_{m['pid']}")]}
+                    else:
+                        picked = [r for r in request.form.getlist(f"roles_{m['pid']}") if r in TEAM_ROLES][:3]
+                        m = {**m, "roles": picked}
                 members.append(m)
             store.update_team(tid, members=members)
-            flash("Roles saved.", "ok")
-            return redirect(url_for("team_roles_page", tid=tid))
+            flash("Agent roles saved: the comps only give each player those." if what == "classes" else "Roles saved.", "ok")
+            return redirect(url_for("team_roles_page", tid=tid) + ("#classes" if what == "classes" else ""))
         members = [{"label": c["byid"][m["pid"]].name, "pid": m["pid"], "kind": m["kind"],
                     "rows": c["rows_by"][m["pid"]], "assigned": m.get("roles", [])} for m in c["members"]]
+        classes = [{"pid": m["pid"], "label": c["byid"][m["pid"]].name, "kind": m["kind"], "set": m.get("classes") or [],
+                    "now": classes_for(m)[0], "from": classes_for(m)[1], "roles": m.get("roles") or []} for m in c["members"]]
         maps = t.map_list or [m["map"] for m in by_map([r for rs in c["rows_by"].values() for r in rs])][:7]
         res = checkin_igl(t, team_roles(members, local_meta(filter_rows(owner_rows(t.owner_id), t.queue)), maps)) if members else None
         return render_template("team_roles.html", t=t, tab="roles", res=res, team_roles=TEAM_ROLES, is_owner=g.team_owner,
-                               desc=DESCRIPTION, queues=QUEUE_TABS, premier_status=sr.status(f"premier:{tid}"))
+                               desc=DESCRIPTION, queues=QUEUE_TABS, premier_status=sr.status(f"premier:{tid}"),
+                               classes=classes, agent_classes=AGENT_CLASSES)
 
     @app.get("/teams/<int:tid>/overview")
     def team_overview(tid: int):

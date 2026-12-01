@@ -42,6 +42,28 @@ FALLBACK_AGENTS = {      # when nobody at your level plays the role, start with 
     "Duelist": ["Phoenix", "Reyna", "Raze", "Jett"], "Initiator": ["Sova", "Skye", "Breach", "Fade"],
     "Controller": ["Omen", "Brimstone", "Clove", "Viper"], "Sentinel": ["Killjoy", "Sage", "Cypher", "Vyse"],
 }
+AGENT_CLASSES = ["Duelist", "Initiator", "Controller", "Sentinel"]
+
+
+def classes_for(member: dict) -> tuple[list[str], str]:
+    """4.96.1: the agent roles a team member is given in comps -> (classes, where from).
+    "set": ticked on the Roles page; "roles": from the team roles (Entry -> Duelist, Initiator; see ROLE_AGENTS;
+    a hat like IGL only counts when no other role is set); ([], "") = no limit (nothing set, or Flex)."""
+    own = [c for c in AGENT_CLASSES if c in (member.get("classes") or [])]
+    if own:
+        return own, "set"
+    team = [r for r in (member.get("roles") or []) if r in ROLE_AGENTS]
+    main = [r for r in team if r not in HATS] or team
+    if not main or "Flex" in main:
+        return [], ""
+    out = []
+    for r in main:
+        for c in ROLE_AGENTS[r]:
+            if c not in out:
+                out.append(c)
+    return (out, "roles") if len(out) < len(AGENT_CLASSES) else ([], "")
+
+
 DESCRIPTION = {
     "IGL": "makes the calls: sets the default, reads the enemy and adapts mid-round",
     "Entry": "first into the site, takes the opening duel so the team can follow",

@@ -43,6 +43,7 @@ COMFORT_CAP = 40           # games counted at most (so one main doesn't drown ou
 POOL_BONUS = 15            # 4.14: #1 in the player's agent pool, down to 0 for the last one
 POOL_NO = -200             # 4.14: "won't play" in the agent pool: practically excluded
 POOL_COMFORT = 60          # 4.14, Most comfortable + pools followed: the player's own order is his comfort
+CLASS_MIN = 2              # 4.96.1: fewer played agents of his agent roles than this: the easy ones are added
 
 META_EXAMPLE = """# Optional: your own map meta. Agents and role patterns here override what the stats suggest.
 # roles: D = Duelist, I = Initiator, C = Controller, S = Sentinel (must add up to 5)
@@ -68,18 +69,30 @@ class Pool:
     mean_acs: float = 200.0
     games: int = 0
     pref: dict | None = None   # 4.14: {"rank": {agent: rank}, "size": n, "no": set, "added": set} (compsheet.prefs)
+    classes: set | None = None  # 4.96.1: the agent roles he plays (team Roles page; teamroles.classes_for); None = any
 
     def agents(self, map_name: str | None = None) -> list[str]:
         """The agents a comp may give this player: the ones he played, plus the ones he added to his pool,
         minus the ones he won't play, and on map_name the ones he only plays on other maps (4.64; only with his
-        pool followed)."""
+        pool followed). 4.96.1: only agents of his agent roles; with fewer than CLASS_MIN of them played, the
+        easy starters of those roles are added (teamroles.FALLBACK_AGENTS)."""
         if not self.pref:
-            return list(self.n)
-        out = [a for a in self.n if a not in self.pref["no"]]
-        out += [a for a in self.pref["rank"] if a not in self.n and a not in self.pref["no"]]
-        if map_name:
-            out = [a for a in out if not self.off_map(a, map_name)] or out
-        return out or list(self.n)
+            out = list(self.n)
+        else:
+            out = [a for a in self.n if a not in self.pref["no"]]
+            out += [a for a in self.pref["rank"] if a not in self.n and a not in self.pref["no"]]
+            if map_name:
+                out = [a for a in out if not self.off_map(a, map_name)] or out
+            out = out or list(self.n)
+        if not self.classes:
+            return out
+        from .teamroles import FALLBACK_AGENTS
+        out = [a for a in out if roles.role_of(a) in self.classes]
+        if len(out) < CLASS_MIN:
+            no = self.pref["no"] if self.pref else set()
+            for c in sorted(self.classes):
+                out += [a for a in FALLBACK_AGENTS.get(c, []) if a not in out and a not in no]
+        return out
 
     def off_map(self, agent: str, map_name: str) -> bool:
         """4.64: he put this agent in his pool for some maps only, and this isn't one of them."""
@@ -186,6 +199,11 @@ def rate(pool: Pool, agent: str, map_name: str, local: dict | None = None, meta:
         score += pts
         if reason:
             why.append(reason)
+    if pool.classes and roles.role_of(agent) not in pool.classes:     # 4.96.1: not one of his agent roles
+        score += POOL_NO
+        why.append(f"{pool.label} plays {', '.join(sorted(pool.classes))} only (team roles)")
+    elif pool.classes and not n_a and not (pool.pref and agent in pool.pref["rank"]):
+        why.append(f"an easy {roles.role_of(agent)} to start with ({pool.label} has few games in his roles)")
     if pool.pref:
         if agent in pool.pref["no"]:
             score += POOL_NO
