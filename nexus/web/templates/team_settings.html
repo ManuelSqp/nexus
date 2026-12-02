@@ -104,7 +104,7 @@
 {# 4.98: the Discord app for this team: buttons and slash commands #}
 <form method="post" action="{{ url_for('team_discord_bot', tid=t.id) }}" class="card" id="discord-bot" style="margin-top:22px">
   <h2>Discord bot</h2>
-  <p class="small muted" style="margin-top:-4px">With the Discord app set up (Settings › Discord app, by the Nexus admin), the reminders and the match-day ping come with <b>Yes / Maybe / No</b> buttons, and <b>/next</b>, <b>/availability</b>, <b>/strat</b>, <b>/prep</b> work in your server.
+  <p class="small muted" style="margin-top:-4px">With the Discord app set up (Settings › Discord app, by the Nexus admin), the reminders and the match-day ping come with <b>Yes / Maybe / No</b> buttons, and <b>/next</b>, <b>/availability</b>, <b>/strat</b>, <b>/prep</b> work in your server. Players link their Discord account to their player themselves with <b>/me</b> (or the first time they press a button). New commands from a Nexus update are added to your server on their own within a few minutes.
     The IDs: Discord › User Settings › Advanced › Developer Mode on, then right-click the server, the channel or the role › Copy ID.</p>
   <div class="grid2">
     <div class="field"><label>Server ID</label><input type="text" name="guild_id" value="{{ discord.guild_id or '' }}" inputmode="numeric"></div>

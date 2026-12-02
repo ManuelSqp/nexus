@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.7.0
+- **Players link their Discord account themselves**: no more Developer Mode and copying user IDs.
+  - Someone Nexus doesn't know yet who presses Yes / Maybe / No gets a private "Which player are you?" menu with the
+    team's players nobody has linked. Picking himself links him, saves the answer he pressed, and updates the counts
+    in the message.
+  - `/me` in Discord does the same at any time, or shows who you're linked to, with *That's not me* to undo it.
+  - With a team role set (team ⚙ Settings › Discord bot), only people who have the role can link themselves. A player
+    somebody is already linked to isn't offered; the owner can still change every ID on Premier › Availability ›
+    Discord IDs.
+- **New bot commands register on their own**: when an update brings a new command (like `/me`), Nexus adds it to each
+  linked server within a few minutes. No need to press *Save and set up the commands* again.
+
 ## 5.6.0
 - **Two-factor login** (Account › *Two-factor login*):
   - Turn it on by scanning a QR code with an authenticator app (Google or Microsoft Authenticator, Aegis, 1Password,

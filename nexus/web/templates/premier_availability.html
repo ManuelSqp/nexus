@@ -269,7 +269,7 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 <div style="margin-top:14px">{% include "_calendar_card.html" %}</div>
 {% if g.team_owner and members %}
 <details class="card" id="discord-ids" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Discord IDs (so the reminder pings people)</summary>
-  <p class="small muted" style="margin:8px 0">In Discord: Settings › Advanced › <i>Developer Mode</i> on, then right-click a player › <i>Copy User ID</i>. Without an ID the reminder just writes the name.</p>
+  <p class="small muted" style="margin:8px 0">In Discord: Settings › Advanced › <i>Developer Mode</i> on, then right-click a player › <i>Copy User ID</i>. Without an ID the reminder just writes the name.{% if reminders and reminders.bot %} <b>Easier with the bot:</b> players link themselves in Discord with <b>/me</b>, or the first time they press Yes / Maybe / No (only those with the team's role, if one is set). Their ID shows up here.{% endif %}</p>
   <form method="post" action="{{ url_for('team_discord_ids', tid=t.id) }}">
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px">{% for m in members %}
       <label class="small" style="margin:0">{{ m.name }}<input type="text" name="did_{{ m.pid }}" value="{{ m.discord_id }}" inputmode="numeric" pattern="[0-9]{15,21}" placeholder="e.g. 284019573925183488"></label>{% endfor %}</div>
