@@ -14,6 +14,7 @@ import time
 from flask import abort, flash, g, redirect, render_template, request, session, url_for
 
 from . import totp
+from .security import record, required
 from .urls import local_path
 
 PENDING_S = 300                    # the code step has to be done within 5 minutes of the password
@@ -78,6 +79,7 @@ def register(app, store, admin_required, log_in) -> None:
         if request.method == "POST":
             if locked(u.id):
                 session.clear()
+                record(store, "code_lock", u, detail="code step tried while locked")
                 flash("Too many wrong codes for this account. Try again in 15 minutes.", "error")
                 return redirect(url_for("login"))
             how = check_code(store, u, request.form.get("code", ""))
@@ -85,12 +87,16 @@ def register(app, store, admin_required, log_in) -> None:
                 nxt = session.get("tf_next") or url_for("index")
                 _fails.pop(u.id, None)
                 log_in(store.user(u.id))
+                record(store, "login", u, detail="password and " + ("backup code" if how == "backup" else "two-factor code"))
                 if how == "backup":
                     n = totp.backup_left(store.user(u.id).totp_backup)
                     flash(f"Logged in with a backup code: {n} left. Make new ones under Account if you're running low.",
                           "ok" if n > 2 else "error")
                 return redirect(nxt)
             note_fail(u.id)
+            record(store, "code_failed", u)
+            if locked(u.id):
+                record(store, "code_lock", u)
             session["tf_fails"] = int(session.get("tf_fails") or 0) + 1
             if session["tf_fails"] >= FAILS_PER_TRY:
                 session.clear()
@@ -113,6 +119,7 @@ def register(app, store, admin_required, log_in) -> None:
             codes, stored = totp.new_backup()
             session["sk"] = store.set_two_factor(u.id, secret, stored)
             store.two_factor_used(u.id, step=step)
+            record(store, "2fa_on", u)
             session.pop("tf_new", None)
             return render_template("two_factor.html", mode="codes", codes=codes, first=True)
         if u.two_factor:
@@ -135,17 +142,24 @@ def register(app, store, admin_required, log_in) -> None:
         if action == "off" and store.verify_login(u.username, request.form.get("password", "")) is None:
             flash("Wrong password.", "error")
             return redirect(url_for("two_factor_setup"))
+        if action == "off" and required(store) and u.is_admin:
+            flash("Admins need two-factor login here, so you can't turn it off. New phone? Another admin can turn it "
+                  "off for you (Users), then you set it up again.", "error")
+            return redirect(url_for("two_factor_setup"))
         if not check_code(store, store.user(u.id), request.form.get("code", "")):
             note_fail(u.id)
+            record(store, "code_failed", u, detail="in Account")
             flash("That code didn't work.", "error")
             return redirect(url_for("two_factor_setup"))
         if action == "off":
             session["sk"] = store.set_two_factor(u.id, "")
+            record(store, "2fa_off", u)
             flash("Two-factor login is off. Your other devices are logged out.", "ok")
             return redirect(url_for("account") + "#two-factor")
         if action == "backup":
             codes, stored = totp.new_backup()
             store.two_factor_used(u.id, backup=stored)
+            record(store, "backup_codes", u)
             return render_template("two_factor.html", mode="codes", codes=codes, first=False)
         abort(400)
 
@@ -159,6 +173,7 @@ def register(app, store, admin_required, log_in) -> None:
             flash("Turn your own off under Account (with a code).", "error")
             return redirect(url_for("user_edit", uid=uid))
         store.set_two_factor(uid, "")
+        record(store, "2fa_off", u, detail=f"by {g.user.username}")
         app.logger.warning("admin %s turned off two-factor login for %s", g.user.username, u.username)
         flash(f"Two-factor login is off for {u.username}, and he's logged out everywhere. He can turn it on again under "
               "Account.", "ok")

@@ -504,6 +504,10 @@ class Store:
                 c.execute("ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''")
                 c.execute("ALTER TABLE users ADD COLUMN totp_backup TEXT NOT NULL DEFAULT '[]'")
                 c.execute("ALTER TABLE users ADD COLUMN totp_last INTEGER NOT NULL DEFAULT 0")
+            c.execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, "
+                      "kind TEXT NOT NULL, user_id INTEGER, username TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', "
+                      "detail TEXT NOT NULL DEFAULT '')")                     # 5.8: the security log
+            c.execute("CREATE INDEX IF NOT EXISTS events_at ON events(at)")
             c.execute("CREATE TABLE IF NOT EXISTS tokens (token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, "
                       "user_id INTEGER, team_id INTEGER, profile_id INTEGER, expires REAL NOT NULL, "
                       "used INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)")     # 5.5: reset and invite links
@@ -643,6 +647,30 @@ class Store:
         self._exec("UPDATE users SET password_hash = ?, session_key = ? WHERE id = ?",
                    (generate_password_hash(password), key, uid))
         return key
+
+    # ---- 5.8: the security log ------------------------------------------------------------------------------
+    EVENTS_KEEP_DAYS = 180
+
+    def add_event(self, kind: str, user_id: int | None = None, username: str = "", ip: str = "", detail: str = "") -> None:
+        self._exec("INSERT INTO events(at, kind, user_id, username, ip, detail) VALUES(?, ?, ?, ?, ?, ?)",
+                   (now(), kind[:40], user_id, (username or "")[:64], (ip or "")[:64], (detail or "")[:300]))
+        if secrets.randbelow(200) == 0:                     # now and then: forget what's older than half a year
+            cut = (datetime.now(timezone.utc) - timedelta(days=self.EVENTS_KEEP_DAYS)).isoformat(timespec="seconds")
+            self._exec("DELETE FROM events WHERE at < ?", (cut,))
+
+    def events(self, limit: int = 300, kinds: list[str] | None = None, user_id: int | None = None,
+               since: str = "") -> list[dict]:
+        sql, args = "SELECT * FROM events WHERE 1 = 1", []
+        if kinds:
+            sql += f" AND kind IN ({', '.join('?' for _ in kinds)})"
+            args += kinds
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            args.append(user_id)
+        if since:
+            sql += " AND at >= ?"
+            args.append(since)
+        return [dict(r) for r in self._all(sql + " ORDER BY id DESC LIMIT ?", (*args, limit))]
 
     # ---- 5.6: two-factor login ------------------------------------------------------------------------------
     def set_two_factor(self, uid: int, secret: str, backup: str = "[]") -> str:

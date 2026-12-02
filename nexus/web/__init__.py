@@ -60,6 +60,7 @@ from .. import i18n
 from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
 from .twofactor import begin as two_factor_begin, register as register_two_factor
+from .security import record as security_log, register as register_security
 from .models import choices as model_choices, last_choice, picked as picked_model
 
 # one-click tags on the notes page (they add the words to the note; your own sentence is still the best part)
@@ -508,6 +509,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 "The passwords don't match." if pw != pw2 else None)
             if not err:
                 uid = store.create_user(username, pw, is_admin=True, vod_dir=store.get("vod_dir"))
+                security_log(store, "account_created", uid, detail="the first admin")
                 claimed = store.claim_orphans(uid)
                 store.set("access_password_hash", "")     # replaced by accounts
                 log_in(store.user(uid))
@@ -535,6 +537,11 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             login_fails.pop(key, None)
             return user, "", 200
         recent.append(time.time())
+        known = store.user_by_name(username)                       # 5.8: the security log
+        security_log(store, "login_failed", known.id if known else None, username[:64],
+                     "" if known else "no such user")
+        if len(recent) >= MAX_LOGIN_FAILS:
+            security_log(store, "lockout", known.id if known else None, username[:64])
         return None, "Wrong username or password.", 401
 
     @app.route("/login", methods=["GET", "POST"])
@@ -548,6 +555,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 if user.two_factor:                                # 5.6: the code from the authenticator app next
                     return two_factor_begin(user, request.args.get("next") or "")
                 log_in(user)
+                security_log(store, "login", user, detail="password")
                 return redirect_next()
             flash(err, "error")
             return render_template("auth.html", mode="login", username=username), code
@@ -570,6 +578,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             if not err:
                 uid = store.create_user(username, pw)
                 store.update_user(uid, display_name=request.form.get("display_name", "").strip()[:40])
+                security_log(store, "account_created", uid, detail="signed up")
                 log_in(store.user(uid))
                 flash(f"Welcome, {username}! A few steps and you're set.", "ok")
                 return redirect(url_for("welcome"))                # 5.5: the setup wizard
@@ -637,6 +646,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     flash(err, "error")
                 else:
                     session["sk"] = store.set_password(g.user.id, pw)
+                    security_log(store, "password_changed", g.user)
                     flash("Password changed. Other devices were logged out.", "ok")
             return redirect(url_for("account"))
         usage = store.usage_by_user().get(g.user.id, {"profiles": 0, "jobs": 0})
@@ -1301,6 +1311,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 flash(err, "error")
             else:
                 uid = store.create_user(username, pw, is_admin=bool(request.form.get("is_admin")), vod_dir=vod_dir)
+                security_log(store, "account_created", uid, detail=f"by {g.user.username}"
+                             + (", as admin" if request.form.get("is_admin") else ""))
                 store.update_user(uid, display_name=request.form.get("display_name", "").strip()[:40])
                 flash(f"Created {username}. Give them the password; they can change it under Account.", "ok")
             return redirect(url_for("users"))
@@ -1333,7 +1345,14 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 perms = {x for x in (u.perms or "").split(",") if x and x not in ("overview", "claude")} | \
                     ({"overview"} if f.get("perm_overview") else set()) | ({"claude"} if f.get("perm_claude") else set())
                 store.update_user(uid, is_admin=int(is_admin), disabled=int(disabled), vod_dir=vod_dir, perms=",".join(sorted(perms)))
+                if bool(u.is_admin) != is_admin:                   # 5.8: the security log
+                    security_log(store, "admin_changed", u, detail=("made admin" if is_admin else "admin rights taken")
+                                 + f" by {g.user.username}")
+                if bool(u.disabled) != disabled:
+                    security_log(store, "user_disabled", u, detail=("disabled" if disabled else "enabled again")
+                                 + f" by {g.user.username}")
                 if new_pw:
+                    security_log(store, "password_changed", u, detail=f"set by {g.user.username}")
                     key = store.set_password(uid, new_pw)
                     if uid == g.user.id:
                         session["sk"] = key
@@ -1660,6 +1679,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     from .accounts import register as register_accounts      # 5.5: reset, invites, the setup wizard
     register_accounts(app, store, admin_required, log_in)
     register_two_factor(app, store, admin_required, log_in)  # 5.6: two-factor login
+    register_security(app, store, admin_required)           # 5.8: the security log, two-factor for admins
     if start_workers:
         from . import backup as _backup
         app.extensions["nexus"].setdefault("ticks", []).append(lambda: _backup.tick(store))

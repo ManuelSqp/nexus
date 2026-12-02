@@ -14,6 +14,7 @@ import time
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from . import mail
+from .security import record
 from .store import validate_password, validate_username
 
 RESET_TTL = 3600                    # a reset link works for an hour
@@ -44,6 +45,9 @@ def register(app, store, admin_required, log_in) -> None:
             if len(recent) < FORGOT_PER_HOUR and who:
                 recent.append(time.time())
                 u = store.user_by_email(who) if "@" in who else store.user_by_name(who)
+                if u is not None:                           # 5.8: the log is for the admin only
+                    record(store, "reset_requested", u, detail="email sent" if u.email and not u.disabled
+                           and mail.configured(store) else "no email to send to")
                 if u and u.email and not u.disabled and mail.configured(store):
                     try:
                         mail.send(store, u.email, "Nexus: reset your password",
@@ -67,6 +71,7 @@ def register(app, store, admin_required, log_in) -> None:
             if not err:
                 store.use_token(token)
                 store.set_password(u.id, pw)
+                record(store, "password_reset", u)
                 if u.two_factor:                            # 5.6: the link alone never gets past two-factor
                     flash("New password saved. Log in with it and the code from your authenticator app.", "ok")
                     return redirect(url_for("login"))
@@ -82,6 +87,7 @@ def register(app, store, admin_required, log_in) -> None:
         u = store.user(uid)
         if u is None:
             abort(404)
+        record(store, "reset_link", u, detail=f"by {g.user.username}")
         return render_template("auth_extra.html", mode="made_link", who=u, url=make_reset(u.id),
                                what="password reset link", hours=RESET_TTL // 3600)
 
@@ -104,6 +110,7 @@ def register(app, store, admin_required, log_in) -> None:
             return redirect(url_for("team_settings", tid=tid) + "#access")
         store.drop_tokens("invite", profile_id=pid)
         url = link("invite", token=store.add_token("invite", INVITE_TTL, team_id=tid, profile_id=pid))
+        record(store, "invite_link", g.user, detail=f"for {p.name}#{p.tag} in {t.name}")
         return render_template("auth_extra.html", mode="made_link", who=None, player=p, team=t, url=url,
                                what="invite link", hours=INVITE_TTL // 3600)
 
@@ -137,6 +144,7 @@ def register(app, store, admin_required, log_in) -> None:
             if g.user:                                       # already has an account: link it
                 accept(row, g.user.id)
                 store.use_token(token)
+                record(store, "invite_used", g.user, detail=f"linked to {p.name}#{p.tag} in {t.name}")
                 flash(f"Linked: you're {p.name} in {t.name}.", "ok")
                 return redirect(url_for("welcome"))
             username = request.form.get("username", "").strip()
@@ -152,6 +160,7 @@ def register(app, store, admin_required, log_in) -> None:
                 store.update_user(uid, display_name=f"{p.name}#{p.tag}", email=email)
                 accept(row, uid)
                 store.use_token(token)
+                record(store, "invite_used", uid, detail=f"new account for {p.name}#{p.tag} in {t.name}")
                 log_in(store.user(uid))
                 flash(f"Welcome, {p.name}! A few steps and you're set.", "ok")
                 return redirect(url_for("welcome"))

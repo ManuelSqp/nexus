@@ -4,6 +4,20 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.8.0
+- **Security log** (Users › *🛡 Security log*, admins): every login (with a password, a two-factor code, a backup code
+  or the Nexus app), wrong passwords and codes, lockouts, two-factor turned on or off, new backup codes, password
+  changes and resets, reset and invite links made and used, new accounts, the Nexus app connected, admin rights given
+  or taken, accounts disabled. Each with the time, the account and the address it came from (behind the reverse proxy:
+  the real one it passes on).
+  - The newest 500, filtered by *Failed and locked*, *Logins*, *Account changes* or *Links and new accounts*, and by
+    person (click a name).
+  - On top: logins and failures in the last 24 hours, and the addresses most failures came from.
+  - Kept for half a year.
+- **Admins need two-factor login** (same page): an admin without it can only set it up or log out until he has, and
+  the Nexus app's login refuses him. While it's on, admins can't turn their own off; another admin can, for a lost
+  phone. You can only switch it on once you have two-factor yourself.
+
 ## 5.7.0
 - **Players link their Discord account themselves**: no more Developer Mode and copying user IDs.
   - Someone Nexus doesn't know yet who presses Yes / Maybe / No gets a private "Which player are you?" menu with the

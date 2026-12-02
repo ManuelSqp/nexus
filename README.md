@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.7.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.8.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -650,6 +650,10 @@ so coaching them can fail.
   link never gets past it. Ten wrong codes for one account lock its code step for
   15 minutes. Lost phone and backup codes: an admin turns it off on the user's page,
   or run `python -c "from nexus.web.store import Store; s=Store('data'); s.set_two_factor(s.user_by_name('user').id, '')"`.
+- **Security log** (5.8, *Users › Security log*): logins, failures, lockouts and account
+  changes with time and address, kept for half a year. *Admins need two-factor login*
+  on the same page makes every admin set it up before doing anything else. (To switch
+  that off from the shell: `python -c "from nexus.web.store import Store; Store('data').set('require_2fa_admins', '')"`.)
 - Forms are only accepted from the app's own pages (checked via the browser's
   `Origin` header). Behind a reverse proxy, keep the original `Host` header or
   set `X-Forwarded-Host`.
