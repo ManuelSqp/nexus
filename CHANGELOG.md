@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.3.3
+- **The tests on GitHub finish again.** The suite grew to about an hour on one core, so the pytest checks were
+  cancelled at their 30-minute limit on every pull request. They now run on all the runner's cores (pytest-xdist,
+  `-n auto`, each test file on one worker) and may take up to 45 minutes.
+  - Locally: `pip install -e ".[dev]"` brings pytest-xdist, then `pytest -n auto`.
+
 ## 5.3.2
 - **Only the player himself takes his role quiz and agent quiz.** Before, the team's owner could take them for
   every player (all players belong to his account), which made no sense.
