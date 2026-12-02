@@ -32,6 +32,7 @@
   <button class="btn primary" type="submit" style="width:100%;justify-content:center">
     {{ {'login': 'Log in', 'signup': 'Create account', 'setup': 'Create admin and continue'}[mode] }}</button>
 
+  {% if mode == 'login' %}<p class="small" style="text-align:center;margin:12px 0 0"><a href="{{ url_for('forgot') }}">Forgot your password?</a></p>{% endif %}
   {% if mode == 'login' and signup_enabled %}
   <p class="muted small" style="text-align:center;margin:14px 0 0">No account? <a href="{{ url_for('signup') }}">Create one</a></p>
   {% elif mode == 'login' %}

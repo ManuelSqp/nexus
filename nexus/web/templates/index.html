@@ -65,7 +65,8 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 {% block content %}
 {% if onboard %}{# 5.1 #}<section class="card onb" id="onboard">
   <header class="row between"><h2 style="margin:0">Getting started</h2>
-    <form method="post" action="{{ url_for('onboarding_hide') }}"><button class="btn sm ghost" title="Hide this list (Account brings it back)">Hide</button></form></header>
+    <div class="row"><a class="btn sm primary" href="{{ url_for('welcome') }}">Setup wizard</a>
+    <form method="post" action="{{ url_for('onboarding_hide') }}"><button class="btn sm ghost" title="Hide this list (Account brings it back)">Hide</button></form></div></header>
   <div class="onb-bar" role="img" aria-label="{{ onboard.done }} of {{ onboard.total }} done"><i style="width:{{ onboard.pct }}%"></i></div>
   <p class="small muted" style="margin:6px 0 10px">{{ onboard.done }} of {{ onboard.total }} done. Each step ticks itself once Nexus sees it.</p>
   <ol class="onb-list">{% for s in onboard.steps %}<li class="{{ 'done' if s.done }}{{ ' next' if s.id == onboard.next }}">

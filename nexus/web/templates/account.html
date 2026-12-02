@@ -41,11 +41,13 @@
 <div class="pagehead"><div><div class="crumbs">Account</div><h1>{{ user.username }}</h1><div class="ctx">{{ 'Admin' if user.is_admin else 'User' }}, {{ usage.profiles }} player{{ '' if usage.profiles == 1 else 's' }}, {{ usage.jobs }} report{{ '' if usage.jobs == 1 else 's' }}, member since {{ user.created_at|localtime }}</div></div></div>
 
 <form method="post" class="card">
-  <h2>In-game name</h2>
-  <div class="row" style="align-items:flex-end">
-    <div style="flex:1;max-width:360px"><input type="text" name="display_name" value="{{ user.display_name }}" placeholder="Name#TAG" maxlength="40"></div>
+  <h2>In-game name and email</h2>
+  <div class="row" style="align-items:flex-end;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px;max-width:360px"><label class="small muted" for="ac-dn">In-game name</label><input id="ac-dn" type="text" name="display_name" value="{{ user.display_name }}" placeholder="Name#TAG" maxlength="40"></div>
+    <div style="flex:1;min-width:220px;max-width:360px"><label class="small muted" for="ac-em">Email (only for "Forgot your password?")</label><input id="ac-em" type="email" name="email" value="{{ user.email }}" placeholder="you@example.com" maxlength="120" autocomplete="email"></div>
     <button class="btn">Save</button></div>
-  <div class="hint">Teammates see this instead of your username, e.g. when the team owner adds you to a team.</div>
+  <div class="hint">Teammates see the in-game name instead of your username. The email is used for nothing but sending you a
+    password reset link when you ask for one.</div>
 </form>
 
 
@@ -185,6 +187,7 @@
   <p class="small muted" style="margin-top:0">Press <kbd>?</kbd> on any page for the keyboard shortcuts.</p>
   <form method="post" action="{{ url_for('onboarding_hide') }}"><input type="hidden" name="show" value="1">
     <button class="btn sm ghost">Show "Getting started" on Home again</button></form>
+  <p style="margin:10px 0 0"><a class="btn sm ghost" href="{{ url_for('welcome') }}">Open the setup wizard</a></p>
   <h3 style="margin:16px 0 4px">Your data</h3>{# 5.2 #}
   <p class="small muted" style="margin-top:0">Everything you put into Nexus as one zip: your players and their files, your reports' data, the teams
     you own (without their Discord keys) and your notifications. Videos are left out.</p>

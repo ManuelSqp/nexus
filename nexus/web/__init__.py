@@ -46,7 +46,8 @@ PLAYBOOK_EXAMPLE = (Path(__file__).parent / "playbook_example.yaml").read_text()
 PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shared_vod", "manifest", "service_worker", "offline",
                     "i18n_catalog", "set_lang", "companion_login", "team_calendar_feed",   # 4.86: calendar apps don't log in
                     "discord_interactions",                  # 4.98: Discord signs its calls instead (Ed25519)
-                    "healthz"}                               # 5.2: an uptime monitor; says only ok or not
+                    "healthz",                               # 5.2: an uptime monitor; says only ok or not
+                    "forgot", "reset_password", "invite"}    # 5.5: password reset and invite links
 MAX_LOGIN_FAILS = 5
 LOCKOUT_S = 600
 MAX_CACHE_ENTRIES = 200                # match-list cache (one entry per player / queue / page)
@@ -566,8 +567,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 uid = store.create_user(username, pw)
                 store.update_user(uid, display_name=request.form.get("display_name", "").strip()[:40])
                 log_in(store.user(uid))
-                flash(f"Welcome, {username}! Add the player you want to coach.", "ok")
-                return redirect(url_for("profile_new"))
+                flash(f"Welcome, {username}! A few steps and you're set.", "ok")
+                return redirect(url_for("welcome"))                # 5.5: the setup wizard
             flash(err, "error")
         return render_template("auth.html", mode="signup", username=username,
                                display_name=request.form.get("display_name", ""))
@@ -615,7 +616,11 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             flash("Notification settings saved.", "ok")
             return redirect(url_for("account") + "#app")
         if request.method == "POST" and "display_name" in request.form:
-            store.update_user(g.user.id, display_name=request.form["display_name"].strip()[:40])
+            email = request.form.get("email", g.user.email or "").strip()[:120]      # 5.5: for password resets
+            if email and "@" not in email:
+                flash("That doesn't look like an email address.", "error")
+                return redirect(url_for("account"))
+            store.update_user(g.user.id, display_name=request.form["display_name"].strip()[:40], email=email)
             flash("Saved.", "ok")
             return redirect(url_for("account"))
         if request.method == "POST":
@@ -1514,6 +1519,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                                claude_month=claude_month_cost(), auto_choices=model_choices(store, g.user),
                                backups=_backups.list_backups(store)[:5], backup_last=_backups.last(store),
                                backup_verify=_backups.last_verify(store),
+                               mailcfg={k: store.get(k) or "" for k in ("smtp_host", "smtp_port", "smtp_user", "smtp_password",
+                                                                        "smtp_from", "smtp_security")},
                                backup_folder=str(_backups.backup_dir(store)))
 
     @app.post("/settings/backup-now")
@@ -1646,6 +1653,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_usability(app, store)
     from .ops import register as register_ops                # 5.2: health, restore test, exports
     register_ops(app, store, admin_required)
+    from .accounts import register as register_accounts      # 5.5: reset, invites, the setup wizard
+    register_accounts(app, store, admin_required, log_in)
     if start_workers:
         from . import backup as _backup
         app.extensions["nexus"].setdefault("ticks", []).append(lambda: _backup.tick(store))

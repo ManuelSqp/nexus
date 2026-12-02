@@ -316,7 +316,7 @@ def test_signup_toggle(app):
         "workers": "1", "allow_signup": "1"})
     assert b"Create one" in c.get("/login").data
     r = c.post("/signup", data={"username": "newbie", "password": "newbie-pass", "password2": "newbie-pass"})
-    assert r.status_code == 302 and r.headers["Location"].endswith("/profiles/new")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/welcome")          # 5.5: the setup wizard
     store = app.extensions["nexus"]["store"]
     assert store.user_by_name("newbie").is_admin == 0
     assert c.get("/settings").status_code == 403

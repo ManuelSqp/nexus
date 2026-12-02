@@ -115,6 +115,15 @@
   <div class="row"><button class="btn primary">Save</button><button class="btn ghost" name="setup" value="1">Save and set up the commands</button></div>
 </form>
 
+{% set no_acc = [] %}{% for m in t.member_list if not m.get('user_id') %}{% set pp = (own|selectattr('id', 'equalto', m.pid)|first) %}{% if pp %}{% set _ = no_acc.append(pp) %}{% endif %}{% endfor %}
+{% if no_acc %}<section class="card" id="invites" style="margin-top:22px">{# 5.5 #}
+  <h2>Invite links</h2>
+  <p class="small muted" style="margin-top:-4px">For players without their own Nexus account. Send a player his link (Discord, WhatsApp…): he picks a
+    username and password, and his account is linked to his player and this team. A link works once, for two weeks; making a
+    new one stops the old one.</p>
+  <div class="row" style="flex-wrap:wrap;gap:8px">{% for pp in no_acc %}<form method="post" action="{{ url_for('team_invite', tid=t.id, pid=pp.id) }}">
+    <button class="btn sm ghost" translate="no">{{ pp.name }}</button></form>{% endfor %}</div>
+</section>{% endif %}
 {% if g.team_is_owner %}<section class="card" id="access" style="margin-top:22px">
   <h2>Teammates with access</h2>
   <p class="small muted" style="margin-top:-4px">People you add here see this team (comps, roles, game plans, weekly focus, notes) and their teammates' stats,
