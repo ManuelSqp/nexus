@@ -27,6 +27,7 @@ from flask import abort, g, jsonify, render_template, request
 
 from .. import __version__, pipeline
 from ..henrik import HenrikError
+from .security import record, required
 from .uploads import CHUNK_BYTES, UploadError
 
 DEVICE_NAME_MAX = 60
@@ -109,8 +110,13 @@ def register(app, store, uploads, check_login) -> None:
                 return jsonify(error="Too many wrong codes. Try again in 15 minutes."), 429
             if not check_code(store, user, str(b.get("code"))):
                 note_fail(user.id)
+                record(store, "code_failed", user, detail="Nexus app (API)")
                 return jsonify(error="That code didn't work.", need_code=True), 401
         name = " ".join(str(b.get("device") or "Nexus app").split())[:DEVICE_NAME_MAX]
+        if user.is_admin and not user.two_factor and required(store):        # 5.8
+            return jsonify(error="Admins need two-factor login: turn it on under Account on the website first."), 403
+        record(store, "login", user, detail="Nexus app (API)" + (" with a code" if user.two_factor else ""))
+        record(store, "device_added", user, detail=name)
         return jsonify(token=store.add_device(user.id, name), user=user.display_name or user.username)
 
     # ---- the Nexus app for Windows (4.5): it shows these pages in its own window ----------------------------
@@ -120,6 +126,7 @@ def register(app, store, uploads, check_login) -> None:
         POST, so the CSRF check applies). The page passes the key straight to the app."""
         b = request.get_json(silent=True) or {}
         name = " ".join(str(b.get("device") or "Nexus app").split())[:DEVICE_NAME_MAX] or "Nexus app"
+        record(store, "device_added", g.user, detail=name)                    # 5.8
         return jsonify(token=store.add_device(g.user.id, name), user=g.user.username)
 
     @app.get("/this-pc")
