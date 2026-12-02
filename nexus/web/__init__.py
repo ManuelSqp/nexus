@@ -60,7 +60,7 @@ from .. import i18n
 from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
 from .twofactor import begin as two_factor_begin, register as register_two_factor
-from .security import record as security_log, register as register_security
+from .security import note_login, record as security_log, register as register_security, wants_login_mail
 from .models import choices as model_choices, last_choice, picked as picked_model
 
 # one-click tags on the notes page (they add the words to the note; your own sentence is still the best part)
@@ -555,7 +555,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 if user.two_factor:                                # 5.6: the code from the authenticator app next
                     return two_factor_begin(user, request.args.get("next") or "")
                 log_in(user)
-                security_log(store, "login", user, detail="password")
+                note_login(store, user, "password")
                 return redirect_next()
             flash(err, "error")
             return render_template("auth.html", mode="login", username=username), code
@@ -633,7 +633,13 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             if email and "@" not in email:
                 flash("That doesn't look like an email address.", "error")
                 return redirect(url_for("account"))
-            store.update_user(g.user.id, display_name=request.form["display_name"].strip()[:40], email=email)
+            try:
+                prefs = json.loads(g.user.prefs or "{}")
+            except ValueError:
+                prefs = {}
+            prefs["login_mail"] = bool(request.form.get("login_mail"))          # 5.9
+            store.update_user(g.user.id, display_name=request.form["display_name"].strip()[:40], email=email,
+                              prefs=json.dumps(prefs))
             flash("Saved.", "ok")
             return redirect(url_for("account"))
         if request.method == "POST":
@@ -653,6 +659,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from .ui import ANIMATIONS, NAVS, STYLES, WIDTHS
         from .push import KINDS, available as push_ok, wants
         return render_template("account.html", navs=NAVS, widths=WIDTHS, push_kinds=KINDS, push_ok=push_ok(),
+                               login_mail=wants_login_mail(g.user),
                                push_on={k: wants(g.user, k) for k in KINDS}, push_devices=len(store.push_subs(g.user.id)), usage=usage, vod_root=vod_root(g.user), styles=STYLES, animations=ANIMATIONS,
                                devices=store.devices(g.user.id))
 

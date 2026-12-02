@@ -27,7 +27,7 @@ from flask import abort, g, jsonify, render_template, request
 
 from .. import __version__, pipeline
 from ..henrik import HenrikError
-from .security import record, required
+from .security import note_login, record, required
 from .uploads import CHUNK_BYTES, UploadError
 
 DEVICE_NAME_MAX = 60
@@ -115,7 +115,7 @@ def register(app, store, uploads, check_login) -> None:
         name = " ".join(str(b.get("device") or "Nexus app").split())[:DEVICE_NAME_MAX]
         if user.is_admin and not user.two_factor and required(store):        # 5.8
             return jsonify(error="Admins need two-factor login: turn it on under Account on the website first."), 403
-        record(store, "login", user, detail="Nexus app (API)" + (" with a code" if user.two_factor else ""))
+        note_login(store, user, "Nexus app" + (" with a code" if user.two_factor else ""))
         record(store, "device_added", user, detail=name)
         return jsonify(token=store.add_device(user.id, name), user=user.display_name or user.username)
 
