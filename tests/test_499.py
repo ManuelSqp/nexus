@@ -37,6 +37,7 @@ def test_pages(app):  # noqa: F811 (fixture)
     c = setup_admin(app)
     store = app.extensions["nexus"]["store"]
     pid = add_profile(c)
+    store.update_user(store.user_by_name("manuel").id, display_name="adv1ce#LFT")       # 5.3.2: only the player himself
     page = c.get(f"/profiles/{pid}/role-quiz").data.decode()
     assert "Start the quiz" in page                                                    # 4.99.1: one at a time
     c.post(f"/profiles/{pid}/role-quiz", data={"act": "start"})

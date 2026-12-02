@@ -39,6 +39,8 @@ def test_quiz_flow(app):  # noqa: F811 (fixture)
     c = setup_admin(app)
     pid = add_profile(c)
     url = f"/profiles/{pid}/role-quiz"
+    _st = app.extensions["nexus"]["store"]                                              # 5.3.2: only the player himself
+    _st.update_user(_st.user_by_name("manuel").id, display_name="adv1ce#LFT")
     c.post(url, data={"act": "start"})
     page = c.get(url).data.decode()
     assert "Question 1 of 20" in page and "Previous question" not in page
