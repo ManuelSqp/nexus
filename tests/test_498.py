@@ -42,7 +42,7 @@ def test_pure():
     assert db.day_line(s) == "**Match Sat 05.12. 20:00** on Lotus · 1/5 · ✓ Ka · ✗ Obi · – Rico"
     assert db.snowflake(" 111111111111111111 ") == GUILD and db.snowflake("abc") == ""
     assert db.role_ping(ROLE) == f"<@&{ROLE}>" and db.role_ping("x") == ""
-    assert {c["name"] for c in db.COMMANDS} == {"next", "availability", "strat", "prep"}
+    assert {c["name"] for c in db.COMMANDS} == {"next", "availability", "strat", "prep", "me"}
     t = db.prep_text("Rivals", [{"id": 4, "name": "vs RV: their hit", "map": "Ascent", "side": "defense", "team_id": "x", "tid": 2}], "https://n")
     assert "Prepared against Rivals" in t and "https://n/teams/2/strats/4" in t
 
@@ -106,7 +106,7 @@ def test_interactions(app, monkeypatch):  # noqa: F811 (fixture)
     # set up: the commands on the server, hello in the channel
     r = c.post(f"/teams/{tid}/discord/bot", data={"guild_id": GUILD, "channel_id": CHAN, "role_id": ROLE, "setup": "1"})
     assert r.status_code == 302
-    assert any(m == "PUT" and u.endswith(f"/guilds/{GUILD}/commands") and len(j) == 4 for m, u, j in sent)
+    assert any(m == "PUT" and u.endswith(f"/guilds/{GUILD}/commands") and len(j) == len(db.COMMANDS) for m, u, j in sent)
     assert any(m == "POST" and u.endswith(f"/channels/{CHAN}/messages") for m, u, j in sent)
     assert c.post(f"/teams/{tid}/discord/bot", data={"guild_id": "nope"}).status_code == 302
     assert store.team(tid).discord_info["guild_id"] == GUILD

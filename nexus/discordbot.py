@@ -11,10 +11,15 @@ Commands (registered per server, so they show at once):
   /availability         the next days with Yes / Maybe / No buttons for each
   /strat <name>         a strat's calls and jobs, with the link
   /prep <opponent>      the boards prepared against a team, with the links
+  /me                   5.7: link your Discord account to your player (or see who you're linked to)
 Buttons: av:<team>:<day key>:<yes|maybe|no> on the availability messages; pressing one saves it for whoever pressed
-(by the Discord ID on the team page) and the message updates with the new count."""
+(by the Discord ID on the team page) and the message updates with the new count. 5.7: someone Nexus doesn't know yet
+gets a private "Which player are you?" menu (who:<team>:<answer>) of the players nobody has linked; picking himself
+links him and saves the answer he pressed. me:<team>:unlink undoes a wrong link."""
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 
 API = "https://discord.com/api/v10"
@@ -32,7 +37,11 @@ COMMANDS = [
      "options": [{"type": 3, "name": "name", "description": "Part of the strat's name", "required": True}]},
     {"name": "prep", "description": "The boards prepared against a team", "type": 1,
      "options": [{"type": 3, "name": "opponent", "description": "Part of their name or tag", "required": True}]},
+    {"name": "me", "description": "Link your Discord account to your player in Nexus", "type": 1},
 ]
+SELECT = 3                                                    # a string select menu (component type)
+WHO = re.compile(r"^who:(\d{1,9}):([0-9a-f]{8}|-)$")
+MENU_MAX = 25                                                 # Discord's limit of options in a menu
 
 
 def verify(public_key_hex: str, signature_hex: str, timestamp: str, body: bytes) -> bool:
@@ -72,6 +81,28 @@ def parse_button(custom_id: str) -> tuple[int, str, str] | None:
         return int(p[1]), p[2], p[3]
     except ValueError:
         return None
+
+
+def commands_hash() -> str:
+    """Changes when the commands change: Nexus registers them again on its own (5.7)."""
+    return hashlib.sha256(json.dumps(COMMANDS, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def who_menu(tid: int, answer: str, members: list[dict]) -> list[dict]:
+    """5.7: "Which player are you?": the players nobody has linked yet (answer: the pending answer's key or '-')."""
+    opts = [{"label": m["name"][:100], "value": str(m["pid"]),
+             **({"description": m["riot_id"][:100]} if m.get("riot_id") else {})} for m in members][:MENU_MAX]
+    return [{"type": 1, "components": [{"type": SELECT, "custom_id": f"who:{tid}:{answer}",
+                                        "placeholder": "Which player are you?", "options": opts}]}]
+
+
+def parse_who(custom_id: str) -> tuple[int, str] | None:
+    m = WHO.match(str(custom_id or ""))
+    return (int(m.group(1)), m.group(2)) if m else None
+
+
+def unlink_button(tid: int) -> list[dict]:
+    return [{"type": 1, "components": [{"type": 2, "style": 2, "label": "That's not me", "custom_id": f"me:{tid}:unlink"}]}]
 
 
 def option(data: dict, name: str) -> str:

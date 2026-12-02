@@ -1,15 +1,19 @@
 """4.98: Nexus as a Discord app (nexus/discordbot.py): the interactions endpoint, the slash commands, the Yes / Maybe /
 No buttons, and sending through the bot. Settings › Discord app (admin): application ID, public key, bot token. Team ⚙
 Settings › Discord bot: the server (guild) ID, the bot's channel, the team's role; *Save and set up the commands*
-registers /next, /availability, /strat and /prep on that server."""
+registers /next, /availability, /strat, /prep and /me (5.7) on that server."""
 from __future__ import annotations
 
 import json
+import secrets
+import time
 
 import requests
 from flask import abort, flash, jsonify, redirect, request, url_for
 
 from .. import discordbot as db
+
+PENDING_S = 900                    # 5.7: an answer pressed before linking waits this long for "Which player are you?"
 
 
 def register(app, store, get_team) -> None:
@@ -85,7 +89,7 @@ def register(app, store, get_team) -> None:
         data = {"content": text[:2000], "allowed_mentions": {"parse": []}}
         if components is not None:
             data["components"] = components
-        if private:
+        if private and kind == db.MESSAGE:              # an update keeps the message's own flags
             data["flags"] = db.EPHEMERAL
         return jsonify(type=kind, data=data)
 
@@ -98,18 +102,120 @@ def register(app, store, get_team) -> None:
         members, _rows = ext["avail_members"](t)
         uid = db.user_of(inter)
         me = next((m for m in members if str(m.get("discord_id") or "") == uid), None)
-        if me is None:
-            return reply("Nexus doesn't know your Discord ID yet: add it next to your name on the team page "
-                         f"(Premier › Availability › Discord IDs): {avail_link(t)}", private=True)
-        store.set_availability(t.id, me["pid"], day, state, "", t.owner_id)
-        keys = [db.parse_button(c.get("custom_id"))[1] for row in (inter.get("message") or {}).get("components") or []
+        msg_in = inter.get("message") or {}
+        keys = [db.parse_button(c.get("custom_id"))[1] for row in msg_in.get("components") or []
                 for c in row.get("components") or [] if db.parse_button(c.get("custom_id"))]
         keys = list(dict.fromkeys(keys)) or [day]
+        head = (msg_in.get("content") or "").split("\n", 1)[0]
+        if me is None:                                     # 5.7: who are you? (once; the answer is kept meanwhile)
+            nonce = secrets.token_hex(4)
+            _prune()
+            pending[nonce] = {"at": time.time(), "tid": t.id, "day": day, "state": state, "keys": keys, "head": head,
+                              "channel_id": str(inter.get("channel_id") or ""), "message_id": str(msg_in.get("id") or "")}
+            return ask_who(t, inter, members, nonce)
+        store.set_availability(t.id, me["pid"], day, state, "", t.owner_id)
+        msg = days_msg(t, keys, head)
+        return jsonify(type=db.UPDATE, data={k: msg[k] for k in ("content", "components", "allowed_mentions")})
+
+    # ------------------------------------------------------------------ 5.7: players link themselves
+    pending: dict[str, dict] = {}                          # answer key -> the button someone pressed before linking
+
+    def _prune() -> None:
+        for k in [k for k, v in pending.items() if time.time() - v["at"] > PENDING_S]:
+            pending.pop(k, None)
+
+    def days_msg(t, keys: list[str], head: str) -> dict:
         cols = [c for c in ext["avail_cols"](t, None, 21) if c["day"] in keys]
         sums, _m, _ = ext["avail_sums"](t, cols)
-        head = ((inter.get("message") or {}).get("content") or "").split("\n", 1)[0]
-        msg = db.days_message(t.name, sums, t.id, avail_link(t), head)
-        return jsonify(type=db.UPDATE, data={k: msg[k] for k in ("content", "components", "allowed_mentions")})
+        return db.days_message(t.name, sums, t.id, avail_link(t), head)
+
+    def has_role(t, inter: dict) -> bool:
+        """With a team role set, only people who have it can link themselves (not anyone else on the server)."""
+        role = db.snowflake(t.discord_info.get("role_id"))
+        return not role or role in [str(r) for r in (inter.get("member") or {}).get("roles") or []]
+
+    def free_players(members: list[dict]) -> list[dict]:
+        return [m for m in members if not m.get("discord_id")]
+
+    def ask_who(t, inter: dict, members: list[dict], answer: str, kind: int = db.MESSAGE):
+        if not has_role(t, inter):
+            return reply(f"Only players with the team's role can link themselves to {t.name}. Ask the team owner for "
+                         "the role, or to add your Discord ID on the team page (Premier › Availability › Discord IDs): "
+                         f"{avail_link(t)}", private=True, kind=kind)
+        free = free_players(members)
+        if not free:
+            return reply("Nexus doesn't know your Discord ID yet, and every player of the team is linked to someone "
+                         "already. Ask the team owner to fix it on the team page (Premier › Availability › Discord IDs): "
+                         f"{avail_link(t)}", private=True, kind=kind)
+        return reply(f"Nexus doesn't know your Discord account yet. **Which player of {t.name} are you?** Pick yourself "
+                     "once; after that your buttons just work." + (" Your answer is saved right after." if answer != "-"
+                                                                    else ""),
+                     db.who_menu(t.id, answer, free), private=True, kind=kind)
+
+    def link(t, did: str, pid: int) -> dict | None:
+        """Save the Discord ID on the player (if nobody has him yet). -> the member, or None."""
+        fresh = store.team(t.id)
+        ms, hit = [], None
+        for m in fresh.member_list:
+            m = dict(m)
+            if m.get("pid") == pid and m.get("kind") in ("starter", "sub") and not m.get("discord_id"):
+                m["discord_id"] = did
+                hit = m
+            ms.append(m)
+        if hit is not None:
+            store.update_team(t.id, members=ms)
+        return hit
+
+    def choose(t, inter: dict):
+        """Picked in "Which player are you?": link, save the waiting answer, update the message it came from."""
+        data = inter.get("data") or {}
+        w = db.parse_who(data.get("custom_id"))
+        if w is None or w[0] != t.id:
+            return reply("That menu isn't from this team.", private=True)
+        if not has_role(t, inter):
+            return ask_who(t, inter, [], "-", kind=db.UPDATE)
+        did = db.user_of(inter)
+        members, _rows = ext["avail_members"](t)
+        mine = next((m for m in members if m.get("discord_id") == did), None)
+        if mine is not None:
+            return reply(f"You're linked to **{mine['name']}** already. Wrong? Use /me.", private=True, kind=db.UPDATE)
+        try:
+            pid = int((data.get("values") or [""])[0])
+        except ValueError:
+            pid = -1
+        name = next((m["name"] for m in members if m["pid"] == pid), "")
+        if not name or link(t, did, pid) is None:
+            return ask_who(t, inter, ext["avail_members"](t)[0], w[1], kind=db.UPDATE)
+        app.logger.info("Discord %s linked themselves to %s (team %s)", did, name, t.id)
+        text = f"✅ Linked: you're **{name}** in Nexus. Not you? /me undoes it."
+        _prune()
+        p = pending.pop(w[1], None) if w[1] != "-" else None
+        if p is not None and p["tid"] == t.id:
+            store.set_availability(t.id, pid, p["day"], p["state"], "", t.owner_id)
+            text += f" Saved your **{dict((s, lab) for s, lab, _ in db.STATES)[p['state']]}**."
+            if p["channel_id"] and p["message_id"]:
+                msg = days_msg(t, p["keys"], p["head"])
+                try:                                       # the counts in the message it came from
+                    call("PATCH", f"/channels/{p['channel_id']}/messages/{p['message_id']}",
+                         {k: msg[k] for k in ("content", "components", "allowed_mentions")})
+                except RuntimeError as e:
+                    app.logger.warning("Discord: couldn't update the message: %s", e)
+        return reply(text, [], private=True, kind=db.UPDATE)
+
+    def unlink(t, inter: dict):
+        did = db.user_of(inter)
+        fresh = store.team(t.id)
+        ms = [{k: v for k, v in m.items() if not (k == "discord_id" and str(v) == did)} for m in fresh.member_list]
+        store.update_team(t.id, members=ms)
+        return ask_who(t, inter, ext["avail_members"](t)[0], "-", kind=db.UPDATE)
+
+    def me_command(t, inter: dict):
+        members, _rows = ext["avail_members"](t)
+        mine = next((m for m in members if m.get("discord_id") == db.user_of(inter)), None)
+        if mine is not None:
+            return reply(f"You're linked to **{mine['name']}**" + (f" ({mine['riot_id']})" if mine.get("riot_id") else "")
+                         + f" in {t.name}.", db.unlink_button(t.id), private=True)
+        return ask_who(t, inter, members, "-")
 
     def command(t, inter: dict):
         data = inter.get("data") or {}
@@ -120,6 +226,8 @@ def register(app, store, get_team) -> None:
                 return reply("Nothing coming up in the next three weeks.", private=True)
             msg = db.days_message(t.name, sums, t.id, avail_link(t), "⏭️ **Next up**" if name == "next" else "")
             return jsonify(type=db.MESSAGE, data=msg)
+        if name == "me":
+            return me_command(t, inter)
         if name == "strat":
             from ..stats import stratbook as sbk
             q = db.option(data, "name").lower().strip()
@@ -140,6 +248,26 @@ def register(app, store, get_team) -> None:
             return reply(db.prep_text(boards[0]["team"], boards, site()))
         return reply("Nexus doesn't know that command.", private=True)
 
+    def commands_tick() -> list[str]:
+        """5.7: when Nexus has new commands (/me), register them again on each linked server, once."""
+        if not ready():
+            return []
+        want = db.commands_hash()
+        done = []
+        for t in store.all_teams():
+            gid = db.snowflake(t.discord_info.get("guild_id"))
+            if not gid or store.get(f"discord_cmds:{gid}") == want:
+                continue
+            try:
+                call("PUT", f"/applications/{cfg()['app_id']}/guilds/{gid}/commands", db.COMMANDS)
+                store.set(f"discord_cmds:{gid}", want)
+                done.append(gid)
+            except RuntimeError as e:
+                app.logger.warning("Discord commands for server %s: %s", gid, e)
+        return done
+    ext.setdefault("ticks", []).append(commands_tick)
+    ext["discord_commands_tick"] = commands_tick
+
     @app.post("/api/discord/interactions")
     def discord_interactions():
         c = cfg()
@@ -159,6 +287,11 @@ def register(app, store, get_team) -> None:
                          private=True)
         try:
             if inter.get("type") == db.COMPONENT:
+                cid = str((inter.get("data") or {}).get("custom_id") or "")
+                if cid.startswith("who:"):
+                    return choose(t, inter)
+                if cid == f"me:{t.id}:unlink":
+                    return unlink(t, inter)
                 return press(t, inter)
             if inter.get("type") == db.COMMAND:
                 return command(t, inter)
@@ -189,8 +322,10 @@ def register(app, store, get_team) -> None:
             else:
                 try:
                     call("PUT", f"/applications/{cfg()['app_id']}/guilds/{info['guild_id']}/commands", db.COMMANDS)
+                    store.set(f"discord_cmds:{info['guild_id']}", db.commands_hash())
                     if ready(t):
-                        send(t, f"✅ Nexus is here for **{t.name}**: /next, /availability, /strat, /prep, and buttons to answer.")
+                        send(t, f"✅ Nexus is here for **{t.name}**: /next, /availability, /strat, /prep, and buttons to answer. "
+                             "New here? Type /me once to link your Discord account to your player.")
                     flash("Commands set up on your server" + (", and a hello in the bot's channel." if ready(t) else ".")
                           + " The interactions endpoint must be set in the Discord app (see the hint).", "ok")
                 except RuntimeError as e:

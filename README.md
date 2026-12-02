@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.6.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.7.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -893,7 +893,9 @@ and a weekly *Team letter*, also to Discord on Mondays.
 **Discord app, buttons, commands (4.98).** With a Discord app of your own (Settings › *Discord app*, steps on the
 page) and each team's server, channel and role (⚙ Settings › *Discord bot*), reminders and the match-day ping come with
 **Yes / Maybe / No** buttons that save the answer of whoever pressed them, and `/next`, `/availability`, `/strat`,
-`/prep` work in the server. Reminders to everyone ping the team's role. *Strat book › Prepared against*: boards drafted
+`/prep` work in the server. Reminders to everyone ping the team's role. Since 5.7 players link their Discord account
+to their player themselves: `/me`, or a "Which player are you?" menu the first time they press a button (only those
+with the team's role, when one is set). *Strat book › Prepared against*: boards drafted
 ahead of time against every scouted team, sent to Discord with one click.
 
 **Points and season review (4.97).** *Premier › This week › Points this stage* draws the points over your reviewed
