@@ -4,6 +4,24 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.3.2
+- **Only the player himself takes his role quiz and agent quiz.** Before, the team's owner could take them for
+  every player (all players belong to his account), which made no sense.
+  - Now a quiz can only be started by the account linked to that player: in the team, or by the in-game name in
+    Account matching his Riot ID.
+  - Everyone else sees his result read-only, or "hasn't taken it yet".
+- **Better agent quiz questions.** Concrete situations instead of general ones: the round start, a 1v1, a 1v2
+  clutch, a retake, the post-plant, an eco round, healing, the Operator.
+  - Each agent role also has its own: duelists get asked how they go in, what they do after the opening kill and
+    their ideal ultimate. Initiators get asked what they do before the hit, after their recon finds two, and what
+    utility means to them. Controllers get asked how they smoke an execute, what they do after, and their defense
+    smokes. Sentinels get asked about their setup, a five-man rush, and their job on attack.
+  - 16 questions, about 4 minutes, only from the roles you play. After four broad ones, each question is the one
+    that best tells apart the agents your answers lead to.
+  - A new trait for slowing, stalling and stunning (Viper, Killjoy, Deadlock, Vyse, Veto, Astra, Tejo, Miks…).
+  - Tested by simulating answers: for every agent, someone answering like it gets that agent in his top 3, and in 18
+    of 29 cases on top. Close look-alikes, like Killjoy, Deadlock, Vyse and Veto, end up near each other.
+
 ## 5.3.1
 - **Miks in the agent quiz.** His profile comes from the guides at his release (March 2026):
   - smokes placed from a map targeter (Waveform);

@@ -69,6 +69,8 @@ def test_quiz_several_answers(app):  # noqa: F811 (fixture)
     c = setup_admin(app)
     pid = add_profile(c)
     url = f"/profiles/{pid}/role-quiz"
+    _st = app.extensions["nexus"]["store"]                                              # 5.3.2: only the player himself
+    _st.update_user(_st.user_by_name("manuel").id, display_name="adv1ce#LFT")
     c.post(url, data={"act": "start"})
     page = c.get(url).data.decode()
     assert 'type="checkbox" name="a"' in page and "Tick one, or several" in page

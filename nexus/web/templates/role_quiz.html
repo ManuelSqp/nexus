@@ -39,7 +39,7 @@
 {% else %}
 {% if res %}
 <section class="card" id="result" style="margin-bottom:14px">
-  <span class="muted small">Your role{{ ' (from your answers only: too few games with round data yet)' if res.quiz_only else ' (your answers and your games together)' }}</span>
+  <span class="muted small">{{ "Your" if can_edit else p.name ~ "'s" }} role{{ ' (from your answers only: too few games with round data yet)' if res.quiz_only else ' (your answers and your games together)' }}</span>
   <div class="rtop">{{ res.top }}</div>
   <p style="margin:2px 0 10px">{{ res.describe[res.top] }}. Then: <b>{{ res.second }}</b>.
     {% if res.sure == 'close' %}<span class="muted">Your answers are close between the top roles.</span>{% endif %}</p>
@@ -56,7 +56,9 @@
   <p style="margin-top:0">{{ total }} questions, one at a time, about 5 minutes. The first ones are broad; after that every
     question is picked to tell apart the roles your answers lean to, so everyone gets different follow-ups (from {{ bank }} questions).
     The answers come in a shuffled order.</p>
-  {% if can_edit %}<form method="post"><input type="hidden" name="act" value="start"><button class="btn primary">{{ 'Take it again' if res else 'Start the quiz' }}</button></form>{% endif %}
+  {% if can_edit %}<form method="post"><input type="hidden" name="act" value="start"><button class="btn primary">{{ 'Take it again' if res else 'Start the quiz' }}</button></form>
+  {% else %}<p class="small muted" style="margin:0">{% if not res %}{{ p.name }} hasn't taken it yet. {% endif %}Only {{ p.name }} can take this quiz,
+    logged in with his own Nexus account (Account › in-game name = his Riot ID, or linked to him in the team).</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

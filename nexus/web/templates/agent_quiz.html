@@ -16,7 +16,7 @@
 </style>{% endblock %}
 {% block content %}
 {% call vc.pagehead('Which agent suits you?', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
-     'About 3 minutes: ' ~ total ~ ' questions about how you like to play an agent, put together with your role and your games') %}{% endcall %}
+     'About 4 minutes: ' ~ total ~ ' situations, put together with your agent roles and your games') %}{% endcall %}
 
 {% if cur %}
 <section class="card rq" id="quiz">
@@ -36,7 +36,7 @@
 {% else %}
 {% if res %}
 <section class="card" id="result" style="margin-bottom:14px">
-  <span class="muted small">Your agents{% if role %} as {{ role }}{% endif %}</span>
+  <span class="muted small">{{ "Your" if can_edit else p.name ~ "'s" }} agents{% if role %} as {{ role }}{% endif %}</span>
   <div class="rtop">{{ res.top3|join(', ') }}</div>
   <p class="small muted" style="margin:2px 0 12px">{% if src == 'team' %}Only the agent roles your team set for you (Roles page: Main / Also).{% elif src == 'team role' %}Only the agent roles of your team role.{% elif src == 'role quiz' %}Only the agent roles of your role from the role quiz.{% else %}All agent roles: do the <a href="{{ url_for('role_quiz', pid=p.id) }}">role quiz</a> first to narrow it down.{% endif %}
     The score is 80 % your answers and up to 20 for games on the agent.</p>
@@ -47,10 +47,13 @@
   <a class="btn primary" style="margin-top:12px" href="{{ res.ask }}">Ask the coach about it</a>
 </section>{% endif %}
 <section class="card rq">
-  <p style="margin-top:0">{{ total }} questions, one at a time, in a shuffled order: what you want your agent to do (go in, move, help, get
-    info, hold, smoke, lineups, aim…). Every agent has a profile of what it's good at; the ones that match your answers
-    best come first, within {% if classes %}your agent roles ({{ classes|join(', ') }}){% else %}all agent roles{% endif %}.</p>
-  {% if can_edit %}<form method="post"><input type="hidden" name="act" value="start"><button class="btn primary">{{ 'Take it again' if res else 'Start the quiz' }}</button></form>{% endif %}
+  <p style="margin-top:0">{{ total }} situations, one at a time: the round start, a 1v1, a clutch, a retake, the post-plant, an eco…
+    and, for each agent role you play, its own ones (a controller gets asked about smokes, a sentinel about setups).
+    After the first few, every question is the one that best tells apart the agents your answers lead to.
+    {% if classes %}Your agent roles: {{ classes|join(', ') }}.{% else %}All agent roles.{% endif %}</p>
+  {% if can_edit %}<form method="post"><input type="hidden" name="act" value="start"><button class="btn primary">{{ 'Take it again' if res else 'Start the quiz' }}</button></form>
+  {% else %}<p class="small muted" style="margin:0">{% if not res %}{{ p.name }} hasn't taken it yet. {% endif %}Only {{ p.name }} can take this quiz,
+    logged in with his own Nexus account (Account › in-game name = his Riot ID, or linked to him in the team).</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}
