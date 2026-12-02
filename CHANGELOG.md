@@ -4,6 +4,21 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.4.0
+- **Better role quiz questions.** Concrete situations instead of general ones, for example:
+  - the team goes A on Ascent, where are you at the first shot;
+  - round one on Bind, where do you stand;
+  - your entry dies, where was your crosshair;
+  - their Operator holds a long angle;
+  - 30 seconds and nothing on your site;
+  - you hear steps behind the team.
+
+  There are 37 situations. A run still asks 20: six broad ones first, then the ones that best tell apart the roles
+  your answers lead to. Answers from older runs still show their result.
+- **Why each pick, in the comps at a glance** (team page): under every agent a word says where it comes from:
+  main role, starter agent, your pool, map rule or comfort. Hovering it shows the full reasons, as in the map's
+  details.
+
 ## 5.3.3
 - **The tests on GitHub finish again.** The suite grew to about an hour on one core, so the pytest checks were
   cancelled at their 30-minute limit on every pull request. They now run on all the runner's cores (pytest-xdist,

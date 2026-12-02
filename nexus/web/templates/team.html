@@ -175,7 +175,8 @@
 
 <section class="card">
   <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Comps at a glance</h2>
-    <span class="muted small">click a map for the details · <span class="warnc">dashed</span> = little data</span></div>
+    <span class="muted small">click a map for the details · <span class="warnc">dashed</span> = little data · hover a pick for why</span></div>
+  <style>.matrix .cell .why{display:block;font-size:10.5px;color:var(--muted);margin-top:1px;line-height:1.2}</style>
   <div class="tablewrap"><table class="matrix">
     <thead><tr><th></th>
       {% for m in plan %}<th class="{{ 'sel' if m.map == sel }}"><a href="{{ url_for('team', tid=t.id, map=m.map) }}#detail">{{ m.map }}</a></th>{% endfor %}</tr></thead>
@@ -184,7 +185,9 @@
       <tr><td class="who">{{ name }}</td>
         {% for m in plan %}<td class="{{ 'sel' if m.map == sel }}">
           {% if m.main.ok %}{% set pk = m.main.picks[i] %}
-          <span class="cell {{ 'low' if pk.low_sample }}" title="{{ pk.agent }} · {{ pk.n_map }} games here{% if pk.wr_map is not none %}, {{ pk.wr_map|pct }} won{% endif %} · {{ pk.n_all }} overall">{{ ai(pk.agent, 30) }}<span>{{ pk.agent }}</span></span>
+          {% set w = (pk.why or [])|join(' ') %}{# 5.4: why this pick, in a word #}
+          {% set tag = 'main role' if 'main role' in w else ('starter agent' if 'easy' in w else ('your pool' if 'pool' in w else ('map rule' if 'rule' in w or 'meta' in w else ('comfort' if pk.n_map >= 5 else '')))) %}
+          <span class="cell {{ 'low' if pk.low_sample }}" title="{{ pk.agent }} · {{ pk.n_map }} games here{% if pk.wr_map is not none %}, {{ pk.wr_map|pct }} won{% endif %} · {{ pk.n_all }} overall{% if pk.why %} · {{ pk.why|join(', ') }}{% endif %}">{{ ai(pk.agent, 30) }}<span>{{ pk.agent }}</span>{% if tag %}<span class="why">{{ tag }}</span>{% endif %}</span>
           {% else %}<span class="muted">–</span>{% endif %}
         </td>{% endfor %}</tr>
       {% endfor %}
