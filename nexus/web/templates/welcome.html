@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{# 5.5: the setup wizard #}
+{% block title %}Setup · Nexus{% endblock %}
+{% block head %}<style>
+.wz{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
+@media (max-width:760px){.wz{grid-template-columns:1fr}}
+.wz ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.wz ol a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;color:var(--text);text-decoration:none}
+.wz ol a:hover{background:var(--panel2)}.wz ol a.on{background:var(--accent-soft);font-weight:700}
+.wz .ck{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--panel3);color:var(--muted);flex:none}
+.wz .done .ck{background:var(--win-soft);color:var(--win)}
+.wz .body h2{margin-top:0}.wz .body .row{margin-top:12px}
+.wz .inv{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+</style>{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="crumbs">Setup</div><h1>Let's set you up</h1>
+  <div class="ctx">A few steps, each one can be skipped. This wizard stays under Account › Help.</div></div></div>
+<div class="wz">
+  <nav class="card" aria-label="Steps"><ol>{% for s in steps %}<li><a href="{{ url_for('welcome', step=s.id) }}" class="{{ 'on' if s.id == step }} {{ 'done' if s.done }}">
+    <span class="ck" aria-hidden="true">{{ '✓' if s.done else loop.index }}</span>{{ s.title }}{% if s.done %}<span class="sr-only"> (done)</span>{% endif %}</a></li>{% endfor %}
+    <li><a href="{{ url_for('welcome', step='finish') }}" class="{{ 'on' if step == 'finish' }}"><span class="ck" aria-hidden="true">★</span>Done</a></li></ol></nav>
+  <section class="card body">
+  {% if step == 'account' %}
+    <h2>Your account</h2>
+    <form method="post"><input type="hidden" name="act" value="account">
+      <div class="field"><label>In-game name</label><input type="text" name="display_name" value="{{ user.display_name }}" placeholder="Name#TAG" maxlength="40">
+        <div class="hint">Your Riot ID. It links you to your player in a team, and teammates see it instead of your username.</div></div>
+      <div class="field"><label>Email <span class="muted">(optional)</span></label><input type="email" name="email" value="{{ user.email }}" maxlength="120" autocomplete="email">
+        <div class="hint">Only for "Forgot your password?"{% if not mail_on %} (once the admin sets up email in Settings){% endif %}. Nothing else is ever sent.</div></div>
+      <div class="row"><button class="btn primary">Save and continue</button><a class="btn ghost" href="{{ url_for('welcome', step=nxt) }}">Skip</a></div>
+    </form>
+  {% elif step == 'player' %}
+    <h2>Your player</h2>
+    {% if player %}<p>You're <b translate="no">{{ player.name }}#{{ player.tag }}</b>. Your matches and stats are on <a href="{{ url_for('profile', pid=player.id) }}">your player page</a>.</p>
+    {% else %}<p>Add your Riot ID so Nexus can load your matches. If your team's owner already added you, ask him for an invite link instead: then
+      you're linked to that player.</p>
+      <div class="row"><a class="btn primary" href="{{ url_for('profile_new') }}">Add my player</a></div>{% endif %}
+    <div class="row"><a class="btn {{ 'primary' if player else 'ghost' }}" href="{{ url_for('welcome', step=nxt) }}">{{ 'Continue' if player else 'Skip' }}</a></div>
+  {% elif step == 'team' %}
+    <h2>Your team</h2>
+    {% if teams %}<p>You're in {% for t in teams %}<a href="{{ url_for('team', tid=t.id) }}">{{ t.name }}</a>{{ ', ' if not loop.last }}{% endfor %}.</p>
+      <div class="row"><a class="btn primary" href="{{ url_for('welcome', step=nxt) }}">Continue</a></div>
+    {% else %}<p>Premier, availability, strats and the review evening are per team. Create yours, or ask your team's owner for an invite link.</p>
+      <form method="post"><input type="hidden" name="act" value="team">
+        <div class="field"><label>Team name</label><input type="text" name="name" maxlength="60" placeholder="e.g. your Premier team" required></div>
+        <div class="row"><button class="btn primary">Create the team</button><a class="btn ghost" href="{{ url_for('welcome', step=nxt) }}">Skip</a></div></form>{% endif %}
+  {% elif step == 'invite' %}
+    <h2>Invite your teammates</h2>
+    {% if invites %}<p>Each of them gets a link: he picks a username and password, and his account is linked to his player and the team.
+      Send each his own link (Discord, WhatsApp…).</p>
+      {% for x in invites %}<div class="inv"><span><b translate="no">{{ x.p.name }}</b> <span class="muted small">{{ x.t.name }} · {{ x.m.kind }}</span></span>
+        <form method="post" action="{{ url_for('team_invite', tid=x.t.id, pid=x.p.id) }}"><button class="btn sm">Make his link</button></form></div>{% endfor %}
+    {% else %}<p>Everyone in your team has an account, or the team has no other players yet: add them in the team's ⚙ Settings › Players.</p>{% endif %}
+    <div class="row"><a class="btn ghost" href="{{ url_for('welcome', step=nxt) }}">Continue</a></div>
+  {% elif step == 'quiz' %}
+    <h2>Which role, which agent</h2>
+    <p>Two short quizzes (about 5 and 4 minutes): what role suits you, and which agents for it. Your team sees the results.</p>
+    {% if player %}<div class="row"><a class="btn primary" href="{{ url_for('role_quiz', pid=player.id) }}">Role quiz</a>
+      <a class="btn" href="{{ url_for('agent_quiz', pid=player.id) }}">Agent quiz</a>
+      <a class="btn ghost" href="{{ url_for('welcome', step=nxt) }}">Skip</a></div>
+    {% else %}<p class="muted">Add your player first.</p><div class="row"><a class="btn ghost" href="{{ url_for('welcome', step=nxt) }}">Skip</a></div>{% endif %}
+  {% elif step == 'app' %}
+    <h2>The Nexus app</h2>
+    <p>On your Windows PC: it cuts your matches out of Medal's recording and uploads them, sends your replay files and game
+      settings, and shows notifications. It only reads files; it never touches the game or the Riot client.</p>
+    <div class="row"><a class="btn primary" href="{{ url_for('this_pc') }}">Download and set it up</a><a class="btn ghost" href="{{ url_for('welcome', step=nxt) }}">Skip</a></div>
+  {% elif step == 'notify' %}
+    <h2>Notifications</h2>
+    <p>Match day, reminders, availability and finished reports: on your phone (add Nexus to the home screen, then allow
+      notifications) or as Windows notifications from the app.</p>
+    <div class="row"><a class="btn primary" href="{{ url_for('account') }}#app">Turn them on</a><a class="btn ghost" href="{{ url_for('welcome', step=nxt) }}">Skip</a></div>
+  {% else %}
+    <h2>You're set</h2>
+    <p>{% set left = steps|rejectattr('done')|list %}{% if left %}Still open: {{ left|map(attribute='title')|join(', ') }}. You can come back any time
+      (Account › Help › Open the setup wizard).{% else %}Everything is done.{% endif %}</p>
+    <form method="post"><input type="hidden" name="act" value="done"><button class="btn primary">Go to Home</button></form>
+  {% endif %}
+  </section>
+</div>
+{% endblock %}

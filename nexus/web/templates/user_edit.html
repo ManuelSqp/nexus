@@ -20,6 +20,12 @@
   <button class="btn primary" type="submit">Save</button>
 </form>
 
+<form method="post" action="{{ url_for('user_reset_link', uid=u.id) }}" class="card" style="margin-bottom:14px">{# 5.5 #}
+  <h2>Forgot the password?</h2>
+  <p class="small muted" style="margin-top:-4px">Make a link that lets {{ u.username }} choose a new password (works once, for an hour). Send it to him
+    any way you like.{% if u.email %} He can also use "Forgot your password?" on the login page: it goes to {{ u.email }}.{% endif %}</p>
+  <button class="btn ghost">Make a password reset link</button>
+</form>
 {% if u.id != user.id %}
 <form method="post" action="{{ url_for('user_delete', uid=u.id) }}" onsubmit="return confirm('Delete {{ u.username }} and ALL their players, notes, reports and uploaded VODs? This cannot be undone.')">
   <button class="btn danger ghost" type="submit">Delete user and their whole workspace</button>

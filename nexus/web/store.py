@@ -12,6 +12,7 @@ import os
 import secrets
 import sqlite3
 import threading
+import time
 from dataclasses import dataclass, fields
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -296,6 +297,7 @@ class User:
     prefs: str = "{}"          # JSON: look & feel (style, animation switches)
     perms: str = ""            # extra rights an admin gave this user, comma separated (e.g. "overview")
     last_seen: str = ""        # last page or API call while logged in (updated at most once a minute)
+    email: str = ""            # 5.5: for "Forgot your password?" (only used for that)
 
     def can(self, perm: str) -> bool:
         return bool(self.is_admin) or perm in {x.strip() for x in (self.perms or "").split(",")}
@@ -487,6 +489,12 @@ class Store:
                 # v4.9 database: comp suggestions with map rules ("rules") or from the stats only ("stats", as before)
                 c.execute("ALTER TABLE teams ADD COLUMN comp_method TEXT NOT NULL DEFAULT 'rules'")
             ucols = [r[1] for r in c.execute("PRAGMA table_info(users)")]
+            if "email" not in ucols:
+                # 5.5 database: an email address for "Forgot your password?"
+                c.execute("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+            c.execute("CREATE TABLE IF NOT EXISTS tokens (token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, "
+                      "user_id INTEGER, team_id INTEGER, profile_id INTEGER, expires REAL NOT NULL, "
+                      "used INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)")     # 5.5: reset and invite links
             if "display_name" not in ucols:
                 # v2.11 database: in-game name shown to teammates
                 c.execute("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''")
@@ -624,6 +632,40 @@ class Store:
                    (generate_password_hash(password), key, uid))
         return key
 
+    # ---- 5.5: one-time links (password reset, invites to a team), stored only as a hash --------------------
+    def add_token(self, kind: str, ttl_s: float, user_id: int | None = None, team_id: int | None = None,
+                  profile_id: int | None = None) -> str:
+        token = secrets.token_urlsafe(24)
+        self._exec("DELETE FROM tokens WHERE expires < ?", (time.time(),))
+        self._exec("INSERT INTO tokens(token_hash, kind, user_id, team_id, profile_id, expires, created_at) "
+                   "VALUES(?, ?, ?, ?, ?, ?, ?)",
+                   (self._token_hash(token), kind, user_id, team_id, profile_id, time.time() + ttl_s, now()))
+        return token
+
+    def token(self, token: str, kind: str) -> dict | None:
+        """The link's row while it's valid (right kind, not used, not expired), else None."""
+        rows = self._all("SELECT * FROM tokens WHERE token_hash = ? AND kind = ?", (self._token_hash(token or ""), kind))
+        if not rows or rows[0]["used"] or rows[0]["expires"] < time.time():
+            return None
+        return dict(rows[0])
+
+    def use_token(self, token: str) -> None:
+        self._exec("UPDATE tokens SET used = 1 WHERE token_hash = ?", (self._token_hash(token or ""),))
+
+    def drop_tokens(self, kind: str, user_id: int | None = None, profile_id: int | None = None) -> None:
+        """Older links of the same kind for the same person stop working when a new one is made."""
+        if user_id is not None:
+            self._exec("UPDATE tokens SET used = 1 WHERE kind = ? AND user_id = ?", (kind, user_id))
+        if profile_id is not None:
+            self._exec("UPDATE tokens SET used = 1 WHERE kind = ? AND profile_id = ?", (kind, profile_id))
+
+    def user_by_email(self, email: str) -> User | None:
+        e = (email or "").strip().lower()
+        if not e:
+            return None
+        rows = self._all("SELECT * FROM users WHERE lower(email) = ?", (e,))
+        return _load(User, rows[0]) if len(rows) == 1 else None
+
     # ---- devices (the companion app): a key per device, stored only as a hash ----------------------------
     @staticmethod
     def _token_hash(token: str) -> str:
@@ -668,7 +710,7 @@ class Store:
         return int(self._all("SELECT COUNT(*) AS n FROM users WHERE last_seen >= ? AND disabled = 0", (cut,))[0]["n"])
 
     def update_user(self, uid: int, **fields) -> None:
-        allowed = {"is_admin", "vod_dir", "disabled", "display_name", "prefs", "perms"}
+        allowed = {"is_admin", "vod_dir", "disabled", "display_name", "prefs", "perms", "email"}
         sets = {k: v for k, v in fields.items() if k in allowed}
         if not sets:
             return

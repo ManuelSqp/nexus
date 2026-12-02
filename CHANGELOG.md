@@ -4,6 +4,31 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.5.0
+- **Setup wizard** (`/welcome`). It opens after a new account is made, and from Home's *Getting started* or
+  Account › Help. The steps, each one skippable and ticked when done:
+  - your account: in-game name and email;
+  - your player;
+  - your team (create it right there);
+  - invite your teammates (team owners);
+  - the role and agent quiz;
+  - the Nexus app;
+  - notifications.
+- **Invite links**:
+  - In the team's ⚙ Settings › *Invite links* (or in the wizard), make a link for each player without an account and
+    send it however you like.
+  - Opening it, he picks a username and password (and an email if he wants). His account is then linked to his
+    player and the team. Signups don't need to be open for that.
+  - Someone already logged in links his existing account instead.
+  - A link works once, for two weeks. A new one stops the old one.
+- **Forgot your password?** on the login page:
+  - With an email server set (Settings › *Email*: any SMTP server, with *send me a test email*), Nexus mails a reset
+    link to the email in the person's Account. The link works once, for an hour.
+  - The page answers the same whether the account exists or not, and asks are limited per address.
+  - Without email, the admin makes a reset link on the user's page (Users) and sends it himself.
+  - Setting a new password logs out every other device.
+- **Email in Account**, used for nothing but the reset link.
+
 ## 5.4.0
 - **Better role quiz questions.** Concrete situations instead of general ones, for example:
   - the team goes A on Ascent, where are you at the first shot;

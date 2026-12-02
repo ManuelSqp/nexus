@@ -213,6 +213,22 @@ section.card[id]{scroll-margin-top:60px}
   <form method="post" action="{{ url_for('backup_verify') }}"><button class="btn ghost">Test the newest backup</button></form>
   <form method="post" action="{{ url_for('backup_new_download') }}"><button class="btn ghost" title="A fresh backup of everything, downloaded">Export everything</button></form>
 </div>
+<form method="post" action="{{ url_for('settings_mail') }}" class="card" id="mail" style="margin-top:18px" autocomplete="off">{# 5.5 #}
+  <h2>Email (password reset)</h2>
+  <p class="small muted" style="margin-top:-4px">Only for "Forgot your password?": Nexus mails a reset link to the address in the person's Account.
+    Any SMTP server works (your own, or e.g. the one of your mail provider). Without it, make a reset link on the user's page
+    under Users and send it to him yourself.</p>
+  <div class="grid2">
+    <div class="field"><label>Server</label><input type="text" name="smtp_host" value="{{ mailcfg.smtp_host }}" placeholder="mail.example.com"></div>
+    <div class="field"><label>Port</label><input type="text" name="smtp_port" value="{{ mailcfg.smtp_port }}" placeholder="587" inputmode="numeric"></div>
+    <div class="field"><label>Username</label><input type="text" name="smtp_user" value="{{ mailcfg.smtp_user }}" autocomplete="off"></div>
+    <div class="field"><label>Password</label><input type="password" name="smtp_password" value="" placeholder="{{ '(saved, empty keeps it)' if mailcfg.smtp_password else '' }}" autocomplete="new-password"></div>
+    <div class="field"><label>Sender</label><input type="text" name="smtp_from" value="{{ mailcfg.smtp_from }}" placeholder="Nexus &lt;nexus@example.com&gt;"></div>
+    <div class="field"><label>Security</label><select name="smtp_security">{% for k, label in [('starttls', 'STARTTLS (port 587)'), ('ssl', 'SSL/TLS (port 465)'), ('none', 'None (only inside your network)')] %}
+      <option value="{{ k }}" {{ 'selected' if (mailcfg.smtp_security or 'starttls') == k }}>{{ label }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row"><button class="btn primary">Save</button><button class="btn ghost" name="test" value="1">Save and send me a test email</button></div>
+</form>
 <script>
 document.querySelectorAll('.tbtn').forEach(b => b.onclick = async () => {
   const out = document.querySelector(`.tres[data-for="${b.dataset.test}"]`);
