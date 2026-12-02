@@ -33,6 +33,7 @@ def register(app, store, get_team) -> None:
             out.append({**r, "describe": rm.describe(r), "next": f"{rm.headline(nx[0])}: goes out {nx[1].strftime('%a %d.%m. %H:%M')}"
                         if nx else "", "mine": r.get("by") == g.user.id})
         return {"rows": out, "presets": rm.PRESETS, "kinds": rm.KINDS, "who": rm.WHO, "max": rm.MAX,
+                "again": rm.AGAIN_HOURS, "again_max": rm.AGAIN_MAX,
                 "discord": bool(t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
                                 or (ext.get("discord_ready") and ext["discord_ready"](t))),
                 "bot": bool(ext.get("discord_ready") and ext["discord_ready"](t))}
@@ -113,7 +114,7 @@ def register(app, store, get_team) -> None:
             if not pairs:
                 continue
             for r, c in pairs:                                     # mark first: never twice, even if sending fails
-                sent[rm.key(r, c)] = now.date().isoformat()
+                rm.mark(sent, r, c, now)
             info["reminders_sent"] = rm.prune(sent, now.date())
             store.update_team(t.id, sync=info)
             with app.test_request_context(base_url=site or "http://localhost"):

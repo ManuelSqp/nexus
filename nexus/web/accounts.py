@@ -67,6 +67,9 @@ def register(app, store, admin_required, log_in) -> None:
             if not err:
                 store.use_token(token)
                 store.set_password(u.id, pw)
+                if u.two_factor:                            # 5.6: the link alone never gets past two-factor
+                    flash("New password saved. Log in with it and the code from your authenticator app.", "ok")
+                    return redirect(url_for("login"))
                 log_in(store.user(u.id))
                 flash("New password saved. You're logged in.", "ok")
                 return redirect(url_for("index"))

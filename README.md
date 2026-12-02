@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.5.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.6.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -645,6 +645,11 @@ so coaching them can fail.
   Custom). Deathmatch, Team Deathmatch and Gauntlet show as *not coachable*.
 - Passwords have at least 8 characters. Changing a password logs out the other
   devices. 5 wrong logins lock that username from that address for 10 minutes.
+- **Two-factor login** (5.6, *Account › Two-factor login*): an authenticator app's
+  6-digit code after the password, plus ten one-time backup codes. A password reset
+  link never gets past it. Ten wrong codes for one account lock its code step for
+  15 minutes. Lost phone and backup codes: an admin turns it off on the user's page,
+  or run `python -c "from nexus.web.store import Store; s=Store('data'); s.set_two_factor(s.user_by_name('user').id, '')"`.
 - Forms are only accepted from the app's own pages (checked via the browser's
   `Origin` header). Behind a reverse proxy, keep the original `Host` header or
   set `X-Forwarded-Host`.
@@ -926,7 +931,9 @@ time you pick ("2 days before", "1 hour before", "the day before at 18:00"), to 
 or to those who are playing, and to Discord and/or everyone's Nexus. Every message has the link to the availability
 page (the right week). Three quick-start presets, *Send now*, *Pause*. Anyone in the team can add one; the owner or
 whoever added it can change it. *My usual days* (same page): what you are on each weekday unless you mark the day
-yourself, shown faded; reminders to "those who haven't answered" skip them.
+yourself, shown faded; reminders to "those who haven't answered" skip them. Since 5.6 a reminder to those who haven't
+answered can *ask again* every 6, 12 or 24 hours (up to three times) until everyone has, and *Remind the ones who
+haven't answered* goes through the Discord bot with Yes / Maybe / No buttons when the bot is set up.
 
 The **bell** (*Notifications*, at the bottom of the menu and in the phone bar) keeps everything Nexus sent you:
 reminders, match day, practice, warm-up, reports, with a count of the unread ones; new ones also pop up as a small

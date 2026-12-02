@@ -12,7 +12,7 @@
     {% for u in users %}
     <tr>
       <td><b>{{ u.username }}</b>{% if u.display_name %} <span class="muted small">{{ u.display_name }}</span>{% endif %}{% if u.id == user.id %} <span class="muted small">(you)</span>{% endif %}</td>
-      <td>{% if u.disabled %}<span class="pill error">disabled</span>{% elif u.is_admin %}<span class="pill running">admin</span>{% else %}<span class="muted">user</span>{% endif %}</td>
+      <td>{% if u.disabled %}<span class="pill error">disabled</span>{% elif u.is_admin %}<span class="pill running">admin</span>{% else %}<span class="muted">user</span>{% endif %}{% if u.two_factor %} <span class="muted small" title="Two-factor login is on">🔐 2FA</span>{% endif %}</td>
       <td class="hide-sm">{{ usage.get(u.id, {}).get('profiles', 0) }}</td>
       <td class="hide-sm">{{ usage.get(u.id, {}).get('jobs', 0) }}</td>
       <td class="muted small hide-sm">{{ u.vod_dir or '— (uploads only)' }}</td>

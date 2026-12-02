@@ -163,8 +163,8 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 
   <div class="row between" style="margin-top:8px;flex-wrap:wrap;gap:8px">
     <div class="legend" style="margin:0"><span>✓ playing</span><span>? maybe</span><span>✗ can't</span><span>· no answer</span></div>
-    {% if discord.prep_url or discord.focus_url %}<form method="post" action="{{ url_for('team_availability_remind', tid=t.id) }}">
-      <button class="btn sm ghost" title="Posts who hasn't answered for the next days to Discord">🔔 Remind the ones who haven't answered</button></form>{% endif %}
+    {% if discord.prep_url or discord.focus_url or (reminders and reminders.bot) %}<form method="post" action="{{ url_for('team_availability_remind', tid=t.id) }}">
+      <button class="btn sm ghost" title="Posts who hasn't answered for the next days to Discord{{ ', with buttons to answer' if reminders and reminders.bot }}">🔔 Remind the ones who haven't answered</button></form>{% endif %}
   </div>
   {% endif %}
 </section>
@@ -258,7 +258,8 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
     <fieldset><legend class="small">When</legend>
       <label class="chk"><input type="radio" name="mode" value="before" checked> <input type="number" name="amount" value="2" min="1" max="336" style="width:64px"> <select name="unit"><option value="m">minutes</option><option value="h">hours</option><option value="d" selected>days</option></select> before</label>
       <label class="chk"><input type="radio" name="mode" value="at"> <select name="days">{% for n in range(15) %}<option value="{{ n }}" {{ 'selected' if n == 1 }}>{{ 'on the day' if n == 0 else ('the day before' if n == 1 else n ~ ' days before') }}</option>{% endfor %}</select> at <input type="time" name="at" value="18:00"></label></fieldset>
-    <fieldset><legend class="small">To</legend>{% for k, l in R.who.items() %}<label class="chk"><input type="radio" name="who" value="{{ k }}" {{ 'checked' if loop.first }}> {{ l }}</label>{% endfor %}</fieldset>
+    <fieldset><legend class="small">To</legend>{% for k, l in R.who.items() %}<label class="chk"><input type="radio" name="who" value="{{ k }}" {{ 'checked' if loop.first }}> {{ l }}</label>{% endfor %}
+      <label class="chk small" title="Only for those who haven't answered: asks again until everyone has (or the day starts)">Ask again <select name="again">{% for h in R.again %}<option value="{{ h }}">{{ 'no, once is enough' if h == 0 else 'every ' ~ h ~ ' h, up to ' ~ R.again_max ~ '×' }}</option>{% endfor %}</select></label></fieldset>
     <fieldset><legend class="small">Where</legend><label class="chk"><input type="checkbox" name="to" value="discord" {{ 'checked' if R.discord }}> Discord</label><label class="chk"><input type="checkbox" name="to" value="app" checked> Nexus (bell, push, Windows)</label></fieldset>
     <label class="small" style="display:block;margin-top:8px">Your own line (optional)<input type="text" name="text" maxlength="200" placeholder="e.g. Warm up in DM 30 min before, please"></label>
     <button class="btn sm primary" style="margin-top:8px">Add reminder</button>

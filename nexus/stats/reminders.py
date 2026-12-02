@@ -8,6 +8,8 @@
   to     "discord" (the team's webhook, pinging those with a Discord ID) and/or "app" (the bell, push on phones and
          browsers, Windows notifications in the Nexus app)
   text   an optional line of your own
+  again  5.6, only for "unanswered": ask again every so many hours (up to 3 times) while somebody still hasn't
+         answered, until the thing starts
 
 Every message has the link to the availability page (the right week). Each reminder fires once per day it's for, in
 the 5-minute tick after its time, until the thing starts; never for times before the reminder was made (adding "a week
@@ -26,9 +28,11 @@ UNIT_NAMES = {"m": ("minute", "minutes"), "h": ("hour", "hours"), "d": ("day", "
 MAX = 30
 UNTIMED = "20:00"                  # an event without a time counts as starting at 20:00
 KEEP_SENT_DAYS = 30
+AGAIN_HOURS = (0, 6, 12, 24)       # 5.6: "ask again every …" (0: once)
+AGAIN_MAX = 3
 PRESETS = [                        # one click on the page: the usual ones
-    {"label": "2 days before, to those who haven't answered", "on": ["match", "event"], "mode": "before", "amount": 2,
-     "unit": "d", "who": "unanswered"},
+    {"label": "2 days before, to those who haven't answered (again every 12 h)", "on": ["match", "event"], "mode": "before",
+     "amount": 2, "unit": "d", "who": "unanswered", "again": 12},
     {"label": "The day before at 18:00, to everyone", "on": ["match"], "mode": "at", "days": 1, "at": "18:00", "who": "all"},
     {"label": "1 hour before, to those who are playing", "on": ["match", "team", "event"], "mode": "before", "amount": 1,
      "unit": "h", "who": "playing"},
@@ -58,6 +62,9 @@ def clean(f, now: datetime | None = None) -> dict | None:
     r = {"on": on, "mode": mode, "who": f.get("who") if f.get("who") in WHO else "unanswered", "to": to,
          "text": " ".join(str(f.get("text") or "").split())[:200], "off": False,
          "created": (now or datetime.now()).isoformat(timespec="seconds")}
+    again = _int(f.get("again"), 0, 24, 0)
+    if r["who"] == "unanswered" and again in AGAIN_HOURS[1:]:
+        r["again"] = again
     if mode == "at":
         r.update(days=_int(f.get("days"), 0, 14, 1), at=at)
     else:
@@ -93,9 +100,20 @@ def key(rem: dict, col: dict) -> str:
     return f"{rem['id']}|{col['day']}"
 
 
+def times(rem: dict, col: dict) -> list[tuple[str, datetime]]:
+    """(sent key, when) for every time this reminder goes out for this day: the first, then (5.6, "unanswered" with
+    "again") every so many hours, up to AGAIN_MAX more times."""
+    first = fire_at(rem, col)
+    out = [(key(rem, col), first)]
+    hours = int(rem.get("again") or 0) if rem.get("who") == "unanswered" else 0
+    if hours > 0:
+        out += [(f"{key(rem, col)}#{k}", first + timedelta(hours=hours * k)) for k in range(1, AGAIN_MAX + 1)]
+    return out
+
+
 def due(rems: list[dict], cols: list[dict], now: datetime, sent: dict) -> list[tuple[dict, dict]]:
     """(reminder, day) pairs whose time has come: after the reminder's time (and after it was made), before the
-    thing starts, not sent yet."""
+    thing starts, not sent yet. A repeat that's due counts once, even if several were missed (Nexus was off)."""
     out = []
     for r in rems:
         try:
@@ -103,12 +121,18 @@ def due(rems: list[dict], cols: list[dict], now: datetime, sent: dict) -> list[t
         except ValueError:
             made = datetime(2000, 1, 1)
         for c in cols:
-            if not applies(r, c) or key(r, c) in sent:
+            if not applies(r, c) or now >= start_of(c):
                 continue
-            fa = fire_at(r, c)
-            if made <= fa <= now < start_of(c):
+            if any(k not in sent and made <= at <= now for k, at in times(r, c)):
                 out.append((r, c))
     return out
+
+
+def mark(sent: dict, rem: dict, col: dict, now: datetime) -> None:
+    """Everything of this reminder for this day up to now counts as sent."""
+    for k, at in times(rem, col):
+        if at <= now:
+            sent[k] = now.date().isoformat()
 
 
 def next_for(rem: dict, cols: list[dict], now: datetime) -> tuple[dict, datetime] | None:
@@ -133,10 +157,18 @@ def when_text(rem: dict) -> str:
     return f"{n} {UNIT_NAMES[u][0 if n == 1 else 1]} before"
 
 
+def again_text(rem: dict) -> str:
+    h = int(rem.get("again") or 0) if rem.get("who") == "unanswered" else 0
+    return f"again every {h} h until answered (up to {AGAIN_MAX}×)" if h else ""
+
+
 def describe(rem: dict) -> str:
     """'2 days before · Matches, Scrims & training · to those who haven't answered · Discord + app'"""
-    return " · ".join([when_text(rem), ", ".join(KINDS[k] for k in rem.get("on") or [] if k in KINDS),
-                       "to " + WHO.get(rem.get("who"), "everyone"), " + ".join(TO[k] for k in rem.get("to") or [] if k in TO)])
+    parts = [when_text(rem), ", ".join(KINDS[k] for k in rem.get("on") or [] if k in KINDS),
+             "to " + WHO.get(rem.get("who"), "everyone"), " + ".join(TO[k] for k in rem.get("to") or [] if k in TO)]
+    if again_text(rem):
+        parts.insert(1, again_text(rem))
+    return " · ".join(parts)
 
 
 def who_of(rem: dict, s: dict, members: list[dict]) -> list[dict]:

@@ -101,6 +101,15 @@ def register(app, store, uploads, check_login) -> None:
         user, err, code = check_login(str(b.get("username") or "").strip(), str(b.get("password") or ""))
         if user is None:
             return jsonify(error=err), code
+        if user.two_factor:                                      # 5.6: the code from the authenticator app too
+            from .twofactor import check_code, locked, note_fail
+            if not b.get("code"):
+                return jsonify(error="Enter the code from your authenticator app.", need_code=True), 401
+            if locked(user.id):
+                return jsonify(error="Too many wrong codes. Try again in 15 minutes."), 429
+            if not check_code(store, user, str(b.get("code"))):
+                note_fail(user.id)
+                return jsonify(error="That code didn't work.", need_code=True), 401
         name = " ".join(str(b.get("device") or "Nexus app").split())[:DEVICE_NAME_MAX]
         return jsonify(token=store.add_device(user.id, name), user=user.display_name or user.username)
 

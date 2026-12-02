@@ -47,7 +47,8 @@ PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shar
                     "i18n_catalog", "set_lang", "companion_login", "team_calendar_feed",   # 4.86: calendar apps don't log in
                     "discord_interactions",                  # 4.98: Discord signs its calls instead (Ed25519)
                     "healthz",                               # 5.2: an uptime monitor; says only ok or not
-                    "forgot", "reset_password", "invite"}    # 5.5: password reset and invite links
+                    "forgot", "reset_password", "invite",    # 5.5: password reset and invite links
+                    "login_code"}                            # 5.6: the two-factor step (password already checked)
 MAX_LOGIN_FAILS = 5
 LOCKOUT_S = 600
 MAX_CACHE_ENTRIES = 200                # match-list cache (one entry per player / queue / page)
@@ -58,6 +59,7 @@ from .ui import fonts_url, ui_prefs
 from .. import i18n
 from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
+from .twofactor import begin as two_factor_begin, register as register_two_factor
 from .models import choices as model_choices, last_choice, picked as picked_model
 
 # one-click tags on the notes page (they add the words to the note; your own sentence is still the best part)
@@ -543,6 +545,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             username = request.form.get("username", "").strip()
             user, err, code = check_login(username, request.form.get("password", ""))
             if user:
+                if user.two_factor:                                # 5.6: the code from the authenticator app next
+                    return two_factor_begin(user, request.args.get("next") or "")
                 log_in(user)
                 return redirect_next()
             flash(err, "error")
@@ -1655,6 +1659,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_ops(app, store, admin_required)
     from .accounts import register as register_accounts      # 5.5: reset, invites, the setup wizard
     register_accounts(app, store, admin_required, log_in)
+    register_two_factor(app, store, admin_required, log_in)  # 5.6: two-factor login
     if start_workers:
         from . import backup as _backup
         app.extensions["nexus"].setdefault("ticks", []).append(lambda: _backup.tick(store))
