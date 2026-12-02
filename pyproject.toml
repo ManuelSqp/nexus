@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexus"
-version = "5.3.2"
+version = "5.3.3"
 description = "Local Valorant coach: HenrikDev match data + replay files + VOD sync + minimap parsing + Ollama coaching, with a web app"
 requires-python = ">=3.11"
 dependencies = [
@@ -25,7 +25,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3"]
+dev = ["pytest>=8", "pytest-xdist>=3", "ruff>=0.6", "pre-commit>=3"]
 
 [project.scripts]
 nexus = "nexus.cli:main"

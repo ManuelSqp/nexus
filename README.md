@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.3.2** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.3.3** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -32,7 +32,7 @@ git clone https://github.com/ManuelSqp/valcoach.git && cd valcoach
 python3 -m venv .venv          # Python 3.11 or newer
 source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                     # ~170 tests, ~3 min, builds a synthetic match + VOD
+pytest -q -n auto             # ~800 tests on all cores (pytest-xdist), builds a synthetic match + VOD
 ollama pull qwen3.8:27b       # default; alternatives below
 ```
 
