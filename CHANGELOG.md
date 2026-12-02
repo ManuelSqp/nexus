@@ -4,6 +4,27 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.6.0
+- **Two-factor login** (Account › *Two-factor login*):
+  - Turn it on by scanning a QR code with an authenticator app (Google or Microsoft Authenticator, Aegis, 1Password,
+    Bitwarden…) and typing one code. You get ten backup codes, each usable once, shown only then.
+  - Logging in then needs the 6-digit code after the password (or a backup code). A code never works twice, and one
+    30-second step of clock drift is fine.
+  - Five wrong codes end the login attempt; ten wrong codes for one account within 15 minutes lock its code step for
+    15 minutes, wherever they come from.
+  - A password reset link (email or the admin's) sets the new password but doesn't log in: the code is still needed.
+    The Nexus app's login API asks for the code too.
+  - New backup codes need a code; turning it off needs the password and a code. Turning it on or off logs out the
+    other devices.
+  - The admin can turn it off for someone who lost his phone and his backup codes (Users › the user), and the users
+    list shows who has it on.
+  - New dependency: `segno` (pure Python) for the QR code, installed by `pip install -e .`.
+- **Reminders ask again**: a reminder to those who haven't answered can repeat every 6, 12 or 24 hours (up to three
+  times) until everyone has answered or the day starts. If Nexus was off, a missed repeat goes out once, not several
+  times. The quick-start preset "2 days before, to those who haven't answered" now asks again every 12 hours.
+- **Remind the ones who haven't answered** (Premier › Availability) works with the Discord bot alone, without a
+  webhook, and then comes with Yes / Maybe / No buttons for each day that's missing answers.
+
 ## 5.5.0
 - **Setup wizard** (`/welcome`). It opens after a new account is made, and from Home's *Getting started* or
   Account › Help. The steps, each one skippable and ticked when done:

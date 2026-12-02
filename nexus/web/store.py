@@ -298,6 +298,13 @@ class User:
     perms: str = ""            # extra rights an admin gave this user, comma separated (e.g. "overview")
     last_seen: str = ""        # last page or API call while logged in (updated at most once a minute)
     email: str = ""            # 5.5: for "Forgot your password?" (only used for that)
+    totp_secret: str = ""      # 5.6: two-factor login (authenticator app); empty = off
+    totp_backup: str = "[]"    # 5.6: hashes of the unused backup codes (JSON)
+    totp_last: int = 0         # 5.6: the last 30-second step a code was used for (no code works twice)
+
+    @property
+    def two_factor(self) -> bool:
+        return bool(self.totp_secret)
 
     def can(self, perm: str) -> bool:
         return bool(self.is_admin) or perm in {x.strip() for x in (self.perms or "").split(",")}
@@ -492,6 +499,11 @@ class Store:
             if "email" not in ucols:
                 # 5.5 database: an email address for "Forgot your password?"
                 c.execute("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+            if "totp_secret" not in ucols:
+                # 5.6 database: two-factor login
+                c.execute("ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''")
+                c.execute("ALTER TABLE users ADD COLUMN totp_backup TEXT NOT NULL DEFAULT '[]'")
+                c.execute("ALTER TABLE users ADD COLUMN totp_last INTEGER NOT NULL DEFAULT 0")
             c.execute("CREATE TABLE IF NOT EXISTS tokens (token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, "
                       "user_id INTEGER, team_id INTEGER, profile_id INTEGER, expires REAL NOT NULL, "
                       "used INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)")     # 5.5: reset and invite links
@@ -631,6 +643,22 @@ class Store:
         self._exec("UPDATE users SET password_hash = ?, session_key = ? WHERE id = ?",
                    (generate_password_hash(password), key, uid))
         return key
+
+    # ---- 5.6: two-factor login ------------------------------------------------------------------------------
+    def set_two_factor(self, uid: int, secret: str, backup: str = "[]") -> str:
+        """Turn two-factor on (secret) or off (''). Rotates the session key: every other browser and the Nexus
+        app log in again. -> the new session key."""
+        key = secrets.token_hex(16)
+        self._exec("UPDATE users SET totp_secret = ?, totp_backup = ?, totp_last = 0, session_key = ? WHERE id = ?",
+                   (secret, backup if secret else "[]", key, uid))
+        return key
+
+    def two_factor_used(self, uid: int, step: int | None = None, backup: str | None = None) -> None:
+        """A code was used: remember its step (so it can't be used again), or the backup codes left."""
+        if step is not None:
+            self._exec("UPDATE users SET totp_last = ? WHERE id = ? AND totp_last < ?", (step, uid, step))
+        if backup is not None:
+            self._exec("UPDATE users SET totp_backup = ? WHERE id = ?", (backup, uid))
 
     # ---- 5.5: one-time links (password reset, invites to a team), stored only as a hash --------------------
     def add_token(self, kind: str, ttl_s: float, user_id: int | None = None, team_id: int | None = None,

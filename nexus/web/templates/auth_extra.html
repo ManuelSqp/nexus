@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{# 5.5: forgot password, reset, invite, expired links, and the link the owner or admin just made #}
-{% block title %}{{ {'forgot': 'Forgot your password?', 'reset': 'New password', 'invite': 'Join your team', 'expired': 'Link expired', 'made_link': 'Link'}[mode] }} · Nexus{% endblock %}
+{# 5.5: forgot password, reset, invite, expired links, and the link the owner or admin just made; 5.6: the two-factor code #}
+{% block title %}{{ {'forgot': 'Forgot your password?', 'reset': 'New password', 'invite': 'Join your team', 'expired': 'Link expired', 'made_link': 'Link', 'code': 'Your code'}[mode] }} · Nexus{% endblock %}
 {% block content %}
 {% if mode != 'made_link' %}<div class="authlogo"><span class="logo"><span class="logo-mark" aria-hidden="true"></span>nexus</span></div>{% endif %}
 
@@ -50,6 +50,18 @@
   <button class="btn primary" style="width:100%;justify-content:center">Create my account</button>
   <p class="muted small" style="text-align:center;margin:14px 0 0">Already have an account? <a href="{{ url_for('login', next=request.path) }}">Log in</a>, then open this link again.</p>
   {% endif %}
+</form>
+
+{% elif mode == 'code' %}
+<form method="post" class="card authcard" autocomplete="off">
+  <h1>Your code</h1>
+  <p class="muted" style="margin:6px 0 18px">Open your authenticator app and type the 6-digit code for <b translate="no">Nexus: {{ who.username }}</b>.</p>
+  <div class="field"><label>Code</label><input type="text" name="code" required autofocus inputmode="numeric" autocomplete="one-time-code"
+    maxlength="12" pattern="[0-9 ]{6,7}|[A-Za-z0-9\-]{8,9}" title="6 digits, or a backup code like abcd-efgh" style="font-size:1.4em;letter-spacing:.2em;text-align:center"></div>
+  <button class="btn primary" style="width:100%;justify-content:center">Log in</button>
+  <p class="muted small" style="margin:14px 0 0">Phone lost? Type one of your backup codes (like <span translate="no">abcd-efgh</span>) instead. No backup codes either:
+    your admin can turn two-factor off for you under Users.</p>
+  <p class="muted small" style="text-align:center;margin:10px 0 0"><a href="{{ url_for('login') }}">Back to log in</a></p>
 </form>
 
 {% elif mode == 'expired' %}

@@ -26,6 +26,15 @@
     any way you like.{% if u.email %} He can also use "Forgot your password?" on the login page: it goes to {{ u.email }}.{% endif %}</p>
   <button class="btn ghost">Make a password reset link</button>
 </form>
+{% if u.two_factor and u.id != user.id %}
+<form method="post" action="{{ url_for('user_two_factor_off', uid=u.id) }}" class="card" style="margin-bottom:14px"
+  data-q="Turn off two-factor login for {{ u.username }}? Only do this when you're sure it's really him asking." onsubmit="return confirm(this.dataset.q)">{# 5.6 #}
+  <h2>Two-factor login: on</h2>
+  <p class="small muted" style="margin-top:-4px">Lost his phone and his backup codes? Turn it off so he can log in with his password alone, then he turns it
+    on again under Account. Make sure it's really him asking (call him, or ask in person): this skips the protection.</p>
+  <button class="btn ghost">Turn two-factor off for {{ u.username }}</button>
+</form>
+{% endif %}
 {% if u.id != user.id %}
 <form method="post" action="{{ url_for('user_delete', uid=u.id) }}" onsubmit="return confirm('Delete {{ u.username }} and ALL their players, notes, reports and uploaded VODs? This cannot be undone.')">
   <button class="btn danger ghost" type="submit">Delete user and their whole workspace</button>

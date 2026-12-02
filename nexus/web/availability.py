@@ -626,8 +626,10 @@ def register(app, store, get_team, h: dict):
         from ..discord import post as dpost
         t = get_team(tid)
         url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
-        if not url:
-            flash("Add a Discord webhook under the team's ⚙ Settings first.", "error")
+        ext = app.extensions["nexus"]
+        bot = bool(ext.get("discord_ready") and ext["discord_ready"](t))
+        if not url and not bot:
+            flash("Add a Discord webhook or the Discord bot under the team's ⚙ Settings first.", "error")
             return redirect(url_for("team_availability", tid=tid))
         days = columns(t)[:6]                                 # 4.88: the next Premier days and events
         sums, members, _ = summaries(t, days)
@@ -637,7 +639,13 @@ def register(app, store, get_team, h: dict):
             flash("Everyone has answered for the next match days.", "ok")
             return redirect(url_for("team_availability", tid=tid))
         try:
-            dpost(url, text, mentions=ping)
+            if bot:                                           # 5.6: through the bot, with Yes / Maybe / No for each day
+                from ..discordbot import buttons
+                rows = [buttons(t.id, s["day"], f"{s.get('what') or ''} {s.get('label') or ''}".strip())
+                        for s in sums if s["unknown"]][:5]
+                ext["discord_send"](t, text, rows, mentions=ping)
+            else:
+                dpost(url, text, mentions=ping)
             flash("Posted the reminder to Discord" + (f" ({len(ping)} pinged)." if ping else "."), "ok")
         except Exception as e:
             flash(f"Discord: {e}", "error")
