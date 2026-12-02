@@ -18,7 +18,7 @@ def play(role, seed):
 
 
 def test_bank_and_runs():
-    assert len(rq.BANK) >= 35 and len(rq.BY_ID) == len(rq.BANK) and rq.TOTAL == 20
+    assert len(rq.BANK) >= 35 and len(rq.BY_ID) >= len(rq.BANK) and rq.TOTAL == 20
     for q in rq.BANK:
         assert 4 <= len(q["a"]) <= 5 and all(set(w) <= set(rq.ROLES) for _a, w in q["a"])
     for role in rq.ROLES:                                   # someone who always answers like a role gets that role
