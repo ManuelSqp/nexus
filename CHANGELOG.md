@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.9.0
+- **Email on a login from a new address**: when an account logs in (website or Nexus app) from a network it has never
+  logged in from before, its email gets a short note with the time, the address, the browser and how ("Not you? Change
+  your password", with the link). The same IPv4 /24 or IPv6 /64 counts as the same network, so a home line's changing
+  address doesn't trigger it. The mail is sent in the background, so the login doesn't wait for the mail server.
+  - Needs the mail server (Settings › Email) and an email under Account. Each user can untick it under Account ›
+    *In-game name and email*; it's on by default.
+  - It compares with the security log (5.8), so the first login after the update never sends one.
+
 ## 5.8.0
 - **Security log** (Users › *🛡 Security log*, admins): every login (with a password, a two-factor code, a backup code
   or the Nexus app), wrong passwords and codes, lockouts, two-factor turned on or off, new backup codes, password

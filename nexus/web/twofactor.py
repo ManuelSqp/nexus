@@ -14,7 +14,7 @@ import time
 from flask import abort, flash, g, redirect, render_template, request, session, url_for
 
 from . import totp
-from .security import record, required
+from .security import note_login, record, required
 from .urls import local_path
 
 PENDING_S = 300                    # the code step has to be done within 5 minutes of the password
@@ -87,7 +87,7 @@ def register(app, store, admin_required, log_in) -> None:
                 nxt = session.get("tf_next") or url_for("index")
                 _fails.pop(u.id, None)
                 log_in(store.user(u.id))
-                record(store, "login", u, detail="password and " + ("backup code" if how == "backup" else "two-factor code"))
+                note_login(store, u, "password and " + ("backup code" if how == "backup" else "two-factor code"))
                 if how == "backup":
                     n = totp.backup_left(store.user(u.id).totp_backup)
                     flash(f"Logged in with a backup code: {n} left. Make new ones under Account if you're running low.",

@@ -44,10 +44,13 @@
   <h2>In-game name and email</h2>
   <div class="row" style="align-items:flex-end;flex-wrap:wrap">
     <div style="flex:1;min-width:220px;max-width:360px"><label class="small muted" for="ac-dn">In-game name</label><input id="ac-dn" type="text" name="display_name" value="{{ user.display_name }}" placeholder="Name#TAG" maxlength="40"></div>
-    <div style="flex:1;min-width:220px;max-width:360px"><label class="small muted" for="ac-em">Email (only for "Forgot your password?")</label><input id="ac-em" type="email" name="email" value="{{ user.email }}" placeholder="you@example.com" maxlength="120" autocomplete="email"></div>
+    <div style="flex:1;min-width:220px;max-width:360px"><label class="small muted" for="ac-em">Email (password resets and login alerts)</label><input id="ac-em" type="email" name="email" value="{{ user.email }}" placeholder="you@example.com" maxlength="120" autocomplete="email"></div>
     <button class="btn">Save</button></div>
-  <div class="hint">Teammates see the in-game name instead of your username. The email is used for nothing but sending you a
-    password reset link when you ask for one.</div>
+  <label class="chk small" style="margin-top:8px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="login_mail" value="1" {{ 'checked' if login_mail }}>
+    Email me when someone logs into my account from a new address</label>
+  <div class="hint">Teammates see the in-game name instead of your username. The email is used for nothing but a password
+    reset link when you ask for one, and (if ticked) a short note when your account is used from a network it never was
+    before, so you notice a stolen password.</div>
 </form>
 
 

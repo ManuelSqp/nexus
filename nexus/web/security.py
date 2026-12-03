@@ -5,12 +5,20 @@
   devices for the Nexus app, accounts made, admin rights given or taken. With the time and the address it came from.
 - Users › Security (admins) lists them, filtered by kind or person, with a summary of the last 24 hours. Kept for half a
   year.
-- "Admins need two-factor login" (same page): an admin without it can only set it up (and log out) until he has."""
+- "Admins need two-factor login" (same page): an admin without it can only set it up (and log out) until he has.
+- 5.9: a login from an address the account never logged in from before sends its email a note ("Not you? Change your
+  password"). Same place = the same IPv4 /24 or IPv6 /64, so a home connection's changing address doesn't count as new.
+  Each user can turn it off under Account."""
 from __future__ import annotations
 
+import ipaddress
+import json
+import threading
 from datetime import datetime, timedelta, timezone
 
-from flask import flash, g, jsonify, redirect, render_template, request, url_for
+from flask import current_app, flash, g, jsonify, redirect, render_template, request, url_for
+
+from . import mail
 
 KINDS = {
     "login": "Logged in",
@@ -65,6 +73,74 @@ def record(store, kind: str, user=None, username: str = "", detail: str = "") ->
         store.add_event(kind, uid, name, client_ip(), detail)
     except Exception:                                   # noqa: BLE001 (the log must never break a login)
         pass
+
+
+def same_place(a: str, b: str) -> bool:
+    """The same IPv4 /24 or IPv6 /64 (a home line's address changes now and then, the network part rarely)."""
+    if not a or not b:
+        return False
+    try:
+        x, y = ipaddress.ip_address(a), ipaddress.ip_address(b)
+    except ValueError:
+        return a == b
+    if x.version != y.version:
+        return False
+    bits = 24 if x.version == 4 else 64
+    return ipaddress.ip_network(f"{x}/{bits}", strict=False) == ipaddress.ip_network(f"{y}/{bits}", strict=False)
+
+
+def wants_login_mail(user) -> bool:
+    try:
+        return json.loads(user.prefs or "{}").get("login_mail", True) is not False
+    except ValueError:
+        return True
+
+
+def device_of(ua: str) -> str:
+    """'Chrome on Windows' from the user agent (roughly; only to recognise it)."""
+    ua = ua or ""
+    os_ = next((n for k, n in (("Windows", "Windows"), ("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
+                                ("Mac OS", "macOS"), ("Linux", "Linux")) if k in ua), "")
+    br = next((n for k, n in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"),
+                               ("Safari/", "Safari")) if k in ua), "")
+    if "python-requests" in ua or "NexusApp" in ua:
+        return "the Nexus app"
+    return " on ".join(x for x in (br, os_) if x) or (ua[:60] or "unknown")
+
+
+def note_login(store, user, how: str) -> bool:
+    """Write the login to the log; from a new place, email the account (5.9). -> whether it was a new place."""
+    ip = client_ip()
+    prior = [e["ip"] for e in store.events(300, ["login"], user.id)]
+    record(store, "login", user, detail=how)
+    new = bool(prior) and bool(ip) and not any(same_place(ip, p) for p in prior)
+    if not new or not user.email or not wants_login_mail(user) or not mail.configured(store):
+        return new
+    when = current_app.jinja_env.filters["localtime"](datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    body = (f"Hi {user.label},\n\nsomeone just logged into your Nexus account ({user.username}) from an address it "
+            f"hasn't been used from before:\n\n  When:    {when}\n  Address: {ip}\n  Device:  "
+            f"{device_of(request.headers.get('User-Agent', ''))}\n  How:     {how}\n\n"
+            "Was it you (new network, phone data, a friend's place)? Then there's nothing to do.\n\n"
+            f"Not you? Change your password right away: {url_for('account', _external=True)}\n"
+            "Turning on two-factor login on the same page means a password alone gets nobody in.\n\n"
+            "You can turn these emails off under Account › In-game name and email.\n")
+
+    def send() -> None:
+        try:
+            mail.send(store, user.email, "Nexus: login from a new address", body)
+        except Exception as e:                          # noqa: BLE001 (a mail problem never blocks a login)
+            current_app.logger.warning("login mail for %s: %s", user.username, mail.describe(e))
+
+    if current_app.testing:
+        send()
+    else:                                               # don't make the login wait for the mail server
+        app = current_app._get_current_object()
+
+        def run() -> None:
+            with app.app_context():
+                send()
+        threading.Thread(target=run, daemon=True).start()
+    return new
 
 
 def required(store) -> bool:

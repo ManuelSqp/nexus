@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.8.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.9.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -654,6 +654,8 @@ so coaching them can fail.
   changes with time and address, kept for half a year. *Admins need two-factor login*
   on the same page makes every admin set it up before doing anything else. (To switch
   that off from the shell: `python -c "from nexus.web.store import Store; Store('data').set('require_2fa_admins', '')"`.)
+- **Login alerts** (5.9): a login from a network the account was never used from emails
+  its owner (needs Settings › Email and an email under Account; untick it there to stop).
 - Forms are only accepted from the app's own pages (checked via the browser's
   `Origin` header). Behind a reverse proxy, keep the original `Host` header or
   set `X-Forwarded-Host`.
