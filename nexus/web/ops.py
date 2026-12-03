@@ -227,7 +227,7 @@ def register(app, store, admin_required) -> None:
         from .. import __version__
         items = checks(app, store)
         return render_template("admin_health.html", items=items, state=summary(items), version=__version__,
-                               verify=bk.last_verify(store))
+                               verify=bk.last_verify(store), alerts_on=store.get("alerts_on") != "0")
 
     @app.get("/healthz")
     def healthz():

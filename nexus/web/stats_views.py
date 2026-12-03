@@ -831,7 +831,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         plays_as = {m.get("user_id"): m["pid"] for m in t.member_list if m.get("user_id")}
         others = [u for u in store.users() if u.id != t.owner_id and u.id not in {a.id for a in access} and not u.disabled]
         return render_template(
-            "team_settings.html", t=t, premier_status=sr.status(f"premier:{tid}"), own=own, kinds={m["pid"]: m["kind"] for m in c["members"]},
+            "team_settings.html", t=t, premier_status=sr.status(f"premier:{tid}"), own=own,
+            share=_share_context(store, t.id), status_url=app.extensions["nexus"]["status_url"](t), kinds={m["pid"]: m["kind"] for m in c["members"]},
             access=access, others=others, discord=t.discord_info, plays_as=plays_as, access_roles=store.team_roles(t.id),
             games={pid: len(rs) for pid, rs in c["rows_by"].items()},
             map_choices=sorted(set(KNOWN_MAPS) | set(c["seen_maps"])), meta_example=META_EXAMPLE,
@@ -1002,7 +1003,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         who = as_pid or me
         matches = []
         for mm in checkin_matches(t, d)[:12]:
-            ans = data.get(mm["id"]) or {}
+            ans = data.get(mm["id"]) or data.get(f"day:{(mm.get('when') or '')[:10]}") or {}    # 5.13: from Discord
             matches.append({**mm, "mine": ans.get(str(who)) if who else None, "sum": ck.summary(ans) if ans else None})
         igl = ck.igl(data, names)
         return render_template("team_checkin.html", t=t, tab="checkin", matches=matches, names=names, me=me, who=who,
@@ -1103,6 +1104,10 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                                           "team_data": team_data, "owner_rows": owner_rows, "comp_pools": comp_pools})
     from .strats import register as register_strats
     register_strats(app, store, sr, get_team, KNOWN_MAPS)
+    from .sharelinks import register as register_share       # 5.13: read-only links to strats and prep
+    register_share(app, store, get_team)
+    from .teamstatus import register as register_status     # 5.13: the team's status as JSON for a dashboard
+    register_status(app, store, get_team)
     from .player_views import register as register_player
     register_player(app, store, sr, {"view_profile": view_profile, "team_context": team_context, "owner_rows": owner_rows,
                                      "queue_arg": queue_arg, "queues": QUEUE_TABS})
@@ -1503,3 +1508,11 @@ def register_team_extras(app, store, sr: StatsRunner, helpers: dict) -> None:
     from .premier_views import register as register_premier
     register_premier(app, store, sr, {"get_team": get_team, "team_data": team_data, "build": build, "known_maps": KNOWN_MAPS,
                                       "team_context": team_context})
+
+
+def _share_context(store, tid: int) -> dict:
+    """5.13: what the team can share (strats, maps, prep against opponents) and the links it has."""
+    from .sharelinks import links
+    rows = store.strats(tid)
+    opps = sorted({r["name"][3:].split(":")[0].strip() for r in rows if r["name"].lower().startswith("vs ") and ":" in r["name"]})
+    return {"links": links(store, tid), "strats": rows, "maps": sorted({r["map"] for r in rows}), "opponents": opps}

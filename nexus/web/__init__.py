@@ -43,7 +43,7 @@ HISTORY_TTL_S = 120
 HISTORY_PAGE = 10     # full matches per page (each uncached match costs one API request)
 STORED_PAGE = 20      # stored-archive rows per page (one API request per page)
 PLAYBOOK_EXAMPLE = (Path(__file__).parent / "playbook_example.yaml").read_text()
-PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shared_vod", "manifest", "service_worker", "offline",
+PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shared_strats", "team_status_json", "shared_vod", "manifest", "service_worker", "offline",
                     "i18n_catalog", "set_lang", "companion_login", "team_calendar_feed",   # 4.86: calendar apps don't log in
                     "discord_interactions",                  # 4.98: Discord signs its calls instead (Ed25519)
                     "healthz",                               # 5.2: an uptime monitor; says only ok or not
@@ -1697,6 +1697,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_security(app, store, admin_required)           # 5.8: the security log, two-factor for admins
     from .quality import register as register_quality       # 5.11: label matches, score the coach
     register_quality(app, store, get_job)
+    from .alerts import register as register_alerts          # 5.13: tell the admins when something breaks
+    register_alerts(app, store, admin_required)
     def start_background() -> None:
         """The scheduler: weekly letters, nightly syncs, the ticks (reminders, backups, Discord…). Runs in the web
         app, or with NEXUS_WORKER=external in `nexus worker` (5.10)."""

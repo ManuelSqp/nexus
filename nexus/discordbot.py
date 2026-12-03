@@ -83,6 +83,52 @@ def parse_button(custom_id: str) -> tuple[int, str, str] | None:
         return None
 
 
+CHECKIN = re.compile(r"^ci:(\d{1,9}):(\d{4}-\d{2}-\d{2}):(comms|mood):([1-5])$")
+
+
+def checkin_message(team: str, tid: int, day: str, label: str) -> dict:
+    """5.13: after a match: comms and mood, 1 to 5, a button each (every player answers for himself)."""
+    rows = []
+    for field, title in (("comms", "Comms"), ("mood", "Mood")):
+        rows.append({"type": 1, "components": [{"type": 2, "style": 2, "label": f"{title} {n}",
+                                                "custom_id": f"ci:{tid}:{day}:{field}:{n}"} for n in range(1, 6)]})
+    return {"content": f"🎮 **{team}: how did it go?** ({label})\nComms and mood, 1 (bad) to 5 (great). "
+                       "Only you see your answer; the team page shows the average.",
+            "components": rows, "allowed_mentions": {"parse": []}}
+
+
+def parse_checkin(custom_id: str) -> tuple[int, str, str, int] | None:
+    m = CHECKIN.match(str(custom_id or ""))
+    return (int(m.group(1)), m.group(2), m.group(3), int(m.group(4))) if m else None
+
+
+def localize(data: dict, tr) -> dict:
+    """5.13: a message for a team that wants the bot in German: every line and button label through `tr`.
+    Bold parts (**…**) are translated piece by piece, so the formatting stays."""
+    def line(s: str) -> str:
+        parts = s.split("**")
+        return "**".join(tr(p) if p.strip() else p for p in parts)
+    out = dict(data)
+    if isinstance(out.get("content"), str):
+        out["content"] = "\n".join(line(x) for x in out["content"].split("\n"))
+    comps = []
+    for row in out.get("components") or []:
+        r = dict(row)
+        r["components"] = []
+        for c in row.get("components") or []:
+            c = dict(c)
+            for k in ("label", "placeholder"):
+                if isinstance(c.get(k), str):
+                    c[k] = tr(c[k])
+            if c.get("options"):
+                c["options"] = [dict(o, label=o["label"]) for o in c["options"]]      # names stay names
+            r["components"].append(c)
+        comps.append(r)
+    if "components" in out:
+        out["components"] = comps
+    return out
+
+
 def commands_hash() -> str:
     """Changes when the commands change: Nexus registers them again on its own (5.7)."""
     return hashlib.sha256(json.dumps(COMMANDS, sort_keys=True).encode()).hexdigest()[:16]

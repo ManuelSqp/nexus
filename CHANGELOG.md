@@ -4,6 +4,22 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.13.0
+- **Alerts when something breaks** (Server › Health, on by default): a health check that's red twice in a row (disk
+  almost full, backups failing, background work or the worker stopped, no match data key…) sends every admin a
+  notification and, with the mail server set up, an email. One more when it's fixed; never more than one per problem.
+- **The Discord bot in German** (team ⚙ Settings › Discord bot › *The bot's language*): its posts, answers and buttons
+  (Ja / Vielleicht / Nein…). Names and maps stay as they are.
+- **Check-in from Discord** (same card, *Check-in after a match*): 2 hours after each match day's start the bot asks
+  for comms and mood, 1 to 5, a button each. Each player answers for himself (linked with /me); the answers go into
+  the team's check-in and show on the match there once it's imported.
+- **Status for a dashboard** (team ⚙ Settings): a secret link that returns the next match or practice as JSON (day,
+  time, map, how many said yes, who hasn't answered), for Home Assistant, a tablet on the wall or a stream overlay.
+  A new link replaces the old one; *Stop* turns it off.
+- **Share links** (team ⚙ Settings › *Share links*): a read-only page with the call cards (each step's call, every
+  agent's job, the notes) of one strat, all the strats on a map, or the boards prepared against an opponent. For a
+  stand-in or a coach without an account; the list shows how often each was opened, and *Stop* ends it.
+
 ## 5.12.0
 Data: one database, changed by numbered migrations. Nothing changes in what you see.
 - **Numbered migrations** (`nexus/web/migrations.py`): the database records which migration it's at; each new one runs

@@ -17,6 +17,11 @@
   <ul>{% for i in items %}<li class="{{ i.state }}"><span class="ic" aria-hidden="true">{{ {'ok': '✓', 'warn': '!', 'bad': '✗'}[i.state] }}</span>
     <span>{{ i.title }}</span>{% if i.detail %}<span class="dt">{{ i.detail }}</span>{% endif %}</li>{% endfor %}</ul>
 </section>
+<form method="post" action="{{ url_for('health_alerts') }}" class="card" style="margin-bottom:14px">{# 5.13 #}
+  <label class="choice"><input type="checkbox" name="on" value="1" {{ 'checked' if alerts_on }} onchange="this.form.submit()">
+    <span><b>Tell the admins when something breaks</b><span class="muted small">A check that's red twice in a row (5 minutes) sends every admin a notification, and an email when the mail server is set up. One more when it's fixed.</span></span></label>
+  <noscript><button class="btn sm">Save</button></noscript>
+</form>
 <section class="card">
   <h2>Uptime monitor</h2>
   <p class="small" style="margin:0">Point Uptime Kuma (or any monitor) at <code translate="no">{{ request.host_url }}healthz</code>: it answers

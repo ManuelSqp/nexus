@@ -21,7 +21,7 @@ def test_migrations(tmp_path):
     c.execute("DROP TABLE schema_version")
     c.execute("DROP TABLE docs")
     c.commit()
-    assert Store(tmp_path).migrated == [1, 2]
+    assert Store(tmp_path).migrated == [1, *(n for n, _, _ in migrations.MIGRATIONS)]
     # a migration that fails leaves the version where it was
     calls = []
 
@@ -29,6 +29,7 @@ def test_migrations(tmp_path):
         calls.append(1)
         conn.execute("CREATE TABLE half (x)")
         raise RuntimeError("boom")
+    top = migrations.latest()
     migrations.MIGRATIONS.append((99, "test", bad))
     try:
         try:
@@ -36,7 +37,7 @@ def test_migrations(tmp_path):
             raise AssertionError("should fail")
         except RuntimeError:
             pass
-        assert migrations.version(c) == 2 and not c.execute("SELECT name FROM sqlite_master WHERE name = 'half'").fetchone()
+        assert migrations.version(c) == top and not c.execute("SELECT name FROM sqlite_master WHERE name = 'half'").fetchone()
     finally:
         migrations.MIGRATIONS.pop()
 
