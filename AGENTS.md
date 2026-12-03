@@ -15,8 +15,9 @@ those three it serves, or it replaces something.
 | Step | Code | What it does |
 |---|---|---|
 | Import | `henrik.py`, `replayfile.py`, `video/` | match data (HenrikDev), the game's replay file, the recording |
-| Analysis | `analysis/`, `pipeline.py` | rounds, positions and the numbers the coaching works from |
-| Coaching | `coach/` | the model writes the coaching from the analysis |
+| Timeline | `timeline.py` | one shape for a match: rounds, events, every player's track, each sample with its source and quality |
+| Findings | `analysis/findings.py` | code finds what cost rounds ("F3 R7 0:42 B Main: died untraded, nearest teammate 24 m away"); reads only the timeline |
+| Coaching | `coach/` | "Findings first" (`findings_coach.py`): the model ranks the findings and writes the text, every issue cites findings, code drops what cites none. "Round by round" (`engine.py`, the default for now) is the older way |
 | Report | `report.py`, `web/templates/report*.html` | what the player and the team read |
 | Evidence | `stats/evidence.py` | how much a number counts: recent games, patch, buy state, lobby strength, sample size |
 
@@ -35,10 +36,14 @@ Rules the coaching keeps (they're in `coach/prompts.py`; keep them when you chan
 - **Get it used:** accounts (two-factor, invites, resets, security log), teams, availability, reminders, Discord
   (webhooks and the bot), push, calendar feeds, badges.
 
-Modules may use the core's output. The core never imports from a module.
+Modules may use the core's output. The core never imports from a module. The older analysis code
+(`analysis/team.py`, `analysis/player.py`) still reads the match data directly; new analysis reads the timeline.
 
 ## Hard rules
 
+- **Coaching quality:** a change to findings, prompts or the model is checked with `nexus eval` (add `--no-llm` for the
+  findings alone) against the matches labelled under Coach › Quality. It reports how many labelled issues were found
+  and how many claims had no finding behind them. A change that finds fewer, or makes up more, doesn't go in.
 - **Ban safety:** Nexus never reads the Riot Client's local API or the game's memory. The app reads VALORANT's files on
   disk only. No exceptions, also not "just to test".
 - **The game's exported files** (USD meshes, layouts, animations, anything from FModel) never go into git and are never

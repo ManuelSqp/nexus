@@ -186,6 +186,23 @@ def cmd_notes(cfg: Config, args) -> None:
     print(p)
 
 
+def cmd_eval(cfg: Config, args) -> None:
+    """5.11: score the coach against the labelled matches (Coach › Quality)."""
+    from .web import create_app
+    from .web.quality import evaluate
+    app = create_app(Path(args.data).resolve(), start_workers=False)
+    res = evaluate(app.extensions["nexus"]["store"], use_llm=not args.no_llm, model=args.model or "")
+    t = res["total"]
+    if not t["matches"]:
+        raise SystemExit("No labelled matches yet: label some on their report's job page (Label this match).")
+    print(f"\n{t['matches']} matches, {t['labels']} labelled issues")
+    print(f"  found by the findings: {t['found_by_findings']} ({t['findings_pct']}%)")
+    if res["with_model"]:
+        print(f"  found by the coaching: {t['found_by_coaching']} ({t['coaching_pct']}%) with {res['model']}")
+        print(f"  made up (dropped):     {t['made_up']} of {t['claims']} claims"
+              + (f" ({t['made_up_pct']}%)" if t["made_up_pct"] is not None else ""))
+
+
 def cmd_worker(cfg: Config, args) -> None:
     """5.10: coaching jobs and scheduled work in their own process (the web app with NEXUS_WORKER=external)."""
     from .web.worker import run
@@ -216,6 +233,11 @@ def main(argv: list[str] | None = None) -> None:
 
     wk = sub.add_parser("worker", help="run coaching jobs and scheduled work (with NEXUS_WORKER=external on the web app)")
     wk.add_argument("--data", default="data", help="the same data folder as the web app")
+
+    ev = sub.add_parser("eval", help="score the coach against your labelled matches (Coach › Quality)")
+    ev.add_argument("--data", default="data", help="the web app's data folder")
+    ev.add_argument("--model", help="the model to coach with (default: the one in Settings)")
+    ev.add_argument("--no-llm", action="store_true", help="the findings only (seconds, no model)")
 
     h = sub.add_parser("history", help="list recent matches")
     h.add_argument("--size", type=int, default=10)
@@ -272,7 +294,7 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
     try:
-        {"web": cmd_web, "worker": cmd_worker, "history": cmd_history, "coach": cmd_coach, "sync": cmd_sync,
+        {"web": cmd_web, "worker": cmd_worker, "eval": cmd_eval, "history": cmd_history, "coach": cmd_coach, "sync": cmd_sync,
          "calibrate-minimap": cmd_calibrate, "notes-template": cmd_notes,
          "vrfkit-update": cmd_vrfkit_update, "build-game": cmd_build_game}[args.cmd](cfg, args)
     except HenrikError as e:

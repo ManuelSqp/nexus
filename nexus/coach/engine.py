@@ -137,6 +137,8 @@ class CoachReport:
     map: dict | None = None
     agents: dict | None = None
     team_review: dict | None = None   # whole-team review (coach/teamreview.py)
+    findings: list | None = None      # 5.11: what code found cost rounds (analysis/findings.py), F1, F2, …
+    coaching: dict | None = None      # 5.11: "Findings first": the model's issues, each checked against the findings
 
     def save(self, path: Path) -> None:
         path.write_text(json.dumps(asdict(self), indent=2, default=str))
@@ -164,10 +166,19 @@ def clean_feedback(fb: dict) -> dict:
     return fb
 
 
+def findings_of(an: Analysis, mode: str) -> list[dict]:
+    """5.11: the findings for this report: the team's (team / both), or the player's own and the team-wide ones."""
+    from .. import timeline
+    from ..analysis import findings as fnd
+    tl = timeline.from_analysis(an)
+    return fnd.as_dicts(fnd.find(tl, an.team, an.map_info, focus=an.focus_puuid if mode == "player" else None))
+
+
 def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: str = "English",
               playbook_path: Path | None = None, notes_dir: Path | None = None,
-              parallel: int = 4, sync=None, progress=None) -> CoachReport:
+              parallel: int = 4, sync=None, progress=None, engine: str = "rounds") -> CoachReport:
     m = an.match
+    found = findings_of(an, mode)
     me = m.players[an.focus_puuid]
     team_label = f"team {an.team} on {m.map_name}"
     who = prompts.who(mode, f"{me.riot_id} ({me.agent})", team_label)
@@ -211,7 +222,18 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         return fb
 
     feedback: list[dict] = [{}] * len(inputs)
-    if llm is not None:
+    coaching = None
+    if engine == "findings":                      # 5.11: one call, every claim checked against the findings
+        if llm is not None:
+            from .findings_coach import coach as findings_coach
+            score = f"{m.team_rounds_won.get(an.team, 0)}-{m.team_rounds_won.get(m.other_team(an.team), 0)}"
+            coaching = findings_coach(llm, found, who, language, score, playbook)
+            if progress:
+                progress(len(inputs), len(inputs))
+        llm_rounds = None
+    else:
+        llm_rounds = llm
+    if llm_rounds is not None:
         with ThreadPoolExecutor(max_workers=max(1, parallel)) as ex:
             for n, (i, fb) in enumerate(zip(range(len(inputs)), ex.map(_one, range(len(inputs))))):
                 feedback[i] = fb
@@ -220,10 +242,10 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
 
     # ---- match review -------------------------------------------------
     match_review: dict = {}
-    gave_up = fails_in_a_row >= stop_after or (llm is not None and all("error" in fb for fb in feedback))
+    gave_up = fails_in_a_row >= stop_after or (llm_rounds is not None and all("error" in fb for fb in feedback))
     if gave_up:
         match_review = {"error": GAVE_UP}
-    elif llm is not None:
+    elif llm_rounds is not None:
         stats_txt = match_stats_block(an.team_stats if mode != "player" else None,
                                       an.player_stats if mode != "team" else None)
         digest = []
@@ -285,6 +307,7 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         "player": me.riot_id, "agent": me.agent, "team": an.team,
         "score": f"{m.team_rounds_won.get(an.team, 0)}-{m.team_rounds_won.get(m.other_team(an.team), 0)}",
         "mode": mode, "model": llm.model if llm else None, "valcoach_version": __version__,
+        "engine": engine,
         "positions": an.positions or None,          # "replay" (replay file), "vod" (VOD minimap) or None
         "llm_failed_rounds": [r.number for r, fb in zip(m.rounds, feedback) if "error" in fb], "llm_gave_up": gave_up,
         "roster": [{"name": p.riot_id, "agent": p.agent, "team": p.team,
@@ -298,4 +321,6 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         rounds=rounds_out,
         match_review=match_review,
         sync=asdict(sync) if sync is not None else None,
+        findings=found,
+        coaching=coaching,
     )

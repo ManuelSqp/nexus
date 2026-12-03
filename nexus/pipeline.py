@@ -440,7 +440,8 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
         if llm.model.startswith("claude"):
             log(f"· Coaching with {llm.model} (Anthropic API, {cfg.ollama.parallel} parallel) ...")
         else:
-            log(f"· Coaching with {llm.model} ({cfg.ollama.parallel} parallel, "
+            log(f"· Coaching with {llm.model} (" + ("findings first, one call" if cfg.coach.engine == "findings"
+                                                    else f"{cfg.ollama.parallel} parallel") + ", "
                 f"reasoning {cfg.ollama.think or 'model default'}) ...")
 
     report = run_coach(
@@ -448,8 +449,18 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
         playbook_path=cfg.path(cfg.coach.playbook) if cfg.coach.playbook else None,
         notes_dir=cfg.path(cfg.coach.notes_dir),
         parallel=cfg.ollama.parallel, sync=sync,
-        progress=lambda n, N: log(f"  coached round {n}/{N}"),
+        progress=(lambda n, N: log("  coached the match from its findings")) if cfg.coach.engine == "findings"
+        else (lambda n, N: log(f"  coached round {n}/{N}")),
+        engine=cfg.coach.engine,
     )
+    log(f"· Findings: {len(report.findings or [])} moments that likely cost rounds (checked against the match data)")
+    if report.coaching is not None:
+        c = report.coaching
+        if c.get("error"):
+            log(f"! The model failed on the findings ({c['error']}); the report shows the findings alone")
+        else:
+            log(f"· Coaching: {c['kept']} issues kept" + (f", {len(c['dropped'])} dropped (no finding behind them)"
+                                                          if c.get("dropped") else ""))
     failed = report.meta["llm_failed_rounds"]
     if failed:
         if len(failed) == len(report.rounds):

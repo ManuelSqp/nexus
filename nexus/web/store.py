@@ -223,6 +223,7 @@ DEFAULTS: dict[str, str] = {
     # positions (4.9): "replay" = the game's replay file when there is one (else the VOD minimap),
     # "vod" = only the VOD minimap, as before 4.9
     "replay_source": "replay",
+    "coach_engine": "rounds",      # 5.11: "rounds" (a call per round) or "findings" (one call, claims checked)
     "vrfkit_path": "",             # empty = $NEXUS_VRFKIT, PATH or ~/.cargo/bin/vrfkit
     "comp_rules_yaml": "",         # optional: edited map rules for team comps (empty = built-in stats/comp_rules.yaml)
     "workers": "1",
@@ -504,6 +505,9 @@ class Store:
                 c.execute("ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''")
                 c.execute("ALTER TABLE users ADD COLUMN totp_backup TEXT NOT NULL DEFAULT '[]'")
                 c.execute("ALTER TABLE users ADD COLUMN totp_last INTEGER NOT NULL DEFAULT 0")
+            c.execute("CREATE TABLE IF NOT EXISTS quality_labels (match_id TEXT NOT NULL, puuid TEXT NOT NULL, "
+                      "profile_id INTEGER, user_id INTEGER, labels TEXT NOT NULL DEFAULT '[]', updated TEXT NOT NULL, "
+                      "PRIMARY KEY(match_id, puuid))")                              # 5.11: the quality check
             c.execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, "
                       "kind TEXT NOT NULL, user_id INTEGER, username TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', "
                       "detail TEXT NOT NULL DEFAULT '')")                     # 5.8: the security log
@@ -647,6 +651,35 @@ class Store:
         self._exec("UPDATE users SET password_hash = ?, session_key = ? WHERE id = ?",
                    (generate_password_hash(password), key, uid))
         return key
+
+    # ---- 5.11: labelled matches for the coaching quality check ---------------------------------------------
+    def set_quality_labels(self, match_id: str, puuid: str, profile_id: int | None, user_id: int | None,
+                           labels: list[dict]) -> None:
+        if not labels:
+            self._exec("DELETE FROM quality_labels WHERE match_id = ? AND puuid = ?", (match_id, puuid))
+            return
+        self._exec("INSERT INTO quality_labels(match_id, puuid, profile_id, user_id, labels, updated) "
+                   "VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT(match_id, puuid) DO UPDATE SET labels = excluded.labels, "
+                   "profile_id = excluded.profile_id, user_id = excluded.user_id, updated = excluded.updated",
+                   (match_id, puuid, profile_id, user_id, json.dumps(labels), now()))
+
+    def quality_labels(self, match_id: str | None = None, puuid: str | None = None) -> list[dict]:
+        sql, args = "SELECT * FROM quality_labels WHERE 1 = 1", []
+        if match_id:
+            sql += " AND match_id = ?"
+            args.append(match_id)
+        if puuid:
+            sql += " AND puuid = ?"
+            args.append(puuid)
+        out = []
+        for r in self._all(sql + " ORDER BY updated DESC", tuple(args)):
+            d = dict(r)
+            try:
+                d["labels"] = json.loads(d["labels"] or "[]")
+            except ValueError:
+                d["labels"] = []
+            out.append(d)
+        return out
 
     # ---- 5.8: the security log ------------------------------------------------------------------------------
     EVENTS_KEEP_DAYS = 180
@@ -1278,6 +1311,7 @@ class Store:
             claude=ClaudeCfg(api_key=s["claude_api_key"], budget_usd=_float(s["claude_budget_usd"]),
                              fallback=s["claude_fallback"] == "1"),
             coach=CoachCfg(mode=profile.mode, language=profile.language,
+                           engine=s["coach_engine"] if s["coach_engine"] in ("rounds", "findings") else "rounds",
                            playbook=str(pdir / "playbook.yaml"), notes_dir=str(pdir / "notes")),
             video=VideoCfg(minimap_roi=parse_roi(s["minimap_roi"]), killfeed_roi=parse_roi(s["killfeed_roi"]),
                            sample_fps=float(s["sample_fps"])),

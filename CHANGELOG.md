@@ -4,6 +4,26 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.11.0
+The coaching core, rebuilt around checked facts. Nothing is removed: the round-by-round coaching stays the default.
+- **One match timeline** (`nexus/timeline.py`): rounds, kills, plants and defuses, and every player's positions, each
+  sample marked with where it came from and how much to trust it (the replay file and HenrikDev's kill snapshots
+  1.0, the minimap in the recording 0.6). Adapters fill it from the match data and from the replay file or the VOD.
+- **Findings**: code checks every round for what likely cost it: our first death of the round, deaths nobody traded
+  within 5 seconds, deaths with no teammate within 18 m, a lead thrown (a player up or more and lost), plants lost,
+  retakes not made with the players for it, and full buys lost to an eco or force. One finding per moment, numbered
+  F1, F2…, each with the round, the time, the place and the numbers. Every report lists them: in a new section on
+  top, and in each round under *What the data shows*.
+- **Findings first** (Settings › Model › *How the coach works*): instead of a model call per round (about 25), one
+  call ranks the findings, links them into 2–5 issues and writes what to do and practise. Every issue has to cite its
+  findings; code throws away any that cites none, takes the rounds from the findings (not the model), and only allows
+  "solid" with 3+ findings in 2+ rounds. The report says how many claims were dropped.
+- **Quality check** (Coach › Quality): label your own matches (*Label this match* on a report's job page: one line per
+  thing that cost rounds, e.g. `7, 12: untraded: our entry died alone on B`). Nexus then counts how many of them the
+  findings and the coaching find, and how many claims were made up. *Run the check now* does the findings in seconds;
+  `nexus eval --data data` (or `--model NAME`) runs the model too, so models and prompt changes can be compared with
+  numbers.
+
 ## 5.10.0
 Groundwork: faster tests, a written spec, and coaching jobs that survive a restart of the site. Nothing changes in
 how Nexus looks or what it does.

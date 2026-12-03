@@ -106,6 +106,23 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
   <button data-f="{{ rounds|rejectattr('team_facts.won')|map(attribute='number')|join(',') }}">Lost {{ rounds|rejectattr('team_facts.won')|list|length }}</button>
 </div></section>
 
+{% if coaching or findings %}<section class="card review" id="findings">{# 5.11 #}
+<h2>{{ 'What cost rounds' if coaching and coaching.issues else 'What the data shows' }}</h2>
+{% if coaching and coaching.error %}<p class="err">The model failed on the findings: {{ coaching.error }}. The findings below are from the data alone.</p>{% endif %}
+{% if coaching and coaching.headline %}<p class="headline">{{ coaching.headline }}</p>{% endif %}
+{% for i in (coaching.issues if coaching else []) %}<div class="issue"><b>{{ i.title }}</b>
+<span class="chip {{ 'g' if i.confidence == 'solid' else 'a' }}">{{ i.confidence }}</span>
+{% for n in i.rounds %}<a class="rref" href="#r{{ n }}" onclick="openRound({{ n }});return false">R{{ n }}</a>{% endfor %}
+<div>{{ i.what_happened }}</div>{% if i.do_instead %}<div>→ {{ i.do_instead }}</div>{% endif %}
+{% if i.practice %}<div class="ev">Practise: {{ i.practice }}</div>{% endif %}
+<details class="ev"><summary>The data behind it ({{ i.findings|length }})</summary><ul>{% for fid in i.findings %}{% if fid in fmap %}<li>{{ fmap[fid].line }}</li>{% endif %}{% endfor %}</ul></details>
+</div>{% endfor %}
+{% if coaching and coaching.dropped %}<p class="ev">{{ coaching.dropped|length }} claim{{ '' if coaching.dropped|length == 1 else 's' }} dropped: no finding behind {{ 'it' if coaching.dropped|length == 1 else 'them' }}.</p>{% endif %}
+{% if findings and not (coaching and coaching.issues) %}<ul>{% for f in findings[:12] %}<li><a class="rref" href="#r{{ f.round }}" onclick="openRound({{ f.round }});return false">R{{ f.round }}</a> {{ f.line.split(': ', 1)[1] if ': ' in f.line else f.line }}</li>{% endfor %}</ul>
+{% if findings|length > 12 %}<p class="ev">{{ findings|length - 12 }} more in the rounds below.</p>{% endif %}{% endif %}
+<p class="ev">Findings are checked by code against the match data{% if meta.positions %} and the {{ 'replay file' if meta.positions == 'replay' else 'recording' }}{% endif %}.</p>
+</section>{% endif %}
+
 {% if review %}<section class="card review"><h2>Match review</h2>
 {% if review.error %}<p class="err">Match review failed: {{ review.error }}</p>{% endif %}
 {% if review.headline %}<p class="headline">{{ review.headline }}</p>{% endif %}
@@ -230,6 +247,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 {% if r.summary_ok %}<span class="rsum">{{ r.summary_ok }}</span>{% endif %}
 <div class="rbody">
 {% if r.summary_ok %}<p class="lead">{{ r.summary_ok }}</p>{% endif %}
+{% if fround.get(r.number) %}<div class="ev"><b>What the data shows:</b><ul>{% for x in fround[r.number] %}<li>{{ x.id }} {{ x.line.split(': ', 1)[1] if ': ' in x.line else x.line }}</li>{% endfor %}</ul></div>{% endif %}
 {% if f.error %}<p class="err">LLM failed for this round: {{ f.error }}</p>{% endif %}
 {% if f.key_moment %}<p data-fb="{{ r.number }}" data-who="key"><b>Key moment {{ f.key_moment.time }}:</b> {{ f.key_moment.what }}</p>{% endif %}
 {% if f.check_in_vod %}<p class="muted"><b>Check in the VOD:</b> {{ f.check_in_vod }}</p>{% endif %}
@@ -344,6 +362,9 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
         meta=report["meta"], ts=report["team_stats"], ps=report["player_stats"],
         rounds=[_defaults(r) for r in report["rounds"]], review=report.get("match_review") or {},
         team_review=report.get("team_review"),
+        findings=report.get("findings") or [], coaching=report.get("coaching"),
+        fmap={f["id"]: f for f in report.get("findings") or []},
+        fround=_by_round(report.get("findings") or []),
         vod=vod_rel, sync=report.get("sync") or {}, halves=halves, starts=json.dumps(starts),
         replay_json=replay_json, weapons=weapons,
         replay_js=(Path(__file__).parent / "replay.js").read_text(encoding="utf-8"),
@@ -367,6 +388,13 @@ def _useful_summary(s: str | None) -> str | None:
     if GENERIC_SUMMARY.match(s) and len(s) < 90:
         return None
     return s
+
+
+def _by_round(findings: list[dict]) -> dict[int, list[dict]]:
+    out: dict[int, list[dict]] = {}
+    for f in findings:
+        out.setdefault(int(f.get("round") or 0), []).append(f)
+    return out
 
 
 def _defaults(r: dict) -> dict:
