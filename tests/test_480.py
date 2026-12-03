@@ -67,7 +67,8 @@ def test_post_and_tick(app, monkeypatch):  # noqa: F811 (fixture)
         c.post(f"/api/teams/{tid}/review-evening/{ev}", json={"action": "strat", "round": r["n"], "strat": sid_})
     rep = app.extensions["nexus"]["team_report"](store.team(tid))
     assert rep["strats"][0].startswith(f"2 rounds tagged this week, {sum(r['won'] for r in att)} won: A split")
-    assert rep["econ"] and rep["drills"] and "🏆 Match" in "\n".join(rep["next"])      # 4.82: the week ahead
+    week = "\n".join(rep["next"])                         # 4.82: the week ahead (5.9.1: a playoffs week counts too)
+    assert rep["econ"] and rep["drills"] and ("🏆 Match" in week or "🏆 Playoffs" in week)
     sent = []
     monkeypatch.setattr(discord, "post", lambda url, content="", embeds=None, **kw: sent.append((url, embeds)))
     tick = next(f for f in app.extensions["nexus"]["ticks"] if f.__name__ == "tick_report")

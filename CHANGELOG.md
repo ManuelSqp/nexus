@@ -4,6 +4,10 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.9.1
+- Tests: the team report test expected a regular Premier match in the coming week; in a playoffs week (like now) the
+  day is called *Playoffs*, so it failed on GitHub. Both count now. Nothing changes in Nexus itself.
+
 ## 5.9.0
 - **Email on a login from a new address**: when an account logs in (website or Nexus app) from a network it has never
   logged in from before, its email gets a short note with the time, the address, the browser and how ("Not you? Change
