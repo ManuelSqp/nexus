@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.9.1** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.10.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -32,7 +32,7 @@ git clone https://github.com/ManuelSqp/valcoach.git && cd valcoach
 python3 -m venv .venv          # Python 3.11 or newer
 source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q -n auto             # ~800 tests on all cores (pytest-xdist), builds a synthetic match + VOD
+pytest -q -n auto             # ~700 tests in tests/<area>/, about 7 minutes on two cores (see AGENTS.md)
 ollama pull qwen3.8:27b       # default; alternatives below
 ```
 
@@ -1012,6 +1012,22 @@ journalctl -u nexus -f                         # logs
 ```
 
 After an update: `git pull`, `pip install -e .` in the venv, then `sudo systemctl restart nexus`.
+
+**Coaching jobs in their own process (optional, 5.10).** Normally the web app also runs the coaching jobs and the
+scheduled work, so restarting it stops a coaching run in the middle. With a second service, `nexus worker` runs them
+instead and a restart of the site doesn't touch them:
+
+```bash
+sudo cp deploy/nexus-worker.service /etc/systemd/system/
+sudo nano /etc/systemd/system/nexus-worker.service    # User= and paths, like nexus.service
+sudo systemctl edit nexus                             # add: [Service] and Environment=NEXUS_WORKER=external
+sudo systemctl daemon-reload
+sudo systemctl enable --now nexus-worker
+sudo systemctl restart nexus
+```
+
+The health page (Server › Health) shows whether the worker checks in. Stopping or restarting `nexus-worker` waits
+for a running coaching job (up to 30 minutes). Without `NEXUS_WORKER=external` everything stays in one process.
 The service may only write to `data/`; if a recordings folder lives somewhere
 else, it still works (read-only is enough). Backups to another folder (Settings › Backups) need that folder
 added to the service as `ReadWritePaths=/path/to/backups`; it must be inside `/mnt`, `/media`, `/srv`, `/home`,

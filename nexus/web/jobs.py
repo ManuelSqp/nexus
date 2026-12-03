@@ -21,6 +21,7 @@ class JobRunner:
         self.workers = max(1, workers)
         self.ex = ThreadPoolExecutor(max_workers=self.workers, thread_name_prefix="coach")
         self.on_finish = None          # (job_id, status) -> None, e.g. a push notification
+        self.passive = False           # 5.10: `nexus worker` runs the jobs; this process only queues them
 
     def recover(self) -> None:
         """After a restart: running jobs were interrupted, queued ones start again."""
@@ -30,8 +31,11 @@ class JobRunner:
         for j in self.store.jobs_with_status("queued"):
             self.submit(j.id)
 
-    def submit(self, job_id: str) -> None:
-        self.ex.submit(self._run, job_id)
+    def submit(self, job_id: str):
+        """Run the job in the pool (-> its future), or, with a separate worker, leave it queued for that (-> None)."""
+        if self.passive:
+            return None
+        return self.ex.submit(self._run, job_id)
 
     def report_dir(self, job_id: str) -> Path:
         return self.store.data_dir / "reports" / job_id

@@ -186,6 +186,13 @@ def cmd_notes(cfg: Config, args) -> None:
     print(p)
 
 
+def cmd_worker(cfg: Config, args) -> None:
+    """5.10: coaching jobs and scheduled work in their own process (the web app with NEXUS_WORKER=external)."""
+    from .web.worker import run
+    seed = Path(args.config) if Path(args.config).exists() else None
+    run(Path(args.data).resolve(), config_seed=seed)
+
+
 def cmd_web(cfg: Config, args) -> None:
     from .web import create_app, serve
     seed = Path(args.config) if Path(args.config).exists() else None
@@ -206,6 +213,9 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--host", default="0.0.0.0", help="0.0.0.0 = reachable from your LAN")
     w.add_argument("--port", type=int, default=10070)
     w.add_argument("--data", default="data", help="folder for the database, cache, uploads and reports")
+
+    wk = sub.add_parser("worker", help="run coaching jobs and scheduled work (with NEXUS_WORKER=external on the web app)")
+    wk.add_argument("--data", default="data", help="the same data folder as the web app")
 
     h = sub.add_parser("history", help="list recent matches")
     h.add_argument("--size", type=int, default=10)
@@ -262,7 +272,7 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
     try:
-        {"web": cmd_web, "history": cmd_history, "coach": cmd_coach, "sync": cmd_sync,
+        {"web": cmd_web, "worker": cmd_worker, "history": cmd_history, "coach": cmd_coach, "sync": cmd_sync,
          "calibrate-minimap": cmd_calibrate, "notes-template": cmd_notes,
          "vrfkit-update": cmd_vrfkit_update, "build-game": cmd_build_game}[args.cmd](cfg, args)
     except HenrikError as e:

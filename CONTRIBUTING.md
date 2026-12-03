@@ -12,10 +12,14 @@ pre-commit install                                      # ruff runs before every
 The tests need no API keys and no Ollama: they build their own synthetic matches and a short synthetic VOD.
 
 ```bash
-pytest -q                    # the whole suite (a few minutes)
+pytest -q -n auto            # the whole suite (about 7 minutes on two cores)
+pytest -q -n auto -m "not slow"   # without video, 3D builds and whole coaching jobs
+pytest -q tests/team         # one area (core, coach, replay, training, team, accounts, app, ui)
 pytest -q -k aim             # only tests with "aim" in the name
 ruff check nexus tests desktop    # the same lint check as CI
 ```
+
+Read [AGENTS.md](AGENTS.md) first: what Nexus is for, the hard rules, and where tests go.
 
 ## Pull requests
 

@@ -1,0 +1,143 @@
+"""Shared helpers for the tests (5.10): signing in, users, profiles, uploads, jobs, a Premier team, a fake model.
+Fixtures (`app`, `synthetic`) are in conftest.py; tests import helpers from here, never from another test file."""
+import json
+import shutil
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import synth  # noqa: E402,F401
+
+MATCH_ID = "synthetic-match-0001"
+ADMIN_PW = "admin-pass-123"
+
+
+def prepare_data(data: Path, synthetic) -> None:
+    cache = data / "cache"
+    (cache / "matches").mkdir(parents=True, exist_ok=True)
+    shutil.copy(synthetic["cache"] / "valorant_api_maps.json", cache / "valorant_api_maps.json")
+    shutil.copy(synthetic["match"], cache / "matches" / f"{MATCH_ID}.json")
+
+
+def setup_admin(app, username="manuel"):
+    c = app.test_client()
+    r = c.post("/setup", data={"username": username, "password": ADMIN_PW, "password2": ADMIN_PW})
+    assert r.status_code == 302, r.data
+    store = app.extensions["nexus"]["store"]
+    store.update_user(store.user_by_name(username).id, vod_dir=app.recordings)
+    return c
+
+
+def login(app, username, password):
+    c = app.test_client()
+    r = c.post("/login", data={"username": username, "password": password})
+    assert r.status_code == 302, r.data
+    return c
+
+
+def make_user(app, admin_client, username, password="user-pass-123", **extra):
+    r = admin_client.post("/admin/users", data={"username": username, "password": password, **extra})
+    assert r.status_code == 302
+    return login(app, username, password)
+
+
+def send_upload(client, data: bytes, name="clip.mp4"):
+    """What the coach page's script does: ask to start, then send the file in chunks."""
+    r = client.post("/api/uploads", json={"name": name, "size": len(data)})
+    assert r.status_code == 200, r.data
+    uid, chunk = r.json["id"], r.json["chunk"]
+    for offset in range(0, len(data), chunk):
+        r = client.put(f"/api/uploads/{uid}?offset={offset}", data=data[offset:offset + chunk])
+        assert r.status_code == 200 and r.json["received"] == min(offset + chunk, len(data))
+    return uid
+
+
+def wait_job(client, jid, timeout=300):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        d = client.get(f"/api/jobs/{jid}").get_json()
+        if d["status"] in ("done", "error"):
+            return d
+        time.sleep(0.5)
+    raise TimeoutError(jid)
+
+
+def add_profile(client, name="adv1ce", tag="#LFT"):
+    r = client.post("/profiles/new", data={"name": name, "tag": tag, "region": "eu", "platform": "pc",
+                                           "mode": "both", "language": "English",
+                                           "playbook": "principles: ['trade every entry']"})
+    assert r.status_code == 302, r.data
+    return int(r.headers["Location"].rstrip("/").split("/")[-1])
+
+
+def _wait_stats(app, key, timeout=60):
+    sr = app.extensions["nexus"]["stats"]
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        st = sr.status(key)
+        if st and st["status"] in ("done", "error"):
+            return st
+        time.sleep(0.1)
+    raise TimeoutError(key)
+
+
+class _FakeModel:
+    """Answers the batch-2 schemas (game plans, weekly focus)."""
+
+    def __init__(self, url, model, *a, **k):
+        self.model = "fake-model"
+
+    def check(self):
+        pass
+
+    def chat_json(self, system, user, schema):
+        props = schema["properties"]
+        if "plans" in props:
+            players = props["plans"]["items"]["properties"]["steps"]["items"]["properties"]["player"]["enum"]
+            return {"plans": [{"title": f"Plan {i}", "side": "attack" if i < 2 else "defense", "idea": "Fake A, lurk B",
+                               "when_to_use": "after a won pistol", "timing": "1:20 fake, 1:05 lurk",
+                               "if_then": ["If they rotate early, hit A"], "why": "B plants won 60%",
+                               "steps": [{"player": p, "what": f"{p} does job {i}"} for p in players]} for i in range(3)]}
+        if "number_to_watch" in props:
+            return {"focus": "Fall back after the first kill", "why": "KAST 61%", "in_game": ["Fall back", "Call it"],
+                    "number_to_watch": {"metric": "KAST", "now": "61%", "goal": "70%"}}
+        raise AssertionError(list(props))
+
+
+def _premier_team(app, c, monkeypatch):
+    import synth_history as sh
+    from nexus import pipeline
+    history = sh.build_history(30)
+    monkeypatch.setattr(pipeline, "get_client", lambda cfg: sh.FakeHenrikPremier(history, full_depth=10, roster_in_match=True))
+    store = app.extensions["nexus"]["store"]
+    # the importer caches full matches; the fake doesn't, so put them where the team data looks
+    cache = Path(store.data_dir) / "cache" / "matches"
+    cache.mkdir(parents=True, exist_ok=True)
+    for d in history:
+        (cache / f"{d['metadata']['match_id']}.json").write_text(json.dumps({"status": 200, "data": d}))
+    r = c.post("/teams", data={"premier_name": "Red Squad#RED", "premier_region": "eu"})
+    tid = int(r.headers["Location"].rsplit("/", 1)[1])
+    assert _wait_stats(app, f"premier:{tid}")["status"] == "done"
+    for m in store.team(tid).member_list:
+        _wait_stats(app, f"import:{m['pid']}")
+    return tid
+
+
+def _run_with_model(app, c, monkeypatch, answer, parallel=1):
+    """One coaching run; answer(n) is called for the n-th model request and may raise."""
+    from nexus.coach.ollama import Ollama
+    pid = add_profile(c)
+    ext = app.extensions["nexus"]
+    store = ext["store"]
+    store.set("ollama_parallel", str(parallel))
+    calls = []
+
+    def chat_json(self, *a, **k):
+        calls.append(1)
+        return answer(len(calls))
+    monkeypatch.setattr(Ollama, "check", lambda self: None)
+    monkeypatch.setattr(Ollama, "chat_json", chat_json)
+    store.create_job("j1", pid, MATCH_ID, "both", options={"team_review": True})
+    ext["runner"]._run("j1")
+    return store.job("j1"), calls

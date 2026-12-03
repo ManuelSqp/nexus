@@ -25,8 +25,8 @@ jobs:
 
   pytest:
     runs-on: ubuntu-latest
-    # 5.3.3: the suite takes about an hour on one core, so it runs on every core (pytest-xdist, -n auto)
-    timeout-minutes: 45
+    # 5.10: about 7 minutes on two cores (the synthetic match + VOD is built once per worker, not per test file)
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

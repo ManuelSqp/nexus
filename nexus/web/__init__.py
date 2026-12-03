@@ -101,7 +101,10 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     store = Store(data_dir)
     store.seed_from_config(config_seed)
     runner = JobRunner(store, int(store.get("workers") or 1))
-    if start_workers:
+    from .worker import external as _worker_external
+    worker_elsewhere = start_workers and _worker_external()      # 5.10: `nexus worker` runs jobs and the scheduler
+    runner.passive = worker_elsewhere
+    if start_workers and not worker_elsewhere:
         runner.recover()
 
     uploads = Uploads(store.data_dir / "tmp")
@@ -1687,7 +1690,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_accounts(app, store, admin_required, log_in)
     register_two_factor(app, store, admin_required, log_in)  # 5.6: two-factor login
     register_security(app, store, admin_required)           # 5.8: the security log, two-factor for admins
-    if start_workers:
+    def start_background() -> None:
+        """The scheduler: weekly letters, nightly syncs, the ticks (reminders, backups, Discord…). Runs in the web
+        app, or with NEXUS_WORKER=external in `nexus worker` (5.10)."""
         from . import backup as _backup
         app.extensions["nexus"].setdefault("ticks", []).append(lambda: _backup.tick(store))
         if "match_window" in app.extensions["nexus"]:
@@ -1695,6 +1700,10 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             app.extensions["nexus"]["ticks"].append(lambda: _push2.match_day_tick(store, app.extensions["nexus"]["match_window"]))
         stats_runner.start_scheduler(app.extensions["nexus"]["weekly_job"], app.extensions["nexus"]["nightly_job"],
                                      extra=app.extensions["nexus"].get("ticks", []))
+    app.extensions["nexus"]["start_background"] = start_background
+    app.extensions["nexus"]["worker_elsewhere"] = worker_elsewhere
+    if start_workers and not worker_elsewhere:
+        start_background()
     return app
 
 
