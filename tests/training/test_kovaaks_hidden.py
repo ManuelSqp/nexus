@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import add_profile, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.stats import kovaaks as kv  # noqa: E402
 
 
@@ -40,8 +41,8 @@ def test_no_kovaaks_on_the_pages(app):  # noqa: F811 (fixture)
     assert c.post(f"/profiles/{pid}/aim", data={"action": "add", "name": "x", "kind": "kovaaks", "code": "KovaaKsAbc"}).status_code == 400
     assert c.post(f"/api/profiles/{pid}/aim/find-playlists").status_code == 404
     # nothing was deleted: the scores and the routine are still stored
-    assert json.loads(aim_json.read_text())["kovaaks"]
-    assert json.loads(upath.read_text())["routines"][0]["code"] == "KovaaKsOldCode"
+    assert ds.read(aim_json)["kovaaks"]
+    assert ds.read(upath)["routines"][0]["code"] == "KovaaKsOldCode"
 
 
 def test_switch_brings_it_back(app, monkeypatch):  # noqa: F811 (fixture)

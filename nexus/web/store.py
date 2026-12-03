@@ -463,89 +463,96 @@ class Store:
         return c
 
     def _migrate(self) -> None:
+        """5.12: numbered migrations (migrations.py); number 1 is the baseline below."""
+        from . import migrations
         c = sqlite3.connect(self.db_path, timeout=30, isolation_level=None)
         try:
-            # WAL: readers don't wait for a writer (pages keep loading while a job saves); stays set in the file
-            try:
-                c.execute("PRAGMA journal_mode = WAL")
-            except sqlite3.OperationalError:          # e.g. a network share that can't do WAL: keep the default
-                pass
-            c.execute("PRAGMA foreign_keys = OFF")     # table rebuild must not cascade-delete jobs
-            c.executescript(SCHEMA)
-            cols = [r[1] for r in c.execute("PRAGMA table_info(profiles)")]
-            if "owner_id" not in cols:
-                # v2.1 database: profiles without owners -> rebuild, owners assigned at first setup
-                c.execute("BEGIN")
-                c.execute(PROFILES_TABLE.format(name="profiles_new"))
-                c.execute("INSERT INTO profiles_new(id, owner_id, name, tag, region, platform, mode, language, "
-                          "playbook, created_at) SELECT id, NULL, name, tag, region, platform, mode, language, "
-                          "playbook, created_at FROM profiles")
-                c.execute("DROP TABLE profiles")
-                c.execute("ALTER TABLE profiles_new RENAME TO profiles")
-                c.execute("COMMIT")
-            tcols = [r[1] for r in c.execute("PRAGMA table_info(teams)")]
-            if "premier" not in tcols:
-                # v2.10 database: Premier team link (name, tag, region, placement)
-                c.execute("ALTER TABLE teams ADD COLUMN premier TEXT NOT NULL DEFAULT '{}'")
-            if "discord" not in tcols:
-                # v2.11 database: Discord webhooks and the weekly schedule
-                c.execute("ALTER TABLE teams ADD COLUMN discord TEXT NOT NULL DEFAULT '{}'")
-            if "sync" not in tcols:
-                # v2.15 database: nightly automatic sync
-                c.execute("ALTER TABLE teams ADD COLUMN sync TEXT NOT NULL DEFAULT '{}'")
-            if "comp_method" not in tcols:
-                # v4.9 database: comp suggestions with map rules ("rules") or from the stats only ("stats", as before)
-                c.execute("ALTER TABLE teams ADD COLUMN comp_method TEXT NOT NULL DEFAULT 'rules'")
-            ucols = [r[1] for r in c.execute("PRAGMA table_info(users)")]
-            if "email" not in ucols:
-                # 5.5 database: an email address for "Forgot your password?"
-                c.execute("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''")
-            if "totp_secret" not in ucols:
-                # 5.6 database: two-factor login
-                c.execute("ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''")
-                c.execute("ALTER TABLE users ADD COLUMN totp_backup TEXT NOT NULL DEFAULT '[]'")
-                c.execute("ALTER TABLE users ADD COLUMN totp_last INTEGER NOT NULL DEFAULT 0")
-            c.execute("CREATE TABLE IF NOT EXISTS quality_labels (match_id TEXT NOT NULL, puuid TEXT NOT NULL, "
-                      "profile_id INTEGER, user_id INTEGER, labels TEXT NOT NULL DEFAULT '[]', updated TEXT NOT NULL, "
-                      "PRIMARY KEY(match_id, puuid))")                              # 5.11: the quality check
-            c.execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, "
-                      "kind TEXT NOT NULL, user_id INTEGER, username TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', "
-                      "detail TEXT NOT NULL DEFAULT '')")                     # 5.8: the security log
-            c.execute("CREATE INDEX IF NOT EXISTS events_at ON events(at)")
-            c.execute("CREATE TABLE IF NOT EXISTS tokens (token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, "
-                      "user_id INTEGER, team_id INTEGER, profile_id INTEGER, expires REAL NOT NULL, "
-                      "used INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)")     # 5.5: reset and invite links
-            if "display_name" not in ucols:
-                # v2.11 database: in-game name shown to teammates
-                c.execute("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''")
-            if "prefs" not in ucols:
-                # v2.20 database: look & feel per user
-                c.execute("ALTER TABLE users ADD COLUMN prefs TEXT NOT NULL DEFAULT '{}'")
-            if "last_seen" not in ucols:
-                # v2.23.1 database: when someone was last on the site
-                c.execute("ALTER TABLE users ADD COLUMN last_seen TEXT NOT NULL DEFAULT ''")
-            if "perms" not in ucols:
-                # v2.21 database: rights an admin can give without making someone admin
-                c.execute("ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT ''")
-            acols = [r[1] for r in c.execute("PRAGMA table_info(team_access)")]
-            if "role" not in acols:
-                # 5.2 database: people added to a team can view (member) or manage it like its owner (manager)
-                c.execute("ALTER TABLE team_access ADD COLUMN role TEXT NOT NULL DEFAULT 'member'")
-            jcols = [r[1] for r in c.execute("PRAGMA table_info(jobs)")]
-            if "share_token" not in jcols:
-                # v3.4 database: read-only links to a report
-                c.execute("ALTER TABLE jobs ADD COLUMN share_token TEXT NOT NULL DEFAULT ''")
-            cols = [r[1] for r in c.execute("PRAGMA table_info(profiles)")]
-            if "position" not in cols:
-                # v2.2 database: add the drag-and-drop order, starting alphabetical
-                c.execute("ALTER TABLE profiles ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
-                rows = c.execute("SELECT id FROM profiles ORDER BY owner_id, name COLLATE NOCASE").fetchall()
-                c.execute("BEGIN")
-                for i, (pid,) in enumerate(rows):
-                    c.execute("UPDATE profiles SET position = ? WHERE id = ?", (i, pid))
-                c.execute("COMMIT")
+            self.migrated = migrations.run(c, self._baseline)
         finally:
             c.close()
+
+    def _baseline(self, c: sqlite3.Connection) -> None:
+        """Migration 1: everything up to 5.11, as checks that are safe to run on a database of any earlier version.
+        Don't add to it: a new change is a new numbered migration in migrations.py."""
+        # WAL: readers don't wait for a writer (pages keep loading while a job saves); stays set in the file
+        try:
+            c.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.OperationalError:          # e.g. a network share that can't do WAL: keep the default
+            pass
+        c.execute("PRAGMA foreign_keys = OFF")     # table rebuild must not cascade-delete jobs
+        c.executescript(SCHEMA)
+        cols = [r[1] for r in c.execute("PRAGMA table_info(profiles)")]
+        if "owner_id" not in cols:
+            # v2.1 database: profiles without owners -> rebuild, owners assigned at first setup
+            c.execute("BEGIN")
+            c.execute(PROFILES_TABLE.format(name="profiles_new"))
+            c.execute("INSERT INTO profiles_new(id, owner_id, name, tag, region, platform, mode, language, "
+                      "playbook, created_at) SELECT id, NULL, name, tag, region, platform, mode, language, "
+                      "playbook, created_at FROM profiles")
+            c.execute("DROP TABLE profiles")
+            c.execute("ALTER TABLE profiles_new RENAME TO profiles")
+            c.execute("COMMIT")
+        tcols = [r[1] for r in c.execute("PRAGMA table_info(teams)")]
+        if "premier" not in tcols:
+            # v2.10 database: Premier team link (name, tag, region, placement)
+            c.execute("ALTER TABLE teams ADD COLUMN premier TEXT NOT NULL DEFAULT '{}'")
+        if "discord" not in tcols:
+            # v2.11 database: Discord webhooks and the weekly schedule
+            c.execute("ALTER TABLE teams ADD COLUMN discord TEXT NOT NULL DEFAULT '{}'")
+        if "sync" not in tcols:
+            # v2.15 database: nightly automatic sync
+            c.execute("ALTER TABLE teams ADD COLUMN sync TEXT NOT NULL DEFAULT '{}'")
+        if "comp_method" not in tcols:
+            # v4.9 database: comp suggestions with map rules ("rules") or from the stats only ("stats", as before)
+            c.execute("ALTER TABLE teams ADD COLUMN comp_method TEXT NOT NULL DEFAULT 'rules'")
+        ucols = [r[1] for r in c.execute("PRAGMA table_info(users)")]
+        if "email" not in ucols:
+            # 5.5 database: an email address for "Forgot your password?"
+            c.execute("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+        if "totp_secret" not in ucols:
+            # 5.6 database: two-factor login
+            c.execute("ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''")
+            c.execute("ALTER TABLE users ADD COLUMN totp_backup TEXT NOT NULL DEFAULT '[]'")
+            c.execute("ALTER TABLE users ADD COLUMN totp_last INTEGER NOT NULL DEFAULT 0")
+        c.execute("CREATE TABLE IF NOT EXISTS quality_labels (match_id TEXT NOT NULL, puuid TEXT NOT NULL, "
+                  "profile_id INTEGER, user_id INTEGER, labels TEXT NOT NULL DEFAULT '[]', updated TEXT NOT NULL, "
+                  "PRIMARY KEY(match_id, puuid))")                              # 5.11: the quality check
+        c.execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, "
+                  "kind TEXT NOT NULL, user_id INTEGER, username TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', "
+                  "detail TEXT NOT NULL DEFAULT '')")                     # 5.8: the security log
+        c.execute("CREATE INDEX IF NOT EXISTS events_at ON events(at)")
+        c.execute("CREATE TABLE IF NOT EXISTS tokens (token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, "
+                  "user_id INTEGER, team_id INTEGER, profile_id INTEGER, expires REAL NOT NULL, "
+                  "used INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)")     # 5.5: reset and invite links
+        if "display_name" not in ucols:
+            # v2.11 database: in-game name shown to teammates
+            c.execute("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''")
+        if "prefs" not in ucols:
+            # v2.20 database: look & feel per user
+            c.execute("ALTER TABLE users ADD COLUMN prefs TEXT NOT NULL DEFAULT '{}'")
+        if "last_seen" not in ucols:
+            # v2.23.1 database: when someone was last on the site
+            c.execute("ALTER TABLE users ADD COLUMN last_seen TEXT NOT NULL DEFAULT ''")
+        if "perms" not in ucols:
+            # v2.21 database: rights an admin can give without making someone admin
+            c.execute("ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT ''")
+        acols = [r[1] for r in c.execute("PRAGMA table_info(team_access)")]
+        if "role" not in acols:
+            # 5.2 database: people added to a team can view (member) or manage it like its owner (manager)
+            c.execute("ALTER TABLE team_access ADD COLUMN role TEXT NOT NULL DEFAULT 'member'")
+        jcols = [r[1] for r in c.execute("PRAGMA table_info(jobs)")]
+        if "share_token" not in jcols:
+            # v3.4 database: read-only links to a report
+            c.execute("ALTER TABLE jobs ADD COLUMN share_token TEXT NOT NULL DEFAULT ''")
+        cols = [r[1] for r in c.execute("PRAGMA table_info(profiles)")]
+        if "position" not in cols:
+            # v2.2 database: add the drag-and-drop order, starting alphabetical
+            c.execute("ALTER TABLE profiles ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+            rows = c.execute("SELECT id FROM profiles ORDER BY owner_id, name COLLATE NOCASE").fetchall()
+            c.execute("BEGIN")
+            for i, (pid,) in enumerate(rows):
+                c.execute("UPDATE profiles SET position = ? WHERE id = ?", (i, pid))
+            c.execute("COMMIT")
 
     def _exec(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
         with self._lock:

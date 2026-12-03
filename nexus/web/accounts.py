@@ -13,6 +13,7 @@ import time
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
+from .. import docstore
 from . import mail
 from .security import record
 from .store import validate_password, validate_username
@@ -217,7 +218,7 @@ def register(app, store, admin_required, log_in) -> None:
         quiz = False
         if p is not None:
             sr = ext.get("stats")
-            quiz = bool(sr) and (sr.games(p.id).path.parent / "role_quiz.json").exists()
+            quiz = bool(sr) and docstore.exists(sr.games(p.id).path.parent / "role_quiz.json")
         notify = bool(store.push_subs(u.id)) or any(s.get("notify") for s in read_statuses(store, u.id).values())
         out = [
             {"id": "account", "title": "Your account", "done": bool(u.display_name and u.email)},

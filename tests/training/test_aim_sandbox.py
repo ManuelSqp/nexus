@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import add_profile, make_user, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.stats import sandbox as sbx  # noqa: E402
 from nexus.stats import trainer as tr  # noqa: E402
 
@@ -67,8 +68,8 @@ def test_save_play_share_and_skills(app):  # noqa: F811 (fixture)
     tid = store.create_team(owner, "Squad")
     store.update_team(tid, members=[{"pid": pid, "kind": "starter"}])
     c.post(url, json={"id": sid, "from": "me", "scope": f"team:{tid}", "type": "onetap", "name": "My heads", "params": {"n": 2}})
-    assert json.loads((store.data_dir / "teams" / str(tid) / "sandbox.json").read_text())["items"][0]["id"] == sid
-    assert json.loads((store.data_dir / "sandbox" / f"user-{owner}.json").read_text())["items"] == []
+    assert ds.read(store.data_dir / "teams" / str(tid) / "sandbox.json")["items"][0]["id"] == sid
+    assert ds.read(store.data_dir / "sandbox" / f"user-{owner}.json")["items"] == []
     mate = make_user(app, c, "mate")
     store.add_team_access(tid, store.user_by_name("mate").id)
     mp = mate.get(f"/profiles/{pid}/trainer").data.decode()

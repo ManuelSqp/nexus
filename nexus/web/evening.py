@@ -21,6 +21,7 @@ from pathlib import Path
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
 
+from .. import docstore
 from .. import pipeline
 from ..parse import parse_match
 from ..discord import channel as _channel
@@ -40,17 +41,11 @@ _present: dict[tuple[int, str], dict[str, float]] = {}
 
 
 def _write(path: Path, data) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False))
-    tmp.replace(path)
+    docstore.write(path, data)                       # 5.12: the database, not a loose file
 
 
 def _read(path: Path):
-    try:
-        return json.loads(path.read_text())
-    except (OSError, ValueError):
-        return None
+    return docstore.read(path, None)
 
 
 def register(app, store, sr, get_team) -> None:

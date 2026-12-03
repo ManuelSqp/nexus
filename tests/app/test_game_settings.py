@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "desktop"))
 from helpers import ADMIN_PW, add_profile, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.stats import drills as dr  # noqa: E402
 from nexus.stats import gamesettings as gs  # noqa: E402
 from nexus.stats import trainer as tr  # noqa: E402
@@ -142,7 +143,7 @@ def test_server_takes_them_over(app):  # noqa: F811 (fixture)
     assert r["applied"] and r["changed"][0].startswith("sens ")
     store = app.extensions["nexus"]["store"]
     sr = app.extensions["nexus"]["stats"]
-    tj = json.loads((sr.games(pid).path.parent / "trainer.json").read_text())
+    tj = ds.read(sr.games(pid).path.parent / "trainer.json")
     assert tj["setup"]["sens"] == 0.35 and tj["setup"]["crosshair"]["color"] == "#ff0080" and tj["game"]["source"] == "client"
     keys = c.get("/api/aim/keys").get_json()["keys"]
     assert keys["ab_c"] == ["KeyF", ""] and keys["full"] == ["KeyH", ""] and keys["crouch"] == ["KeyC", ""]
@@ -159,14 +160,14 @@ def test_server_takes_them_over(app):  # noqa: F811 (fixture)
     c.post(f"/profiles/{pid}/trainer/game", data={})
     r = anon.post(f"/api/companion/players/{pid}/game-settings", json=game(floats={"MouseSensitivity": 0.3}), headers=H).get_json()
     assert not r["applied"] and r["changed"][0] == "sens 0.4 → 0.3"
-    assert json.loads((sr.games(pid).path.parent / "trainer.json").read_text())["setup"]["sens"] == 0.4
+    assert ds.read(sr.games(pid).path.parent / "trainer.json")["setup"]["sens"] == 0.4
     c.post(f"/profiles/{pid}/trainer/game", data={"do": "take"})
-    tj = json.loads((sr.games(pid).path.parent / "trainer.json").read_text())
+    tj = ds.read(sr.games(pid).path.parent / "trainer.json")
     assert tj["setup"]["sens"] == 0.3 and tj["follow_game"] is False
     # following again takes the game's at once
     c.post(f"/profiles/{pid}/trainer/setup", json={"sens": 0.5})
     c.post(f"/profiles/{pid}/trainer/game", data={"on": "1"})
-    assert json.loads((sr.games(pid).path.parent / "trainer.json").read_text())["setup"]["sens"] == 0.3
+    assert ds.read(sr.games(pid).path.parent / "trainer.json")["setup"]["sens"] == 0.3
     assert store is not None
     # the app's page knows the switch
     html = c.get("/this-pc").data.decode()

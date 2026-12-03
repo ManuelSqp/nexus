@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.12.0
+Data: one database, changed by numbered migrations. Nothing changes in what you see.
+- **Numbered migrations** (`nexus/web/migrations.py`): the database records which migration it's at; each new one runs
+  once, in order, in a transaction (a failed one changes nothing). Migration 1 is everything up to 5.11 (the checks
+  that used to run on every start), so any older database comes up to date.
+- **Practice files in the database** (`nexus/docstore.py`): the aim trainer, sound, callouts, badges, role and agent
+  quiz files of every player, the team aim routines, aim board and sandbox, and your own routines and scenarios used
+  to be loose JSON files guarded by locks in each module. They're now rows in the database (one statement per save:
+  no half-written files, no lock collisions between the site and the worker). Each file moves over by itself the
+  first time it's read and stays next to it as `<name>.moved`. Exports still contain them; deleting a player removes
+  them. The match cache, reports, scouting and review-evening folders stay files (they're listed folder by folder).
+
 ## 5.11.0
 The coaching core, rebuilt around checked facts. Nothing is removed: the round-by-round coaching stays the default.
 - **One match timeline** (`nexus/timeline.py`): rounds, kills, plants and defuses, and every player's positions, each

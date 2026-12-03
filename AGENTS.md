@@ -51,6 +51,9 @@ Modules may use the core's output. The core never imports from a module. The old
 - **Never commit** `data/` (database with keys and password hashes) or `config.toml`.
 - **Version:** the same number in `pyproject.toml`, `nexus/__init__.py`, `desktop/nexus_desktop/__init__.py` and the
   README's `**Version X**` line. Never tag by hand (the release workflow does).
+- **Data changes** go through a new numbered migration in `nexus/web/migrations.py` (never a bare `ALTER TABLE`,
+  never an edit to an old migration). Per-player and per-team state documents go through `nexus/docstore.py`
+  (`read`/`write`), which keeps them in the database.
 - **German:** text people read goes into `nexus/i18n/de.json` (`#` any number, `{x}` any text). Written with "ss",
   never "ß". Keys sorted, `indent=0`, `ensure_ascii=False`, no newline at the end.
 

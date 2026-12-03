@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import add_profile, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.stats import agentquiz as aq  # noqa: E402
 from nexus.stats import roles  # noqa: E402
 
@@ -54,7 +55,7 @@ def test_agent_quiz_page(app):  # noqa: F811 (fixture)
     assert 'id="result"' in page and "<h3 style=\"margin:0 0 4px\">Duelist</h3>" in page and "Initiator</h3>" not in page
     assert "Ask the coach about it" in page and "Which agent?" in page
     sr = app.extensions["nexus"]["stats"]
-    saved = json.loads((sr.games(pid).path.parent / "agent_quiz.json").read_text())
+    saved = ds.read(sr.games(pid).path.parent / "agent_quiz.json")
     assert len(saved["answers"]) == len(aq.eligible(["Duelist"])) and "run" not in saved
     assert not any(q["for"] and "Duelist" not in q["for"] for q in aq.QUESTIONS if q["id"] in saved["answers"])
     import nexus

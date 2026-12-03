@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import synth  # noqa: E402
 from helpers import add_profile, make_user, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.maps import _parse_maps  # noqa: E402
 from nexus.stats import callouts as co  # noqa: E402
 
@@ -77,7 +78,7 @@ def test_page_and_saving(app):  # noqa: F811 (fixture)
                                                        "asked": [{"label": p["label"], "ok": True, "ms": 900} for p in pts[:4]]})
     assert r.status_code == 200 and r.get_json()["is_best"] and r.get_json()["n"] == 12
     assert c.post(f"/profiles/{pid}/callouts/runs", json={"map": "Ascent", "mode": "name", "asked": []}).status_code == 400
-    stored = json.loads((store.data_dir / "profiles" / str(pid) / "stats" / "callouts.json").read_text())
+    stored = ds.read(store.data_dir / "profiles" / str(pid) / "stats" / "callouts.json")
     assert stored["runs"][0]["right"] == 4
     page = c.get(f"/profiles/{pid}/callouts?map=Ascent").data.decode()
     assert "Your maps" in page and "Name it: best" in page

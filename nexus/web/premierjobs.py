@@ -5,7 +5,6 @@ Uses the StatsRunner's single worker and status keys (`scout:<tid>`, `review:<ti
 are JSON files under data/teams/<tid>/ (scout/, reviews/)."""
 from __future__ import annotations
 
-import json
 import time
 import traceback
 from datetime import date
@@ -13,6 +12,7 @@ from pathlib import Path
 
 from ..parse import parse_match
 from ..stats.scouting import side_in_match, summarize
+from .. import docstore
 from .statsjobs import StatsRunner, slug
 
 SCOUT_MATCHES = 8          # recent Premier matches read per scouted team (cached forever after)
@@ -20,17 +20,11 @@ REVIEW_MAX = 3             # new matches reviewed per run
 
 
 def _write(path: Path, data) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False))
-    tmp.replace(path)
+    docstore.write(path, data)                       # 5.12: the database, not a loose file
 
 
 def _read(path: Path, default=None):
-    try:
-        return json.loads(path.read_text()) if path.exists() else default
-    except ValueError:
-        return default
+    return docstore.read(path, default)
 
 
 class PremierJobs:
