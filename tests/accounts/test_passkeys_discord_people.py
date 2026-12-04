@@ -125,3 +125,33 @@ def test_recap_numbers():
     assert recap.player(rows, since="2026-12-01") == {"games": 0}
     t = recap.team([{"name": "A", "stats": s}, {"name": "B", "stats": {"games": 0}}])
     assert t == {"most_games": "A", "best_kd": "A", "improved": "A"}
+
+
+def test_passkeys_behind_the_reverse_proxy(app, monkeypatch):  # noqa: F811 (fixture)
+    """5.16.3: Nginx Proxy Manager talks http to Nexus and says https in X-Forwarded-Proto: the passkey belongs to the
+    https address the browser shows (before: http, so every registration failed)."""
+    import webauthn
+    setup_admin(app)
+    h = {"Host": "nexus.example.ch", "X-Forwarded-Proto": "https"}
+    c = app.test_client()
+    c.post("/login", data={"username": "manuel", "password": ADMIN_PW}, headers=h)
+    r0 = c.post("/account/passkeys/options", headers=h)
+    assert r0.status_code == 200, (r0.status_code, r0.headers.get("Location"), r0.data[:200])
+    opts = r0.get_json()
+    assert opts["rp"]["id"] == "nexus.example.ch"
+    seen = {}
+
+    def fake(**kw):
+        seen.update(kw)
+        return SimpleNamespace(credential_id=b"c2", credential_public_key=b"pk", sign_count=0)
+    monkeypatch.setattr(webauthn, "verify_registration_response", fake)
+    assert c.post("/account/passkeys", json={"credential": {"id": "x"}}, headers=h).get_json()["ok"]
+    assert "https://nexus.example.ch" in seen["expected_origin"] and seen["expected_rp_id"] == "nexus.example.ch"
+    # a failure says why
+    monkeypatch.setattr(webauthn, "verify_registration_response",
+                        lambda **kw: (_ for _ in ()).throw(ValueError("Unexpected client data origin")))
+    c.post("/account/passkeys/options", headers=h)
+    r = c.post("/account/passkeys", json={"credential": {"id": "x"}}, headers=h)
+    assert r.status_code == 400 and "Unexpected client data origin" in r.get_json()["error"]
+    from nexus.web import discordlogin
+    assert discordlogin.AUTH

@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.16.3
+- **Passkeys behind the reverse proxy.** Adding a passkey failed with "The browser's answer didn't check out": Nginx
+  Proxy Manager talks plain http to Nexus, so Nexus expected the passkey for `http://…` while the browser made it for
+  `https://…`. Nexus now uses the address the browser shows (X-Forwarded-Proto from the proxy). The same fix goes for
+  the Discord login's return address and the saved site address used in Discord posts. A failed passkey now says why.
+
 ## 5.16.2
 - **The Nexus app gets built again.** Since 5.10 moved the tests into folders, the release build of the Windows app
   still looked for `tests/test_desktop.py` and stopped, so 5.10.0 to 5.16.1 have no app download. It runs
