@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Delete my account · Nexus{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="{{ url_for('account') }}">Account</a></div><h1>Delete my account</h1>
+    <div class="ctx">This can't be undone: a deleted account and its data can't be brought back.</div></div>
+</div>
+
+{% if stop %}
+<section class="card" id="del-stop">
+  {% for s in stop %}<div class="flash error">{{ s }}</div>{% endfor %}
+  <a class="btn ghost" href="{{ url_for('account') }}">Back to Account</a>
+</section>
+{% else %}
+<section class="card">
+  <h2>What's deleted</h2>
+  <ul class="small" style="margin:0;padding-left:18px;line-height:1.6">
+    <li>Your account: you can't log in with it any more, on any device.</li>
+    <li>Your players with their stats, reports, notes, clips and practice files.{% if players %} <span class="muted" translate="no">{{ players|map(attribute='riot_id')|join(', ') }}</span>{% endif %}</li>
+    <li>Your uploaded videos, the clips the Nexus app sent, your aim trainer, keys and sandbox, your conversations with the coach.</li>
+    <li>Your passkeys, logged-in devices, notifications and push subscriptions.</li>
+    {% if memberships %}<li>Your access to other people's teams. <span class="muted" translate="no">{{ memberships|map(attribute='name')|join(', ') }}</span></li>{% endif %}
+    {% if alone %}<li>Your teams that only you use. <span class="muted" translate="no">{{ alone|map(attribute='name')|join(', ') }}</span></li>{% endif %}
+  </ul>
+  <h2 style="margin-top:16px">What stays</h2>
+  <ul class="small" style="margin:0;padding-left:18px;line-height:1.6">
+    <li>The replay files: one per match, shared by everyone who played in it.</li>
+    <li>What you wrote in other people's teams (notes, strats, lineups), without your name.</li>
+    <li>The security log's lines about your account, for the admins (they're deleted after half a year).</li>
+  </ul>
+  <p class="small muted" style="margin:14px 0 0">Want a copy first? <a href="{{ url_for('account_export') }}">Download my data</a></p>
+</section>
+
+<form method="post" class="card" id="del-form" autocomplete="off"
+      data-q="Really delete your account and its data? This can't be undone." onsubmit="return confirm(this.dataset.q)">
+  {% if shared %}
+  <h2>Your teams other people use</h2>
+  <p class="small muted" style="margin-top:-4px">Give each one to someone in it, so they keep it (with its players, plans and history), or delete it.</p>
+  {% for s in shared %}
+  <div class="field"><label for="give-{{ s.team.id }}"><span translate="no">{{ s.team.name }}</span></label>
+    <select id="give-{{ s.team.id }}" name="give_{{ s.team.id }}">
+      {% for p in s.people %}<option value="{{ p.id }}"{{ ' selected' if loop.first }}>Give it to {{ p.label }}</option>{% endfor %}
+      <option value="delete">Delete it with my account</option>
+    </select></div>
+  {% endfor %}
+  {% endif %}
+  <h2>Confirm</h2>
+  <div class="field"><label for="del-confirm">Type your username to confirm</label>
+    <div class="hint" style="margin:0 0 6px" translate="no"><b>{{ u.username }}</b></div>
+    <input id="del-confirm" type="text" name="confirm" required autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+  <div class="field"><label for="del-pw">Your password</label>
+    <input id="del-pw" type="password" name="password" required autocomplete="current-password"></div>
+  {% if u.two_factor %}
+  <div class="field"><label for="del-code">A code from your authenticator app (or a backup code)</label>
+    <input id="del-code" type="text" name="code" required inputmode="numeric" autocomplete="one-time-code"></div>
+  {% endif %}
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn danger" type="submit">Delete my account for good</button>
+    <a class="btn ghost" href="{{ url_for('account') }}">Cancel</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

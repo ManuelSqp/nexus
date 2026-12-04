@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.23.3** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.24.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -656,6 +656,13 @@ so coaching them can fail.
   that off from the shell: `python -c "from nexus.web.store import Store; Store('data').set('require_2fa_admins', '')"`.)
 - **Login alerts** (5.9): a login from a network the account was never used from emails
   its owner (needs Settings › Email and an email under Account; untick it there to stop).
+- **Delete my account** (5.24, *Account › Delete my account*): anyone can delete their own account after typing
+  their username, their password and (with two-factor login) a code. Their players, reports, uploads, the Nexus app's
+  clips, aim and practice files, coach conversations, passkeys, devices and notifications go; the replay files stay
+  (shared by everyone in the match), and so do their notes, strats and lineups in other people's teams (without a name)
+  and the security log's lines. Teams they own that others use can be given to one of those people (players included).
+  Not for the last admin, and not while one of their reports is being made. An admin deleting a user (Users) removes
+  the same.
 - Forms are only accepted from the app's own pages (checked via the browser's
   `Origin` header). Behind a reverse proxy, keep the original `Host` header or
   set `X-Forwarded-Host`.
