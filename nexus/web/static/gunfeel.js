@@ -9,6 +9,7 @@
 // these feel close, not identical. They're all in PATTERNS below: change a number to tune a gun.
 // 5.18: why a shot missed (your aim, moving, the spray), frame times (FPS and 1 % lows), the field of view at 4:3, and
 // sensitivity from other games (the same cm per 360°).
+// 5.19: enemies who shoot back, Iron to Radiant (how fast they react and aim, how often they hit, how many headshots).
 (function (root) {
   'use strict';
   const D2R = Math.PI / 180;
@@ -250,8 +251,47 @@
   const cm360 = (sens, dpi, game = 'valorant') => (sens > 0 && dpi > 0 && YAW[game]
     ? Math.round(360 / (YAW[game] * sens) / dpi * 25.4) / 10 : null);
 
+  // ---------------------------------------------------------------- 5.19: enemies who shoot back
+  // Per rank: react (s from seeing you to starting to aim; the same as stats/drills.py SKILLS), aim (s to put the
+  // crosshair on you after that), hit (how often a shot hits you at 10 m, both standing), head (of the hits: to the
+  // head), control (how well they hold a spray: 1 = every bullet as good as the first)
+  const SKILLS = {
+    iron: {react: 0.75, aim: 0.35, hit: 0.32, head: 0.1, control: 0.4},
+    bronze: {react: 0.65, aim: 0.3, hit: 0.38, head: 0.14, control: 0.48},
+    silver: {react: 0.56, aim: 0.26, hit: 0.44, head: 0.18, control: 0.55},
+    gold: {react: 0.48, aim: 0.22, hit: 0.5, head: 0.22, control: 0.62},
+    platinum: {react: 0.42, aim: 0.18, hit: 0.56, head: 0.27, control: 0.68},
+    diamond: {react: 0.36, aim: 0.15, hit: 0.62, head: 0.32, control: 0.74},
+    ascendant: {react: 0.31, aim: 0.12, hit: 0.68, head: 0.38, control: 0.8},
+    immortal: {react: 0.27, aim: 0.1, hit: 0.74, head: 0.45, control: 0.86},
+    radiant: {react: 0.22, aim: 0.08, hit: 0.82, head: 0.55, control: 0.92},
+  };
+  // the chance one of his shots hits you: ctx = {dist (m), you (your speed), him (his speed), n (his bullet in the
+  // spray, 0 = the first), gun (his)}
+  function botHitChance(skill, ctx) {
+    const k = SKILLS[skill] || SKILLS.gold, d = Math.max(0, ctx.dist || 0);
+    const far = Math.max(0.45, Math.min(1, 1 - Math.max(0, d - 10) / 60));            // further: harder
+    const you = 1 - 0.35 * Math.min(1, Math.max(0, ctx.you || 0) / RUN);              // you moving: harder to hit
+    const his = 1 / (1 + moveError(ctx.gun || 'Vandal', ctx.him || 0) * 0.8);          // him moving: his shots go wide
+    const n = Math.max(0, ctx.n || 0);
+    const spray = n < 3 ? 1 : Math.max(0.35, 1 - (n - 2) * 0.09 * (1 - k.control));    // deep in a spray: worse
+    return Math.max(0, Math.min(0.97, k.hit * far * you * his * spray));
+  }
+  // one of his shots -> 'head' | 'body' | 'legs' | null (a miss)
+  function botShot(skill, ctx, rnd = Math.random) {
+    if (rnd() >= botHitChance(skill, ctx)) return null;
+    const k = SKILLS[skill] || SKILLS.gold, r = rnd();
+    return r < k.head ? 'head' : r > 0.92 ? 'legs' : 'body';
+  }
+  // how he fires: a spray up close, taps further out (or with a gun that's no good in a spray); -> seconds to the next
+  function botNext(gunName, rate, dist) {
+    const k = kindOf(gunName), tap = dist > 18 || k === 'sniper' || k === 'pistol' || k === 'shotgun';
+    return tap ? Math.max(1 / rate, patternOf(gunName).reset * 0.9) : 1 / rate;
+  }
+
   const api = {KIND, MOVE, PATTERNS, RUN, kindOf, patternOf, settle, spray, moveError, cone, shot, rides, sprayStats, aimed, kick,
-               shape, posed, ON_HEAD, why, whyShare, fpsStats, vfov, hfov, YAW, GAMES, convert, cm360};
+               shape, posed, ON_HEAD, why, whyShare, fpsStats, vfov, hfov, YAW, GAMES, convert, cm360,
+               SKILLS, botHitChance, botShot, botNext};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NexusGunFeel = api;
 })(typeof window !== 'undefined' ? window : this);

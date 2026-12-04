@@ -407,6 +407,12 @@ def spots(map_name: str, fights: list[dict]) -> dict:
     return {"angles": angles, "sites": sites, "retakes": retakes(map_name, fights)}
 
 
+# 5.19: how good the enemies are when they shoot back: name -> (what the page calls it, their reaction time in s).
+# Their aim (how often they hit, how many headshots, spray control) is in static/gunfeel.js SKILLS, with these times.
+SKILLS = {"iron": ("Iron", 0.75), "bronze": ("Bronze", 0.65), "silver": ("Silver", 0.56), "gold": ("Gold", 0.48),
+          "platinum": ("Platinum", 0.42), "diamond": ("Diamond", 0.36), "ascendant": ("Ascendant", 0.31),
+          "immortal": ("Immortal", 0.27), "radiant": ("Radiant", 0.22)}
+FIGHT_MODES = ("hold", "attack", "clear", "entry", "retake", "postplant")   # the drills where they can shoot back
 SPIKE_S = 45.0                # the spike goes off this long after the plant
 DEFUSE_S = 7.0                # a defuse (half of it stays: 3.5 s)
 POST_NEAR_M = 25.0            # post-plant: attackers this close to the spike play it

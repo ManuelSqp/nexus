@@ -39,7 +39,7 @@ QUEUE_G = re.compile(r"^g-(" + "|".join(MODES) + r")-([0-9a-f]{10})@([A-Za-z' ]{
 QUEUE_X = re.compile(r"^(walk|lineup)@([A-Za-z' ]{2,24})$")   # 4.94: walk a map, a map's lineups, in a queue
 WALK_ID = re.compile(r"^w-[0-9a-f]{10}$")                    # 4.94: walking a map (stats/drills.py walk_id)
 WALK_REPS = 8
-PEEKS = ("wide", "jiggle", "crouch", "jump", "two")
+PEEKS = ("wide", "jiggle", "crouch", "jump", "two", "strafe", "rush")   # 5.19: strafe (ADAD at the corner), rush
 DIFFS = {"easy": 0.9, "medium": 0.6, "hard": 0.42, "pro": 0.3}   # the enemies' reaction time (s)
 DEFAULT_REPS = {"hold": 20, "attack": 5, "track": 1, "clear": 3, "entry": 5, "retake": 5, "postplant": 10, "place": 5}
 LISTS = {"hold": "angles", "attack": "angles", "track": "angles", "clear": "sites", "entry": "sites",
@@ -176,6 +176,7 @@ def register(app, store, sr, view_profile) -> None:
                 "play": url_for("aim_play", pid=pid, mode="MODE", map_name="MAP", sid="SID"),
                 "guns": list(dr.GUNS), "diffs": list(DIFFS), "peeks": list(PEEKS), "reps": DEFAULT_REPS,
                 "foes": list(FOES), "util_modes": list(UTIL_MODES),
+                "skills": [[k, v[0]] for k, v in dr.SKILLS.items()], "fight": list(dr.FIGHT_MODES),   # 5.19
                 "suggest_api": url_for("aim_suggest_api", pid=pid), "match": request.args.get("match", "")[:80],
                 "agents": {k: {s: v["name"] for s, v in kits.kit(k).items()} for k in sorted(kits.KITS)}}
         runs_all = dr.read_runs(stats_dir(pid))
@@ -497,6 +498,8 @@ def register(app, store, sr, view_profile) -> None:
         a = request.args
         styles = [x for x in (a.get("styles") or "wide,jiggle,crouch").split(",") if x in PEEKS] or ["wide"]
         diff = a.get("diff") if a.get("diff") in DIFFS else "medium"
+        # 5.19: they shoot back at this skill (none: the classic drill, they get you after their reaction time)
+        skill = a.get("skill") if mode in dr.FIGHT_MODES and a.get("skill") in dr.SKILLS else ""
         gun_name = a.get("gun") if a.get("gun") in dr.GUNS else "Vandal"
         try:
             reps = max(1, min(40, int(a.get("reps") or DEFAULT_REPS[mode])))
@@ -521,7 +524,8 @@ def register(app, store, sr, view_profile) -> None:
                  "postplant": f"Post-plant {spot['dz']}", "place": f"Crosshair placement: {frm(spot['dz'], spot['az'])}"}[mode]
         boot = {"map": name, "api": "/api/maps3d/", "pid": pid, "mode": mode, "spot": spot, "title": title,
                 "drill": {"id": did, "map": name, "mode": mode, "where": spot["dz"]},
-                "opts": {"styles": styles, "diff": diff, "reps": reps, "react": DIFFS[diff], "foes": foes, "util": util,
+                "opts": {"styles": styles, "diff": diff, "reps": reps, "react": dr.SKILLS[skill][1] if skill else DIFFS[diff],
+                         "skill": skill, "skill_name": dr.SKILLS[skill][0] if skill else "", "foes": foes, "util": util,
                          "agent": agent, "kit": kits.kit(agent) if agent else None,
                          "spike": dr.SPIKE_S, "defuse": dr.DEFUSE_S},
                 "runs_api": url_for("aim_drill_runs", pid=pid, drill_id=did), "can_save": can_edit,

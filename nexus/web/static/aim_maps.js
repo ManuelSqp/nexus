@@ -102,7 +102,7 @@
 
   // ------------------------------------------------------------------------------------------ general drills (4.52)
   const INTRO = {
-    hold: ['Hold an angle', 'You hold where defenders fight in your replays; enemies peek from the real corner: wide swings, jiggles, crouch and jump peeks, sometimes two at once. Kill each before he has you for his reaction time.'],
+    hold: ['Hold an angle', 'You hold where defenders fight in your replays; enemies peek from the real corner: wide swings, jiggles, crouch and jump peeks, strafes, rushes, sometimes two at once. Kill each before he kills you.'],
     attack: ['Attacking: you peek', 'You move (your keys, the game\'s speeds) and take the spot from defenders on the places they hold in your replays. Stop before you shoot: shots while moving go wide, and the drill shows how fast you stopped.'],
     track: ['Tracking', 'An enemy strafes left and right (ADAD) where the fights happen. Stay on his head for 30 seconds.'],
     place: ['Crosshair placement', 'You\'re walked along the attackers\' route onto a site, so only your aim counts. A head shows on each hiding place defenders used the moment it comes into view: how far your crosshair was from it right then, before you could react. Lower is better; aim at head height on the next angle.'],
@@ -123,14 +123,17 @@
       default: return `${T('Clear:')} ${fromTo(s.dz, s.az)}`;
     }
   }
-  const STYLE = {wide: 'Wide swing', jiggle: 'Jiggle peek', crouch: 'Crouch peek', jump: 'Jump peek', two: 'Two at once'};
+  const STYLE = {wide: 'Wide swing', jiggle: 'Jiggle peek', crouch: 'Crouch peek', jump: 'Jump peek', two: 'Two at once',
+                 strafe: 'Strafe peek', rush: 'Rush'};   // 5.19
   const DIFF = {easy: 'Easy', medium: 'Medium', hard: 'Hard', pro: 'Pro'};
   const REPS = {hold: [10, 20, 30], attack: [3, 5, 10], track: [1, 3, 5], clear: [1, 3, 5], place: [3, 5, 10], entry: [3, 5, 10],
                 retake: [3, 5, 10], postplant: [5, 10, 20]};
   const SITES = new Set(['clear', 'entry', 'place']), SPIKE = new Set(['retake', 'postplant']);
   const FOES = new Set(['entry', 'retake', 'postplant']);       // how many enemies: 1, 2 or 3
   let G = null, gTimer = 0, sel = null;
-  const g = {map: '', styles: ['wide', 'jiggle', 'crouch'], diff: 'medium', gun: 'Vandal', reps: {}, foes: 2, util: true, agent: ''};
+  const g = {map: '', styles: ['wide', 'jiggle', 'crouch'], diff: 'medium', gun: 'Vandal', reps: {}, foes: 2, util: true, agent: '', skill: 'gold'};
+  // 5.19: they shoot back at a skill ('': the classic drill, they get you after their reaction time)
+  const SKILLS = C.skills || [], FIGHT = new Set(C.fight || []);
   // 4.56: the enemies' utility (what their side threw around these fights in your replays)
   const ENEMY = {hold: 'a', attack: 'd', entry: 'd', retake: 'a', postplant: 'd'};
   // 4.58: your agent (their C, Q and E in the drill; ultimates aren't in the drills)
@@ -141,11 +144,20 @@
       Object.keys(C.agents).map(a => `<option value="${esc(a)}" ${a === g.agent ? 'selected' : ''} translate="no">${esc(a)}</option>`).join('')}</select>
       ${kit ? `<small class="muted">${Object.entries(kit).map(([k, n]) => `${esc(k)} <span translate="no">${esc(n)}</span>`).join(' · ')}</small>` : ''}</fieldset>`;
   }
+  // 5.19: how good they are: they shoot back (Iron to Radiant), or the classic drill
+  function skillPick() {
+    if (!FIGHT.has(tab) || !SKILLS.length) return '';
+    return `<fieldset class="am-opt"><legend>${esc(T('They shoot back'))}</legend><select id="am-g-skill">
+      <option value="" ${g.skill ? '' : 'selected'}>${esc(T('No: they get you after their reaction time (classic)'))}</option>${
+      SKILLS.map(([k, n]) => `<option value="${esc(k)}" ${k === g.skill ? 'selected' : ''}>${esc(T(n))}</option>`).join('')}</select>
+      <small class="muted">${esc(T(g.skill ? 'Their reaction, aim and how often they hit go with their rank. You have 150.' : 'Pick a rank and they fire their guns at you.'))}</small></fieldset>`;
+  }
   const UTIL_NAME = {smoke: 'smokes', flash: 'flashes', damage: 'mollies', slow: 'slows', wall: 'walls', recon: 'recon', trap: 'traps'};
   try { Object.assign(g, JSON.parse(localStorage.getItem('nexus.drills.g') || '{}')); } catch (e) {}
   // only our own values (from the lists the page came with), whatever was saved or picked
   const own = (list, v, dflt) => { const i = list.indexOf(v); return i >= 0 ? list[i] : dflt; };
   g.diff = own(C.diffs, g.diff, 'medium'); g.gun = own(C.guns, g.gun, 'Vandal'); g.foes = own(C.foes || [1, 2, 3], g.foes, 2); g.util = g.util !== false; g.agent = (C.agents || {})[g.agent] ? g.agent : '';
+  g.skill = g.skill === '' || SKILLS.some(([k]) => k === g.skill) ? g.skill : 'gold';
   g.styles = C.peeks.filter(k => Array.isArray(g.styles) && g.styles.includes(k));
   if (!g.styles.length) g.styles = ['wide'];
   g.map = typeof g.map === 'string' ? g.map : '';
@@ -318,6 +330,7 @@
     if (FOES.has(tab)) o.set('foes', String(g.foes));
     if (ENEMY[tab] && !g.util) o.set('util', '0');
     if (ENEMY[tab] && g.agent) o.set('agent', g.agent);
+    if (FIGHT.has(tab) && g.skill) o.set('skill', g.skill);   // 5.19
     return C.play.replace('MODE', tab).replace('MAP', encodeURIComponent(G.map)).replace('SID', s.id) + '?' + o;
   }
   function spotCard() {
@@ -345,9 +358,9 @@
     el.innerHTML = `<p class="muted small" translate="no">${esc(G.map)} · ${esc(s.dz)}</p>
       <h2 translate="no">${esc(title(s))}</h2>
       <p>${esc(T('Fought over'))} ${esc(String(+s.count))} ${esc(T(s.count === 1 ? 'time in the replays.' : 'times in the replays.'))}${esc(won)} ${what}</p>
-      ${styles}${foes}${util}${agentPick()}
-      <fieldset class="am-opt"><legend>${esc(T(tab === 'track' ? 'How fast he strafes' : 'Difficulty'))}</legend>${C.diffs.map(k =>
-        `<label class="am-chip"><input type="radio" name="am-diff" value="${esc(k)}" ${g.diff === k ? 'checked' : ''}> ${esc(T(DIFF[k]))}</label>`).join('')}</fieldset>
+      ${styles}${foes}${util}${agentPick()}${skillPick()}
+      ${FIGHT.has(tab) && g.skill ? '' : `<fieldset class="am-opt"><legend>${esc(T(tab === 'track' ? 'How fast he strafes' : 'Difficulty'))}</legend>${C.diffs.map(k =>
+        `<label class="am-chip"><input type="radio" name="am-diff" value="${esc(k)}" ${g.diff === k ? 'checked' : ''}> ${esc(T(DIFF[k]))}</label>`).join('')}</fieldset>`}
       <div class="am-row"><label>${esc(T('Gun'))} <select id="am-g-gun">${C.guns.map(n => `<option ${n === g.gun ? 'selected' : ''} translate="no">${esc(n)}</option>`).join('')}</select></label>
         <label>${esc(T(tab === 'hold' ? 'Peeks' : 'Reps'))} <select id="am-g-reps">${REPS[tab].map(n => `<option ${n === reps ? 'selected' : ''}>${esc(String(n))}</option>`).join('')}</select></label></div>
       <p class="am-btns"><a class="btn primary" id="am-g-play" href="${esc(playUrl(s))}">${esc(T('Play drill'))} · ${esc(String(reps))} ${esc(T(tab === 'hold' ? 'peeks' : reps === 1 ? 'rep' : 'reps'))}</a>
@@ -376,6 +389,7 @@
     else if (t.name === 'am-foes') g.foes = own(C.foes || [1, 2, 3], +t.value, g.foes);
     else if (t.name === 'am-util') g.util = t.value === '1';
     else if (t.id === 'am-g-agent') g.agent = (C.agents || {})[t.value] ? t.value : '';
+    else if (t.id === 'am-g-skill') g.skill = SKILLS.some(([k]) => k === t.value) ? t.value : '';   // 5.19
     else if (t.id === 'am-g-reps') g.reps[tab] = own(REPS[tab], +t.value, C.reps[tab]);
     saveG(); spotCard();
   });
