@@ -103,6 +103,28 @@ def clean_server(text: str) -> str:
     return o + path
 
 
+# 5.16.1: Nexus's own "new tab" links (reports, shared pages…) open in a second app window instead of the browser.
+# Links to other websites keep opening in the browser.
+LINKS_JS = """
+(function () {
+  if (window.__nexusLinks) return; window.__nexusLinks = true;
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[target="_blank"]') : null;
+    if (!a || !a.href || e.defaultPrevented) return;
+    var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin || !window.pywebview || !window.pywebview.api || !window.pywebview.api.open_window) return;
+    e.preventDefault();
+    window.pywebview.api.open_window(u.href);
+  }, true);
+})();
+"""
+
+
+def same_server(url, server) -> bool:
+    """Is `url` a page of the connected server (scheme, host and port the same)?"""
+    return bool(origin(url)) and origin(url) == origin(server)
+
+
 def safe_call(name: str) -> bool:
     """Which names a page may call through the bridge: our own flat method names and pywebview's internal ones.
     pywebview would also follow dotted names and names with underscores (e.g. "status.__func__.__globals__")."""
@@ -247,6 +269,20 @@ class App:
         if here and here != origin(self.s.server):
             webbrowser.open(url)
             self.window.load_url(self.s.server)
+            return
+        try:                                       # 5.16.1: Nexus's own new-tab links stay in the app
+            self.window.evaluate_js(LINKS_JS)
+        except Exception:
+            pass
+
+    def open_window(self, url: str) -> bool:
+        """A report or another Nexus page in its own app window (5.16.1). Only pages of the connected server."""
+        if not same_server(url, self.s.server):
+            return False
+        import webview
+        webview.create_window(TITLE, url=url, width=1180, height=820, min_size=(700, 500), background_color=BG,
+                              text_select=True)
+        return True
 
     def on_closing(self):
         if self.quitting or self.tray is None:     # no tray icon: closing the window ends the app
@@ -546,6 +582,10 @@ class Bridge:
     def sync_now(self) -> dict:
         self._ok().sync_now()
         return {"ok": True}
+
+    def open_window(self, url: str) -> dict:
+        """5.16.1: a Nexus page (a report) in a second app window instead of the browser."""
+        return {"ok": self._ok().open_window(str(url))}
 
     def paired(self, token: str, user: str) -> dict:
         self._ok().pair(token, user)
