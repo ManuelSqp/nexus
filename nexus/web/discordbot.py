@@ -9,7 +9,7 @@ import secrets
 import time
 
 import requests
-from flask import abort, flash, jsonify, redirect, request, url_for
+from flask import g, abort, flash, jsonify, redirect, request, url_for
 
 from .. import discordbot as db
 
@@ -52,7 +52,7 @@ def register(app, store, get_team) -> None:
                                                                 "roles": (roles or [])[:100]}}
         if components:
             body["components"] = components[:5]
-        call("POST", f"/channels/{t.discord_info['channel_id']}/messages", body)
+        call("POST", f"/channels/{t.discord_info['channel_id']}/messages", in_lang(t, body))
         return True
     ext["discord_send"] = send
     ext["discord_ready"] = ready
@@ -268,6 +268,81 @@ def register(app, store, get_team) -> None:
     ext.setdefault("ticks", []).append(commands_tick)
     ext["discord_commands_tick"] = commands_tick
 
+    # ------------------------------------------------------------------ 5.13: German, and the check-in after a match
+    def in_lang(t, data: dict) -> dict:
+        if (t.discord_info or {}).get("bot_lang") != "de":
+            return data
+        from .. import i18n
+        cat = i18n.catalog("de")
+        return db.localize(data, cat.text)
+
+    @app.after_request
+    def _discord_lang(resp):
+        t = getattr(g, "discord_team", None)
+        if t is None or request.endpoint != "discord_interactions" or (t.discord_info or {}).get("bot_lang") != "de":
+            return resp
+        try:
+            body = json.loads(resp.get_data())
+            if isinstance(body.get("data"), dict):
+                body["data"] = in_lang(t, body["data"])
+                resp.set_data(json.dumps(body))
+        except ValueError:
+            pass
+        return resp
+
+    def checkin_press(t, inter: dict):
+        from ..stats import checkins as ck
+        p = db.parse_checkin((inter.get("data") or {}).get("custom_id"))
+        if p is None or p[0] != t.id:
+            return reply("That button isn't from this team.", private=True)
+        _tid, day, field, val = p
+        members, _rows = ext["avail_members"](t)
+        me = next((m for m in members if m.get("discord_id") == db.user_of(inter)), None)
+        if me is None:
+            return reply("Nexus doesn't know your Discord account yet: type /me once, then press again.", private=True)
+        sr = ext["stats"]
+        key = f"day:{day}"
+        cur = (ck.load(sr.team_dir(t.id)).get(key) or {}).get(str(me["pid"])) or {}
+        comms = val if field == "comms" else cur.get("comms")
+        mood = val if field == "mood" else cur.get("mood")
+        ck.record(sr.team_dir(t.id), key, me["pid"], cur.get("caller") or None, comms, mood, cur.get("note") or "")
+        return reply(f"Saved: comms {comms or '–'}, mood {mood or '–'}. Thanks!", private=True)
+
+    def checkin_tick() -> list[str]:
+        """After each of the team's match days (2 hours after the start), once: the check-in message."""
+        from datetime import datetime, timedelta
+        if not ready():
+            return []
+        done = []
+        now = datetime.now()
+        for t in store.all_teams():
+            info = t.discord_info or {}
+            if not info.get("checkin_ask") or not ready(t):
+                continue
+            try:
+                cols = [c for c in ext["avail_cols"](t, now.date() - timedelta(days=1), 2)
+                        if c["kind"] == "match" and c.get("ours") and c.get("time")]
+            except Exception:                              # noqa: BLE001
+                continue
+            for c in cols:
+                try:
+                    start = datetime.fromisoformat(f"{c['date']}T{c['time']}")
+                except (KeyError, ValueError):
+                    continue
+                key = f"discord_checkin:{t.id}:{c['date']}"
+                if not (start + timedelta(hours=2) <= now <= start + timedelta(hours=14)) or store.get(key):
+                    continue
+                store.set(key, "1")
+                msg = db.checkin_message(t.name, t.id, c["date"], f"{c.get('what') or 'Match'} {c.get('label') or c['date']}")
+                try:
+                    send(t, msg["content"], msg["components"])
+                    done.append(f"{t.id}:{c['date']}")
+                except RuntimeError as e:
+                    app.logger.warning("Discord check-in: %s", e)
+        return done
+    ext.setdefault("ticks", []).append(checkin_tick)
+    ext["discord_checkin_tick"] = checkin_tick
+
     @app.post("/api/discord/interactions")
     def discord_interactions():
         c = cfg()
@@ -282,6 +357,7 @@ def register(app, store, get_team) -> None:
         if inter.get("type") == db.PING:
             return jsonify(type=db.PONG)
         t = team_of(inter)
+        g.discord_team = t                                 # 5.13: answers in the team's language (after_request)
         if t is None:
             return reply("This Discord server isn't linked to a Nexus team: set its server ID under the team's ⚙ Settings.",
                          private=True)
@@ -292,6 +368,8 @@ def register(app, store, get_team) -> None:
                     return choose(t, inter)
                 if cid == f"me:{t.id}:unlink":
                     return unlink(t, inter)
+                if cid.startswith("ci:"):
+                    return checkin_press(t, inter)
                 return press(t, inter)
             if inter.get("type") == db.COMMAND:
                 return command(t, inter)
@@ -305,6 +383,9 @@ def register(app, store, get_team) -> None:
         t = get_team(tid, manage=True)
         f = request.form
         info = dict(t.discord_info)
+        if "bot_lang" in f:                                # 5.13
+            info["bot_lang"] = "de" if f.get("bot_lang") == "de" else "en"
+            info["checkin_ask"] = bool(f.get("checkin_ask"))
         for k in ("guild_id", "channel_id", "role_id"):
             if k in f:
                 v = f.get(k, "").strip()

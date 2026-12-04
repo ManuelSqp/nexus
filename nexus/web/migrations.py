@@ -18,9 +18,17 @@ def m2_docs(c: sqlite3.Connection) -> None:
     c.execute("CREATE TABLE IF NOT EXISTS docs (key TEXT PRIMARY KEY, body TEXT NOT NULL, updated TEXT NOT NULL)")
 
 
+def m3_share_links(c: sqlite3.Connection) -> None:
+    """5.13: read-only links to a strat, a map's strats or the prep against an opponent (sharelinks.py)."""
+    c.execute("CREATE TABLE IF NOT EXISTS share_links (token TEXT PRIMARY KEY, kind TEXT NOT NULL, team_id INTEGER NOT NULL, "
+              "ref TEXT NOT NULL, created_by INTEGER, created TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0)")
+    c.execute("CREATE INDEX IF NOT EXISTS share_links_team ON share_links(team_id)")
+
+
 # (number, name, function). Number 1 is the baseline (Store._baseline), always run first.
 MIGRATIONS = [
     (2, "documents table (JSON files into the database)", m2_docs),
+    (3, "share links", m3_share_links),
 ]
 
 

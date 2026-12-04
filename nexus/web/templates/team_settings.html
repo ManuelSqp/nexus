@@ -111,11 +111,46 @@
     <div class="field"><label>Channel ID (where the bot posts)</label><input type="text" name="channel_id" value="{{ discord.channel_id or '' }}" inputmode="numeric"></div>
     <div class="field"><label>Team role ID (optional)</label><input type="text" name="role_id" value="{{ discord.role_id or '' }}" inputmode="numeric">
       <div class="hint">Reminders "to everyone" ping this role instead of each name.</div></div>
+    <div class="field"><label>The bot's language</label>{# 5.13 #}
+      <select name="bot_lang"><option value="en" {{ 'selected' if discord.bot_lang != 'de' }}>English</option><option value="de" {{ 'selected' if discord.bot_lang == 'de' }}>Deutsch</option></select></div>
+    <div class="field"><label class="choice"><input type="checkbox" name="checkin_ask" value="1" {{ 'checked' if discord.checkin_ask }}>
+      <span><b>Check-in after a match</b><span class="muted small">2 hours after each match day's start the bot asks for comms and mood (1–5, a button each). The answers go into the team's check-in.</span></span></label></div>
   </div>
   <div class="row"><button class="btn primary">Save</button><button class="btn ghost" name="setup" value="1">Save and set up the commands</button></div>
 </form>
 
 {% set no_acc = [] %}{% for m in t.member_list if not m.get('user_id') %}{% set pp = (own|selectattr('id', 'equalto', m.pid)|first) %}{% if pp %}{% set _ = no_acc.append(pp) %}{% endif %}{% endfor %}
+<section class="card" id="status-link" style="margin-top:22px">{# 5.13 #}
+  <h2>Status for a dashboard</h2>
+  <p class="small muted" style="margin-top:-4px">A secret link that returns the next match or practice as JSON (day, time, map, how many said yes, who hasn't answered), for Home Assistant, a tablet on the wall or a stream overlay. Read only.</p>
+  {% if status_url %}<input type="text" readonly value="{{ status_url }}" onclick="this.select()" style="width:100%">{% endif %}
+  <form method="post" action="{{ url_for('team_status_link', tid=t.id) }}" class="row" style="gap:8px;margin-top:8px">
+    <button class="btn sm">{{ 'Make a new link' if status_url else 'Make a link' }}</button>
+    {% if status_url %}<button class="btn sm ghost danger" name="stop" value="1">Stop</button>{% endif %}</form>
+</section>
+
+<section class="card" id="share-links" style="margin-top:22px">{# 5.13 #}
+  <h2>Share links</h2>
+  <p class="small muted" style="margin-top:-4px">A read-only page with the call cards (each step's call, every agent's job, the notes), for a stand-in or a coach without an account. Nothing can be changed from it.</p>
+  {% if share.strats %}
+  <form method="post" action="{{ url_for('team_share', tid=t.id) }}" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+    <select name="kind" onchange="this.form.querySelectorAll('[data-k]').forEach(e=>{e.hidden=e.dataset.k!==this.value;e.disabled=e.hidden})">
+      <option value="strat">One strat</option><option value="map">A map's strats</option>{% if share.opponents %}<option value="prep">The prep against a team</option>{% endif %}</select>
+    <select name="ref" data-k="strat">{% for s in share.strats %}<option value="{{ s.id }}">{{ s.map }} · {{ s.side }} · {{ s.name }}</option>{% endfor %}</select>
+    <select name="ref" data-k="map" hidden disabled>{% for m in share.maps %}<option>{{ m }}</option>{% endfor %}</select>
+    {% if share.opponents %}<select name="ref" data-k="prep" hidden disabled>{% for o in share.opponents %}<option>{{ o }}</option>{% endfor %}</select>{% endif %}
+    <button class="btn sm">Make a link</button>
+  </form>
+  {% else %}<p class="small muted">The strat book is empty: there's nothing to share yet.</p>{% endif %}
+  {% if share.links %}<div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>What</th><th>Link</th><th>Opened</th><th></th></tr>
+    {% for l in share.links %}<tr><td class="small">{{ {'strat': 'Strat', 'map': 'Map', 'prep': 'Prep vs'}[l.kind] }} {{ (share.strats|selectattr('id', 'equalto', l.ref|int)|map(attribute='name')|first) if l.kind == 'strat' else l.ref }}</td>
+      <td class="small"><input type="text" readonly value="{{ url_for('shared_strats', token=l.token, _external=True) }}" onclick="this.select()" style="width:100%;min-width:200px"></td>
+      <td class="small muted">{{ l.views }}×</td>
+      <td><form method="post" action="{{ url_for('team_share_stop', tid=t.id, token=l.token) }}"><button class="btn sm ghost danger">Stop</button></form></td></tr>{% endfor %}
+  </table></div>{% endif %}
+</section>
+
 {% if no_acc %}<section class="card" id="invites" style="margin-top:22px">{# 5.5 #}
   <h2>Invite links</h2>
   <p class="small muted" style="margin-top:-4px">For players without their own Nexus account. Send a player his link (Discord, WhatsApp…): he picks a
