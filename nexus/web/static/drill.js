@@ -1254,6 +1254,7 @@
   }
   // 5.21: your crosshair on a canvas in device pixels (like the game: its sizes are screen pixels), drawn again only
   // when the firing error opens it by another pixel
+  const VM_TUNE = {};                       // for tests: the gun's pose, changed by hand
   const XC = window.NexusCrosshair, MYXH = C.crosshair && XC ? C.crosshair : null;
   let xhCanvas = null, xhKey = '';
   function myCrosshair(fe) {
@@ -1288,8 +1289,10 @@
     const a = sniper ? 0 : S.adsT, hand = opt.left ? -1 : 1;
     // 5.22: the game's gun (map3d.js draws it when its model is there): the grip low and to the side, up to your eyes
     // when you aim down sights; kicks back and up, dips while you reload
-    const pose = {x: (0.14 * (1 - a)) * hand + bobX, y: -0.16 * (1 - a) - 0.012 * a + bobY, z: -0.3 + 0.06 * a + S.kick.back,
-                  pitch: (S.kick.up - rel * 18) * D2R, yaw: -0.05 * (1 - a) * hand, sights: a, left: opt.left};
+    // (5.22.1: placed from the real Phantom: low right, turned so you see its side, the muzzle short of the crosshair)
+    const pose = {x: 0.22 * (1 - a) * hand + bobX, y: -0.22 * (1 - a) - 0.012 * a + bobY, z: -0.55 + 0.27 * a + S.kick.back,
+                  pitch: (S.kick.up - rel * 18) * D2R + 0.04 * (1 - a), yaw: 0.3 * (1 - a) * hand, sights: a, left: opt.left};
+    Object.assign(pose, VM_TUNE);
     return {fov: opt.vmfov || 68, aspect: opt.stretch ? 4 / 3 : 0, gun: typeof (C.guns || {})[gun.name] === 'string' ? C.guns[gun.name] : null, pose,
             groups: GF.posed(gun.name, {ads: a, back: S.kick.back, up: S.kick.up - rel * 18, bobX, bobY, left: opt.left})};
   }
@@ -2017,6 +2020,7 @@
                                       spotId: S.spotId, dirty: S.dirty}),
                        creator: {put, takeAway, setTool, save: saveSpot, boxes},                   // 5.20
                        shotLog: () => S.shotLog.slice(), viewmodel,                       // 5.17
+                       vmTune: o => Object.assign(VM_TUNE, o || {}),
                        utilNow: () => S.U.map(u => ({type: u.type, agent: u.agent, t0: u.t0, t1: u.t1, x: u.x, z: u.z, arm: u.arm, live: NM.live(u, S.t), team: !!u.team})),
                        hitboxes: (i = 0) => (S.foes[i] ? hitboxes(S.foes[i]) : []),
                        aimAt: p => { const v = sub(p, eye()), L = Math.hypot(...v); S.yaw = Math.atan2(v[0], -v[2]); S.pitch = Math.asin(v[1] / L); },

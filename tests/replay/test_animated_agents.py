@@ -171,7 +171,8 @@ def test_guns_found_and_built(tmp_path):
     n = int.from_bytes(blob[4:8], "little")
     head = json.loads(blob[8:8 + n])
     pos = np.frombuffer(blob, "<i2", head["nv"] * 3, 8 + n + head["sections"]["pos"][0]).reshape(-1, 3)
-    assert pos[:, 0].min() == -400 and pos[:, 0].max() == 900 and pos[:, 1].min() == -30   # mm, y mirrored back
+    assert pos[:, 0].min() == -400 and pos[:, 0].max() == 900 and pos[:, 1].min() == -50   # mm, y mirrored back
+    assert head["nt"] == 24 and idx["AK"]["src"].startswith("2:") and idx["AK"]["src"].count(":") == 3   # 5.22.1: its magazine on
     assert am.build_guns(files, tmp_path / "agents3d") == idx               # nothing changed: nothing built
     assert am.WEAPONS["Vandal"] == "AK" and am.WEAPONS["Phantom"] == "Carbine" and am.WEAPONS["Operator"] == "Leversniper"
 

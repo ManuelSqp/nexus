@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.22.1
+- **The gun in your hand, fixed.** 5.22.0 showed the game's gun far too close, from behind, and melted: models were
+  simplified by merging everything within 2 cm, which is fine for a map and junk for a gun. A gun now keeps every
+  triangle (the Phantom has about 7,600), gets its magazine on (its own file, on the gun's magazine joint), and sits
+  low on the right, turned so you see its side, like the game; aiming down sights brings its sights to the crosshair.
+- **Finer agents.** The agents keep up to 20,000 triangles each (from 5,000) and are merged only within 2 mm, so faces,
+  hands and hair keep their shape; their light now falls from above as it should (it came from below).
+- After updating, run `nexus build-game` once: it builds the guns and agents again.
+
 ## 5.22.0
 - **The game's own gun in your hand.** In the drills on maps your gun is now the game's first-person model (the same
   file the enemies already hold, from the game's files on the server), not Nexus's box gun. The box gun stays only for
