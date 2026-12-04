@@ -52,13 +52,16 @@ def _median(xs: list[float]) -> float:
 
 
 def calibrate(match: Match) -> ViewModel:
+    from ..timeline import of                       # 5.16: positions and view angles from the match timeline
+    tl = of(match)
     pairs: list[tuple[PlayerLoc, float, float]] = []
-    for k in match.kills:
-        if not k.killer or k.killer == k.victim:
-            continue
-        loc = k.loc_of(k.killer)
-        if loc is not None and (loc.x, loc.y) != (k.victim_x, k.victim_y):
-            pairs.append((loc, k.victim_x, k.victim_y))
+    for r, tr in zip(match.rounds, tl.rounds):
+        for k in r.kills:
+            if not k.killer or k.killer == k.victim:
+                continue
+            loc = tr.snapshot(k.t_round_ms / 1000).get(k.killer)
+            if loc is not None and loc.view is not None and (loc.x, loc.y) != (k.victim_x, k.victim_y):
+                pairs.append((loc, k.victim_x, k.victim_y))
     best = ViewModel(samples=len(pairs))
     if len(pairs) < 5:
         return best
@@ -91,12 +94,20 @@ class DuelView:
     distance_m: float | None
 
 
-def duel_view(vm: ViewModel, k: Kill, me: str, other: str) -> DuelView:
-    my_loc, other_loc = k.loc_of(me), k.loc_of(other)
-    # the victim is not always in player_locations: use the kill location for their position
-    mx, my = (my_loc.x, my_loc.y) if my_loc else ((k.victim_x, k.victim_y) if me == k.victim else (None, None))
-    ox, oy = (other_loc.x, other_loc.y) if other_loc else (
-        (k.victim_x, k.victim_y) if other == k.victim else (None, None))
+def duel_view(vm: ViewModel, k: Kill, me: str, other: str, snap: dict | None = None) -> DuelView:
+    """`snap`: the timeline's snapshot at this kill (5.16); without it, the kill's own snapshot."""
+    if snap is not None:
+        mp, op = snap.get(me), snap.get(other)          # the victim's sample is his kill spot when he wasn't listed
+        my_loc = mp if mp is not None and mp.view is not None else None
+        other_loc = op if op is not None and op.view is not None else None
+        mx, my = (mp.x, mp.y) if mp is not None else (None, None)
+        ox, oy = (op.x, op.y) if op is not None else (None, None)
+    else:
+        my_loc, other_loc = k.loc_of(me), k.loc_of(other)
+        # the victim is not always in player_locations: use the kill location for their position
+        mx, my = (my_loc.x, my_loc.y) if my_loc else ((k.victim_x, k.victim_y) if me == k.victim else (None, None))
+        ox, oy = (other_loc.x, other_loc.y) if other_loc else (
+            (k.victim_x, k.victim_y) if other == k.victim else (None, None))
     dist = None
     if mx is not None and ox is not None:
         dist = round(math.hypot(mx - ox, my - oy) / 100, 1)

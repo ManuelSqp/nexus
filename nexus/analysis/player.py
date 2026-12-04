@@ -71,32 +71,30 @@ def analyse_player_round(match: Match, rnd: Round, puuid: str, map_info: MapInfo
     survived = my_death is None
     kast = bool(my_kills) or assists > 0 or survived or bool(my_death and my_death.traded)
 
-    # positions over time from every kill snapshot while alive
+    # positions over time from every kill snapshot while alive (5.16: read from the match timeline)
+    from ..timeline import of
+    tr = of(match).rounds[next(i for i, r in enumerate(match.rounds) if r is rnd)]
     path: list[str] = []
     last_area = None
     for k in rnd.kills:
         if my_death and k.t_round_ms > my_death.kill.t_round_ms:
             break
-        loc = k.loc_of(puuid)
-        if loc is None and k.victim == puuid:
-            ax, ay = k.victim_x, k.victim_y
-        elif loc is not None:
-            ax, ay = loc.x, loc.y
-        else:
+        pos = tr.snapshot(k.t_round_ms / 1000).get(puuid)
+        if pos is None:
             continue
-        a = area(map_info, ax, ay)
+        a = area(map_info, pos.x, pos.y)
         if a != last_area:
             path.append(f"{fmt_ms(k.t_round_ms)} {a}")
             last_area = a
     if rnd.plant and not (my_death and my_death.kill.t_round_ms < rnd.plant.t_round_ms):
-        for pl in rnd.plant.player_locations:
-            if pl.puuid == puuid:
-                path.append(f"{fmt_ms(rnd.plant.t_round_ms)} {area(map_info, pl.x, pl.y)} (at plant)")
+        pos = tr.snapshot(rnd.plant.t_round_ms / 1000).get(puuid)
+        if pos is not None and any(pl.puuid == puuid for pl in rnd.plant.player_locations):
+            path.append(f"{fmt_ms(rnd.plant.t_round_ms)} {area(map_info, pos.x, pos.y)} (at plant)")
 
     # ---- my kills as duels ----
     kill_details, kill_duels = [], []
     for k in my_kills:
-        dv = duel_view(vm, k, puuid, k.victim)
+        dv = duel_view(vm, k, puuid, k.victim, tr.snapshot(k.t_round_ms / 1000))
         their = facing_label(dv.other_angle_to_me)
         kill_duels.append({
             "t": fmt_ms(k.t_round_ms), "victim": match.label(k.victim), "weapon": k.weapon or "ability",
@@ -117,7 +115,7 @@ def analyse_player_round(match: Match, rnd: Round, puuid: str, map_info: MapInfo
     death_my_angle = damage_to_killer = None
     if my_death and my_death.kill.killer:
         k = my_death.kill
-        dv = duel_view(vm, k, puuid, k.killer)
+        dv = duel_view(vm, k, puuid, k.killer, tr.snapshot(k.t_round_ms / 1000))
         death_distance = dv.distance_m
         death_my_angle = dv.my_angle_to_other
         death_my_view = facing_label(dv.my_angle_to_other)

@@ -30,6 +30,7 @@ class Sample:
     y: float
     source: str              # replay | kills | vod
     quality: float
+    view: float | None = None    # where the player looked (kill snapshots only; analysis/view.py)
 
 
 @dataclass
@@ -67,6 +68,16 @@ class TRound:
     def deaths(self) -> list[Event]:
         return [e for e in self.events if e.kind == "kill"]
 
+    def snapshot(self, t: float) -> dict[str, Sample]:
+        """5.16: everyone's exact position at a kill or plant moment (the snapshot taken then), by puuid. The
+        snapshot's own entry wins over the victim's kill position, like the old analysis read it."""
+        out: dict[str, Sample] = {}
+        for p, samples in self.tracks.items():
+            for s in samples:
+                if s.source == "kills" and abs(s.t - t) < 1e-6:
+                    out.setdefault(p, s)
+        return out
+
 
 @dataclass
 class Timeline:
@@ -96,7 +107,7 @@ def from_match(match: Match) -> Timeline:
             t = k.t_round_ms / 1000
             tr.events.append(Event(t, "kill", k.killer, k.victim, k.victim_x, k.victim_y, k.killer_team, k.weapon))
             for pl in k.player_locations:
-                _add(tr.tracks, pl.puuid, Sample(t, pl.x, pl.y, "kills", QUALITY["kills"]))
+                _add(tr.tracks, pl.puuid, Sample(t, pl.x, pl.y, "kills", QUALITY["kills"], pl.view))
             _add(tr.tracks, k.victim, Sample(t, k.victim_x, k.victim_y, "kills", QUALITY["kills"]))
         for ev in (r.plant, r.defuse):
             if ev is None:
@@ -104,13 +115,25 @@ def from_match(match: Match) -> Timeline:
             t = ev.t_round_ms / 1000
             tr.events.append(Event(t, ev.kind, ev.player, "", ev.x, ev.y, ev.team, ev.site))
             for pl in ev.player_locations:
-                _add(tr.tracks, pl.puuid, Sample(t, pl.x, pl.y, "kills", QUALITY["kills"]))
+                _add(tr.tracks, pl.puuid, Sample(t, pl.x, pl.y, "kills", QUALITY["kills"], pl.view))
         tr.events.sort(key=lambda e: e.t)
         rounds.append(tr)
     tl = Timeline(match.match_id, match.map_name, list(match.teams),
                   {p.puuid: p.team for p in match.players.values()},
                   {p.puuid: f"{p.name} ({p.agent})" for p in match.players.values()}, rounds, ["henrik"])
     _sort(tl)
+    return tl
+
+
+def of(match: Match) -> Timeline:
+    """5.16: the match's timeline, built once and kept on the match: every analysis reads positions from it."""
+    tl = getattr(match, "_timeline", None)
+    if tl is None:
+        tl = from_match(match)
+        try:
+            match._timeline = tl
+        except AttributeError:
+            pass
     return tl
 
 
@@ -137,9 +160,9 @@ def add_tracks(tl: Timeline, source: str, by_round: dict[int, dict[str, list]]) 
 
 def from_analysis(an) -> Timeline:
     """The timeline of a coaching run: the match data, plus the paths the run found (replay file or VOD)."""
-    tl = from_match(an.match)
+    tl = of(an.match)
     source = an.positions or ""
-    if source:
+    if source and source not in tl.sources:
         paths: dict[int, dict[str, list]] = {}
         for idx, pts in (an.self_paths or {}).items():
             paths.setdefault(idx, {})[an.focus_puuid] = pts

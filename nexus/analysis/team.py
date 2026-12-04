@@ -57,6 +57,8 @@ def analyse_team_round(match: Match, rnd: Round, team: str, map_info: MapInfo | 
     _, opp_avg = team_loadout(rnd, opp)
 
     deaths = death_infos(match, rnd, map_info)
+    from ..timeline import of                       # 5.16: positions from the match timeline
+    tr = of(match).rounds[next(i for i, r in enumerate(match.rounds) if r is rnd)]
     fk = rnd.kills[0] if rnd.kills else None
     if fk:
         fk_ours = fk.killer_team == team
@@ -126,7 +128,7 @@ def analyse_team_round(match: Match, rnd: Round, team: str, map_info: MapInfo | 
     if vm is not None and vm.ok:
         for d in our_deaths:
             if d.kill.killer:
-                lab = facing_label(duel_view(vm, d.kill, d.kill.victim, d.kill.killer).my_angle_to_other)
+                lab = facing_label(duel_view(vm, d.kill, d.kill.victim, d.kill.killer, tr.snapshot(d.kill.t_round_ms / 1000)).my_angle_to_other)
                 if lab in ("side", "behind"):
                     off_angle += 1
     if off_angle >= 2:
