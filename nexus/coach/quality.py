@@ -14,40 +14,47 @@ shows the labels and the last results. A change to findings, prompts or the mode
 raise "made up"."""
 from __future__ import annotations
 
-import re
-
 from ..analysis.findings import KINDS
 
 LABEL_KINDS = [*KINDS, "other"]
-LINE = re.compile(r"^\s*(?P<rounds>[\d ,\-–]+?)\s*:\s*(?:(?P<kind>[a-z_]+)\s*:\s*)?(?P<text>.+?)\s*$", re.I)
+MAX_LINE = 500
+
+
+def _rounds(spec: str) -> list[int] | None:
+    """"7, 12" or "15-17" -> round numbers; None if it isn't a round list."""
+    out: list[int] = []
+    for part in spec.replace(",", " ").replace("–", "-").split():
+        lo, dash, hi = part.partition("-")
+        if dash and lo.isdigit() and hi.isdigit():
+            a, b = int(lo), int(hi)
+            out += list(range(min(a, b), max(a, b) + 1))
+        elif part.isdigit():
+            out.append(int(part))
+        else:
+            return None
+    return out
 
 
 def parse_labels(text: str) -> tuple[list[dict], list[str]]:
-    """Lines like "7, 12: untraded: our entry died alone on B" (kind optional) -> (labels, lines it couldn't read)."""
+    """Lines like "7, 12: untraded: our entry died alone on B" (kind optional) -> (labels, lines it couldn't read).
+    5.15.1: plain splitting at the colons, no regular expression over the line (CodeQL: no slow backtracking)."""
     labels, bad = [], []
-    for raw in (text or "").splitlines():
-        if not raw.strip():
+    for raw in (text or "").splitlines()[:200]:
+        line = raw.strip()[:MAX_LINE]
+        if not line:
             continue
-        m = LINE.match(raw)
-        if not m:
-            bad.append(raw.strip())
+        spec, colon, rest = line.partition(":")
+        rounds = _rounds(spec) if colon else None
+        rest = rest.strip()
+        if not rounds or not rest:
+            bad.append(line)
             continue
-        rounds: list[int] = []
-        for part in re.split(r"[ ,]+", m.group("rounds").strip()):
-            if not part:
-                continue
-            if re.fullmatch(r"\d+\s*[-–]\s*\d+", part):
-                a, b = (int(x) for x in re.split(r"[-–]", part))
-                rounds += list(range(min(a, b), max(a, b) + 1))
-            elif part.isdigit():
-                rounds.append(int(part))
-        kind = (m.group("kind") or "").lower()
-        text_ = m.group("text").strip()
-        if kind and kind not in LABEL_KINDS:          # "7: entry: died" -> not a kind, part of the text
-            text_, kind = f"{m.group('kind')}: {text_}", ""
-        if not rounds:
-            bad.append(raw.strip())
-            continue
+        kind, colon2, after = rest.partition(":")
+        kind = kind.strip().lower()
+        if colon2 and kind in LABEL_KINDS and after.strip():
+            text_ = after.strip()
+        else:                                              # "7: entry: died" -> no kind, all of it is the text
+            kind, text_ = "", rest
         labels.append({"rounds": sorted(set(r for r in rounds if 0 < r < 60)), "kind": kind or "other", "text": text_[:300]})
     return labels, bad
 

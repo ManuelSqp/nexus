@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.15.1
+- Security (CodeQL): the quality-check labels (*Label this match*) are read by splitting at the colons instead of a
+  regular expression that could take very long on odd input; lines are cut at 500 characters. A share link that
+  can't be made sends you back to the team's settings, never to the address the browser named (open redirect).
+
 ## 5.15.0
 - **Comms review** (team › *Comms review*): upload a recording of the team's voice chat for a match and the round
   where it starts. The server transcribes it with Whisper (faster-whisper, locally: nothing leaves the server) and

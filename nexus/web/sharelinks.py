@@ -49,7 +49,7 @@ def register(app, store, get_team) -> None:
         kind, ref = request.form.get("kind", ""), (request.form.get("ref") or "").strip()
         if kind not in KINDS or not ref or not strats_for(store, kind, t.id, ref):
             flash("Nothing to share there.", "error")
-            return redirect(request.referrer or url_for("team_settings", tid=tid))
+            return redirect(url_for("team_settings", tid=tid) + "#share-links")
         token = create(store, kind, t.id, ref, g.user.id)
         flash("Share link made: " + url_for("shared_strats", token=token, _external=True), "ok")
         return redirect(url_for("team_settings", tid=tid) + "#share-links")
