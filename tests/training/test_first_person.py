@@ -248,7 +248,7 @@ def test_routes_boot_and_drill_page(app, synthetic):  # noqa: F811
     rows = list(app.extensions["nexus"]["stats"].games(pid).rows())
     most = Counter(r.get("agent") for r in rows if r.get("agent")).most_common(1)
     assert d["my_agent"] == (most[0][0] if most else "")
-    assert 'id="dr-o-arms"' in view
+    assert 'id="dr-o-arms"' in view and "dr-o-vmfov" not in view and "Gun field of view" not in view   # like the game: none
     src = (ROOT / "nexus/web/drills.py").read_text()
     assert src.count('"my_agent": my_agent(pid),') == 5                                 # every drill page
 
@@ -264,7 +264,7 @@ def test_scripts():
     js = (STATIC / "drill.js").read_text()
     for x in ("const FP = C.fp || {idles: {}, arms: {}};", "const idle = (FP.idles || {})[gun.name];",
               "fp, groups: GF.posed(", "function armsUrl()", "[opt.arms, MODE === 'death' && D ? D.agent : '', AGENT, C.my_agent, 'Jett']",
-              "if (opt.vmfov === 68) opt.vmfov = 71;", "'myxh', 'solid', 'arms']", "if ($('dr-o-arms')) opt.arms = $('dr-o-arms').value || '';"):
+              "delete opt.vmfov;", "return {fov: vfovNow(), aspect:", "'myxh', 'solid', 'arms']", "if ($('dr-o-arms')) opt.arms = $('dr-o-arms').value || '';"):
         assert x in js, x
 
 
@@ -274,3 +274,4 @@ def test_texts_and_version():
     for k in ("Arms", "The agent you play"):
         assert k in de and "ß" not in de[k]
     assert tuple(map(int, nexus.__version__.split("."))) >= (5, 23, 0)
+    assert "## 5.23.1" in (ROOT / "CHANGELOG.md").read_text()
