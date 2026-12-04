@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.22.0
+- **The game's own gun in your hand.** In the drills on maps your gun is now the game's first-person model (the same
+  file the enemies already hold, from the game's files on the server), not Nexus's box gun. The box gun stays only for
+  a server without the game's files, or while the model loads.
+- **Enemies look like in the game.** Instead of one solid red, an enemy is a neutral body glowing in your enemy
+  highlight colour along his outline (red, or yellow or purple if you play with that). Options: "Enemies in one solid
+  colour" for the old look.
+- **Fix: "They shoot back" on a server with the game's files.** The enemies read their gun's numbers from the list of
+  gun models there, so after their first shot they stopped shooting and did no damage. They fire properly now.
+- The models have no textures yet (the export has the shapes, not the skins' pictures), so guns and agents are still
+  in one colour each.
+
 ## 5.21.1
 - **The Nexus app sends your VALORANT settings every hour.** It already read them every 5 minutes and sent them the
   moment they changed; unchanged ones went again only once a week. Now that's every hour, so after an update of

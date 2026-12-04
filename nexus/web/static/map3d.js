@@ -175,6 +175,7 @@
     gl.useProgram(aprog);
     gl.uniformMatrix4fv(aloc.vp, false, VP); gl.uniform3fv(aloc.eye, eyePos()); gl.uniform3f(aloc.at, 0, 0, 0);
     gl.uniform2f(aloc.f, 1, 0); gl.uniform2f(aloc.r, 0, 1); gl.uniform1f(aloc.sc, 1); gl.uniform1f(aloc.pu, 1); gl.uniform1f(aloc.alpha, 1);
+    gl.uniform3f(aloc.rimc, 1, 1, 1); gl.uniform1f(aloc.rimk, 0.25);
     const fresh = bx.key === undefined || bx.key !== boxKey;
     boxKey = bx.key;
     bx.groups.forEach((g, i) => {
@@ -191,15 +192,50 @@
   }
   // 5.17: the drills' gun in your hand (gunfeel.js posed()): boxes already in the camera's frame, drawn last over a
   // cleared depth buffer (it never sinks into a wall), with its own field of view. vm: {fov, groups: [{col, P, N}]}
+  // 5.22: vm.gun: the game's own gun model (the default skin, data/game on the server: stats/agentmesh.py, its frame x
+  // along the barrel, y to the side, z up, the grip at 0) with vm.pose {x, y, z (where the grip sits in the camera's
+  // frame), pitch, yaw (radians), left}; drawn instead of the boxes once it's loaded
   const vmBufs = [];
+  let vmGun = null;                                // {url, P, N, top}: the gun in the camera's frame, filled per frame
+  function gunGroups(vm) {
+    const m = vm.gun ? model(vm.gun) : null;
+    if (!m || !m.cpu || m.cpu.J) return null;      // not loaded (yet), or not a gun
+    const c = m.cpu, n = c.nv, ps = vm.pose || {}, hand = ps.left ? -1 : 1;
+    if (!vmGun || vmGun.url !== vm.gun) {
+      let top = -1e9;
+      for (let i = 0; i < n; i++) top = Math.max(top, c.P[i * 3 + 2]);
+      vmGun = {url: vm.gun, top, P: new Float32Array(0), N: new Float32Array(0)};
+    }
+    // triangles: the model's index list (kept on the GPU only) isn't on the CPU, so the cpu copy keeps its own
+    if (!c.tri) return null;
+    const T = c.tri, cnt = T.length;
+    if (vmGun.P.length !== cnt * 3) { vmGun.P = new Float32Array(cnt * 3); vmGun.N = new Float32Array(cnt * 3); }
+    const cp = Math.cos(ps.pitch || 0), sp = Math.sin(ps.pitch || 0), cy = Math.cos(ps.yaw || 0), sy = Math.sin(ps.yaw || 0);
+    const X = ps.x || 0, Y = (ps.y || 0) - (ps.sights || 0) * vmGun.top, Z = ps.z || 0;   // sights: 0..1, the top of the gun at eye height
+    const put = (out, k, gx, gy, gz, move) => {
+      let x = gy * hand, y = gz, z = -gx;                       // the gun's frame -> the camera's (x right, y up, -z ahead)
+      const y1 = y * cp - z * sp, z1 = y * sp + z * cp;          // the muzzle up by pitch
+      const x2 = x * cy + z1 * sy, z2 = -x * sy + z1 * cy;       // turned a little inward by yaw
+      out[k] = x2 + (move ? X : 0); out[k + 1] = z2 + (move ? Z : 0); out[k + 2] = y1 + (move ? Y : 0);   // (x, z, y) for the shader
+    };
+    for (let t = 0; t < cnt; t++) {
+      const i = T[t];
+      put(vmGun.P, t * 3, c.P[i * 3], c.P[i * 3 + 1], c.P[i * 3 + 2], true);
+      put(vmGun.N, t * 3, c.N[i * 3], c.N[i * 3 + 1], c.N[i * 3 + 2], false);
+    }
+    return [{col: vm.gunCol || [0.24, 0.25, 0.28], P: vmGun.P, N: vmGun.N}];
+  }
   function drawViewmodel(vm, asp) {
-    if (!vm || !vm.groups || !vm.groups.length || !initAgents()) return;
+    if (!vm || !initAgents()) return;
+    const groups = gunGroups(vm) || vm.groups;
+    if (!groups || !groups.length) return;
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(aprog);
     gl.uniformMatrix4fv(aloc.vp, false, persp((vm.fov || 70) * D2R, vm.aspect || asp, 0.01, 10));
     gl.uniform3f(aloc.eye, 0, 0, 0); gl.uniform3f(aloc.at, 0, 0, 0); gl.uniform2f(aloc.f, 1, 0); gl.uniform2f(aloc.r, 0, 1);
     gl.uniform1f(aloc.sc, 1); gl.uniform1f(aloc.pu, 1); gl.uniform1f(aloc.alpha, 1);
-    vm.groups.forEach((g, i) => {
+    gl.uniform3f(aloc.rimc, 1, 1, 1); gl.uniform1f(aloc.rimk, 0.25);
+    groups.forEach((g, i) => {
       if (!vmBufs[i]) vmBufs[i] = {p: gl.createBuffer(), n: gl.createBuffer()};
       const b = vmBufs[i];
       dyn(b.p, new Float32Array(g.P)); gl.enableVertexAttribArray(aloc.p); gl.vertexAttribPointer(aloc.p, 3, gl.FLOAT, false, 12, 0);
@@ -465,10 +501,12 @@
     varying vec3 vn; varying vec3 wp;
     void main(){ vec3 q = p * pu * sc; wp = at + vec3(q.x * f.x + q.y * r.x, q.z, q.x * f.y + q.y * r.y);
       vn = vec3(nn.x * f.x + nn.y * r.x, nn.z, nn.x * f.y + nn.y * r.y); gl_Position = vp * vec4(wp, 1.0); }`;
-  const AFS = `precision mediump float; uniform vec3 col; uniform float alpha; uniform vec3 eye; varying vec3 vn; varying vec3 wp;
+  // 5.22: rimc/rimk: the colour and strength of the rim light (the drills' enemies: their highlight colour, like the game's)
+  const AFS = `precision mediump float; uniform vec3 col; uniform float alpha; uniform vec3 eye; uniform vec3 rimc; uniform float rimk;
+    varying vec3 vn; varying vec3 wp;
     void main(){ vec3 n = normalize(vn); vec3 L = normalize(vec3(0.3, 1.0, 0.2));
       float d = 0.45 + 0.55 * max(dot(n, L), 0.0); float rim = pow(1.0 - abs(dot(n, normalize(eye - wp))), 2.0);
-      gl_FragColor = vec4(col * d + rim * 0.25, alpha); }`;
+      gl_FragColor = vec4(col * d + rimc * rim * rimk, alpha); }`;
   let aprog = null, aloc = {};
   const models = new Map();                        // url -> {state, buf…}
   function initAgents() {
@@ -476,7 +514,7 @@
     const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; };
     aprog = gl.createProgram(); gl.attachShader(aprog, sh(gl.VERTEX_SHADER, AVS)); gl.attachShader(aprog, sh(gl.FRAGMENT_SHADER, AFS)); gl.linkProgram(aprog);
     if (!gl.getProgramParameter(aprog, gl.LINK_STATUS)) { console.error('agent shader:', gl.getProgramInfoLog(aprog)); aprog = false; return false; }
-    for (const u of ['vp', 'at', 'f', 'r', 'sc', 'pu', 'col', 'alpha', 'eye']) aloc[u] = gl.getUniformLocation(aprog, u);
+    for (const u of ['vp', 'at', 'f', 'r', 'sc', 'pu', 'col', 'alpha', 'eye', 'rimc', 'rimk']) aloc[u] = gl.getUniformLocation(aprog, u);
     aloc.p = gl.getAttribLocation(aprog, 'p'); aloc.nn = gl.getAttribLocation(aprog, 'nn');
     return true;
   }
@@ -497,6 +535,7 @@
       const nv = head.nv, P = new Float32Array(nv * 3), N = new Float32Array(nv * 3);
       for (let i = 0; i < nv; i++) for (let c = 0; c < 3; c++) { P[i * 3 + c] = pos[i * 3 + c] * 0.001; N[i * 3 + c] = nrm[i * 4 + c] / 127; }
       m.cpu = {P, N, nv};
+      if (!(head.joints && head.joints.length)) m.cpu.tri = head.u32 ? sec('idx', Uint32Array, 4).slice() : sec('idx', Uint16Array, 2).slice();   // 5.22: a gun, for the hand
       if (head.joints && head.joints.length && head.sections.bind && head.sections.bind[1] === head.joints.length * 64) {
         const W = sec('weight', Uint8Array, 1), Wf = new Float32Array(W.length);
         for (let i = 0; i < W.length; i++) Wf[i] = W[i] / 255;
@@ -703,10 +742,11 @@
         const f = [Math.sin(o.yaw), -Math.cos(o.yaw)];
         gl.uniform3f(aloc.at, o.x, o.y, o.z); gl.uniform2fv(aloc.f, f); gl.uniform2f(aloc.r, hand * f[1], -hand * f[0]);
         gl.uniform1f(aloc.sc, o.scale || 1); gl.uniform3fv(aloc.col, o.col); gl.uniform1f(aloc.alpha, alpha);
+        gl.uniform3fv(aloc.rimc, o.rim || [1, 1, 1]); gl.uniform1f(aloc.rimk, o.rim ? (o.rimk || 1.4) : 0.25);   // 5.22
         if (it) mesh(it.pb, gl.FLOAT, 12, 1, it.nb, gl.FLOAT, false, 12, m.idx, m.n, m.u32);
         else mesh(m.pos, gl.SHORT, 6, 0.001, m.nrm, gl.BYTE, true, 4, m.idx, m.n, m.u32);
         if (it && it.gun) {
-          gl.uniform3fv(aloc.col, GUN_COL);
+          gl.uniform3fv(aloc.col, GUN_COL); gl.uniform1f(aloc.rimk, 0.25); gl.uniform3f(aloc.rimc, 1, 1, 1);
           mesh(it.gb, gl.FLOAT, 12, 1, it.gnb, gl.FLOAT, false, 12, it.gun.idx, it.gun.n, it.gun.u32);
         }
         drawn.add(o.key);

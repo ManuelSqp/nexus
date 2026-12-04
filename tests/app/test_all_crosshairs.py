@@ -81,7 +81,7 @@ def test_scripts():
     assert "function xGame()" in tj and "C.game_crosshairs" in tj
     js = (STATIC / "drill.js").read_text()
     for x in ("const XC = window.NexusCrosshair, MYXH = C.crosshair && XC ? C.crosshair : null;", "function myCrosshair(fe)",
-              "if (myCrosshair(fe)) return;", "XC.draw(c, MYXH, R, R, 1, sp);", "'vmfov', 'myxh']"):
+              "if (myCrosshair(fe)) return;", "XC.draw(c, MYXH, R, R, 1, sp);", "'vmfov', 'myxh'"):
         assert x in js, x
 
 
