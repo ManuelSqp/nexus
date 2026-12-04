@@ -59,6 +59,9 @@
 // block sight, shots and feet (peekers hide behind them), each enemy plays his role.
 // 5.21: your own crosshair (the Aim trainer's: from VALORANT with the Nexus app), drawn like the game (crosshair.js);
 // with "firing error" its lines open up.
+// 5.22: the game's own gun in your hand (its model from the server, the boxes only until it's loaded or when there's
+// none), and the enemies drawn like the game shows them: a neutral body with a glow in your enemy highlight colour
+// (Options: "Enemies in one solid colour" for the old look).
 (function () {
   'use strict';
   const C = window.NEXUS_MAP3D;
@@ -108,14 +111,14 @@
   // 5.18: graph (the live error graph), fps (the meter), res (render scale), stretch (4:3 stretched), vmfov (the gun's
   // field of view)
   const opt = {speed: 1, heads: true, reps: O.reps || 10, replay: true, gun: true, left: false, fe: false,
-               graph: true, fps: false, res: 1, stretch: false, vmfov: 68, myxh: true};   // 5.21: myxh (your crosshair)
-  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'vmfov', 'myxh'];   // kept for every kind of drill (the rest: your deaths only)
+               graph: true, fps: false, res: 1, stretch: false, vmfov: 68, myxh: true, solid: false};   // 5.21: myxh; 5.22: solid
+  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'vmfov', 'myxh', 'solid'];   // kept for every kind of drill (the rest: your deaths only)
   if (MODE === 'death') try { Object.assign(opt, JSON.parse(localStorage.getItem('nexus.drill') || '{}')); } catch (e) {}
   else try {
     const o = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
     opt.heads = o.heads !== false; opt.replay = o.replay !== false;
     opt.gun = o.gun !== false; opt.left = o.left === true; opt.fe = o.fe === true;
-    opt.graph = o.graph !== false; opt.fps = o.fps === true; opt.stretch = o.stretch === true; opt.myxh = o.myxh !== false;
+    opt.graph = o.graph !== false; opt.fps = o.fps === true; opt.stretch = o.stretch === true; opt.myxh = o.myxh !== false; opt.solid = o.solid === true;
     if ([0.5, 0.75, 1].includes(o.res)) opt.res = o.res;
     if (o.vmfov >= 50 && o.vmfov <= 90) opt.vmfov = o.vmfov;
   } catch (e) {}
@@ -129,6 +132,7 @@
   const REPLAY_S = 3, REPLAY_SPEED = 0.75, TRAIL_S = 4;   // the death replay: the last 3 s, a bit slowed down
   const ME_COL = [0.18, 0.77, 0.7];
   const gun = C.gun, HP = C.hp || 150;
+  const GUN_STATS = C.gun_stats || {};      // 5.22: every gun's numbers (C.guns: their models, once the server has them)
   // 5.19: the enemies' skill: they shoot back (null: the classic drill, they get you after their reaction time)
   const SKILL = GF && O.skill && GF.SKILLS[O.skill] && MODE !== 'death' && MODE !== 'track' && MODE !== 'place' ? O.skill : null;
   const react = SKILL ? GF.SKILLS[SKILL].react : O.react || 0.6;
@@ -686,7 +690,7 @@
     if (f.sees === null || S.dead) return false;
     const sk = GF.SKILLS[SKILL], wait = react * (S.t < S.revealed ? REVEAL_REACT : 1) + sk.aim;
     if (S.t - f.sees < wait) return false;
-    const wpn = (C.guns || {})[f.weapon] || gun;
+    const wpn = GUN_STATS[f.weapon] || gun;              // 5.22: C.guns is the models' addresses on a server with the game's files
     if (f.nextShot === null || f.nextShot === undefined) { f.nextShot = f.sees + wait; f.spray = 0; }
     while (S.t >= f.nextShot) {
       const p = foeAt(f, S.t), q = foeAt(f, Math.max(0, S.t - 0.1)) || p;
@@ -1280,9 +1284,14 @@
     const sniper = GF.kindOf(gun.name) === 'sniper';
     if (sniper && S.adsT > 0.5) return null;
     const rel = S.reload > performance.now() / 1000 ? 1 : 0, sp = Math.min(1, speed() / RUN);
-    return {fov: opt.vmfov || 68, aspect: opt.stretch ? 4 / 3 : 0, groups: GF.posed(gun.name, {ads: sniper ? 0 : S.adsT, back: S.kick.back, up: S.kick.up - rel * 18,
-                                                bobX: Math.sin(S.bob * 1.7) * 0.012 * sp, bobY: -Math.abs(Math.cos(S.bob * 1.7)) * 0.01 * sp - rel * 0.05,
-                                                left: opt.left})};
+    const bobX = Math.sin(S.bob * 1.7) * 0.012 * sp, bobY = -Math.abs(Math.cos(S.bob * 1.7)) * 0.01 * sp - rel * 0.05;
+    const a = sniper ? 0 : S.adsT, hand = opt.left ? -1 : 1;
+    // 5.22: the game's gun (map3d.js draws it when its model is there): the grip low and to the side, up to your eyes
+    // when you aim down sights; kicks back and up, dips while you reload
+    const pose = {x: (0.14 * (1 - a)) * hand + bobX, y: -0.16 * (1 - a) - 0.012 * a + bobY, z: -0.3 + 0.06 * a + S.kick.back,
+                  pitch: (S.kick.up - rel * 18) * D2R, yaw: -0.05 * (1 - a) * hand, sights: a, left: opt.left};
+    return {fov: opt.vmfov || 68, aspect: opt.stretch ? 4 / 3 : 0, gun: typeof (C.guns || {})[gun.name] === 'string' ? C.guns[gun.name] : null, pose,
+            groups: GF.posed(gun.name, {ads: a, back: S.kick.back, up: S.kick.up - rel * 18, bobX, bobY, left: opt.left})};
   }
   function trackTick(dt) {
     const tr = S.track, f = S.foes[0], o = eye(), d = look();
@@ -1394,6 +1403,9 @@
     const hb = hitboxes(f), hd = hb[0], chest = hb.find(h => h[0] === 'body');
     return !!hd && throughSmoke(eye(), hd[1]) && (!chest || throughSmoke(eye(), chest[2]));
   }
+  // 5.22: like the game: a neutral body, glowing in your enemy highlight colour (or the old solid colour)
+  const BODY = [0.5, 0.5, 0.54];
+  const enemyLook = () => (opt.solid ? {col: ENEMY} : {col: BODY, rim: ENEMY, rimk: 1.6});
   function models() {
     const out = [];
     const replay = S.phase === 'replay' && S.rp;
@@ -1403,7 +1415,7 @@
       const p = foeAt(f, dead ? f.dead.t : S.t);
       if (!p) continue;
       if (replay && f === S.rp.f) continue;                     // his eyes are the camera
-      const o = {key: f.key, url: f.url, x: p[0], y: p[1], z: p[2], yaw: p[3], col: ENEMY};
+      const o = {key: f.key, url: f.url, x: p[0], y: p[1], z: p[2], yaw: p[3], ...enemyLook()};
       if (dead) {
         o.anim = {lb: [[NM.deathClip(p, eye()), performance.now() / 1000 - f.dead.wall, 1]], ub: null};
       } else if (C.anims) {
@@ -1944,7 +1956,7 @@
     el.hidden = false;
     $('dr-o-speed').value = String(opt.speed); $('dr-o-heads').checked = !!opt.heads; $('dr-o-reps').value = String(opt.reps);
     if ($('dr-o-replay')) $('dr-o-replay').checked = !!opt.replay;
-    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh']) if ($('dr-o-' + k)) $('dr-o-' + k).checked = !!opt[k];   // 5.17, 5.18, 5.21
+    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh', 'solid']) if ($('dr-o-' + k)) $('dr-o-' + k).checked = !!opt[k];   // 5.17, 5.18, 5.21, 5.22
     if ($('dr-o-myxh')) $('dr-o-myxh').closest('label').hidden = !MYXH;
     if ($('dr-o-res')) $('dr-o-res').value = String(opt.res);
     if ($('dr-o-vmfov')) { $('dr-o-vmfov').value = String(opt.vmfov); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
@@ -1956,7 +1968,7 @@
   $('dr-opts').addEventListener('change', () => {
     opt.heads = $('dr-o-heads').checked;
     if ($('dr-o-replay')) opt.replay = $('dr-o-replay').checked;
-    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17, 5.18, 5.21
+    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh', 'solid']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17, 5.18, 5.21, 5.22
     if ($('dr-o-res')) opt.res = [0.5, 0.75, 1].includes(+$('dr-o-res').value) ? +$('dr-o-res').value : 1;
     if ($('dr-o-vmfov')) { opt.vmfov = Math.max(50, Math.min(90, +$('dr-o-vmfov').value || 68)); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
     errSeen = -1;
