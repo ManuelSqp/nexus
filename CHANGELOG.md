@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.23.3
+- **HenrikDev's errors in plain words.** Instead of "HTTP 404 for /valorant/v4/matches/…: [{'code': 23, …}]" a player
+  page now says what happened and what to do, e.g. "This account hasn't played a match for a while (or ever), so it
+  can't be found in any region yet. Play one match with it (a Deathmatch is enough) and try again a few minutes later."
+  Also for a Riot ID that doesn't exist (check the name and tag), a wrong region, a missing or refused API key,
+  HenrikDev being busy, down or not answering. The server log keeps HenrikDev's exact answer.
+
 ## 5.23.2
 - **The arms in your view look less like clay.** Until the game's textures are on the server, the first-person arms
   were one pale colour. They now come in two tones from the game's own mask in the arms' file: dark gloves, skin

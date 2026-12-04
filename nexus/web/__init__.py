@@ -1592,13 +1592,12 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     cl._get("/valorant/v1/status/eu")
                     return jsonify(ok=True, msg="Works: HenrikDev answered.")
                 except HenrikError as e:              # fixed messages: the raw error goes to the server log
-                    app.logger.info("HenrikDev key test: %s", e)
-                    m = str(e)
-                    if " 401 " in m or " 403 " in m:
+                    app.logger.info("HenrikDev key test: %s", e.detail)
+                    if e.status in (401, 403):
                         return jsonify(ok=False, msg="The key was refused (HTTP 401/403).")
-                    if " 429 " in m:
+                    if e.status == 429:
                         return jsonify(ok=False, msg="HenrikDev is rate limiting this key right now: try again in a minute.")
-                    if " 404 " in m:
+                    if e.status == 404:
                         return jsonify(ok=False, msg="The key works, but HenrikDev didn't find your first player (check the name and tag).")
                     return jsonify(ok=False, msg="HenrikDev answered with an error (details in the server log).")
             if what == "vrfkit":

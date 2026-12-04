@@ -5,6 +5,7 @@ Docs: https://docs.henrikdev.xyz  (API key via header `Authorization`).
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections import deque
 from pathlib import Path
@@ -14,8 +15,65 @@ import requests
 from .safepath import safe_join, valid_match_id
 
 
+log = logging.getLogger("nexus.henrik")
+
+
 class HenrikError(RuntimeError):
-    pass
+    """str(e): a sentence anyone can understand (it's shown on the pages); 5.23.3: status (HTTP), code (HenrikDev's
+    error code) and detail (exactly what HenrikDev answered: the server log) for the code."""
+
+    def __init__(self, msg: str, status: int | None = None, code: int | None = None, detail: str = ""):
+        super().__init__(msg)
+        self.status, self.code, self.detail = status, code, detail or msg
+
+
+# 5.23.3: HenrikDev's error codes (docs.henrikdev.xyz/valorant/error-codes) in plain words
+UNKNOWN_ID = ("Riot doesn't know this Riot ID. Check the name and the tag (the part after the #, as shown in "
+              "VALORANT) in the player's settings.")
+NO_REGION = ("This account hasn't played a match for a while (or ever), so it can't be found in any region yet. "
+             "Play one match with it (a Deathmatch is enough) and try again a few minutes later.")
+MESSAGES = {
+    22: UNKNOWN_ID,
+    23: NO_REGION,
+    24: "Riot didn't send this account's latest matches right now. Try again in a few minutes.",
+    25: "This account has no rank yet: there's no rank data until it has played ranked.",
+    26: "Riot doesn't have this match (any more). Very old matches are deleted after a while.",
+    6: "This region doesn't exist. Pick the player's region (EU, NA, AP, KR, LATAM or BR) in the player's settings.",
+    42: "This platform doesn't exist. Pick PC or console in the player's settings.",
+    46: "Riot has switched this data off. Nexus needs an update for it: tell the admin.",
+}
+NO_KEY = "The HenrikDev API key (needed to load matches) is missing or was refused. The admin can check it in Settings."
+BUSY = "HenrikDev (where Nexus loads matches from) has too many requests right now. Try again in a minute."
+DOWN = "HenrikDev (where Nexus loads matches from) has a problem right now, not you. Try again in a few minutes."
+OFFLINE = "HenrikDev (where Nexus loads matches from) isn't answering right now. Try again in a few minutes."
+NOT_FOUND = "Nothing found for this Riot ID. Check the name, the tag and the region in the player's settings."
+OTHER = "Loading from HenrikDev didn't work. Try again later; if it keeps happening, tell the admin (details in the server log)."
+
+
+def explain(status: int, codes: list[int]) -> str:
+    """HTTP status and HenrikDev's error codes -> a sentence for the page."""
+    for c in codes:
+        if c in MESSAGES:
+            return MESSAGES[c]
+    if status in (401, 403):
+        return NO_KEY
+    if status == 429:
+        return BUSY
+    if status >= 500:
+        return DOWN
+    if status == 404:
+        return NOT_FOUND
+    return OTHER
+
+
+def _codes(detail) -> list[int]:
+    out = []
+    for e in detail if isinstance(detail, list) else []:
+        try:
+            out.append(int((e or {}).get("code")))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return out
 
 
 # requests made by this server (for the admin overview): (time, HTTP status, kind)
@@ -55,8 +113,9 @@ class HenrikClient:
                 r = self.s.get(url, params=params, headers={"Authorization": self.api_key}, timeout=60)
             except (requests.Timeout, requests.ConnectionError) as e:
                 if attempt >= self.max_retries:
-                    raise HenrikError(f"HenrikDev didn't answer for {path} ({e.__class__.__name__}), "
-                                      f"tried {attempt + 1} times") from e
+                    tech = f"HenrikDev didn't answer for {path} ({e.__class__.__name__}), tried {attempt + 1} times"
+                    log.info("%s", tech)
+                    raise HenrikError(OFFLINE, detail=tech) from e
                 self._wait(5 * (attempt + 1), f"no answer from HenrikDev ({e.__class__.__name__}), retrying")
                 continue
             USAGE.append((time.time(), r.status_code, _kind(path)))
@@ -78,11 +137,15 @@ class HenrikClient:
             if r.status_code != 200:
                 try:
                     detail = r.json().get("errors", r.text)
-                except ValueError:
+                except (ValueError, AttributeError):
                     detail = r.text[:300]
-                raise HenrikError(f"HTTP {r.status_code} for {path}: {detail}")
+                codes = _codes(detail)
+                tech = f"HTTP {r.status_code} for {path}: {detail}"
+                log.info("%s", tech)                 # 5.23.3: the page says it in plain words, the log keeps this
+                raise HenrikError(explain(r.status_code, codes), status=r.status_code, code=codes[0] if codes else None,
+                                  detail=tech)
             return r.json()
-        raise HenrikError(f"Gave up on {path} after {self.max_retries} retries")
+        raise HenrikError(OTHER, detail=f"Gave up on {path} after {self.max_retries} retries")
 
     def _wait(self, seconds: float, why: str) -> None:
         if self.on_wait:
