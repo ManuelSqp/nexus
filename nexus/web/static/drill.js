@@ -53,6 +53,10 @@
 // spray up close and taps further out; how often they hit depends on their skill, the distance, and how fast you and
 // they move; you have 150 (a headshot from a rifle is enough). Two more ways to peek: strafe (ADAD at the corner,
 // stopping to shoot) and rush (he runs at you).
+// 5.20: your own spots. "create": the Creator on a real map: walk it, aim, and your shoot key puts a box, a tall box,
+// a wall (across your view) or an enemy with a role (holds, peeks, strafes, rushes) where you aim, or marks where you
+// stand; right click takes away what you aim at; Esc to name and save it. "custom": your spot as a drill: the boxes
+// block sight, shots and feet (peekers hide behind them), each enemy plays his role.
 (function () {
   'use strict';
   const C = window.NEXUS_MAP3D;
@@ -77,7 +81,14 @@
   // without it, up to SPREAD degrees at full speed)
   const RUN = 6.75, WALK = 3.6, CROUCH = 2.4, ACCEL = 40, STOP = 55, COUNTER = 90, ACCURATE = 1.75, SPREAD = 6;
   const CS_S = 0.35;                        // s: a shot this soon after a counter-strafe counts as one
-  const MOVING = MODE === 'attack' || MODE === 'clear' || MODE === 'entry' || MODE === 'retake' || MODE === 'lineup' || MODE === 'walk';
+  const CREATE = MODE === 'create', CUSTOM = MODE === 'custom';   // 5.20: the Creator, your own spot as a drill
+  const MOVING = MODE === 'attack' || MODE === 'clear' || MODE === 'entry' || MODE === 'retake' || MODE === 'lineup' || MODE === 'walk' || CREATE || CUSTOM;
+  const MY = C.myspot || null;
+  const BOXES = ((MY && MY.boxes) || []).map(b => ({c: b.c.slice(), s: b.s.slice()}));
+  const BOTS = ((MY && MY.bots) || []).map(b => ({p: b.p.slice(), yaw: b.yaw, role: b.role, crouch: !!b.crouch}));
+  const TOOLS = ['box', 'tall', 'wall', 'hold', 'peek', 'strafe', 'rush', 'stand'];
+  const TOOL_NAME = {box: 'Box', tall: 'Tall box', wall: 'Wall', hold: 'Holds', peek: 'Peeks', strafe: 'Strafes', rush: 'Rushes', stand: 'Your spot'};
+  const BOX_COL = [0.5, 0.53, 0.6], ROLE_COL = {hold: [1, 0.82, 0.4], peek: [1, 0.42, 0.55], strafe: [0.69, 0.59, 0.99], rush: [1, 0.6, 0.3]};
   const WALKS = MODE === 'walk';            // 4.94: walk the map
   const WALK_HINT = 20, WALK_OUT = 60, WALK_NEAR = 3.5, WALK_MIN = 14;   // s, s, m (there), m (a target this far at least)
   const SPIKE = MODE === 'retake' || MODE === 'postplant';
@@ -140,11 +151,14 @@
              trail: [], rp: null, heard: false,
              spray: 0, lastShot: -9, kick: {back: 0, up: 0}, adsT: 0, shotLog: [], bob: 0,   // 5.17
              frames: [], lastFrame: 0,                                                       // 5.18
-             hurt: 0, hits: [], hpLeft: []};                                                 // 5.19
+             hurt: 0, hits: [], hpLeft: [],                                                  // 5.19
+             tool: 0, stand: null, boxVer: 0, dirty: false, spotId: MY ? MY.id : ''};        // 5.20
 
   // ------------------------------------------------------------------------------------------ where you stand
   function home() {                       // where a rep starts: [x, y, z, yaw]
     if (MODE === 'death') return D.me;
+    if (CREATE) return S.stand || C.start;                 // 5.20: the Creator: your spot (or the map's start)
+    if (CUSTOM) return [...MY.stand, MY.yaw];
     if (LINEUP) return RECORD || !LU.length ? C.start : lineupStart(curLU());
     if (WALKS) return S.walkFrom || C.start || walkStart();
     if (MODE === 'attack') return SP._start || [...SP.start, SP.start_yaw];
@@ -248,7 +262,22 @@
     if (dd > r * r) return null;
     return Math.max(0, t - Math.sqrt(r * r - dd));
   }
-  const floor = (x, z, y) => { const f = V().floorAt(x, z, y + 0.6); return f === null ? null : f; };
+  const floor = (x, z, y) => {               // 5.20: on top of a box you can step onto, too
+    let f = V().floorAt(x, z, y + 0.6);
+    for (const b of BOXES) {
+      const top = b.c[1] + b.s[1];
+      if (Math.abs(x - b.c[0]) <= b.s[0] / 2 && Math.abs(z - b.c[2]) <= b.s[2] / 2 && top <= y + 0.6 && (f === null || top > f)) f = top;
+    }
+    return f === null ? null : f;
+  };
+  // 5.20: your own spot's boxes in the way: of sight and shots (boxBetween), of your feet (inBox: a box you can't step on)
+  const boxBetween = (a, b) => {
+    if (!BOXES.length) return false;
+    const v = sub(b, a), L = Math.hypot(...v);
+    return L > 1e-6 && GF.boxRay(BOXES, a, [v[0] / L, v[1] / L, v[2] / L], L) !== null;
+  };
+  const inBox = (x, z, y) => BOXES.some(b => Math.abs(x - b.c[0]) < b.s[0] / 2 + 0.3 && Math.abs(z - b.c[2]) < b.s[2] / 2 + 0.3 &&
+                                              b.c[1] < y + 1.8 && b.c[1] + b.s[1] > y + 0.6);
 
   // ------------------------------------------------------------------------------------------ the enemies
   // A foe: {key, agent, url, weapon, path ([t, x, y, z, yaw] samples, like a replay's), seen (when you could first
@@ -281,7 +310,7 @@
     }
     return false;
   }
-  const clear = (a, b) => V().visible(a, b) && !throughSmoke(a, b);
+  const clear = (a, b) => V().visible(a, b) && !throughSmoke(a, b) && !boxBetween(a, b);
   const hiding = f => (f.appear !== undefined && S.t < f.appear) || (f.gone !== undefined && S.t >= f.gone && !f.dead);   // not there (yet / any more)
   function seenBy(f) {                      // can you see him (head or chest)?
     if (hiding(f)) return false;
@@ -314,7 +343,7 @@
     const y = p[1] - (crouch ? 0.45 : 0);
     return [[-1, p[0], y, p[2], yaw, 0, p[1]], [999, p[0], y, p[2], yaw, 0, p[1]]];
   };
-  const seeFrom = (a, p) => V().visible(a, p);
+  const seeFrom = (a, p) => V().visible(a, p) && !boxBetween(a, p);
   // a peek out of the corner at P: where he hides (behind cover, a few metres to the side), where the corner opens,
   // and his path for the style
   function peekPath(P, style, delay) {
@@ -594,6 +623,7 @@
   // ------------------------------------------------------------------------------------------ shooting
   function shoot() {
     if (WALKS) return;                                               // 4.94: nothing to shoot
+    if (CREATE) { if (S.phase === 'run') put(); return; }            // 5.20: the Creator: put something there
     if (LINEUP && S.phase === 'run') { lineupThrow(); return; }      // 4.81: the throw
     if (S.phase !== 'run' || S.dead || S.defusing) return;
     const now = performance.now() / 1000;
@@ -632,6 +662,8 @@
         const wall = V().wallAlong ? V().wallAlong(o, d) : null;
         if (wall === null || wall < hit[2] - 0.02) hit = null;
       }
+      const bx = hit && BOXES.length ? GF.boxRay(BOXES, o, d, hit[2]) : null;   // 5.20: a box of your spot in the way
+      if (bx && bx[0] < hit[2] - 0.02) hit = null;
     }
     const part = hit ? hit[1] : 'miss';
     if (!S.first) { S.first = part; S.firsts[part]++; }
@@ -672,7 +704,7 @@
   function aimOff() {
     let best = null;
     for (const f of S.foes) {
-      if (f.dead || hiding(f) || f.seen === null) continue;
+      if (f.dead || hiding(f) || f.seen === null || !seenBy(f)) continue;   // in view right now
       const hd = hitboxes(f)[0];
       if (!hd) continue;
       const a = angleTo(hd[1]);
@@ -689,7 +721,7 @@
     f.dead = {t: S.t, wall: performance.now() / 1000};
     S.kills++;
     if (!S.foes.every(x => x.dead)) return;
-    if (MODE === 'death' || MODE === 'hold') {
+    if (MODE === 'death' || MODE === 'hold' || CUSTOM) {
       const seen = Math.min(...S.foes.map(x => (x.seen ?? x.dead.t)));
       const mine = Math.max(0, S.t - seen);
       S.reps.push(Math.round(mine * 1000) / 1000);
@@ -754,6 +786,16 @@
                    {fov: 60, cross: x.cross, shifts: !!x.shift});
       });
       S.spike = {left: SP.left, prog: 0, half: false};
+    } else if (CUSTOM) {                      // 5.20: your own spot: each enemy plays his role, the peekers one after another
+      let at = 0.5 + Math.random() * 1.2;
+      S.foes = BOTS.map((b, i) => {
+        if (b.role === 'hold') return foe(i, still(b.p, yawTo(b.p, eye()), b.crouch), {fov: 60, style: 'hold'});
+        const delay = at;
+        at += 0.4 + Math.random() * 1.6;
+        return foe(i, peekPath(b.p, b.role === 'peek' ? 'wide' : b.role, delay), {style: b.role, appear: delay});
+      });
+    } else if (CREATE) {                      // 5.20: building: nobody here
+      S.msg = toolBar();
     } else if (MODE === 'postplant') {
       S.spike = {left: SP.left};
       for (let k = 0; k < NFOES; k++) {
@@ -878,7 +920,7 @@
     let last = e;
     for (let s = 0.5; s <= range; s += 0.5) {
       const p = add(e, d, s);
-      if (!through && !V().visible(e, p)) break;
+      if (!through && (!V().visible(e, p) || boxBetween(e, p))) break;
       last = p;
     }
     const y = floor(last[0], last[2], last[1]);
@@ -956,6 +998,75 @@
     return `<div class="dr-kit">${parts.join(' ')}${t}</div>`;
   }
 
+  // ------------------------------------------------------------------------------------------ 5.20: the Creator
+  const r2 = v => Math.round(v * 100) / 100;
+  function toolBar() {
+    return TOOLS.map((t, i) => `<span class="${i === S.tool ? 'dr-tool on' : 'dr-tool'}"><kbd>${i + 1}</kbd> ${esc(T(TOOL_NAME[t]))}</span>`).join(' ') +
+      ` <span class="muted small">· ${esc(T('click: put it there · right click: take away · Esc: save'))}</span>`;
+  }
+  function setTool(i) {
+    S.tool = ((i % TOOLS.length) + TOOLS.length) % TOOLS.length;
+    S.msg = toolBar(); hud(true);
+  }
+  function changed() { S.boxVer++; S.dirty = true; hud(true); }
+  function put() {                            // the tool where you aim
+    const t = TOOLS[S.tool];
+    if (t === 'stand') { S.stand = [r2(S.me.x), r2(S.me.y), r2(S.me.z), S.yaw]; S.dirty = true; toast(T('Your spot: here, looking this way')); return; }
+    const p = aimPoint(60).map(r2);
+    if (t === 'box' || t === 'tall' || t === 'wall') {
+      if (BOXES.length >= (C.max_boxes || 40)) { toast(T('That\'s as many boxes as a spot takes')); return; }
+      const across = Math.abs(Math.sin(S.yaw)) > Math.abs(Math.cos(S.yaw));       // looking along x: the wall runs along z
+      const size = t === 'box' ? [1, 1, 1] : t === 'tall' ? [1.2, 2.2, 1.2] : across ? [0.4, 3, 4] : [4, 3, 0.4];
+      BOXES.push({c: p, s: size});
+    } else {
+      if (BOTS.length >= (C.max_bots || 8)) { toast(T('That\'s as many enemies as a spot takes')); return; }
+      const st = S.stand || C.start;
+      BOTS.push({p, yaw: yawTo(p, st), role: t, crouch: !!S.me.crouch});
+    }
+    changed();
+  }
+  function takeAway() {                       // the box you aim at, else the enemy nearest your crosshair (within 3°)
+    const e = eye(), d = look(), bx = GF.boxRay(BOXES, e, d, 80);
+    let best = null, ba = 3;
+    BOTS.forEach((b, i) => {
+      const a = angleTo([b.p[0], b.p[1] + 1, b.p[2]]);
+      const t = dot(sub([b.p[0], b.p[1] + 1, b.p[2]], e), d);
+      if (a < ba && (!bx || t < bx[0])) { ba = a; best = i; }
+    });
+    if (best !== null) BOTS.splice(best, 1);
+    else if (bx) BOXES.splice(bx[1], 1);
+    else return;
+    changed();
+  }
+  function creatorPanel(el) {
+    el.hidden = false;
+    const name = (MY && MY.name) || '';
+    el.innerHTML = `<h2>${esc(T('Creator'))} <span class="muted" translate="no">· ${esc(C.map)}</span></h2>
+      <p>${esc(T(INTRO.create))}</p>
+      <p class="small">${BOTS.length} ${esc(T(BOTS.length === 1 ? 'enemy' : 'enemies'))} · ${BOXES.length} ${esc(T(BOXES.length === 1 ? 'box' : 'boxes'))}${S.stand ? '' : ` · <span class="muted">${esc(T('you start where the map starts until you mark your spot (8)'))}</span>`}</p>
+      <p><label>${esc(T('Name'))} <input id="cr-name" maxlength="60" value="${esc(S.name ?? name)}" placeholder="${esc(T('A Main: two peekers, one holds'))}"></label></p>
+      <p><button type="button" class="btn primary" data-a="go">${esc(T(S.phase === 'ready' ? 'Start building · click' : 'Build on'))}</button>
+        <button type="button" class="btn" data-a="save" ${BOTS.length ? '' : 'disabled'}>${esc(T('Save'))}</button>
+        ${S.spotId && C.play ? `<a class="btn ghost" href="${esc(C.play.replace('SID', S.spotId))}">${esc(T('Try it'))}</a>` : ''}
+        <a href="${esc(C.list)}">${esc(T('Your spots'))}</a></p>
+      <p class="small" id="cr-saved">${BOTS.length ? '' : esc(T('Put at least one enemy (4 to 7) to save it.'))}</p>`;
+    const inp = $('cr-name');
+    if (inp) inp.addEventListener('input', () => { S.name = inp.value; S.dirty = true; });
+  }
+  async function saveSpot() {
+    const out = $('cr-saved'), st = S.stand || C.start;
+    const body = {id: S.spotId || '', map: C.map, name: (S.name ?? (MY && MY.name)) || '', stand: [st[0], st[1], st[2]], yaw: st[3] || 0,
+                  bots: BOTS, boxes: BOXES};
+    try {
+      const r = await fetch(C.save_api, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      S.spotId = d.id; S.dirty = false;
+      panel();
+      const el = $('cr-saved'); if (el) el.innerHTML = `<b class="good">${esc(T('Saved.'))}</b>`;
+    } catch (e) { if (out) out.innerHTML = `<b class="bad">${esc(T('Not saved'))}: ${esc(e.message)}</b>`; }
+  }
+  if (CREATE) window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
   function nearestOn(R, p) {                // where an enemy looks: the nearest bit of a route (not on top of him)
     let best = R[0], bd = Infinity;
     for (const q of R) { const d = Math.hypot(q[0] - p[0], q[2] - p[2]); if (d < bd && d > 3) { bd = d; best = q; } }
@@ -973,6 +1084,7 @@
     else if (LINEUP) S.msg = `<b class="${mine <= AI.ON_IT ? 'good' : 'bad'}">${mine.toFixed(1)}° ${esc(T('off the lineup'))}</b>`;
     else if (MODE === 'retake') S.msg = `<b class="good">${esc(T('Defused'))} · ${Math.max(0, S.spike.left).toFixed(1)} s ${esc(T('left on the spike'))}</b>`;
     else if (his !== null && his !== undefined) S.msg = mine < his ? `<b class="good">${esc(T('Faster than him'))} · ${mine.toFixed(2)} s</b>` : `<b class="bad">${esc(T('Slower than him'))} · ${mine.toFixed(2)} s</b>`;
+    else if (CUSTOM) S.msg = `<b class="good">${esc(T('Cleared'))} · ${mine.toFixed(2)} s</b>`;   // 5.20
     else S.msg = `<b class="good">${esc(label || '')} ${mine.toFixed(2)} s</b>`;
     S.until = performance.now() / 1000 + (mine === null ? 1.3 : 1.6);
     hud(true);
@@ -1057,7 +1169,7 @@
     if (dv > 1e-6) { const s = Math.min(dv, a * dt); m.vx += dvx / dv * s; m.vz += dvz / dv * s; }
     if (!L) m.still += dt; else m.still = 0;
     const nx = m.x + m.vx * dt, nz = m.z + m.vz * dt;
-    const ok = (x, z) => !V().blocked(x, z, m.y) && !wallAt(x, z);
+    const ok = (x, z) => !V().blocked(x, z, m.y) && !wallAt(x, z) && !inBox(x, z, m.y);
     if (ok(nx, nz)) { m.x = nx; m.z = nz; } else if (ok(nx, m.z)) { m.x = nx; m.vz = 0; } else if (ok(m.x, nz)) { m.z = nz; m.vx = 0; } else { m.vx = 0; m.vz = 0; }
     const fl = floor(m.x, m.z, m.y);
     if (fl !== null) m.y = fl;
@@ -1104,6 +1216,7 @@
       if (MODE === 'entry' && S.phase === 'run') entryTick();
       if (SPIKE && S.phase === 'run') spikeTick(dt);
       if (MODE === 'hold' && S.phase === 'run' && S.t > 40) failRep(T('Out of time'));
+      if (CUSTOM && S.phase === 'run' && S.t > 45) failRep(T('Out of time'));
       if ((UTIL || KIT) && S.phase === 'run') { utilTick(dt); if (KIT) myTick(); }
       flashes();
       if (S.phase === 'run' && S.firing && gun.auto) shoot();
@@ -1134,7 +1247,7 @@
   // 5.17: your gun in your hand (gunfeel.js posed(), drawn by map3d.js): it kicks with each shot, bobs as you run,
   // comes up to your eyes when you aim down sights (a scoped sniper: the scope only) and dips while you reload
   function viewmodel() {
-    if (!GF || !opt.gun || WALKS || LINEUP || S.dead || !['ready', 'count', 'run', 'between', 'hold'].includes(S.phase)) return null;
+    if (!GF || !opt.gun || WALKS || LINEUP || CREATE || S.dead || !['ready', 'count', 'run', 'between', 'hold'].includes(S.phase)) return null;
     const sniper = GF.kindOf(gun.name) === 'sniper';
     if (sniper && S.adsT > 0.5) return null;
     const rel = S.reload > performance.now() / 1000 ? 1 : 0, sp = Math.min(1, speed() / RUN);
@@ -1283,6 +1396,17 @@
     }
     return out;
   }
+  // 5.20: the boxes of your spot (and in the Creator the enemies as coloured pillars), for map3d.js drawBoxes
+  let boxCache = null;
+  function boxes() {
+    if (!GF || (!BOXES.length && !(CREATE && BOTS.length))) return null;
+    if (!boxCache || boxCache.key !== S.boxVer) {
+      const items = BOXES.map(b => ({c: b.c, s: b.s, col: BOX_COL}));
+      if (CREATE) for (const b of BOTS) items.push({c: b.p, s: [0.5, b.crouch ? 1.3 : 1.85, 0.5], col: ROLE_COL[b.role]});
+      boxCache = {key: S.boxVer, groups: GF.worldBoxes(items)};
+    }
+    return boxCache;
+  }
   function objects() {
     // 4.56.1: smokes and walls are solid here, as in the game (the replay viewer keeps them see-through): an alpha
     // over 1 leaves only the soft rim see-through
@@ -1303,6 +1427,14 @@
       if (f.dead || hiding(f) || !(S.t - (f.shotAt ?? -9) < 0.06)) continue;
       const p = foeAt(f, S.t), d = norm([S.me.x - p[0], 0, S.me.z - p[2]]);
       out.push({x: p[0] + d[0] * 0.75, y: p[1] + 1.45, z: p[2] + d[2] * 0.75, r: 0.09, sc: [1, 1, 1], col: [1, 0.85, 0.4], a: 1, seed: 0, cloudy: false});
+    }
+    if (CREATE) {                            // 5.20: where you stand (a ring), and where the next thing goes
+      const st = S.stand || C.start, fy = floor(st[0], st[2], st[1]) ?? st[1];
+      out.push({x: st[0], y: fy + 0.03, z: st[2], r: 0.45, sc: [1, 0.06, 1], col: [0.18, 0.86, 0.75], a: 0.85, seed: 0, cloudy: false});
+      if (S.phase === 'run' && TOOLS[S.tool] !== 'stand') {
+        const p = aimPoint(60), t = TOOLS[S.tool];
+        out.push({x: p[0], y: p[1] + 0.15, z: p[2], r: 0.15, sc: [1, 1, 1], col: ROLE_COL[t] || [0.9, 0.92, 1], a: 0.9, seed: 0, cloudy: false});
+      }
     }
     if (SPIKE && SP && SP.plant) {           // the spike (blinking faster as it runs out)
       const P = SP.plant, y = floor(P[0], P[2], P[1]) ?? P[1], left = S.spike ? S.spike.left : SP.left;
@@ -1330,6 +1462,16 @@
     g.closePath(); g.stroke(); g.fill();
   }
   function radar(g, toR) {                  // the route, the hiding places, the spike on the minimap
+    if (CREATE) {                           // 5.20: your boxes, your enemies, your spot
+      g.fillStyle = 'rgba(200,205,220,.7)';
+      for (const b of BOXES) { const [x0, y0] = toR(b.c[0] - b.s[0] / 2, b.c[2] - b.s[2] / 2), [x1, y1] = toR(b.c[0] + b.s[0] / 2, b.c[2] + b.s[2] / 2); g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) || 2, Math.abs(y1 - y0) || 2); }
+      for (const b of BOTS) {
+        const [x, y] = toR(b.p[0], b.p[2]), c = ROLE_COL[b.role];
+        g.fillStyle = `rgb(${c.map(v => Math.round(v * 255)).join(',')})`; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      return;
+    }
     if (WALKS && S.walkTo && (S.t > WALK_HINT || S.phase !== 'run')) {   // 4.94: where it is, after a while
       const [x, y] = toR(S.walkTo.x, S.walkTo.z);
       g.strokeStyle = '#ff4f8b'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.stroke();
@@ -1403,6 +1545,8 @@
         const on = live.find(f => S.t >= f.at);
         return on ? [T('defusing!'), `${Math.min(DEFUSE, S.t - on.at).toFixed(1)} / ${DEFUSE} s`] : [T('retakers left'), `${live.length} / ${S.foes.length}`];
       })()
+      : CREATE ? [T('enemies · boxes'), `${BOTS.length} / ${C.max_bots || 8} · ${BOXES.length} / ${C.max_boxes || 40}`]   // 5.20
+      : CUSTOM ? [T('enemies left'), `${live.length} / ${S.foes.length}`]
       : [T('spots checked'), `${S.hides.filter(h => h.off !== null).length} / ${S.hides.filter(h => h.open !== -1).length}`];
     $('dr-his-l').textContent = sub2[0]; $('dr-his').textContent = sub2[1];
     const pct = MODE === 'track' || MODE === 'clear';
@@ -1412,7 +1556,7 @@
       const cls = i < S.reps.length ? (v === null ? 'miss' : good ? 'beat' : 'slow') : (i === S.reps.length ? 'now' : '');
       return `<i class="${cls}" title="${esc(T('Rep'))} ${i + 1}"></i>`;
     }).join('');
-    $('dr-rep').textContent = `${T('Rep')} ${Math.min(opt.reps, S.reps.length + (S.phase === 'between' ? 0 : 1))} / ${opt.reps}`;
+    $('dr-rep').textContent = CREATE ? T('Building') : `${T('Rep')} ${Math.min(opt.reps, S.reps.length + (S.phase === 'between' ? 0 : 1))} / ${opt.reps}`;
     const rel = S.reload > performance.now() / 1000;
     const state = !(UTIL || KIT || SKILL) || S.phase === 'done' ? '' : [
       S.hp < HP_ME ? `<span class="${S.hp < 60 ? 'bad' : 'warn'}">♥ ${Math.ceil(S.hp)}</span>` : '',
@@ -1424,7 +1568,8 @@
     errGraph(); fpsMeter();                                           // 5.18
     $('dr-msg').innerHTML = S.msg;
     $('dr-msg').hidden = !S.msg || S.phase === 'done';
-    if (MOVING && !WALKS) {
+    if (CREATE) { $('dr-ammo').hidden = true; $('dr-move').hidden = true; }   // 5.20: building, not shooting
+    else if (MOVING && !WALKS) {
       const sp = speed(), el = $('dr-move');
       el.hidden = S.phase === 'done';
       const band = sp <= ACCURATE ? ['good', T('Still: accurate')] : sp <= WALK ? ['warn', T('Slowing down')] : ['bad', T('Moving: shots go wide')];
@@ -1438,7 +1583,7 @@
   let errSeen = -1;
   function errGraph() {
     if (!ERR) return;
-    const show = !!(GF && opt.graph && !LINEUP && !WALKS && MODE !== 'track' && S.phase !== 'done' && S.phase !== 'ready');
+    const show = !!(GF && opt.graph && !LINEUP && !WALKS && !CREATE && MODE !== 'track' && S.phase !== 'done' && S.phase !== 'ready');
     ERR.hidden = !show;
     if (!show || errSeen === S.shotLog.length) return;
     errSeen = S.shotLog.length;
@@ -1497,9 +1642,12 @@
     place: 'You\'re walked along the attackers\' route onto the site: only your mouse to think about. A head shows on every hiding place the moment it comes into view, and where your crosshair was right then counts. Keep it at head height on the next angle, before you see anyone. Shoot them if you like; it doesn\'t change the score.',
     entry: 'You are first onto the site. Defenders wait on the places they hid in your replays, and one of them swings you when you get close. Take the site.',
     retake: 'The spike is down. Come back in on the defenders\' way, kill the attackers where they played the spike, and defuse before it goes off (hold your defuse key; half a defuse stays). They hold a crossfire and shift; when they hear the defuse, they peek the spike: tap it to bait them.',
-    postplant: 'You play the spike after the plant. The retakers come in on their real routes at their real speed. Kill each before he has you, and before anyone defuses.'};
+    postplant: 'You play the spike after the plant. The retakers come in on their real routes at their real speed. Kill each before he has you, and before anyone defuses.',
+    custom: 'Your own spot: the enemies come as you placed them (one holds, the others peek, strafe or rush, one after another). Kill them all.',
+    create: 'Walk the map and build your spot. Aim and click to put the tool there, right click takes away what you aim at. 1 box, 2 tall box, 3 wall, 4 an enemy who holds, 5 one who peeks, 6 one who strafes, 7 one who rushes, 8 where you stand (and look). The mouse wheel goes through them too.'};
   function panel(err) {
     const el = $('dr-panel');
+    if (CREATE && !err && (S.phase === 'ready' || S.paused)) { creatorPanel(el); return; }   // 5.20
     if (err) { el.hidden = false; el.innerHTML = `<p class="bad">${esc(err)}</p><p><a class="btn" href="${esc(C.list)}">${esc(T('Back to the list'))}</a></p>`; return; }
     if (S.phase === 'loading') { el.hidden = false; el.innerHTML = `<p>${esc(T('Loading the drill…'))}</p>`; return; }
     if (S.phase === 'ready' || S.paused) {
@@ -1570,7 +1718,8 @@
       `<i class="${v === null ? 'miss' : good(v) ? 'beat' : 'slow'}" style="height:${v === null ? 100 : Math.max(3, Math.round(v / top * 100))}%"></i><small>${i + 1}</small></div>`).join('');
     const off = avg(S.offs), mo = matchOff();
     const h = C.history || {}, meds = (h.medians || []).concat(med !== null && !S.histHasMe ? [med] : []);
-    const head = MODE === 'death' && his !== null ? `${esc(T('You beat him'))} <span class="good">${beat} / ${S.reps.length}</span>`
+    const head = CUSTOM ? `${esc(T('Cleared'))} <span class="good">${vals.length} / ${S.reps.length}</span>`
+      : MODE === 'death' && his !== null ? `${esc(T('You beat him'))} <span class="good">${beat} / ${S.reps.length}</span>`
       : MODE === 'hold' ? `${esc(T('Peeks won'))} <span class="good">${beat} / ${S.reps.length}</span>`
       : MODE === 'attack' ? `${esc(T('Spot taken'))} <span class="good">${vals.length} / ${S.reps.length}</span>`
       : MODE === 'track' ? `${esc(T('On his head'))} <span class="good">${fmt(best)}</span>`
@@ -1683,6 +1832,7 @@
   function go() {
     if (S.phase === 'loading' || S.phase === 'error') return;
     lock();
+    if (CREATE && S.paused) { S.paused = false; S.phase = 'run'; S.msg = toolBar(); panel(); return; }   // 5.20: build on
     if (S.paused) {                         // a rep stopped by Esc starts again from the beginning
       S.paused = false;
       if (S.reps.length >= opt.reps) done(); else startRep();
@@ -1708,7 +1858,7 @@
     if (down) S.held.add(code); else S.held.delete(code);
     for (const a of KB.actionsOf(keys, code)) {
       if (a === 'shoot') { S.firing = down; if (down) shoot(); }
-      else if (a === 'ads') S.ads = down && (gun.zoom || 1) > 1;
+      else if (a === 'ads') { if (CREATE) { if (down && S.phase === 'run') takeAway(); } else S.ads = down && (gun.zoom || 1) > 1; }
       else if (!down) continue;
       else if (a === 'reload') startReload();
       else if (SLOT_OF[a]) cast(SLOT_OF[a]);
@@ -1730,6 +1880,7 @@
     if (typing(e) || !$('dr-opts').hidden) return;
     if (e.code === 'Escape') return;
     if (!locked() && !['restart', 'full', 'watch'].some(a => keys[a] && keys[a].includes(e.code))) return;
+    if (CREATE && locked() && /^Digit[1-8]$/.test(e.code)) { e.preventDefault(); setTool(+e.code.slice(5) - 1); return; }   // 5.20
     if (KB.actionsOf(keys, e.code).length || (locked() && e.ctrlKey)) e.preventDefault();
     if (!e.repeat) act(e.code, true);
   });
@@ -1745,6 +1896,7 @@
   canvas.addEventListener('wheel', e => {
     if (!locked()) return;
     e.preventDefault();
+    if (CREATE) { setTool(S.tool + (e.deltaY < 0 ? TOOLS.length - 1 : 1)); return; }   // 5.20: the next tool
     const c = e.deltaY < 0 ? 'WheelUp' : 'WheelDown';
     act(c, true); act(c, false);
   }, {passive: false});
@@ -1754,6 +1906,7 @@
     if (b.dataset.a === 'go') go();
     else if (b.dataset.a === 'again') { lock(); restart(); }
     else if (b.dataset.a === 'opts') openOpts();
+    else if (b.dataset.a === 'save') saveSpot();                        // 5.20
   });
 
   // ------------------------------------------------------------------------------------------ options and keys
@@ -1793,12 +1946,16 @@
       : MODE === 'attack' ? `${Math.min(3, SP.defs.length)} ${T('defenders')}`
       : MODE === 'entry' ? `${Math.min(NFOES, SP.hides.length)} ${T('defenders')}`
       : MODE === 'retake' ? `${Math.min(NFOES, SP.posts.length)} ${T('attackers')}`
-      : MODE === 'postplant' ? `${NFOES} ${T('retakers')}` : `${SP.hides.length} ${T('hiding places')}`;
+      : MODE === 'postplant' ? `${NFOES} ${T('retakers')}`
+      : CREATE ? T('Creator') : CUSTOM ? `${BOTS.length} ${T(BOTS.length === 1 ? 'enemy' : 'enemies')} · ${BOXES.length} ${T(BOXES.length === 1 ? 'box' : 'boxes')}`
+      : `${SP.hides.length} ${T('hiding places')}`;
     const diff = SKILL ? (O.skill_name || SKILL) : (O.diff || 'medium').replace(/^./, c => c.toUpperCase());   // 5.19: their skill
-    $('dr-info').innerHTML = `<b translate="no">${esc(D.map)} · ${esc(title())}</b><small>${esc(T(diff))} · <span translate="no">${esc(gun.name)}</span> · ${esc(what)}</small>`;
+    $('dr-info').innerHTML = CREATE ? `<b translate="no">${esc(D.map)} · ${esc(title())}</b><small>${esc(T('Build your spot'))}</small>`   // 5.20
+      : `<b translate="no">${esc(D.map)} · ${esc(title())}</b><small>${esc(T(diff))} · <span translate="no">${esc(gun.name)}</span> · ${esc(what)}</small>`;
   }
+  if (CREATE) { $('dr').classList.add('dr-creating'); $('dr-reps').hidden = true; }   // 5.20
   if (C.anims && V().anims) V().anims(C.anims);
-  V().setLayer({tick, models, objects, radar, viewmodel, ready: () => camera()});
+  V().setLayer({tick, models, objects, radar, viewmodel, boxes, ready: () => camera()});
   V().setOpt('labels', false); V().setOpt('radar', true);    // like the game: the minimap in the corner (not saved)
   panel();
   load();
@@ -1813,7 +1970,10 @@
                                       walkLog: (S.walkLog || []).slice(), msg: S.msg,
                                       spray: S.spray, kick: {...S.kick}, shots: S.shotLog.length, cs: S.me.cs ?? null,
                                       why: GF ? GF.whyShare(S.shotLog) : null, opt: {...opt},
-                                      skill: SKILL, hits: S.hits.slice(), hpLeft: S.hpLeft.slice()}),
+                                      skill: SKILL, hits: S.hits.slice(), hpLeft: S.hpLeft.slice(),
+                                      tool: TOOLS[S.tool], bots: BOTS.map(b => ({...b})), boxes: BOXES.map(b => ({...b})), stand: S.stand,
+                                      spotId: S.spotId, dirty: S.dirty}),
+                       creator: {put, takeAway, setTool, save: saveSpot, boxes},                   // 5.20
                        shotLog: () => S.shotLog.slice(), viewmodel,                       // 5.17
                        utilNow: () => S.U.map(u => ({type: u.type, agent: u.agent, t0: u.t0, t1: u.t1, x: u.x, z: u.z, arm: u.arm, live: NM.live(u, S.t), team: !!u.team})),
                        hitboxes: (i = 0) => (S.foes[i] ? hitboxes(S.foes[i]) : []),

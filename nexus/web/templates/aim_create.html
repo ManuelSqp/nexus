@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "_ui.html" as vc %}
+{% block title %}Creator · {{ p.riot_id }} · Nexus{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='drills.css') }}?v={{ app_version }}">
+<style>
+.cr-new{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.cr-new label,.cr-play label{display:flex;flex-direction:column;font-size:12.5px;gap:3px}
+.cr-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 18px;margin:10px 0 0;padding:0;list-style:none;font-size:13px}
+.cr-keys kbd{font-size:11.5px;padding:0 5px;border:1px solid var(--line);border-radius:4px;margin-right:6px}
+.cr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.cr-spot{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.cr-spot h3{margin:0;font-size:16px}.cr-spot .muted{font-size:12.5px}
+.cr-play{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.cr-play select{min-width:0}
+.cr-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cr-row form{margin:0}
+</style>{% endblock %}
+{% block content %}
+{{ vc.pagehead('Creator', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Aim on maps', url_for('aim_maps', pid=p.id))],
+   'Build your own spot on a real map: cover, enemies with a role, where you stand. Then play it as a drill.') }}
+
+{% if can_edit %}
+<section class="card">
+  <h2 style="margin-top:0">A new spot</h2>
+  {% if maps %}
+  <form class="cr-new" method="get" action="{{ url_for('aim_create_new', pid=p.id) }}">
+    <label>Map<select name="map">{% for m in maps %}<option translate="no">{{ m }}</option>{% endfor %}</select></label>
+    <button class="btn primary">Open the editor</button>
+  </form>
+  <p class="muted small">You walk the map in the editor. Aim where you want something and click to put it there; right click takes away what you aim at. Esc pauses: name the spot, save it, and try it.</p>
+  <ul class="cr-keys">
+    <li><kbd>1</kbd> a box (1 m)</li><li><kbd>2</kbd> a tall box (2.2 m)</li><li><kbd>3</kbd> a wall, across your view</li>
+    <li><kbd>4</kbd> an enemy who holds</li><li><kbd>5</kbd> an enemy who peeks (wide swing)</li><li><kbd>6</kbd> an enemy who strafes (ADAD)</li>
+    <li><kbd>7</kbd> an enemy who rushes you</li><li><kbd>8</kbd> where you stand (and look)</li><li>Mouse wheel: the next or last of these</li>
+  </ul>
+  <p class="muted small">Up to {{ max_bots }} enemies and {{ max_boxes }} boxes and walls. The boxes block sight, shots and walking; peekers hide behind the cover you build.</p>
+  {% else %}<p class="muted">No maps with a 3D view yet: Aim on maps needs replay files of a map first.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 style="margin-top:0">Your spots</h2>
+  {% if spots %}
+  <div class="cr-list">{% for x in spots %}
+    <div class="cr-spot">
+      <div><h3>{{ x.name }}</h3><span class="muted"><span translate="no">{{ x.map }}</span> · {{ x.what }}{% if x.best is not none %} · your best {{ '%.2f'|format(x.best) }} s{% endif %}</span></div>
+      <form class="cr-play" method="get" action="{{ url_for('aim_custom', pid=p.id, sid=x.id) }}">
+        <label>They shoot back<select name="skill"><option value="">No (classic)</option>{% for k, n in skills %}<option value="{{ k }}" {{ 'selected' if k == 'gold' }}>{{ n }}</option>{% endfor %}</select></label>
+        <label>Gun<select name="gun">{% for gname in guns %}<option {{ 'selected' if gname == 'Vandal' }} translate="no">{{ gname }}</option>{% endfor %}</select></label>
+        <label>Reps<select name="reps"><option>5</option><option selected>10</option><option>20</option></select></label>
+        <button class="btn primary sm">Play it</button>
+      </form>
+      {% if can_edit %}<div class="cr-row">
+        <a class="btn sm ghost" href="{{ url_for('aim_create_map', pid=p.id, map_name=x.map, id=x.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('aim_myspot_delete', pid=p.id, sid=x.id) }}" data-q="Delete {{ x.name }}?" onsubmit="return confirm(this.dataset.q)"><button class="btn sm ghost">Delete</button></form>
+      </div>{% endif %}
+    </div>
+  {% endfor %}</div>
+  {% else %}<p class="muted">No spots yet.{% if can_edit and maps %} Open the editor above and build one.{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

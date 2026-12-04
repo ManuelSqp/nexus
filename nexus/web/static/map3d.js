@@ -160,10 +160,34 @@
       gl.disableVertexAttribArray(loc.p); gl.disableVertexAttribArray(loc.n); gl.disableVertexAttribArray(loc.c);
     }
     if (layer && layer.models) drawModels(layer.models());
+    if (layer && layer.boxes) drawBoxes(layer.boxes());   // 5.20: your own spots' boxes and walls
     if (G && G.ready && G.glass) drawGlass();
     if (layer && layer.objects) drawObjects(layer.objects());
     if (layer && layer.viewmodel) drawViewmodel(layer.viewmodel(), w / h);   // 5.17: the gun in your hand
     overlay(w, h, dpr);
+  }
+  // 5.20: boxes on the map (gunfeel.js worldBoxes(): triangles in the map's frame), drawn like the agents, with the
+  // depth test; bx: {key (uploaded again only when it changes), groups: [{col, P, N}]}
+  const boxBufs = [];
+  let boxKey = null;
+  function drawBoxes(bx) {
+    if (!bx || !bx.groups || !bx.groups.length || !initAgents()) return;
+    gl.useProgram(aprog);
+    gl.uniformMatrix4fv(aloc.vp, false, VP); gl.uniform3fv(aloc.eye, eyePos()); gl.uniform3f(aloc.at, 0, 0, 0);
+    gl.uniform2f(aloc.f, 1, 0); gl.uniform2f(aloc.r, 0, 1); gl.uniform1f(aloc.sc, 1); gl.uniform1f(aloc.pu, 1); gl.uniform1f(aloc.alpha, 1);
+    const fresh = bx.key === undefined || bx.key !== boxKey;
+    boxKey = bx.key;
+    bx.groups.forEach((g, i) => {
+      if (!boxBufs[i]) boxBufs[i] = {p: gl.createBuffer(), n: gl.createBuffer(), count: 0};
+      const b = boxBufs[i];
+      if (fresh || !b.count) { dyn(b.p, new Float32Array(g.P)); dyn(b.n, new Float32Array(g.N)); b.count = g.P.length / 3; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, b.p); gl.enableVertexAttribArray(aloc.p); gl.vertexAttribPointer(aloc.p, 3, gl.FLOAT, false, 12, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, b.n); gl.enableVertexAttribArray(aloc.nn); gl.vertexAttribPointer(aloc.nn, 3, gl.FLOAT, false, 12, 0);
+      gl.uniform3fv(aloc.col, g.col);
+      gl.drawArrays(gl.TRIANGLES, 0, b.count);
+    });
+    gl.disableVertexAttribArray(aloc.p); gl.disableVertexAttribArray(aloc.nn);
+    gl.useProgram(prog);
   }
   // 5.17: the drills' gun in your hand (gunfeel.js posed()): boxes already in the camera's frame, drawn last over a
   // cleared depth buffer (it never sinks into a wall), with its own field of view. vm: {fov, groups: [{col, P, N}]}

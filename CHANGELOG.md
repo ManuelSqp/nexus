@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.20.0
+- **Aim on maps: the Creator.** Build your own spot on a real map (Aim on maps › Creator): walk the map, aim, and click
+  to put a box, a tall box, a wall, or an enemy who holds, peeks, strafes or rushes where you aim; right click takes
+  away what you aim at; mark where you stand. Esc to name and save it (up to 8 enemies and 40 boxes and walls a spot).
+- **Play your spots as drills.** Each spot plays like the other drills: the boxes block sight, shots and walking,
+  peekers hide behind the cover you built and come out one after another, and the enemies shoot back at the rank you
+  pick (Gold unless you change it, or "No" for the classic drill). Your times are kept and charted like every drill's.
+- The error graph counts only enemies you can see when you shoot (a shot at nobody isn't "your aim").
+
 ## 5.19.0
 - **Aim on maps: they shoot back.** Pick their rank, Iron to Radiant ("They shoot back" on a drill's card; hold,
   attacking, clearing, entry, retake and post-plant): after their reaction and aim time they fire their gun at you, a

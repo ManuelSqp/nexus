@@ -25,7 +25,8 @@ from pathlib import Path
 DB_NAME = "nexus.db"
 MOVED = ".moved"
 MANAGED = {"trainer.json", "aim.json", "sound.json", "callouts.json", "badges.json", "role_quiz.json",
-           "agent_quiz.json", "aimboard.json", "sandbox.json", "card.json", "tryouts.json"}
+           "agent_quiz.json", "aimboard.json", "sandbox.json", "card.json", "tryouts.json",
+           "myspots.json"}                         # 5.20: your own spots (stats/myspots.py)
 MANAGED_DIRS = {"aim", "sandbox"}                 # data/aim/user-<uid>.json, data/sandbox/user-<uid>.json
 _local = threading.local()
 _roots: dict[Path, Path | None] = {}            # folder -> the data folder above it (or None)

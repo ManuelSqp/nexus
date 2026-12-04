@@ -9,7 +9,9 @@ Your keys (Settings in a drill, or the Keys button on the list): per user in dat
 
 4.52: general drills on the map's real spots: /profiles/<pid>/aim/play/<mode>/<map>/<spot> (hold an angle, attacking,
 tracking, clear a site); the spots come from the fights in all replays of the map (stats/drills.py spots()).
-4.54: entry (first onto a site), retake (the spike is down, you come in), post-plant (you hold, they retake)."""
+4.54: entry (first onto a site), retake (the spike is down, you come in), post-plant (you hold, they retake).
+5.20: the Creator: your own spots on a real map (/profiles/<pid>/aim/create: boxes, walls, enemies with a role, where
+you stand), played as drills (/profiles/<pid>/aim/custom/<id>); stats/myspots.py keeps them."""
 from __future__ import annotations
 
 import logging
@@ -26,6 +28,7 @@ from ..stats import drills as dr
 from ..stats import lineups as lu
 from ..stats import kits
 from ..stats import map3d as m3
+from ..stats import myspots as ms
 from .aim import _lock, _read, _write
 from .replays import match_brief, replays_dir
 
@@ -249,13 +252,18 @@ def register(app, store, sr, view_profile) -> None:
         g_id = GENERAL_ID.match(drill_id)
         l_id = LINEUP_ID.match(drill_id)
         w_id = WALK_ID.match(drill_id)
-        if not g_id and not l_id and not w_id and find_drill(p, drill_id) is None:
+        c_id = ms.DRILL_ID.match(drill_id)                  # 5.20: one of your own spots
+        if c_id and ms.get(stats_dir(pid), c_id.group(1)) is None:
+            abort(404)
+        if not g_id and not l_id and not w_id and not c_id and find_drill(p, drill_id) is None:
             abort(404)
         body = request.get_json(silent=True) or {}
         if l_id and isinstance(body, dict):
             body["kind"] = "lineup"
         if w_id and isinstance(body, dict):
             body["kind"] = "walk"
+        if c_id and isinstance(body, dict):
+            body["kind"] = "custom"
         run = dr.clean_run(body)
         if run is None:
             return jsonify(error="That's no run."), 400
@@ -308,6 +316,9 @@ def register(app, store, sr, view_profile) -> None:
         gm = GENERAL_ID.match(did)
         if gm:
             return url_for("aim_play", pid=pid, mode=gm.group(1), map_name=map_name, sid=did.rsplit("-", 1)[1]) if map_name else ""
+        cm = ms.DRILL_ID.match(did)                         # 5.20: one of your own spots
+        if cm:
+            return url_for("aim_custom", pid=pid, sid=cm.group(1))
         return url_for("aim_drill", pid=pid, drill_id=did)
 
     @app.post("/profiles/<int:pid>/aim/goals")
@@ -771,6 +782,107 @@ def register(app, store, sr, view_profile) -> None:
             gone = lu.delete(stats_dir(pid), lid)
         flash("Lineup deleted." if gone else "No such lineup.", "ok" if gone else "error")
         return redirect(url_for("aim_lineups", pid=pid))
+
+    # ---- 5.20: the Creator (stats/myspots.py): your own spots, built in the 3D map and played as drills
+    def drill_boot(pid: int, name: str, mode: str, did: str, title: str, opts: dict, gun_name: str, can_edit: bool,
+                   runs: list, extra: dict) -> dict:
+        setup = _read(stats_dir(pid) / "trainer.json", {}).get("setup", {})
+        ext = app.extensions["nexus"]
+        return {"map": name, "api": "/api/maps3d/", "pid": pid, "mode": mode, "spot": None, "title": title,
+                "drill": {"id": did, "map": name, "mode": mode, "where": title}, "opts": opts,
+                "runs_api": url_for("aim_drill_runs", pid=pid, drill_id=did), "can_save": can_edit,
+                "sens": setup.get("sens") or 0.4, "dpi": setup.get("dpi") or 800, "scale": setup.get("scale") or 1,
+                "targets": setup.get("targets") or {}, "keys": read_keys(data_dir, g.user.id),
+                "actions": [[k, lbl] for k, (lbl, _d) in dr.ACTIONS.items()], "keys_api": url_for("aim_keys"),
+                "defaults": dr.default_keys(), "gun": dr.gun(gun_name), "guns": {n: dr.gun(n) for n in dr.GUNS}, "hp": dr.HP,
+                "history": dr.summary(runs, "custom"), "chart": dch.chart(runs, "custom", goal_of(dg.read(stats_dir(pid)), did)),
+                "list": url_for("aim_create", pid=pid), "util_col": COLS, "queue": [], "next": "", "step": "",
+                "agents": ext.get("agents_boot", dict)(), **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})(), **extra}
+
+    @app.get("/profiles/<int:pid>/aim/create")
+    def aim_create(pid: int):
+        p, can_edit = view_profile(pid)
+        runs = dr.read_runs(stats_dir(pid))
+        xs = ms.read(stats_dir(pid))
+        for x in xs:
+            x["what"] = ms.summary(x)
+            x["best"] = dr.summary(runs.get(ms.drill_id(x["id"]), []), "custom").get("best")
+        return render_template("aim_create.html", p=p, active_pid=pid, can_edit=can_edit, spots=xs,
+                               maps=sorted(lineup_maps()), skills=[[k, v[0]] for k, v in dr.SKILLS.items()],
+                               guns=list(dr.GUNS), max_bots=ms.MAX_BOTS, max_boxes=ms.MAX_BOXES)
+
+    @app.get("/profiles/<int:pid>/aim/create/new")
+    def aim_create_new(pid: int):
+        """The new-spot form (a map picked in a list) -> the editor on that map."""
+        return redirect(url_for("aim_create_map", pid=pid, map_name=request.args.get("map") or "x"))
+
+    @app.get("/profiles/<int:pid>/aim/create/<map_name>")
+    def aim_create_map(pid: int, map_name: str):
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        by = lineup_maps()
+        name = next((m for m in by if m.lower() == map_name.lower()), None)
+        if name is None:
+            abort(404)
+        spot = ms.get(stats_dir(pid), request.args.get("id", ""))
+        if spot is not None and spot["map"] != name:
+            abort(404)
+        start = [*spot["stand"], spot["yaw"]] if spot else start_of(p, name, by[name])
+        if start is None:
+            abort(404)
+        title = f"Creator: {spot['name']}" if spot else "Creator"
+        boot = drill_boot(pid, name, "create", "create", title, {"reps": 1, "react": 0.3, "foes": 0}, "Vandal", False, [],
+                          {"start": start, "myspot": spot, "save_api": url_for("aim_myspot_save", pid=pid),
+                           "play": url_for("aim_custom", pid=pid, sid="SID"), "roles": list(ms.ROLES),
+                           "max_bots": ms.MAX_BOTS, "max_boxes": ms.MAX_BOXES})
+        return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
+
+    @app.post("/api/profiles/<int:pid>/aim/myspots")
+    def aim_myspot_save(pid: int):
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        body = request.get_json(silent=True)
+        x = ms.clean(body, list(lineup_maps()))
+        if x is None:
+            return jsonify(error="That's no spot: it needs at least one enemy (and at most "
+                                 f"{ms.MAX_BOTS} enemies, {ms.MAX_BOXES} boxes)."), 400
+        sid = str(body.get("id") or "")
+        with _lock:
+            sid = ms.save(stats_dir(pid), x, sid if ms.ID.match(sid) and ms.get(stats_dir(pid), sid) else "")
+        return jsonify(ok=True, id=sid, play=url_for("aim_custom", pid=pid, sid=sid))
+
+    @app.post("/profiles/<int:pid>/aim/myspots/<sid>/delete")
+    def aim_myspot_delete(pid: int, sid: str):
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        with _lock:
+            gone = ms.delete(stats_dir(pid), sid)
+        flash("Spot deleted." if gone else "No such spot.", "ok" if gone else "error")
+        return redirect(url_for("aim_create", pid=pid))
+
+    @app.get("/profiles/<int:pid>/aim/custom/<sid>")
+    def aim_custom(pid: int, sid: str):
+        p, can_edit = view_profile(pid)
+        spot = ms.get(stats_dir(pid), sid)
+        if spot is None or spot["map"] not in lineup_maps():
+            abort(404)
+        a = request.args
+        skill = a.get("skill", "gold") if a.get("skill", "gold") in dr.SKILLS else ""
+        gun_name = a.get("gun") if a.get("gun") in dr.GUNS else "Vandal"
+        try:
+            reps = max(1, min(40, int(a.get("reps") or 10)))
+        except ValueError:
+            reps = 10
+        did = ms.drill_id(sid)
+        runs = dr.read_runs(stats_dir(pid)).get(did, [])
+        opts = {"reps": reps, "react": dr.SKILLS[skill][1] if skill else DIFFS["medium"], "skill": skill,
+                "skill_name": dr.SKILLS[skill][0] if skill else "", "foes": len(spot["bots"]), "diff": "medium"}
+        boot = drill_boot(pid, spot["map"], "custom", did, spot["name"], opts, gun_name, can_edit, runs,
+                          {"myspot": spot, "edit": url_for("aim_create_map", pid=pid, map_name=spot["map"], id=sid) if can_edit else ""})
+        return render_template("drill_view.html", p=p, active_pid=pid, d={"map": spot["map"], "where": spot["name"]}, boot=boot)
 
     @app.route("/api/aim/keys", methods=["GET", "POST"])
     def aim_keys():
