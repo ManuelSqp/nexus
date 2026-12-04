@@ -1430,6 +1430,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     errors.append(f"{key}: must be between {lo} and {hi}")
             if f.get("ollama_think", "") in ("", "off", "on"):
                 store.set("ollama_think", f.get("ollama_think", ""))
+            if f.get("coach_engine") in ("rounds", "findings"):                 # 5.11
+                store.set("coach_engine", f["coach_engine"])
             for key in ("ollama_url", "ollama_model", "henrik_base_url"):
                 if f.get(key, "").strip():
                     store.set(key, f[key].strip())
@@ -1690,6 +1692,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_accounts(app, store, admin_required, log_in)
     register_two_factor(app, store, admin_required, log_in)  # 5.6: two-factor login
     register_security(app, store, admin_required)           # 5.8: the security log, two-factor for admins
+    from .quality import register as register_quality       # 5.11: label matches, score the coach
+    register_quality(app, store, get_job)
     def start_background() -> None:
         """The scheduler: weekly letters, nightly syncs, the ticks (reminders, backups, Discord…). Runs in the web
         app, or with NEXUS_WORKER=external in `nexus worker` (5.10)."""

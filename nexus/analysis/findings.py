@@ -1,0 +1,181 @@
+"""5.11: code finds what cost rounds; the model only ranks and words it (coach/findings_coach.py).
+
+Every finding is a fact checked against the timeline, numbered F1, F2, … so the coaching can cite it:
+
+    F3  R7 0:42 B Main  Ka (Jett) died untraded, first death of the round, nobody within 15 m  (round lost)
+
+Kinds (each with the team it's about):
+    opening      the first death of the round was ours
+    untraded     one of ours died and the killer wasn't killed back within 5 s
+    isolated     one of ours died with no teammate within 18 m
+    lead_thrown  we were a player up (or more) and lost the round
+    post_plant   we planted and lost the round
+    retake       they planted, we had the players for a retake and didn't defuse
+    buy          we lost a full buy against an eco or a force, or bought split (half the team saved)
+
+A death gets one finding with all its tags (opening + untraded + isolated), so one moment is never counted three
+times. Findings read only the timeline (timeline.py), never the raw match data."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+
+from .core import ISOLATION_UNITS, TRADE_WINDOW_MS, UNITS_PER_METER
+from ..timeline import TRound, Timeline
+
+TRADE_S = TRADE_WINDOW_MS / 1000
+ISOLATED_M = ISOLATION_UNITS / UNITS_PER_METER
+KINDS = {
+    "opening": "First death of the round",
+    "untraded": "Died untraded",
+    "isolated": "Died alone",
+    "lead_thrown": "Lead thrown",
+    "post_plant": "Post-plant lost",
+    "retake": "Retake not made",
+    "buy": "Buy",
+}
+FULL = "full buy"
+CHEAP = ("eco", "force/half buy")
+
+
+@dataclass
+class Finding:
+    id: str
+    round: int
+    t: float                         # seconds into the round
+    kind: str                        # the main kind (see KINDS)
+    tags: list[str]
+    team: str
+    players: list[str]               # puuids it's about
+    where: str
+    text: str
+    lost: bool                       # the round was lost
+    weight: float                    # how much it likely cost (for ordering; the model ranks again)
+    numbers: dict = field(default_factory=dict)
+
+    def line(self) -> str:
+        return f"{self.id} R{self.round} {_clock(self.t)}{' ' + self.where if self.where else ''}: {self.text}" + \
+               (" (round lost)" if self.lost else " (round won)")
+
+
+def _clock(t: float) -> str:
+    return f"{int(t // 60)}:{int(t % 60):02d}"
+
+
+def _where(map_info, x, y) -> str:
+    if map_info is None or x is None:
+        return ""
+    try:
+        return map_info.area(x, y)
+    except Exception:                        # noqa: BLE001 (a missing callout never stops the findings)
+        return ""
+
+
+def _alive(r: TRound, team_of: dict[str, str], team: str, t: float) -> int:
+    n = sum(1 for p, tm in team_of.items() if tm == team)
+    return n - sum(1 for e in r.deaths() if e.t < t and team_of.get(e.target) == team)
+
+
+def _nearest_teammate_m(r: TRound, team_of: dict[str, str], victim: str, t: float) -> float | None:
+    """Metres to the nearest teammate alive at `t`, from the best samples there are (None: unknown)."""
+    me = next((e for e in r.deaths() if e.target == victim and abs(e.t - t) < 0.01), None)
+    if me is None or me.x is None:
+        return None
+    dead = {e.target for e in r.deaths() if e.t < t}
+    best = None
+    for p, tm in team_of.items():
+        if tm != team_of.get(victim) or p == victim or p in dead:
+            continue
+        s = r.at(p, t, max_gap=1.0)
+        if s is None:
+            continue
+        d = ((s.x - me.x) ** 2 + (s.y - me.y) ** 2) ** 0.5 / UNITS_PER_METER
+        best = d if best is None else min(best, d)
+    return best
+
+
+def find(tl: Timeline, team: str, map_info=None, focus: str | None = None) -> list[Finding]:
+    """The findings about `team` (and, with `focus`, only those that involve that player or the whole team)."""
+    out: list[Finding] = []
+    opp = next((t for t in tl.teams if t != team), "")
+    names = tl.names
+
+    def add(r: TRound, t: float, kind: str, tags: list[str], players: list[str], where: str, text: str,
+            weight: float, **numbers) -> None:
+        out.append(Finding("", r.number, round(t, 1), kind, tags, team, players, where, text, r.winner != team,
+                           round(weight + (1.0 if r.winner != team else 0.0), 2), numbers))
+
+    for r in tl.rounds:
+        deaths = r.deaths()
+        lost = r.winner != team
+        # ---- deaths of ours: opening / untraded / isolated, one finding per death
+        for i, e in enumerate(deaths):
+            if tl.team_of.get(e.target) != team:
+                continue
+            tags = []
+            if i == 0:
+                tags.append("opening")
+            traded = any(k.target == e.actor and tl.team_of.get(k.actor) == team and 0 <= k.t - e.t <= TRADE_S
+                         for k in deaths[i + 1:]) if e.actor else True
+            if not traded:
+                tags.append("untraded")
+            near = _nearest_teammate_m(r, tl.team_of, e.target, e.t)
+            alone = near is not None and near > ISOLATED_M
+            if alone:
+                tags.append("isolated")
+            if not tags or tags == ["opening"] and traded:
+                continue                       # a traded opening duel is part of the game
+            us, them = _alive(r, tl.team_of, team, e.t), _alive(r, tl.team_of, opp, e.t)
+            bits = []
+            if "opening" in tags:
+                bits.append("first death of the round")
+            bits.append("untraded" if not traded else "traded")
+            if near is not None:
+                bits.append(f"nearest teammate {near:.0f} m away" if alone else f"teammate {near:.0f} m away")
+            add(r, e.t, tags[0], tags, [e.target],
+                _where(map_info, e.x, e.y), f"{names.get(e.target, '?')} died ({', '.join(bits)}), {us}v{them} before",
+                (1.0 if "opening" in tags else 0.5) + (0.7 if not traded else 0) + (0.4 if alone else 0),
+                alive=[us, them], nearest_m=None if near is None else round(near, 1))
+        # ---- a lead thrown: we were up and lost
+        if lost:
+            best, at = 0, None
+            for e in deaths:
+                us, them = _alive(r, tl.team_of, team, e.t + 0.01), _alive(r, tl.team_of, opp, e.t + 0.01)
+                if us - them > best and us > 0:
+                    best, at = us - them, (e, us, them)
+            if at is not None and best >= 1:
+                e, us, them = at
+                add(r, e.t, "lead_thrown", ["lead_thrown"], [], "", f"we were {us}v{them} after this kill and lost the round",
+                    0.8 + 0.4 * best, lead=best)
+        # ---- spike: post-plant and retake
+        plant = next((e for e in r.events if e.kind == "plant"), None)
+        defused = any(e.kind == "defuse" for e in r.events)
+        if plant is not None:
+            us, them = _alive(r, tl.team_of, team, plant.t), _alive(r, tl.team_of, opp, plant.t)
+            if plant.team == team and lost:
+                add(r, plant.t, "post_plant", ["post_plant"], [plant.actor], plant.detail or "",
+                    f"planted {plant.detail or ''} {us}v{them} and lost the round"
+                    + (" (defused)" if defused else ""), 0.8 + 0.3 * max(0, us - them), alive=[us, them])
+            elif plant.team == opp and lost and us >= them and us > 0:
+                add(r, plant.t, "retake", ["retake"], [], plant.detail or "",
+                    f"they planted {plant.detail or ''}, we were {us}v{them} and didn't defuse", 0.9, alive=[us, them])
+        # ---- buys
+        ours, theirs = r.buys.get(team, ""), r.buys.get(opp, "")
+        if lost and ours == FULL and theirs in CHEAP:
+            add(r, 0, "buy", ["buy"], [], "", f"lost a full buy against their {theirs}", 0.9)
+    if focus:
+        out = [f for f in out if not f.players or focus in f.players]
+    out.sort(key=lambda f: (f.round, f.t))
+    for n, f in enumerate(out, 1):
+        f.id = f"F{n}"
+    return out
+
+
+def as_dicts(fs: list[Finding]) -> list[dict]:
+    return [asdict(f) | {"line": f.line()} for f in fs]
+
+
+def by_round(fs: list[dict]) -> dict[int, list[dict]]:
+    out: dict[int, list[dict]] = {}
+    for f in fs:
+        out.setdefault(int(f["round"]), []).append(f)
+    return out

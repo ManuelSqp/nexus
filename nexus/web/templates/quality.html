@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{# 5.11: Coach › Quality: labelled matches and how the coach scores against them #}
+{% block title %}Coaching quality · Nexus{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="crumbs">Coach</div><h1>Coaching quality</h1>
+  <div class="ctx">How many of the things that really cost rounds the coach finds, and how much it makes up. Label matches on their report's job page (<i>Label this match</i>).</div></div></div>
+
+<div class="grid2" style="margin-bottom:14px">
+{% for res, title in ((last, 'Findings alone'), (last_llm, 'With the model')) %}
+<section class="card">
+  <h2 style="margin-top:0">{{ title }}</h2>
+  {% if res and res.total.labels %}{% set t = res.total %}
+  <p style="margin:0"><b style="font-size:22px">{{ t.findings_pct if title == 'Findings alone' else t.coaching_pct }}%</b> of {{ t.labels }} labelled issues found
+    ({{ t.found_by_findings if title == 'Findings alone' else t.found_by_coaching }}) in {{ t.matches }} match{{ 'es' if t.matches != 1 }}.</p>
+  {% if title != 'Findings alone' %}<p class="small" style="margin:6px 0 0">Made up: <b>{{ t.made_up }}</b> of {{ t.claims }} claims{% if t.made_up_pct is not none %} ({{ t.made_up_pct }}%){% endif %}, dropped by the check.{% if res.model %} Model: <span translate="no">{{ res.model }}</span>.{% endif %}</p>{% endif %}
+  <p class="small muted" style="margin:6px 0 0">{{ res.at }}</p>
+  {% else %}<p class="small muted" style="margin:0">{{ 'Not run yet.' if title == 'Findings alone' else 'Run it on the server: nexus eval --data data (add --model NAME to compare models).' }}</p>{% endif %}
+  {% if title == 'Findings alone' and user.is_admin %}<form method="post" style="margin-top:10px"><button class="btn sm">Run the check now</button></form>{% endif %}
+</section>
+{% endfor %}
+</div>
+
+<section class="card">
+  <h2 style="margin-top:0">Labelled matches</h2>
+  {% if sets %}
+  <div class="tablewrap"><table>
+    <tr><th>Match</th><th>Labels</th><th class="hide-sm">Updated</th></tr>
+    {% for s in sets %}<tr><td class="small" translate="no">{{ s.match_id[:8] }}</td>
+      <td class="small">{% for lab in s.labels %}<div>R{{ lab.rounds|join(', R') }} · {{ lab.kind }} · {{ lab.text }}</div>{% endfor %}</td>
+      <td class="small muted hide-sm">{{ s.updated|localtime }}</td></tr>{% endfor %}
+  </table></div>
+  {% else %}<p class="muted" style="margin:0">None yet. Open a finished report's job page and click <i>Label this match</i>. 15 to 20 matches with replay files give a reliable number.</p>{% endif %}
+</section>
+{% if last and last.rows %}<section class="card" style="margin-top:14px"><h2 style="margin-top:0">Missed by the findings (last run)</h2>
+  <ul class="small">{% for r in last.rows %}{% for m in r.missed %}<li><span translate="no">{{ r.map }}</span>: {{ m }}</li>{% endfor %}{% endfor %}</ul>
+  <p class="small muted">These are what the findings code doesn't see yet: the list to improve it from.</p></section>{% endif %}
+{% endblock %}

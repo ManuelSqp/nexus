@@ -65,6 +65,12 @@ section.card[id]{scroll-margin-top:60px}
         <option value="" {{ 'selected' if s.ollama_think == '' }}>Model default (don't send the setting)</option>
       </select>
       <div class="hint">For reasoning models such as Qwen 3.8 and Gemma 4. If a model rejects this setting, choose "Model default".</div></div>
+    <div class="field"><label>How the coach works</label>{# 5.11 #}
+      <select name="coach_engine">
+        <option value="rounds" {{ 'selected' if s.coach_engine != 'findings' }}>Round by round: a model call per round, then the match review (as before)</option>
+        <option value="findings" {{ 'selected' if s.coach_engine == 'findings' }}>Findings first: code finds what cost rounds, one call writes it up, every claim checked (new)</option>
+      </select>
+      <div class="hint">"Findings first" is one call per match instead of about 25, and the model can only say what the data shows: an issue that cites no finding is dropped. Every report lists the findings either way. Compare both on your own matches with the quality check (<a href="{{ url_for('quality') }}">Coach › Quality</a>).</div></div>
   </div>
 </section>
 

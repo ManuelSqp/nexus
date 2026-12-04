@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{# 5.11: label what really cost rounds in this match (for the coaching quality check) #}
+{% block title %}Label this match · Nexus{% endblock %}
+{% block head %}<style>
+.ql-rounds{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 12px}
+.ql-rounds span{font-size:12px;padding:2px 7px;border-radius:6px;border:1px solid var(--line)}
+.ql-rounds span.w{border-color:var(--green)}.ql-rounds span.l{border-color:var(--red)}
+.ql-f{font-size:12.5px;margin:2px 0}
+</style>{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('job', jid=j.id) }}">Report</a> › Label this match</div>
+  <h1>What really cost rounds</h1>
+  <div class="ctx" translate="no">{{ meta.map }} · {{ meta.score }} · {{ meta.player }}</div></div></div>
+<div class="grid2">
+<form method="post" class="card">
+  <p class="small muted" style="margin-top:0">You know this match better than any model. Write the 3 to 5 things that really cost rounds, one per line:
+    the rounds, a colon, optionally a kind and a colon, then what happened. Nexus then checks how many of them the coach finds
+    (<a href="{{ url_for('quality') }}">Coach › Quality</a>).</p>
+  <textarea name="labels" rows="8" style="width:100%;font-family:var(--mono, ui-monospace, monospace)" placeholder="7, 12: untraded: our entry died alone on B Main&#10;15-17: lead_thrown: up 4v2 and lost the retake each time&#10;20: other: wrong call, we rotated off A too early">{{ text }}</textarea>
+  <p class="small muted">Kinds: {% for k in kinds %}<code>{{ k }}</code>{{ ', ' if not loop.last }}{% endfor %}. Rounds like <code>7, 12</code> or <code>15-17</code>.</p>
+  <button class="btn primary">Save</button>
+</form>
+<section class="card">
+  <h2 style="margin-top:0">The rounds</h2>
+  <div class="ql-rounds">{% for r in rounds %}<span class="{{ 'w' if r.won else 'l' }}" title="{{ r.side }}">{{ r.n }} {{ 'W' if r.won else 'L' }}</span>{% endfor %}</div>
+  <h3>What the findings saw</h3>
+  {% set any = namespace(n=0) %}
+  {% for r in rounds %}{% for f in r.findings %}{% set any.n = any.n + 1 %}<div class="ql-f">{{ f.line }}</div>{% endfor %}{% endfor %}
+  {% if not any.n %}<p class="small muted">No findings in this report (made before 5.11, or nothing stood out). Label it anyway: the check runs the findings again.</p>{% endif %}
+  <p class="small muted">Label what you think, not what the list says: the point is to see what the coach misses.</p>
+</section>
+</div>
+{% endblock %}

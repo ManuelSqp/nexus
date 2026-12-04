@@ -24,6 +24,11 @@
 </section>
 
 {% if j.status == 'done' %}
+<section class="card" id="quality">{# 5.11 #}
+  <h2>Quality check</h2>
+  <p class="small muted" style="margin:-4px 0 10px">Write down what really cost rounds in this match, and Nexus checks how much of it the coach finds (Coach › Quality).</p>
+  <a class="btn sm" href="{{ url_for('job_labels', jid=j.id) }}">Label this match</a> <a class="btn sm ghost" href="{{ url_for('quality') }}">Coach › Quality</a>
+</section>
 <section class="card" id="share">
   <h2>Share this report</h2>
   {% if j.share_token %}{% set link = url_for('shared_report', token=j.share_token, _external=True) %}

@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.10.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.11.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -998,6 +998,18 @@ anchors move you. No ultimates.
 **What cost you rounds (4.59).** Aim on maps opens with your last match: each spot you died at as the drill on it
 (retake, post-plant, hold, entry, take), the most deaths first; a match's report links there with that match. Each
 spot shows your sessions on it as a small line, and the first ones against the last.
+
+### Findings and the quality check (5.11)
+
+Every report starts with **what the data shows**: moments code found in the match data that likely cost rounds
+(first deaths, untraded and lone deaths, leads thrown, plants and retakes lost, full buys lost to an eco), numbered
+F1, F2… With **Settings › Model › How the coach works › Findings first**, one model call turns them into 2–5 issues,
+and each issue must cite the findings it rests on; anything that doesn't is dropped.
+
+To know whether a change helps, label your own matches: on a report's job page, *Label this match*, one line per thing
+that really cost rounds (`7, 12: untraded: our entry died alone on B`). **Coach › Quality** then shows how many of
+them the coach finds and how much it made up. From the server: `nexus eval --data data` (`--no-llm` for the findings
+alone, `--model NAME` to compare models). 15–20 labelled matches with replay files give a number you can trust.
 
 ### Run it permanently
 

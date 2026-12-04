@@ -43,6 +43,9 @@ class ClaudeCfg:
 class CoachCfg:
     mode: str = "both"
     language: str = "English"
+    # 5.11: "rounds" = a model call per round, then the match review (as before);
+    # "findings" = code finds what cost rounds, one call ranks and words it, every claim checked against the findings
+    engine: str = "rounds"
     playbook: str = "knowledge/playbook.yaml"
     notes_dir: str = "notes"
 
