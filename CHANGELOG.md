@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.19.0
+- **Aim on maps: they shoot back.** Pick their rank, Iron to Radiant ("They shoot back" on a drill's card; hold,
+  attacking, clearing, entry, retake and post-plant): after their reaction and aim time they fire their gun at you, a
+  spray up close and taps further out. How often they hit depends on their rank, the distance, and how fast you and
+  they move (running makes you harder to hit, and their own running shots go wide); a rifle headshot still kills. You
+  have 150, the screen flashes red when you're hit, and the results show the health you had left when you won.
+  "No" keeps the classic drill (they get you after their reaction time).
+- **Two more peeks:** strafe (he comes out and ADADs at the corner, stopping to shoot) and rush (he runs straight at
+  you).
+
 ## 5.18.0
 - **Aim on maps: a live error graph.** Bottom left in every drill with shooting: your last shots, each a bar of the
   gun's error (orange: from moving, violet: the spray and the cone) with a blue mark for how far your crosshair was

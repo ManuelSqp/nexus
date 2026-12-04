@@ -49,6 +49,10 @@
 // 5.18: the live error graph (each shot: the gun's error from moving and from the spray, and how far off your
 // crosshair was; why each miss happened), an FPS meter with 1 % lows, and video settings: render scale, 4:3
 // stretched (103° across, like the game), the gun's field of view.
+// 5.19: they shoot back (O.skill, Iron to Radiant): after their reaction and aim time they fire their gun at you, a
+// spray up close and taps further out; how often they hit depends on their skill, the distance, and how fast you and
+// they move; you have 150 (a headshot from a rifle is enough). Two more ways to peek: strafe (ADAD at the corner,
+// stopping to shoot) and rush (he runs at you).
 (function () {
   'use strict';
   const C = window.NEXUS_MAP3D;
@@ -112,7 +116,9 @@
   const REPLAY_S = 3, REPLAY_SPEED = 0.75, TRAIL_S = 4;   // the death replay: the last 3 s, a bit slowed down
   const ME_COL = [0.18, 0.77, 0.7];
   const gun = C.gun, HP = C.hp || 150;
-  const react = O.react || 0.6;
+  // 5.19: the enemies' skill: they shoot back (null: the classic drill, they get you after their reaction time)
+  const SKILL = GF && O.skill && GF.SKILLS[O.skill] && MODE !== 'death' && MODE !== 'track' && MODE !== 'place' ? O.skill : null;
+  const react = SKILL ? GF.SKILLS[SKILL].react : O.react || 0.6;
   const UTIL = !!O.util && MODE !== 'death';
   const ENEMY_SIDE = {hold: 'a', attack: 'd', entry: 'd', retake: 'a', postplant: 'd'}[MODE] || null;
   const HP_ME = 150;                        // 100 + heavy shields
@@ -133,7 +139,8 @@
              kit: {}, anchor: {}, tp: null, fast: 0, fastMult: 1, casts: 0, toast: '', toastT: 0,
              trail: [], rp: null, heard: false,
              spray: 0, lastShot: -9, kick: {back: 0, up: 0}, adsT: 0, shotLog: [], bob: 0,   // 5.17
-             frames: [], lastFrame: 0};                                                      // 5.18
+             frames: [], lastFrame: 0,                                                       // 5.18
+             hurt: 0, hits: [], hpLeft: []};                                                 // 5.19
 
   // ------------------------------------------------------------------------------------------ where you stand
   function home() {                       // where a rep starts: [x, y, z, yaw]
@@ -356,7 +363,20 @@
     if (style === 'jiggle') { go(past(0.45), RUN); go(Q, RUN); wait(0.3 + Math.random() * 0.4); go(past(2.2), RUN); }
     else if (style === 'crouch') go(past(0.9), CROUCH, () => -0.45);
     else if (style === 'jump') { go(past(1.3), RUN, k => 1.1 * Math.sin(Math.PI * k)); go(Q, RUN); wait(0.4); go(past(2.2), RUN); }
-    else go(past(2.2), RUN);                              // wide swing
+    else if (style === 'strafe') {                         // 5.19: out, then ADAD at the corner (stopping to shoot)
+      go(past(1.2), RUN);
+      for (let i = 0; i < 10; i++) { wait(0.18 + Math.random() * 0.3); go(past(i % 2 ? 1.3 : 0.35), RUN); }
+    } else if (style === 'rush') {                         // 5.19: out, and straight at you, at a run
+      go(past(1.6), RUN);
+      const dx2 = H[0] - cur[0], dz2 = H[2] - cur[2], L2 = Math.hypot(dx2, dz2) || 1;
+      let to = null;
+      for (let s = 0.5; s <= L2 - 3; s += 0.5) {
+        const x = cur[0] + dx2 / L2 * s, z = cur[2] + dz2 / L2 * s, y = floor(x, z, cur[1]);
+        if (y === null || V().blocked(x, z, y)) break;
+        to = [x, y, z];
+      }
+      if (to) go(to, RUN);
+    } else go(past(2.2), RUN);                            // wide swing
     if (style === 'crouch') { t += 30; push(cur, -0.45); } else wait(30);
     return out;
   }
@@ -625,6 +645,29 @@
     f.hp -= gun[part] || 0;
     if (part === 'head' ? (opt.heads || f.hp <= 0) : (!opt.heads && f.hp <= 0)) kill(f);
   }
+  // 5.19: he shoots back: once he has had you for his reaction and aim time, a shot each time his gun allows (a spray
+  // up close, taps further out); each one hits or not (gunfeel.js botShot: his skill, the distance, how fast you and
+  // he move, how deep in his spray he is). -> true when you're dead
+  function fire(f) {
+    if (f.sees === null || S.dead) return false;
+    const sk = GF.SKILLS[SKILL], wait = react * (S.t < S.revealed ? REVEAL_REACT : 1) + sk.aim;
+    if (S.t - f.sees < wait) return false;
+    const wpn = (C.guns || {})[f.weapon] || gun;
+    if (f.nextShot === null || f.nextShot === undefined) { f.nextShot = f.sees + wait; f.spray = 0; }
+    while (S.t >= f.nextShot) {
+      const p = foeAt(f, S.t), q = foeAt(f, Math.max(0, S.t - 0.1)) || p;
+      const dist = Math.hypot(p[0] - S.me.x, p[1] - S.me.y, p[2] - S.me.z), him = Math.hypot(p[0] - q[0], p[2] - q[2]) / 0.1;
+      const part = GF.botShot(SKILL, {dist, you: speed(), him, n: f.spray || 0, gun: wpn.name});
+      const next = GF.botNext(wpn.name, wpn.rate, dist);
+      f.spray = next > 1 / wpn.rate + 1e-6 ? 0 : (f.spray || 0) + 1;
+      f.nextShot += next; f.shotAt = S.t; f.shots = (f.shots || 0) + 1;
+      if (!part) continue;
+      const dmg = wpn[part] || 0;
+      S.hp -= dmg; S.hurt = performance.now() / 1000; S.hits.push({part, dmg, by: f.key});
+      if (S.hp <= 0) { S.hp = 0; failRep(part === 'head' ? T('Headshot: he got you') : null, f); return true; }
+    }
+    return false;
+  }
   // 5.17: how far your crosshair was off the nearest enemy's head (degrees), or null with nobody in view
   function aimOff() {
     let best = null;
@@ -667,7 +710,7 @@
     S.t = MODE === 'death' ? D.t0 : 0; S.lastT = S.t; S.t0 = S.t;
     place(home());
     S.dead = false; S.ammo = gun.mag; S.reload = 0; S.next = 0; S.first = null; S.flash = 0; S.msg = '';
-    S.spray = 0; S.lastShot = -9; S.kick = {back: 0, up: 0};
+    S.spray = 0; S.lastShot = -9; S.kick = {back: 0, up: 0}; S.hits = []; S.hurt = 0;
     S.foes = []; S.spike = null; S.defusing = false; S.heard = false; S.trail = []; S.rp = null;
     S.U = []; S.hp = HP_ME; S.revealed = 0; S.slowed = false;
     resetKit();
@@ -921,6 +964,7 @@
   const nearestOnRoute = p => nearestOn(SP.route, p);
   function endRep(mine, label) {
     S.phase = 'between'; S.firing = false;
+    if (SKILL && mine !== null && !S.dead) S.hpLeft.push(Math.max(0, Math.round(S.hp)));     // 5.19: what you had left
     const his = MODE === 'death' ? D.his : MODE === 'hold' || MODE === 'postplant' ? react : null;
     if (mine === null) S.msg = `<b class="bad">${esc(label || T('He got you'))}</b>`;
     else if (MODE === 'track') S.msg = `<b class="good">${Math.round(mine)} % ${esc(T('on his head'))}</b>`;
@@ -983,7 +1027,7 @@
   }
   function restart() {
     S.reps = []; S.firsts = {head: 0, body: 0, legs: 0, miss: 0}; S.offs = []; S.saved = false; S.styles = {}; S.histHasMe = false; S.placed = []; S.luErr = [];
-    S.shots = []; S.deaths = 0; S.kills = 0; S.shotLog = []; startRep();
+    S.shots = []; S.deaths = 0; S.kills = 0; S.shotLog = []; S.hpLeft = []; startRep();
   }
   function watch() {
     if (MODE !== 'death' || !S.R) return;
@@ -1043,7 +1087,8 @@
           if (S.phase === 'run' && MODE !== 'track') S.offs.push(angleTo(hitboxes(f)[0][1]));
         }
         if (MODE === 'death' || f.harmless || S.phase !== 'run') continue;
-        if (seesMe(f)) { if (f.sees === null) f.sees = S.t; } else f.sees = null;
+        if (seesMe(f)) { if (f.sees === null) f.sees = S.t; } else { f.sees = null; f.nextShot = null; f.spray = 0; }
+        if (SKILL) { if (fire(f)) break; continue; }                     // 5.19: he shoots back
         if (f.sees !== null && S.t - f.sees >= react * (S.t < S.revealed ? REVEAL_REACT : 1)) { failRep(null, f); break; }
       }
       if (MODE === 'death' && S.phase === 'run' && !S.foes[0].dead && S.t >= D.t_kill) {
@@ -1254,6 +1299,11 @@
                   col: [1, 0.85, 0.2], a: 1, seed: 0, cloudy: false});
       }
     }
+    if (SKILL && S.phase !== 'replay') for (const f of S.foes) {   // 5.19: his muzzle flash, a moment after each shot (not in his view)
+      if (f.dead || hiding(f) || !(S.t - (f.shotAt ?? -9) < 0.06)) continue;
+      const p = foeAt(f, S.t), d = norm([S.me.x - p[0], 0, S.me.z - p[2]]);
+      out.push({x: p[0] + d[0] * 0.75, y: p[1] + 1.45, z: p[2] + d[2] * 0.75, r: 0.09, sc: [1, 1, 1], col: [1, 0.85, 0.4], a: 1, seed: 0, cloudy: false});
+    }
     if (SPIKE && SP && SP.plant) {           // the spike (blinking faster as it runs out)
       const P = SP.plant, y = floor(P[0], P[2], P[1]) ?? P[1], left = S.spike ? S.spike.left : SP.left;
       const on = Math.sin(performance.now() / 1000 * Math.PI * (left < 10 ? 8 : 3)) > -0.2;
@@ -1325,7 +1375,8 @@
       default: return C.title || '';
     }
   }
-  const STYLE = {wide: 'Wide swing', jiggle: 'Jiggle peek', crouch: 'Crouch peek', jump: 'Jump peek', two: 'Two at once'};
+  const STYLE = {wide: 'Wide swing', jiggle: 'Jiggle peek', crouch: 'Crouch peek', jump: 'Jump peek', two: 'Two at once',
+                 strafe: 'Strafe peek', rush: 'Rush'};   // 5.19
   let lastHud = 0;
   function hud(force) {
     const now = performance.now();
@@ -1342,6 +1393,7 @@
     else if (S.reps.length && S.phase === 'between' && S.reps[S.reps.length - 1] !== null) clock = S.reps[S.reps.length - 1].toFixed(2) + ' s';
     $('dr-clock').textContent = clock;
     const sub2 = MODE === 'death' ? [T('his time'), D.his !== null && D.his !== undefined ? D.his.toFixed(2) + ' s' : '–']
+      : SKILL && MODE === 'hold' ? [T(O.skill_name || SKILL), `${T('react in')} ${react.toFixed(2)} s`]
       : MODE === 'hold' ? [T('they shoot after'), react.toFixed(2) + ' s']
       : MODE === 'track' ? [T('time left'), Math.max(0, (S.track ? S.track.secs : 30) - S.t).toFixed(0) + ' s']
       : WALKS ? [T('go to'), S.walkTo ? S.walkTo.label : '–']
@@ -1362,12 +1414,13 @@
     }).join('');
     $('dr-rep').textContent = `${T('Rep')} ${Math.min(opt.reps, S.reps.length + (S.phase === 'between' ? 0 : 1))} / ${opt.reps}`;
     const rel = S.reload > performance.now() / 1000;
-    const state = !(UTIL || KIT) || S.phase === 'done' ? '' : [
+    const state = !(UTIL || KIT || SKILL) || S.phase === 'done' ? '' : [
       S.hp < HP_ME ? `<span class="${S.hp < 60 ? 'bad' : 'warn'}">♥ ${Math.ceil(S.hp)}</span>` : '',
       S.t < S.revealed ? `<span class="bad">${esc(T('revealed'))}</span>` : '',
       S.slowed ? `<span class="warn">${esc(T('slowed'))}</span>` : ''].filter(Boolean).map(x => x + ' · ').join('');
     $('dr-ammo').innerHTML = kitHtml() + state + (rel ? `<b>${esc(T('Reloading…'))}</b>` : `<b>${S.ammo}</b> / ${gun.mag} · <span translate="no">${esc(gun.name)}</span>`);
     $('dr-flash').style.opacity = String(Math.min(1, S.flash * 1.1));
+    if ($('dr-hurt')) $('dr-hurt').style.opacity = String(Math.max(0, 0.75 - (performance.now() / 1000 - S.hurt) * 2.5));   // 5.19
     errGraph(); fpsMeter();                                           // 5.18
     $('dr-msg').innerHTML = S.msg;
     $('dr-msg').hidden = !S.msg || S.phase === 'done';
@@ -1453,7 +1506,7 @@
       el.hidden = false;
       const moveKeys = MOVING ? ` · ${['forward', 'left', 'back', 'right'].map(keyName).join('')} ${esc(T('move'))} · ${esc(keyName('walk'))} ${esc(T('walk'))} · ${esc(keyName('crouch'))} ${esc(T('crouch'))}` : '';
       el.innerHTML = `<h2>${C.step ? `<span class="muted">${esc(T('Warm-up'))} ${esc(C.step)} · </span>` : ''}${esc(S.paused ? T('Paused') : MODE === 'death' ? T('Your death as a drill') : title())}</h2>` +
-        `<p>${esc(T(INTRO[MODE]))}</p>` + utilIntro() +
+        `<p>${esc(T(INTRO[MODE]))}</p>` + (SKILL ? `<p class="small"><b>${esc(T('They shoot back'))}</b> (${esc(T(O.skill_name || SKILL))}): ${esc(T('after their reaction time they fire their gun at you. You have 150; a headshot from a rifle is enough. Moving makes you harder to hit, and makes your own shots go wide.'))}</p>` : '') + utilIntro() +
         (MODE === 'death' ? `<p class="dr-his">${esc(T('His time'))}: <b>${D.his !== null && D.his !== undefined ? D.his.toFixed(2) + ' s' : '–'}</b></p>` : '') +
         `<p class="muted small">${esc(keyName('shoot'))} ${esc(T('shoot'))} · ${esc(keyName('reload'))} ${esc(T('reload'))}${moveKeys}${MODE === 'retake' ? ` · ${esc(keyName('defuse'))} ${esc(T('defuse (hold)'))}` : ''} · ${esc(keyName('restart'))} ${esc(T('again'))}${MODE === 'death' ? ` · ${esc(keyName('watch'))} ${esc(T('watch how he did it'))}` : ''} · Esc ${esc(T('stop'))}</p>` +
         `<p><button type="button" class="btn primary" data-a="go">${esc(S.paused ? T('Go on') : T('Start · click'))}</button> ` +
@@ -1496,6 +1549,7 @@
       out.miss_aim = w.aim; out.miss_moving = w.moving; out.miss_spray = w.spray;
     }
     if (GF && S.frames.length > 60) { const f = GF.fpsStats(S.frames); out.fps = f.fps; out.low1 = f.low1; }
+    if (SKILL && S.hpLeft.length) out.hp_left = median(S.hpLeft);           // 5.19: health left when you won
     if (MOVING && S.shots.length) {                  // 5.17: of the shots you stopped for, how many by a counter-strafe
       const st = S.shots.filter(s => s.sp <= ACCURATE);
       if (st.length) out.cs = st.filter(s => s.cs).length / st.length * 100;
@@ -1560,6 +1614,12 @@
           `<span style="color:${ERR_COL[k]}">${esc(T({aim: 'your aim', moving: 'moving', spray: 'the spray'}[k]))} <b>${Math.round(w[k] / n * 100)} %</b></span>`).join(' · ')}
           <small class="muted">(${n} ${esc(T(n === 1 ? 'miss' : 'misses'))})</small></p><p class="muted small">${esc(T(tip))}</p></div>`);
       }
+    }
+    if (SKILL) {                                               // 5.19: they shot back
+      const won = S.hpLeft.length;
+      facts.push(`<div><b>${esc(T('They shot back'))} <span class="muted small">(${esc(T(O.skill_name || SKILL))})</span></b><p>${won
+        ? `${esc(T('Health left when you won'))}: <b>${median(S.hpLeft)}</b> / ${HP_ME}${S.hpLeft.filter(h => h === HP_ME).length ? ` · ${S.hpLeft.filter(h => h === HP_ME).length} ${esc(T('without a scratch'))}` : ''}`
+        : esc(T('You didn\'t win a duel yet.'))}</p></div>`);
     }
     if (GF && opt.fps && S.frames.length > 60) {
       const f = GF.fpsStats(S.frames);
@@ -1734,7 +1794,7 @@
       : MODE === 'entry' ? `${Math.min(NFOES, SP.hides.length)} ${T('defenders')}`
       : MODE === 'retake' ? `${Math.min(NFOES, SP.posts.length)} ${T('attackers')}`
       : MODE === 'postplant' ? `${NFOES} ${T('retakers')}` : `${SP.hides.length} ${T('hiding places')}`;
-    const diff = (O.diff || 'medium').replace(/^./, c => c.toUpperCase());
+    const diff = SKILL ? (O.skill_name || SKILL) : (O.diff || 'medium').replace(/^./, c => c.toUpperCase());   // 5.19: their skill
     $('dr-info').innerHTML = `<b translate="no">${esc(D.map)} · ${esc(title())}</b><small>${esc(T(diff))} · <span translate="no">${esc(gun.name)}</span> · ${esc(what)}</small>`;
   }
   if (C.anims && V().anims) V().anims(C.anims);
@@ -1752,7 +1812,8 @@
                                       walk: S.walkTo ? {label: S.walkTo.label, x: S.walkTo.x, y: S.walkTo.y, z: S.walkTo.z} : null,
                                       walkLog: (S.walkLog || []).slice(), msg: S.msg,
                                       spray: S.spray, kick: {...S.kick}, shots: S.shotLog.length, cs: S.me.cs ?? null,
-                                      why: GF ? GF.whyShare(S.shotLog) : null, opt: {...opt}}),
+                                      why: GF ? GF.whyShare(S.shotLog) : null, opt: {...opt},
+                                      skill: SKILL, hits: S.hits.slice(), hpLeft: S.hpLeft.slice()}),
                        shotLog: () => S.shotLog.slice(), viewmodel,                       // 5.17
                        utilNow: () => S.U.map(u => ({type: u.type, agent: u.agent, t0: u.t0, t1: u.t1, x: u.x, z: u.z, arm: u.arm, live: NM.live(u, S.t), team: !!u.team})),
                        hitboxes: (i = 0) => (S.foes[i] ? hitboxes(S.foes[i]) : []),
