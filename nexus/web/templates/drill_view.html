@@ -13,7 +13,7 @@
     <div class="m3-help" id="m3-help" hidden></div>
 
     <div class="dr-flash" id="dr-flash" aria-hidden="true"></div>
-    <div class="dr-xh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="dr-xh" id="dr-xh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="dr-hit" id="dr-hit" hidden></div>
 
     <div class="dr-top">
@@ -32,6 +32,10 @@
       <label>Reps <select id="dr-o-reps"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></label>
       <label class="dr-check"><input type="checkbox" id="dr-o-heads"> Count only headshots</label>
       <label class="dr-check"><input type="checkbox" id="dr-o-replay"> After a lost duel: his view (a few seconds)</label>
+      <h3>Your gun</h3>
+      <label class="dr-check"><input type="checkbox" id="dr-o-gun"> Show your gun in your hand</label>
+      <label class="dr-check"><input type="checkbox" id="dr-o-left"> Left-handed</label>
+      <label class="dr-check"><input type="checkbox" id="dr-o-fe"> Crosshair shows the firing error</label>
       <h3>Your keys</h3>
       <div id="dr-keys"></div>
     </section>
@@ -49,5 +53,6 @@
 <script src="{{ url_for('static', filename='motion.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='keys.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='drillai.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='gunfeel.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='drill.js') }}?v={{ app_version }}"></script>
 {% endblock %}

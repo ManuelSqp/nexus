@@ -162,7 +162,29 @@
     if (layer && layer.models) drawModels(layer.models());
     if (G && G.ready && G.glass) drawGlass();
     if (layer && layer.objects) drawObjects(layer.objects());
+    if (layer && layer.viewmodel) drawViewmodel(layer.viewmodel(), w / h);   // 5.17: the gun in your hand
     overlay(w, h, dpr);
+  }
+  // 5.17: the drills' gun in your hand (gunfeel.js posed()): boxes already in the camera's frame, drawn last over a
+  // cleared depth buffer (it never sinks into a wall), with its own field of view. vm: {fov, groups: [{col, P, N}]}
+  const vmBufs = [];
+  function drawViewmodel(vm, asp) {
+    if (!vm || !vm.groups || !vm.groups.length || !initAgents()) return;
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(aprog);
+    gl.uniformMatrix4fv(aloc.vp, false, persp((vm.fov || 70) * D2R, vm.aspect || asp, 0.01, 10));
+    gl.uniform3f(aloc.eye, 0, 0, 0); gl.uniform3f(aloc.at, 0, 0, 0); gl.uniform2f(aloc.f, 1, 0); gl.uniform2f(aloc.r, 0, 1);
+    gl.uniform1f(aloc.sc, 1); gl.uniform1f(aloc.pu, 1); gl.uniform1f(aloc.alpha, 1);
+    vm.groups.forEach((g, i) => {
+      if (!vmBufs[i]) vmBufs[i] = {p: gl.createBuffer(), n: gl.createBuffer()};
+      const b = vmBufs[i];
+      dyn(b.p, new Float32Array(g.P)); gl.enableVertexAttribArray(aloc.p); gl.vertexAttribPointer(aloc.p, 3, gl.FLOAT, false, 12, 0);
+      dyn(b.n, new Float32Array(g.N)); gl.enableVertexAttribArray(aloc.nn); gl.vertexAttribPointer(aloc.nn, 3, gl.FLOAT, false, 12, 0);
+      gl.uniform3fv(aloc.col, g.col);
+      gl.drawArrays(gl.TRIANGLES, 0, g.P.length / 3);
+    });
+    gl.disableVertexAttribArray(aloc.p); gl.disableVertexAttribArray(aloc.nn);
+    gl.useProgram(prog);
   }
   // ---------------------------------------------------------------- 4.48: the map from the game's files
   // One binary file (stats/mapmesh.py pack()): vertices as 16-bit numbers between lo and hi, a zone number per vertex
