@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{# 5.15: comms review: upload and list #}
+{% block title %}Comms review · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:760px">
+  <h2 style="margin-top:0">Review a match's comms</h2>
+  <p class="small muted" style="margin-top:-4px">Upload a recording of your voice chat. Your server transcribes it (Whisper, locally: nothing leaves the server) and puts every line into its round: what was called, rounds where nobody spoke, and whether a call came before the first kill.</p>
+  <div class="grid2">
+    <div class="field"><label>Match</label><select name="match_id">{% for r in recent %}<option value="{{ r.match_id }}">{{ (r.started_at or '')[:10] }} · {{ r.map }} · {{ r.score }}</option>{% endfor %}</select>
+      <div class="hint">Or paste a match ID: <input type="text" name="match_id_other" placeholder="optional" style="width:100%"></div></div>
+    <div class="field"><label>Round 1 starts at (in the recording)</label><input type="text" name="offset" placeholder="2:15" required>
+      <div class="hint">When the barriers drop in round 1, as minutes:seconds into the recording.</div></div>
+    <div class="field"><label>Recording</label><input type="file" name="audio" accept="audio/*,video/*" required></div>
+  </div>
+  <label class="choice"><input type="checkbox" name="consent" value="1" required><span><b>Everyone on this recording agreed to be recorded and reviewed.</b>
+    <span class="muted small">Required. Recording a conversation without everyone's consent is a crime in Switzerland (Art. 179bis StGB) and many other countries.</span></span></label>
+  <label class="choice"><input type="checkbox" name="keep" value="1"><span>Keep the audio <span class="muted small">(by default it's deleted once it's transcribed; only the text stays)</span></span></label>
+  <button class="btn primary" style="margin-top:10px">Upload and transcribe</button>
+</form>
+<section class="card" style="margin-top:14px">
+  <h2 style="margin-top:0">Reviews</h2>
+  {% for d in items %}<div class="row" style="justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">
+    <a href="{{ url_for('team_comms_view', tid=t.id, cid=d.id) }}">{{ d.map or d.match_id[:8] }} · {{ d.by }}</a>
+    <span class="pill {{ 'done' if d.status == 'done' else ('error' if d.status == 'error' else '') }}">{{ d.status }}</span></div>
+  {% else %}<p class="muted" style="margin:0">None yet.</p>{% endfor %}
+</section>
+{% endblock %}

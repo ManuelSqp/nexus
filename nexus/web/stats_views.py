@@ -1110,6 +1110,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_status(app, store, get_team)
     from .people import register as register_people         # 5.14: player card, tryouts, season recap
     register_people(app, store, sr, get_team, view_profile)
+    from .comms import register as register_comms          # 5.15: comms review (voice chat, transcribed locally)
+    register_comms(app, store, sr, get_team)
     from .player_views import register as register_player
     register_player(app, store, sr, {"view_profile": view_profile, "team_context": team_context, "owner_rows": owner_rows,
                                      "queue_arg": queue_arg, "queues": QUEUE_TABS})

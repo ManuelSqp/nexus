@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.14.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.15.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -998,6 +998,12 @@ anchors move you. No ultimates.
 **What cost you rounds (4.59).** Aim on maps opens with your last match: each spot you died at as the drill on it
 (retake, post-plant, hold, entry, take), the most deaths first; a match's report links there with that match. Each
 spot shows your sessions on it as a small line, and the first ones against the last.
+
+### Comms review (5.15, optional)
+
+Team › *Comms review* transcribes a voice-chat recording of a match on your server and lines it up with the rounds
+(quiet rounds, calls before the first kill). It needs `pip install -e ".[comms]"` (faster-whisper) and, every time,
+everyone's consent to the recording. The audio is deleted after transcribing unless you keep it.
 
 ### Findings and the quality check (5.11)
 

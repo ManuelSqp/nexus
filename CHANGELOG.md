@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.15.0
+- **Comms review** (team › *Comms review*): upload a recording of the team's voice chat for a match and the round
+  where it starts. The server transcribes it with Whisper (faster-whisper, locally: nothing leaves the server) and
+  puts every line into its round: what was called and when, the quiet rounds (fewer than 3 words, and which of them
+  were lost), words per round, and in how many rounds a call came before the first kill.
+  - Every upload needs the box "Everyone on this recording agreed to be recorded and reviewed" ticked: recording a
+    conversation without everyone's consent is a crime in Switzerland (Art. 179bis StGB).
+  - The audio is deleted once it's transcribed (unless *Keep the audio* is ticked); the owner or a manager can
+    delete the transcript any time.
+  - Optional: `pip install -e ".[comms]"` on the server installs faster-whisper (a few hundred MB; the "small" model
+    is downloaded on first use). Without it the page says so.
+
 ## 5.14.0
 - **Passkeys** (Account › *Passkeys and Discord*): log in with Windows Hello, a fingerprint, Face ID, a phone or a
   security key: no username, no password, no code (the passkey is the second factor itself, and it can't be
