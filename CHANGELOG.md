@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.16.2
+- **The Nexus app gets built again.** Since 5.10 moved the tests into folders, the release build of the Windows app
+  still looked for `tests/test_desktop.py` and stopped, so 5.10.0 to 5.16.1 have no app download. It runs
+  `tests/app/test_desktop.py` now; this version's release has the app (with 5.16.1's "reports open in the app").
+
 ## 5.16.1
 - **The Nexus app: reports open in the app.** "Open report" (and every other Nexus link that opens a new tab, like
   shared pages) used to open in your browser, because the app sent every new-tab link there. Now Nexus's own links

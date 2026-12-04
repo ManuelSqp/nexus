@@ -43,7 +43,7 @@ jobs:
       - name: Install
         run: pip install -e . "./desktop[build]" pytest
       - name: Tests (the parts that don't need a screen)
-        run: pytest -q -p no:cacheprovider tests/test_desktop.py
+        run: pytest -q -p no:cacheprovider tests/app/test_desktop.py
       - name: Version
         id: version
         shell: bash
