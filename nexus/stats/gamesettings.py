@@ -274,11 +274,14 @@ def read(d: dict) -> dict:
     ps, cur = profiles(d)
     xh = crosshair_of(ps[cur]["primary"]) if ps else None
     keys, skipped = game_keys(d)
+    # 5.21: every profile, so all of them can be picked in Nexus (only ones that read as a crosshair)
+    xs = [{"name": p["name"], "crosshair": c, "current": i == cur} for i, p in enumerate(ps)
+          if (c := crosshair_of(p["primary"])) is not None]
     custom = sum(1 for a, ks in keys.items() if ks != [ue_code(GAME_DEFAULTS[a]), ""])
     ex = d.get("extras") or {}
     col, raw_col = enemy_color(ex)
     return {"sens": sens, "crosshair": xh, "crosshair_name": ps[cur]["name"] if ps and xh else "",
-            "profiles": len(ps), "keys": keys, "custom_keys": custom, "skipped": skipped[:20],
+            "profiles": len(ps), "crosshairs": xs, "keys": keys, "custom_keys": custom, "skipped": skipped[:20],
             "enemy_color": col, "enemy_color_raw": raw_col,
             "minimap": {k: v for k, v in ex.items() if "minimap" in k.lower()}}
 

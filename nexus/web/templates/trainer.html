@@ -111,6 +111,11 @@
 .tr-xgrid input[type=number]{width:100%}
 .tr-xgrid fieldset{border:0;padding:0;margin:0;display:contents}
 .tr-xcode{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tr-xgame h3{margin:4px 0 8px;font-size:16px;color:#e7ecf3}.tr-xgame{margin-bottom:14px}
+.tr-xglist{display:flex;flex-wrap:wrap;gap:8px}
+.tr-xg{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid #36445a;border-radius:10px;background:#0f1620;color:#e7ecf3;cursor:pointer;font:inherit;font-size:12px;max-width:96px}
+.tr-xg canvas{width:72px;height:72px;border-radius:6px;background:#3a4252}.tr-xg.on{border-color:#ffd166;box-shadow:0 0 0 1px #ffd166}
+.tr-xg span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tr-xcode input{flex:1;min-width:220px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 .tr-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));background:rgba(20,27,38,.94);border:1px solid #36445a;border-radius:14px;padding:22px 24px;color:#e7ecf3;text-align:center}
 .tr-panel h2{margin:0 0 6px;font-size:22px}
@@ -201,6 +206,7 @@
   <span class="tr-gfrom">From VALORANT</span>
   {% if game.sens %}<span>Sens <b>{{ game.sens }}</b></span>{% endif %}
   {% if game.crosshair %}<span>Crosshair <b>{{ game.crosshair_name }}</b></span>{% endif %}
+  {% if game.crosshairs and game.crosshairs|length > 1 %}<span>{{ game.crosshairs|length }} crosshairs <span class="muted small">(pick one under Crosshair)</span></span>{% endif %}
   <span>Keys <b>{{ game.custom_keys ~ ' changed' if game.custom_keys else "VALORANT's defaults" }}</b></span>
   {% if game.enemy_color %}<span>Enemy colour <b style="color:{{ game.enemy_color }}">●</b> <b>{{ game.enemy_color_raw.split(':')[-1] }}</b></span>
   {% elif game.enemy_color_raw %}<span class="muted small" title="VALORANT's value, not known yet as a colour">Enemy colour: “{{ game.enemy_color_raw }}”</span>{% endif %}
@@ -474,6 +480,10 @@
   </div>
   <div class="tr-xpanel" id="tr-xpanel" hidden>
     <div class="tr-xhead"><h2>Crosshair</h2><button type="button" class="btn primary sm" data-a="xdone">Done</button></div>
+<div class="tr-xgame" id="tr-xgame" hidden>{# 5.21: every crosshair you have in VALORANT #}
+      <h3>Your VALORANT crosshairs</h3>
+      <div class="tr-xglist" id="tr-xglist"></div>
+    </div>
 <div class="tr-xh-body" id="tr-xform">
     <canvas id="tr-xprev" width="160" height="160" aria-label="Crosshair preview, 4× enlarged"></canvas>
     <div>
@@ -528,6 +538,7 @@ window.NEXUS_TRAINER = {{ {
   'scenarios': scenarios, 'plans': all_plans, 'start': start, 'play': play, 'can_save': can_save, 'scale': setup.scale or 1,
   'summary': summary, 'angles': angles, 'sandbox': sandbox,
   'sens_base': setup.sens or 0.4, 'dpi': setup.get('dpi'), 'crosshair': setup.get('crosshair'), 'sens_rec': rec.sens if rec and rec.edge else None,
+  'game_crosshairs': (game.crosshairs or []) if game else [],
   'targets': setup.get('targets') or {}, 'target_defaults': target_defaults,
   'keys': keys, 'defaults': key_defaults, 'actions': key_actions, 'keys_api': url_for('aim_keys'),
   'urls': {'sens': url_for('trainer_sens', pid=p.id), 'run': url_for('trainer_run', pid=p.id), 'setup': url_for('trainer_setup', pid=p.id), 'aim': url_for('aim', pid=p.id), 'callouts': url_for('callouts', pid=p.id)}
@@ -535,6 +546,7 @@ window.NEXUS_TRAINER = {{ {
 </script>
 <script src="{{ url_for('static', filename='keys.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='gunfeel.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='crosshair.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='trainer.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='sandbox.js') }}?v={{ app_version }}"></script>
 {% endblock %}
