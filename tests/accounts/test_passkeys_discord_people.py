@@ -156,3 +156,21 @@ def test_passkeys_behind_the_reverse_proxy(app, monkeypatch):  # noqa: F811 (fix
     assert "Unexpected client data origin" not in r.get_json()["error"]          # never the exception's own text
     from nexus.web import discordlogin
     assert discordlogin.AUTH
+
+
+def test_passkeys_when_the_proxy_says_nothing(app, monkeypatch):  # noqa: F811 (fixture)
+    """5.16.5: even without X-Forwarded-Proto the https address of the passkey's own host is accepted."""
+    import webauthn
+    setup_admin(app)
+    h = {"Host": "nexus.example.ch"}
+    c = app.test_client()
+    c.post("/login", data={"username": "manuel", "password": ADMIN_PW}, headers=h)
+    assert c.post("/account/passkeys/options", headers=h).get_json()["rp"]["id"] == "nexus.example.ch"
+    seen = {}
+
+    def fake(**kw):
+        seen.update(kw)
+        return SimpleNamespace(credential_id=b"c3", credential_public_key=b"pk", sign_count=0)
+    monkeypatch.setattr(webauthn, "verify_registration_response", fake)
+    assert c.post("/account/passkeys", json={"credential": {"id": "x"}}, headers=h).get_json()["ok"]
+    assert seen["expected_origin"] == ["http://nexus.example.ch", "https://nexus.example.ch"]

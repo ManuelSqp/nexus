@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.16.5
+- **Passkeys, second fix.** Adding one still said "made for a different address" when the reverse proxy didn't pass
+  on that the browser uses https. Nexus now always accepts the https address of the host the passkey belongs to
+  (safe: only a page really on that host can make the browser sign for it).
+
 ## 5.16.4
 - Security (CodeQL): a passkey that doesn't check out gets a fixed sentence (another address, too slow, the
   fingerprint/PIN step skipped) instead of the error's own text; the details are in the server log. The comms review's

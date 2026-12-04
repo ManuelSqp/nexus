@@ -35,7 +35,9 @@ def site(store) -> tuple[str, list[str]]:
     browser shows (https behind the reverse proxy), not the plain-http one the proxy talks to Nexus with."""
     here = public_origin()
     u = urlparse(here)
-    origins = [here]
+    # 5.16.5: always the https address of the host the passkey belongs to, whatever the proxy says. Safe: only a page
+    # really on that host can make the browser sign for it (the browser sets the origin, the authenticator the host).
+    origins = [here] + ([f"https://{u.hostname}"] if u.hostname and here != f"https://{u.hostname}" else [])
     saved = (store.get("site_url") or "").strip().rstrip("/")
     if saved and urlparse(saved).hostname == u.hostname and saved not in origins:
         origins.append(saved)
