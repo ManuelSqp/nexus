@@ -89,16 +89,20 @@ def register(app, store, sr, view_profile, known_maps: list[str]) -> None:
     game = GameBuilder(store.data_dir, map_of)
     register_game(app, store, game)
 
+    def dev_names() -> dict:
+        """Agent name -> its codename in the game's files (Jett -> Wushu)."""
+        try:
+            from ..maps import AgentRegistry
+            return {a["name"]: a["dev"] for a in AgentRegistry(cache).load() if a.get("dev")}
+        except Exception:
+            return {}
+
     def agents_boot() -> dict:
         """Agent name -> model URL, for the agents built from the game's files (4.48)."""
         idx = game.agent_index()
         if not idx:
             return {}
-        try:
-            from ..maps import AgentRegistry
-            dev = {a["name"]: a["dev"] for a in AgentRegistry(cache).load() if a.get("dev")}
-        except Exception:
-            dev = {}
+        dev = dev_names()
         out = {}
         for name, code in dev.items():
             key = next((k for k in idx if k.lower() == code.lower()), None)
@@ -108,7 +112,9 @@ def register(app, store, sr, view_profile, known_maps: list[str]) -> None:
     app.extensions["nexus"]["agents_boot"] = agents_boot
 
     def motion_boot() -> dict:
-        """4.50: {"anims": URL of the animations or None, "guns": {weapon name (Vandal…): URL of its model}}."""
+        """4.50: {"anims": URL of the animations or None, "guns": {weapon name (Vandal…): URL of its model}}.
+        5.23: "fp": {"idles": {weapon name: URL of the first-person idle it's held in}, "arms": {agent name: URL of
+        its first-person arms}} (both empty without those files)."""
         meta = game.anims()
         guns = game.gun_index()
         out = {}
@@ -116,7 +122,20 @@ def register(app, store, sr, view_profile, known_maps: list[str]) -> None:
             key = next((k for k in guns if k.lower() == code.lower()), None)
             if key:
                 out[name] = f"/api/guns3d/{key}?h={guns[key].get('hash', '')}"
-        return {"anims": f"/api/anims3d?h={meta.get('hash', '')}" if meta.get("hash") else None, "guns": out}
+        fpi = game.fp_index()
+        idles, arms = fpi.get("idles", {}), fpi.get("arms", {})
+        fp_idles, fp_arms = {}, {}
+        if idles and arms:
+            for name, code in am.WEAPONS.items():
+                stem = next((v for k, v in fpi.get("guns", {}).items() if k.lower() == code.lower()), None)
+                if name in out and stem in idles:
+                    fp_idles[name] = f"/api/fp3d/idle/{stem}?h={idles[stem].get('hash', '')}"
+            for name, code in dev_names().items():
+                key = next((k for k in arms if k.lower() == code.lower()), None)
+                if key:
+                    fp_arms[name] = f"/api/fp3d/arms/{key}?h={arms[key].get('hash', '')}"
+        return {"anims": f"/api/anims3d?h={meta.get('hash', '')}" if meta.get("hash") else None, "guns": out,
+                "fp": {"idles": fp_idles, "arms": fp_arms}}
     app.extensions["nexus"]["motion_boot"] = motion_boot
 
     @app.get("/profiles/<int:pid>/maps3d")

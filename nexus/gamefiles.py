@@ -446,6 +446,42 @@ class GameFiles:
         return out
 
 
+    def fp_models(self) -> dict[str, Path]:
+        """5.23: codename (Wushu, …) -> its first-person arms ("FP_<code>_S0_Skelmesh", Characters/<code>/S0/1P/Models)."""
+        out: dict[str, Path] = {}
+        self._roots()
+        for c in self._content:
+            ch = c / "Characters"
+            if not ch.is_dir():
+                continue
+            for d in sorted(ch.iterdir()):
+                models = d / "S0" / "1P" / "Models"
+                if not models.is_dir():
+                    continue
+                files = sorted(models.glob("FP_*Skelmesh*.usda"))
+                exact = [f for f in files if f.stem == f"FP_{d.name}_S0_Skelmesh"]
+                if exact or files:
+                    out.setdefault(d.name, (exact or files)[0])
+        for name, paths in self._index().items():          # anywhere else under Characters/<code>/
+            m = re.match(r"^fp_([a-z0-9]+)_s0_skelmesh\.usda$", name)
+            if not m:
+                continue
+            for f in sorted(paths):
+                parts = f.parts
+                if "Characters" in parts and parts.index("Characters") + 1 < len(parts):
+                    code = parts[parts.index("Characters") + 1]
+                    if code.lower() == m.group(1):
+                        out.setdefault(code, f)
+        return out
+
+    def fp_idles(self) -> dict[str, Path]:
+        """5.23: the first-person idles ("FP_<something>_Idle": FP_Rifle_Idle, …), lower-case stem -> file."""
+        out: dict[str, Path] = {}
+        for name, paths in self._index().items():
+            if re.match(r"^fp_[a-z0-9]+_idle\.usda$", name):
+                out[name[:-5]] = sorted(paths)[0]
+        return out
+
     def gun_models(self) -> dict[str, Path]:
         """Gun codename (AK, Carbine, …: the folder under Equippables/Guns/<kind>/) -> its default model (the S0 skin,
         "GN_<code>_S0_Skelmesh"). The first-person model: the game shows the same one in third person."""

@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import re
 import threading
+from collections import Counter
 from pathlib import Path
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
@@ -77,6 +78,14 @@ def register(app, store, sr, view_profile) -> None:
 
     def stats_dir(pid: int) -> Path:
         return sr.games(pid).path.parent
+
+    def my_agent(pid: int) -> str:
+        """5.23: the agent this player played most (the drills draw its first-person arms), "" without matches."""
+        try:
+            n = Counter(r.get("agent") for r in sr.games(pid).rows() if r.get("agent"))
+        except Exception:
+            return ""
+        return n.most_common(1)[0][0] if n else ""
 
     def my_matches(p, limit: int) -> list[str]:
         """Match ids with a replay that this player played in, newest first."""
@@ -240,7 +249,7 @@ def register(app, store, sr, view_profile) -> None:
                 "list": url_for("aim_maps", pid=pid), "queue": nxt, "next": item_url(pid, nxt), "step": step(nxt),
                 "util_col": COLS,
                 "watch": url_for("replay_view", pid=pid, match_id=d["mid"]) + f"?round={d['round']}",
-                "agents": ext.get("agents_boot", dict)(),
+                "agents": ext.get("agents_boot", dict)(), "my_agent": my_agent(pid),
                 **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
         return render_template("drill_view.html", p=p, active_pid=pid, d=d, boot=boot)
 
@@ -548,7 +557,7 @@ def register(app, store, sr, view_profile) -> None:
                 "list": url_for("aim_maps", pid=pid) + f"#{mode}", "util_col": COLS,
                 "queue": queue_of(dr.token(mode, sid, name)), "next": item_url(pid, queue_of(dr.token(mode, sid, name))),
                 "step": step(queue_of(dr.token(mode, sid, name))),
-                "agents": ext.get("agents_boot", dict)(),
+                "agents": ext.get("agents_boot", dict)(), "my_agent": my_agent(pid),
                 **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
         return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
 
@@ -673,7 +682,7 @@ def register(app, store, sr, view_profile) -> None:
                 "list": url_for("aim_lineups", pid=pid), "util_col": COLS,
                 "queue": queue_of(f"lineup@{name}"), "next": item_url(pid, queue_of(f"lineup@{name}")),   # 4.94: in map prep
                 "step": step(queue_of(f"lineup@{name}")),
-                "agents": ext.get("agents_boot", dict)(),
+                "agents": ext.get("agents_boot", dict)(), "my_agent": my_agent(pid),
                 **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
         return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
 
@@ -719,7 +728,7 @@ def register(app, store, sr, view_profile) -> None:
                 "chart": dch.chart(runs, "walk", goal_of(dg.read(stats_dir(pid)), did)),
                 "list": url_for("aim_maps", pid=pid) + "#am-prep", "util_col": COLS,
                 "queue": queue_of(me), "next": item_url(pid, queue_of(me)), "step": step(queue_of(me)),
-                "agents": ext.get("agents_boot", dict)(),
+                "agents": ext.get("agents_boot", dict)(), "my_agent": my_agent(pid),
                 **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
         return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
 
@@ -797,7 +806,7 @@ def register(app, store, sr, view_profile) -> None:
                 "defaults": dr.default_keys(), "gun": dr.gun(gun_name), "guns": {n: dr.gun(n) for n in dr.GUNS}, "gun_stats": {n: dr.gun(n) for n in dr.GUNS}, "hp": dr.HP,
                 "history": dr.summary(runs, "custom"), "chart": dch.chart(runs, "custom", goal_of(dg.read(stats_dir(pid)), did)),
                 "list": url_for("aim_create", pid=pid), "util_col": COLS, "queue": [], "next": "", "step": "",
-                "agents": ext.get("agents_boot", dict)(), **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})(), **extra}
+                "agents": ext.get("agents_boot", dict)(), "my_agent": my_agent(pid), **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})(), **extra}
 
     @app.get("/profiles/<int:pid>/aim/create")
     def aim_create(pid: int):

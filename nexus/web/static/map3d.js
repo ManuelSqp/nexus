@@ -227,6 +227,7 @@
   }
   function drawViewmodel(vm, asp) {
     if (!vm || !initAgents()) return;
+    if (vm.fp && drawFirstPerson(vm, asp)) return;   // 5.23: the game's arms and idle hold the gun
     const groups = gunGroups(vm) || vm.groups;
     if (!groups || !groups.length) return;
     gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -245,6 +246,150 @@
     });
     gl.disableVertexAttribArray(aloc.p); gl.disableVertexAttribArray(aloc.nn);
     gl.useProgram(prog);
+  }
+  // 5.23: the first-person view from the game's files (stats/fprig.py). The game's idle (every joint relative to its
+  // camera joint, 15 frames a second) moves the agent's first-person arms (an agent model file, skinned here on the
+  // CPU) and holds the gun on its weapon joint by the gun's root joint: the angle, the place and the sway are the
+  // game's. On top: aiming down sights (the gun's sight line onto the middle of the screen), each shot's kick (back,
+  // and the muzzle up around the hand), the bob while you run and the dip while you reload.
+  // vm.fp: {idle, arms (URLs; no arms: the gun alone), t (seconds), ads (0..1), back (m), up (degrees), rel (0..1),
+  // bob: [x, y] (m), left, tune ({frame, adsY, adsZ}: tests)}. -> false while something isn't loaded (the old gun)
+  const idles = new Map();                         // url -> {head, nj, ji, M, w, F, fps} | 'loading' | false
+  function idleOf(url) {
+    const x = idles.get(url);
+    if (x !== undefined) return x && x !== 'loading' ? x : null;
+    idles.set(url, 'loading');
+    fetch(url, {credentials: 'same-origin'}).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(buf => {
+      const [head, base] = head8(buf), nj = head.joints.length, [o, l] = head.sections.mat;
+      const ji = {}; head.joints.forEach((n, i) => { ji[n] = i; });
+      idles.set(url, {head, nj, ji, M: new Float32Array(buf, base + o, l / 4), w: head.weapon in ji ? ji[head.weapon] : -1,
+                      F: head.frames, fps: head.fps || 15});
+    }).catch(() => { idles.set(url, false); });
+    return null;
+  }
+  function idleMat(I, j, f0, f1, k, out, oo) {     // joint j between two frames -> a 4x4 (column-major) at out[oo]
+    const a = (f0 * I.nj + j) * 12, b = (f1 * I.nj + j) * 12, M = I.M;
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 3; r++) out[oo + c * 4 + r] = M[a + c * 3 + r] * (1 - k) + M[b + c * 3 + r] * k;
+      out[oo + c * 4 + 3] = c === 3 ? 1 : 0;
+    }
+  }
+  function fpArms(m, I) {                          // the arms' skeleton against an idle (by joint name)
+    if (m.fp && m.fp.I === I) return m.fp;
+    const names = m.head.joints, par = m.head.parents, nj = names.length, bind = m.cpu.bind, nv = m.cpu.nv;
+    const inv = new Float32Array(nj * 16), local = new Float32Array(nj * 16);
+    for (let j = 0; j < nj; j++) invRigid(inv, j * 16, bind, j * 16);
+    for (let j = 0; j < nj; j++) {
+      if (par[j] >= 0) mulAt(local, j * 16, inv, par[j] * 16, bind, j * 16);
+      else local.set(bind.subarray(j * 16, j * 16 + 16), j * 16);
+    }
+    const old = m.fp;
+    m.fp = {I, nj, par, inv, local, aj: names.map(n => (n in I.ji ? I.ji[n] : -1)), W: new Float32Array(nj * 16),
+            S: new Float32Array(nj * 16), P: new Float32Array(nv * 3), N: new Float32Array(nv * 3),
+            pb: old ? old.pb : gl.createBuffer(), nb: old ? old.nb : gl.createBuffer()};
+    return m.fp;
+  }
+  function gunFrame(g) {                           // the gun's root joint, inverted (older files: the usual one)
+    if (g.fpRoot) return g.fpRoot;
+    const rt = (g.head && g.head.root) || [0, -1, 0, 0, 0, -1, 1, 0, 0], o = new Float32Array(16);
+    for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) o[c * 4 + r] = rt[r * 3 + c];
+    o[15] = 1;
+    return (g.fpRoot = o);
+  }
+  function sightOf(g) {                            // a point on the gun's sight line (its frame): over the receiver
+    if (g.sight) return g.sight;
+    const so = (g.head && g.head.sockets) || {}, mz = so.Muzzle ? so.Muzzle[0] : 0.6, P = g.cpu.P;
+    let top = -1e9;
+    for (let i = 0; i < g.cpu.nv; i++) {
+      const x = P[i * 3], z = P[i * 3 + 2];
+      if (x >= 0 && x <= 0.7 * mz && Math.abs(P[i * 3 + 1]) < 0.01 && z > top) top = z;
+    }
+    return (g.sight = [so.Reflex ? so.Reflex[0] : 0.2, 0, (top > -1e8 ? top : 0.12) - 0.005]);
+  }
+  const fpE = new Float32Array(16), fpA = new Float32Array(16), fpX = new Float32Array(16), fpT = new Float32Array(16);
+  const fpGun = {P: null, N: null, pb: null, nb: null};
+  const ARMS_COL = [0.55, 0.49, 0.45];
+  function drawFirstPerson(vm, asp) {
+    const f = vm.fp, I = idleOf(f.idle), g = vm.gun ? model(vm.gun) : null;
+    if (!I || I.w < 0 || !g || !g.cpu || g.cpu.J) return false;
+    const am = f.arms ? model(f.arms) : null;          // still loading (or none): the gun alone, in the same place
+    const R =am && am.cpu && am.cpu.bind ? fpArms(am, I) : null, tune = f.tune || {};
+    let fr = tune.frame !== undefined ? +tune.frame : (f.t || 0) * I.fps;
+    fr = I.F > 1 ? ((fr % (I.F - 1)) + (I.F - 1)) % (I.F - 1) : 0;
+    const f0 = Math.floor(fr), f1 = Math.min(f0 + 1, I.F - 1), k = fr - f0;
+    // the gun in the camera's frame: weapon joint · its root joint inverted
+    idleMat(I, I.w, f0, f1, k, fpA, 0);
+    mulAt(fpX, 0, fpA, 0, gunFrame(g), 0);
+    const s = sightOf(g), at = r => fpX[r] * s[0] + fpX[4 + r] * s[1] + fpX[8 + r] * s[2] + fpX[12 + r];
+    const sx = at(0), sy = at(1), sz = at(2);
+    // on top of the game's idle: sights to the middle, kick, bob, the reload dip (fpE, column-major)
+    const a = Math.max(0, Math.min(1, f.ads || 0)), bob = f.bob || [0, 0], rel = f.rel || 0;
+    const ty = tune.adsY !== undefined ? +tune.adsY : 0, tz = tune.adsZ !== undefined ? +tune.adsZ : sz;
+    const ox = -a * sx + bob[0], oy = a * (ty - sy) + bob[1] - rel * 0.05, oz = a * (tz - sz) + (f.back || 0);
+    const th = ((f.up || 0) - rel * 18) * D2R, c = Math.cos(th), sn = Math.sin(th), py = fpA[13], pz = fpA[14];
+    fpE.fill(0); fpE[0] = 1; fpE[5] = c; fpE[6] = sn; fpE[9] = -sn; fpE[10] = c; fpE[15] = 1;
+    fpE[12] = ox; fpE[13] = oy + py - (c * py - sn * pz); fpE[14] = oz + pz - (sn * py + c * pz);
+    const hand = f.left ? -1 : 1;
+    // the gun's vertices (x, z, y for the shader; mirrored for the left hand)
+    mulAt(fpT, 0, fpE, 0, fpX, 0);
+    const nv = g.cpu.nv;
+    if (!fpGun.P || fpGun.P.length !== nv * 3) { fpGun.P = new Float32Array(nv * 3); fpGun.N = new Float32Array(nv * 3); }
+    if (!fpGun.pb) { fpGun.pb = gl.createBuffer(); fpGun.nb = gl.createBuffer(); }
+    const GP = g.cpu.P, GN = g.cpu.N, X = fpT;
+    for (let i = 0; i < nv; i++) {
+      const x = GP[i * 3], y = GP[i * 3 + 1], z = GP[i * 3 + 2], u = GN[i * 3], v = GN[i * 3 + 1], w = GN[i * 3 + 2];
+      fpGun.P[i * 3] = hand * (X[0] * x + X[4] * y + X[8] * z + X[12]);
+      fpGun.P[i * 3 + 1] = X[2] * x + X[6] * y + X[10] * z + X[14];
+      fpGun.P[i * 3 + 2] = X[1] * x + X[5] * y + X[9] * z + X[13];
+      fpGun.N[i * 3] = hand * (X[0] * u + X[4] * v + X[8] * w);
+      fpGun.N[i * 3 + 1] = X[2] * u + X[6] * v + X[10] * w;
+      fpGun.N[i * 3 + 2] = X[1] * u + X[5] * v + X[9] * w;
+    }
+    // the arms: the idle's joints (with fpE), the rest of their skeleton from their bind pose
+    if (R) {
+      const {W, S, inv, local, par, aj} = R;
+      for (let j = 0; j < R.nj; j++) {
+        if (aj[j] >= 0) { idleMat(I, aj[j], f0, f1, k, fpA, 0); mulAt(W, j * 16, fpE, 0, fpA, 0); }
+        else if (par[j] >= 0) mulAt(W, j * 16, W, par[j] * 16, local, j * 16);
+        else { mulAt(W, j * 16, fpE, 0, local, j * 16); }
+        mulAt(S, j * 16, W, j * 16, inv, j * 16);
+      }
+      const cpu = am.cpu, VP0 = cpu.P, VN0 = cpu.N, J = cpu.J, Wt = cpu.W, P = R.P, N = R.N;
+      for (let i = 0; i < cpu.nv; i++) {
+        const x = VP0[i * 3], y = VP0[i * 3 + 1], z = VP0[i * 3 + 2], nx = VN0[i * 3], ny = VN0[i * 3 + 1], nz = VN0[i * 3 + 2];
+        let px = 0, py2 = 0, pz2 = 0, qx = 0, qy = 0, qz = 0;
+        for (let q = 0; q < 4; q++) {
+          const wt = Wt[i * 4 + q]; if (wt <= 0) continue;
+          const o = J[i * 4 + q] * 16;
+          px += wt * (S[o] * x + S[o + 4] * y + S[o + 8] * z + S[o + 12]);
+          py2 += wt * (S[o + 1] * x + S[o + 5] * y + S[o + 9] * z + S[o + 13]);
+          pz2 += wt * (S[o + 2] * x + S[o + 6] * y + S[o + 10] * z + S[o + 14]);
+          qx += wt * (S[o] * nx + S[o + 4] * ny + S[o + 8] * nz);
+          qy += wt * (S[o + 1] * nx + S[o + 5] * ny + S[o + 9] * nz);
+          qz += wt * (S[o + 2] * nx + S[o + 6] * ny + S[o + 10] * nz);
+        }
+        P[i * 3] = hand * px; P[i * 3 + 1] = pz2; P[i * 3 + 2] = py2;
+        N[i * 3] = hand * qx; N[i * 3 + 1] = qz; N[i * 3 + 2] = qy;
+      }
+    }
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(aprog);
+    gl.uniformMatrix4fv(aloc.vp, false, persp((vm.fov || 70) * D2R, vm.aspect || asp, 0.01, 10));
+    gl.uniform3f(aloc.eye, 0, 0, 0); gl.uniform3f(aloc.at, 0, 0, 0); gl.uniform2f(aloc.f, 1, 0); gl.uniform2f(aloc.r, 0, 1);
+    gl.uniform1f(aloc.sc, 1); gl.uniform1f(aloc.pu, 1); gl.uniform1f(aloc.alpha, 1);
+    gl.uniform3f(aloc.rimc, 1, 1, 1); gl.uniform1f(aloc.rimk, 0.25);
+    const put = (pb, P, nb, N, m, col) => {
+      dyn(pb, P); gl.enableVertexAttribArray(aloc.p); gl.vertexAttribPointer(aloc.p, 3, gl.FLOAT, false, 12, 0);
+      dyn(nb, N); gl.enableVertexAttribArray(aloc.nn); gl.vertexAttribPointer(aloc.nn, 3, gl.FLOAT, false, 12, 0);
+      gl.uniform3fv(aloc.col, col);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx);
+      gl.drawElements(gl.TRIANGLES, m.n, m.u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+    };
+    if (R) put(R.pb, R.P, R.nb, R.N, am, vm.armsCol || ARMS_COL);
+    put(fpGun.pb, fpGun.P, fpGun.nb, fpGun.N, g, vm.gunCol || [0.24, 0.25, 0.28]);
+    gl.disableVertexAttribArray(aloc.p); gl.disableVertexAttribArray(aloc.nn);
+    gl.useProgram(prog);
+    return true;
   }
   // ---------------------------------------------------------------- 4.48: the map from the game's files
   // One binary file (stats/mapmesh.py pack()): vertices as 16-bit numbers between lo and hi, a zone number per vertex

@@ -4,6 +4,20 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.23.0
+- **The gun held exactly like the game.** In the drills on maps the gun no longer sits at an angle Nexus guessed: the
+  game's own first-person arms of your agent hold it, posed by the game's own idle (`FP_Rifle_Idle`), seen from the
+  idle's camera. So the place, the angle (straight ahead, not turned in) and the slow breathing sway are the game's,
+  and you see Jett's (or your agent's) hands on it. Aiming down sights brings the sights onto the crosshair, each shot
+  still kicks it back and up, and it bobs while you run.
+- Whose arms: the agent you played in that round (your deaths), the one you picked (your abilities), else the one you
+  play most; *Options › Arms* picks another. The gun's field of view now starts at the game's (103° across).
+- Rifles and the other long guns use the rifle idle (a gun's own idle first, if the export has one); sidearms keep the
+  gun of 5.22 until their idle is there. Without the first-person files nothing changes.
+- On the server: export the agents' first-person arms (`Characters/<agent>/S0/1P/Models/FP_<agent>_S0_Skelmesh`) and the
+  first-person idles (`FP_Rifle_Idle`, …) into `data/game/` like the other files, then run `nexus build-game` once (it
+  also builds the guns again: they now keep their sights and muzzle points).
+
 ## 5.22.1
 - **The gun in your hand, fixed.** 5.22.0 showed the game's gun far too close, from behind, and melted: models were
   simplified by merging everything within 2 cm, which is fine for a map and junk for a gun. A gun now keeps every

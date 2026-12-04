@@ -111,8 +111,8 @@
   // 5.18: graph (the live error graph), fps (the meter), res (render scale), stretch (4:3 stretched), vmfov (the gun's
   // field of view)
   const opt = {speed: 1, heads: true, reps: O.reps || 10, replay: true, gun: true, left: false, fe: false,
-               graph: true, fps: false, res: 1, stretch: false, vmfov: 68, myxh: true, solid: false};   // 5.21: myxh; 5.22: solid
-  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'vmfov', 'myxh', 'solid'];   // kept for every kind of drill (the rest: your deaths only)
+               graph: true, fps: false, res: 1, stretch: false, vmfov: 71, myxh: true, solid: false, arms: ''};   // 5.21: myxh; 5.22: solid; 5.23: arms
+  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'vmfov', 'myxh', 'solid', 'arms'];   // kept for every kind of drill (the rest: your deaths only)
   if (MODE === 'death') try { Object.assign(opt, JSON.parse(localStorage.getItem('nexus.drill') || '{}')); } catch (e) {}
   else try {
     const o = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
@@ -121,7 +121,9 @@
     opt.graph = o.graph !== false; opt.fps = o.fps === true; opt.stretch = o.stretch === true; opt.myxh = o.myxh !== false; opt.solid = o.solid === true;
     if ([0.5, 0.75, 1].includes(o.res)) opt.res = o.res;
     if (o.vmfov >= 50 && o.vmfov <= 90) opt.vmfov = o.vmfov;
+    if (typeof o.arms === 'string') opt.arms = o.arms;
   } catch (e) {}
+  if (opt.vmfov === 68) opt.vmfov = 71;   // 5.23: the old default -> the game's own (103° across at 16:9, the arms are the game's)
   const saveOpt = () => {
     try {
       const old = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
@@ -132,6 +134,8 @@
   const REPLAY_S = 3, REPLAY_SPEED = 0.75, TRAIL_S = 4;   // the death replay: the last 3 s, a bit slowed down
   const ME_COL = [0.18, 0.77, 0.7];
   const gun = C.gun, HP = C.hp || 150;
+  // 5.23: the game's first-person view (stats/fprig.py): {idles: {gun: URL}, arms: {agent: URL}}
+  const FP = C.fp || {idles: {}, arms: {}};
   const GUN_STATS = C.gun_stats || {};      // 5.22: every gun's numbers (C.guns: their models, once the server has them)
   // 5.19: the enemies' skill: they shoot back (null: the classic drill, they get you after their reaction time)
   const SKILL = GF && O.skill && GF.SKILLS[O.skill] && MODE !== 'death' && MODE !== 'track' && MODE !== 'place' ? O.skill : null;
@@ -1293,8 +1297,20 @@
     const pose = {x: 0.22 * (1 - a) * hand + bobX, y: -0.22 * (1 - a) - 0.012 * a + bobY, z: -0.55 + 0.27 * a + S.kick.back,
                   pitch: (S.kick.up - rel * 18) * D2R + 0.04 * (1 - a), yaw: 0.3 * (1 - a) * hand, sights: a, left: opt.left};
     Object.assign(pose, VM_TUNE);
-    return {fov: opt.vmfov || 68, aspect: opt.stretch ? 4 / 3 : 0, gun: typeof (C.guns || {})[gun.name] === 'string' ? C.guns[gun.name] : null, pose,
-            groups: GF.posed(gun.name, {ads: a, back: S.kick.back, up: S.kick.up - rel * 18, bobX, bobY, left: opt.left})};
+    // 5.23: with the game's first-person files the arms and the idle hold it instead (map3d.js drawFirstPerson())
+    const idle = (FP.idles || {})[gun.name];
+    const fp = idle ? {idle, arms: armsUrl(), t: performance.now() / 1000, ads: a, back: S.kick.back, up: S.kick.up, rel,
+                       bob: [bobX, bobY], left: opt.left, tune: VM_TUNE} : null;
+    return {fov: opt.vmfov || 71, aspect: opt.stretch ? 4 / 3 : 0, gun: typeof (C.guns || {})[gun.name] === 'string' ? C.guns[gun.name] : null, pose,
+            fp, groups: GF.posed(gun.name, {ads: a, back: S.kick.back, up: S.kick.up - rel * 18, bobX, bobY, left: opt.left})};
+  }
+  // 5.23: whose arms: the one picked in the options, else the agent you play here (a death: that round's; your
+  // abilities: the one you picked), else the one you play most, else Jett
+  function armsUrl() {
+    const arms = FP.arms || {};
+    for (const a of [opt.arms, MODE === 'death' && D ? D.agent : '', AGENT, C.my_agent, 'Jett']) if (a && arms[a]) return arms[a];
+    const k = Object.keys(arms).sort();
+    return k.length ? arms[k[0]] : null;
   }
   function trackTick(dt) {
     const tr = S.track, f = S.foes[0], o = eye(), d = look();
@@ -1963,6 +1979,12 @@
     if ($('dr-o-myxh')) $('dr-o-myxh').closest('label').hidden = !MYXH;
     if ($('dr-o-res')) $('dr-o-res').value = String(opt.res);
     if ($('dr-o-vmfov')) { $('dr-o-vmfov').value = String(opt.vmfov); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
+    if ($('dr-o-arms')) {                                  // 5.23: whose first-person arms hold the gun
+      const sel = $('dr-o-arms'), names = Object.keys(FP.arms || {}).sort();
+      sel.innerHTML = `<option value="">${esc(T('The agent you play'))}</option>` + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+      sel.value = names.includes(opt.arms) ? opt.arms : '';
+      sel.closest('label').hidden = !names.length;
+    }
     $('dr-o-speed').closest('label').hidden = MODE !== 'death';
     $('dr-o-reps').closest('label').hidden = MODE !== 'death';
     KB.editor($('dr-keys'), {keys, defaults: C.defaults || keys, actions: C.actions, api: C.keys_api, onSave: k => { keys = k; panel(); }});
@@ -1973,7 +1995,8 @@
     if ($('dr-o-replay')) opt.replay = $('dr-o-replay').checked;
     for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh', 'solid']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17, 5.18, 5.21, 5.22
     if ($('dr-o-res')) opt.res = [0.5, 0.75, 1].includes(+$('dr-o-res').value) ? +$('dr-o-res').value : 1;
-    if ($('dr-o-vmfov')) { opt.vmfov = Math.max(50, Math.min(90, +$('dr-o-vmfov').value || 68)); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
+    if ($('dr-o-vmfov')) { opt.vmfov = Math.max(50, Math.min(90, +$('dr-o-vmfov').value || 71)); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
+    if ($('dr-o-arms')) opt.arms = $('dr-o-arms').value || '';
     errSeen = -1;
     if (MODE === 'death') { opt.speed = +$('dr-o-speed').value || 1; opt.reps = +$('dr-o-reps').value || 10; }
     saveOpt(); hud(true);
