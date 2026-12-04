@@ -38,7 +38,7 @@ def test_scripts():
     assert "(C.guns || {})[f.weapon] || gun" not in js
     m3 = (STATIC / "map3d.js").read_text()
     for x in ("function gunGroups(vm)", "const groups = gunGroups(vm) || vm.groups;", "uniform vec3 rimc; uniform float rimk;",
-              "gl_FragColor = vec4(col * d + rimc * rim * rimk, alpha);", "gl.uniform3fv(aloc.rimc, o.rim || [1, 1, 1]);",
+              "rimc * rim * rimk", "gl.uniform3fv(aloc.rimc, o.rim || [1, 1, 1]);",
               "m.cpu.tri = head.u32"):
         assert x in m3, x
 

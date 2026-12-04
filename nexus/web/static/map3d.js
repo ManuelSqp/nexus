@@ -308,7 +308,9 @@
   }
   const fpE = new Float32Array(16), fpA = new Float32Array(16), fpX = new Float32Array(16), fpT = new Float32Array(16);
   const fpGun = {P: null, N: null, pb: null, nb: null};
-  const ARMS_COL = [0.55, 0.49, 0.45];
+  // 5.23.2: no textures yet: the arms in two tones from their glove mask (the file's vertex colours: green 0 the
+  // gloves, 1 skin and sleeves), lit from over your left shoulder, the gun with a highlight
+  const ARMS_COL = [0.55, 0.49, 0.45], GLOVE_COL = [0.15, 0.15, 0.17], SKIN_COL = [0.74, 0.6, 0.5], VM_LIGHT = [-0.45, 0.8, 0.55];
   function drawFirstPerson(vm, asp) {
     const f = vm.fp, I = idleOf(f.idle), g = vm.gun ? model(vm.gun) : null;
     if (!I || I.w < 0 || !g || !g.cpu || g.cpu.J) return false;
@@ -377,17 +379,25 @@
     gl.uniformMatrix4fv(aloc.vp, false, persp((vm.fov || 70) * D2R, vm.aspect || asp, 0.01, 10));
     gl.uniform3f(aloc.eye, 0, 0, 0); gl.uniform3f(aloc.at, 0, 0, 0); gl.uniform2f(aloc.f, 1, 0); gl.uniform2f(aloc.r, 0, 1);
     gl.uniform1f(aloc.sc, 1); gl.uniform1f(aloc.pu, 1); gl.uniform1f(aloc.alpha, 1);
-    gl.uniform3f(aloc.rimc, 1, 1, 1); gl.uniform1f(aloc.rimk, 0.25);
-    const put = (pb, P, nb, N, m, col) => {
+    gl.uniform3f(aloc.rimc, 1, 1, 1); gl.uniform1f(aloc.rimk, tune.rimk !== undefined ? +tune.rimk : 0.12);
+    gl.uniform3fv(aloc.ld, tune.ld || VM_LIGHT);
+    const put = (pb, P, nb, N, m, col, spec, two) => {
       dyn(pb, P); gl.enableVertexAttribArray(aloc.p); gl.vertexAttribPointer(aloc.p, 3, gl.FLOAT, false, 12, 0);
       dyn(nb, N); gl.enableVertexAttribArray(aloc.nn); gl.vertexAttribPointer(aloc.nn, 3, gl.FLOAT, false, 12, 0);
-      gl.uniform3fv(aloc.col, col);
+      if (two && m.cb && aloc.vc >= 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.cb); gl.enableVertexAttribArray(aloc.vc); gl.vertexAttribPointer(aloc.vc, 4, gl.UNSIGNED_BYTE, true, 4, 0);
+        gl.uniform1f(aloc.two, 1); gl.uniform3fv(aloc.col, two[0]); gl.uniform3fv(aloc.col2, two[1]);
+      } else gl.uniform3fv(aloc.col, col);
+      gl.uniform1f(aloc.spec, spec);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx);
       gl.drawElements(gl.TRIANGLES, m.n, m.u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+      if (aloc.vc >= 0) gl.disableVertexAttribArray(aloc.vc);
+      gl.uniform1f(aloc.two, 0);
     };
-    if (R) put(R.pb, R.P, R.nb, R.N, am, vm.armsCol || ARMS_COL);
-    put(fpGun.pb, fpGun.P, fpGun.nb, fpGun.N, g, vm.gunCol || [0.24, 0.25, 0.28]);
+    if (R) put(R.pb, R.P, R.nb, R.N, am, vm.armsCol || ARMS_COL, 0.06, vm.armsCol ? null : [tune.glove || GLOVE_COL, tune.skin || SKIN_COL]);
+    put(fpGun.pb, fpGun.P, fpGun.nb, fpGun.N, g, vm.gunCol || [0.24, 0.25, 0.28], tune.spec !== undefined ? +tune.spec : 0.35, null);
     gl.disableVertexAttribArray(aloc.p); gl.disableVertexAttribArray(aloc.nn);
+    gl.uniform3f(aloc.ld, 0, 0, 0); gl.uniform1f(aloc.spec, 0);    // the other models: their light, no highlight
     gl.useProgram(prog);
     return true;
   }
@@ -642,25 +652,33 @@
   // Placed per player: forward f = (sin yaw, -cos yaw) on the map, right = hand · (f.z, −f.x) (the map's minimap
   // may be mirrored: hand comes with the map). Drawn in the team's colour; walls hide them unless "see through
   // walls" is on (then the hidden parts show as a faint outline).
-  const AVS = `attribute vec3 p; attribute vec3 nn; uniform mat4 vp; uniform vec3 at; uniform vec2 f; uniform vec2 r; uniform float sc; uniform float pu;
-    varying vec3 vn; varying vec3 wp;
-    void main(){ vec3 q = p * pu * sc; wp = at + vec3(q.x * f.x + q.y * r.x, q.z, q.x * f.y + q.y * r.y);
+  // 5.23.2: vc (a model's per-vertex colours: the first-person arms' glove mask) mixes col with col2 when two is on;
+  // ld (a light direction, else from above) and spec (a highlight) for the gun in your hand
+  const AVS = `attribute vec3 p; attribute vec3 nn; attribute vec4 vc; uniform mat4 vp; uniform vec3 at; uniform vec2 f; uniform vec2 r; uniform float sc; uniform float pu;
+    varying vec3 vn; varying vec3 wp; varying vec4 vvc;
+    void main(){ vec3 q = p * pu * sc; wp = at + vec3(q.x * f.x + q.y * r.x, q.z, q.x * f.y + q.y * r.y); vvc = vc;
       vn = vec3(nn.x * f.x + nn.y * r.x, nn.z, nn.x * f.y + nn.y * r.y); gl_Position = vp * vec4(wp, 1.0); }`;
   // 5.22: rimc/rimk: the colour and strength of the rim light (the drills' enemies: their highlight colour, like the game's)
   const AFS = `precision mediump float; uniform vec3 col; uniform float alpha; uniform vec3 eye; uniform vec3 rimc; uniform float rimk;
-    varying vec3 vn; varying vec3 wp;
-    void main(){ vec3 n = normalize(vn); vec3 L = normalize(vec3(0.3, 1.0, 0.2));
-      float d = 0.45 + 0.55 * max(dot(n, L), 0.0); float rim = pow(1.0 - abs(dot(n, normalize(eye - wp))), 2.0);
-      gl_FragColor = vec4(col * d + rimc * rim * rimk, alpha); }`;
+    uniform vec3 col2; uniform float two; uniform vec3 ld; uniform float spec;
+    varying vec3 vn; varying vec3 wp; varying vec4 vvc;
+    void main(){ vec3 n = normalize(vn); vec3 V = normalize(eye - wp);
+      vec3 L = dot(ld, ld) > 0.0 ? normalize(ld) : normalize(vec3(0.3, 1.0, 0.2));
+      float d = 0.45 + 0.55 * max(dot(n, L), 0.0); float rim = pow(1.0 - abs(dot(n, V)), 2.0);
+      vec3 c = two > 0.5 ? mix(col, col2, vvc.g) : col;
+      float sp = spec > 0.0 ? spec * pow(max(dot(n, normalize(L + V)), 0.0), 40.0) : 0.0;
+      gl_FragColor = vec4(c * d + rimc * rim * rimk + vec3(sp), alpha); }`;
   let aprog = null, aloc = {};
   const models = new Map();                        // url -> {state, buf…}
   function initAgents() {
     if (aprog !== null) return !!aprog;
     const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; };
-    aprog = gl.createProgram(); gl.attachShader(aprog, sh(gl.VERTEX_SHADER, AVS)); gl.attachShader(aprog, sh(gl.FRAGMENT_SHADER, AFS)); gl.linkProgram(aprog);
+    aprog = gl.createProgram(); gl.attachShader(aprog, sh(gl.VERTEX_SHADER, AVS)); gl.attachShader(aprog, sh(gl.FRAGMENT_SHADER, AFS));
+    gl.bindAttribLocation(aprog, 0, 'p');            // 5.23.2: attribute 0 always on (vc is off for most models)
+    gl.linkProgram(aprog);
     if (!gl.getProgramParameter(aprog, gl.LINK_STATUS)) { console.error('agent shader:', gl.getProgramInfoLog(aprog)); aprog = false; return false; }
-    for (const u of ['vp', 'at', 'f', 'r', 'sc', 'pu', 'col', 'alpha', 'eye', 'rimc', 'rimk']) aloc[u] = gl.getUniformLocation(aprog, u);
-    aloc.p = gl.getAttribLocation(aprog, 'p'); aloc.nn = gl.getAttribLocation(aprog, 'nn');
+    for (const u of ['vp', 'at', 'f', 'r', 'sc', 'pu', 'col', 'alpha', 'eye', 'rimc', 'rimk', 'col2', 'two', 'ld', 'spec']) aloc[u] = gl.getUniformLocation(aprog, u);
+    aloc.p = gl.getAttribLocation(aprog, 'p'); aloc.nn = gl.getAttribLocation(aprog, 'nn'); aloc.vc = gl.getAttribLocation(aprog, 'vc');
     return true;
   }
   const head8 = buf => { const dv = new DataView(buf), n = dv.getUint32(4, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), 8 + n]; };
@@ -680,6 +698,7 @@
       const nv = head.nv, P = new Float32Array(nv * 3), N = new Float32Array(nv * 3);
       for (let i = 0; i < nv; i++) for (let c = 0; c < 3; c++) { P[i * 3 + c] = pos[i * 3 + c] * 0.001; N[i * 3 + c] = nrm[i * 4 + c] / 127; }
       m.cpu = {P, N, nv};
+      if (head.sections.col && head.sections.col[1] === nv * 4) m.cb = b(gl.ARRAY_BUFFER, sec('col', Uint8Array, 1));   // 5.23.2
       if (!(head.joints && head.joints.length)) m.cpu.tri = head.u32 ? sec('idx', Uint32Array, 4).slice() : sec('idx', Uint16Array, 2).slice();   // 5.22: a gun, for the hand
       if (head.joints && head.joints.length && head.sections.bind && head.sections.bind[1] === head.joints.length * 64) {
         const W = sec('weight', Uint8Array, 1), Wf = new Float32Array(W.length);

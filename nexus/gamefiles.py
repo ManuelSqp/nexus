@@ -93,6 +93,7 @@ class Mesh:
     jidx: np.ndarray | None = None     # (n, k) int
     jw: np.ndarray | None = None       # (n, k) float
     glass_tris: np.ndarray | None = None   # (m,) bool: the triangle's material is glass (4.49: per face, not per mesh)
+    colors: np.ndarray | None = None   # 5.23.2: (n, 3) per-vertex colours (primvars:displayColor), when there are any
 
     @property
     def glass(self) -> bool:
@@ -171,6 +172,11 @@ def read_mesh(path: Path) -> Mesh | None:
         m.glass_tris = gf_[fid]
     if "skel:jointIndices" in text:
         _read_skin(text, m)
+    dc = _array(text, "primvars:displayColor") if "primvars:displayColor" in text else None
+    if dc is not None:
+        v = _floats(dc)
+        if v.size == p.size:
+            m.colors = v.reshape(-1, 3)
     return m
 
 
