@@ -170,3 +170,5 @@
 .dr-tool{white-space:nowrap;margin:0 3px;opacity:.75}.dr-tool.on{opacity:1;color:#ffd166;font-weight:800}
 .dr-tool kbd{font-size:11px;padding:0 4px;border:1px solid currentColor;border-radius:3px}
 #cr-name{min-width:260px}
+/* 5.21: your own crosshair */
+.dr-xhc{position:absolute;image-rendering:pixelated}

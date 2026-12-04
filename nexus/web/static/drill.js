@@ -57,6 +57,8 @@
 // a wall (across your view) or an enemy with a role (holds, peeks, strafes, rushes) where you aim, or marks where you
 // stand; right click takes away what you aim at; Esc to name and save it. "custom": your spot as a drill: the boxes
 // block sight, shots and feet (peekers hide behind them), each enemy plays his role.
+// 5.21: your own crosshair (the Aim trainer's: from VALORANT with the Nexus app), drawn like the game (crosshair.js);
+// with "firing error" its lines open up.
 (function () {
   'use strict';
   const C = window.NEXUS_MAP3D;
@@ -106,14 +108,14 @@
   // 5.18: graph (the live error graph), fps (the meter), res (render scale), stretch (4:3 stretched), vmfov (the gun's
   // field of view)
   const opt = {speed: 1, heads: true, reps: O.reps || 10, replay: true, gun: true, left: false, fe: false,
-               graph: true, fps: false, res: 1, stretch: false, vmfov: 68};
-  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'vmfov'];   // kept for every kind of drill (the rest: your deaths only)
+               graph: true, fps: false, res: 1, stretch: false, vmfov: 68, myxh: true};   // 5.21: myxh (your crosshair)
+  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'vmfov', 'myxh'];   // kept for every kind of drill (the rest: your deaths only)
   if (MODE === 'death') try { Object.assign(opt, JSON.parse(localStorage.getItem('nexus.drill') || '{}')); } catch (e) {}
   else try {
     const o = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
     opt.heads = o.heads !== false; opt.replay = o.replay !== false;
     opt.gun = o.gun !== false; opt.left = o.left === true; opt.fe = o.fe === true;
-    opt.graph = o.graph !== false; opt.fps = o.fps === true; opt.stretch = o.stretch === true;
+    opt.graph = o.graph !== false; opt.fps = o.fps === true; opt.stretch = o.stretch === true; opt.myxh = o.myxh !== false;
     if ([0.5, 0.75, 1].includes(o.res)) opt.res = o.res;
     if (o.vmfov >= 50 && o.vmfov <= 90) opt.vmfov = o.vmfov;
   } catch (e) {}
@@ -1233,7 +1235,8 @@
   // 5.17: the crosshair rides the spray (and settles with the gun); with "firing error" its lines open to the cone
   const XH = $('dr-xh'), XHL = XH ? [...XH.children] : [];
   function xhair() {
-    if (!XH || !GF) return;
+    if (!XH) return;
+    if (!GF) { myCrosshair(0); return; }
     const n = S.phase === 'run' ? GF.settle(S.spray, performance.now() / 1000 - S.lastShot, gun.name, 1 / gun.rate) : 0;
     const [r, u] = GF.rides(gun.name, n);
     const h = canvas.clientHeight || 1, w = canvas.clientWidth || 1, vf = vfovNow() / zoom();
@@ -1241,8 +1244,34 @@
     const px = deg => Math.tan(deg * D2R) / half * h / 2, pxX = deg => Math.tan(deg * D2R) / halfX * w / 2;
     XH.style.transform = r || u ? `translate(${pxX(r).toFixed(1)}px, ${(-px(u)).toFixed(1)}px)` : '';
     const fe = opt.fe ? px(GF.cone(gun.name, {n, speed: speed(), crouch: S.me.crouch, ads: S.ads}).cone) : 0;
+    if (myCrosshair(fe)) return;                          // 5.21: yours
     const t = fe > 0.5 ? [`translateX(${-fe}px)`, `translateX(${fe}px)`, `translateY(${-fe}px)`, `translateY(${fe}px)`] : ['', '', '', ''];
     XHL.forEach((el, i) => { el.style.transform = t[i]; });
+  }
+  // 5.21: your crosshair on a canvas in device pixels (like the game: its sizes are screen pixels), drawn again only
+  // when the firing error opens it by another pixel
+  const XC = window.NexusCrosshair, MYXH = C.crosshair && XC ? C.crosshair : null;
+  let xhCanvas = null, xhKey = '';
+  function myCrosshair(fe) {
+    if (!MYXH || !opt.myxh) {
+      if (xhCanvas) xhCanvas.hidden = true;
+      XHL.forEach(el => { el.hidden = false; });
+      return false;
+    }
+    if (!xhCanvas) { xhCanvas = document.createElement('canvas'); xhCanvas.className = 'dr-xhc'; XH.appendChild(xhCanvas); }
+    XHL.forEach(el => { el.hidden = true; });
+    xhCanvas.hidden = false;
+    const dpr = window.devicePixelRatio || 1, sp = Math.round(fe * dpr), key = `${sp}:${dpr}`;
+    if (key !== xhKey) {
+      xhKey = key;
+      const R = XC.reach(MYXH) + sp, size = 2 * R + 1;
+      xhCanvas.width = size; xhCanvas.height = size;
+      Object.assign(xhCanvas.style, {width: size / dpr + 'px', height: size / dpr + 'px', left: -(R + 0.5) / dpr + 'px', top: -(R + 0.5) / dpr + 'px'});
+      const c = xhCanvas.getContext('2d');
+      c.clearRect(0, 0, size, size);
+      XC.draw(c, MYXH, R, R, 1, sp);
+    }
+    return true;
   }
   // 5.17: your gun in your hand (gunfeel.js posed(), drawn by map3d.js): it kicks with each shot, bobs as you run,
   // comes up to your eyes when you aim down sights (a scoped sniper: the scope only) and dips while you reload
@@ -1915,7 +1944,8 @@
     el.hidden = false;
     $('dr-o-speed').value = String(opt.speed); $('dr-o-heads').checked = !!opt.heads; $('dr-o-reps').value = String(opt.reps);
     if ($('dr-o-replay')) $('dr-o-replay').checked = !!opt.replay;
-    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch']) if ($('dr-o-' + k)) $('dr-o-' + k).checked = !!opt[k];   // 5.17, 5.18
+    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh']) if ($('dr-o-' + k)) $('dr-o-' + k).checked = !!opt[k];   // 5.17, 5.18, 5.21
+    if ($('dr-o-myxh')) $('dr-o-myxh').closest('label').hidden = !MYXH;
     if ($('dr-o-res')) $('dr-o-res').value = String(opt.res);
     if ($('dr-o-vmfov')) { $('dr-o-vmfov').value = String(opt.vmfov); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
     $('dr-o-speed').closest('label').hidden = MODE !== 'death';
@@ -1926,7 +1956,7 @@
   $('dr-opts').addEventListener('change', () => {
     opt.heads = $('dr-o-heads').checked;
     if ($('dr-o-replay')) opt.replay = $('dr-o-replay').checked;
-    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17, 5.18
+    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17, 5.18, 5.21
     if ($('dr-o-res')) opt.res = [0.5, 0.75, 1].includes(+$('dr-o-res').value) ? +$('dr-o-res').value : 1;
     if ($('dr-o-vmfov')) { opt.vmfov = Math.max(50, Math.min(90, +$('dr-o-vmfov').value || 68)); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
     errSeen = -1;

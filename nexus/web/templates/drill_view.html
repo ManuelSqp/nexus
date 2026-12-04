@@ -38,6 +38,7 @@
       <h3>Your gun</h3>
       <label class="dr-check"><input type="checkbox" id="dr-o-gun"> Show your gun in your hand</label>
       <label class="dr-check"><input type="checkbox" id="dr-o-left"> Left-handed</label>
+      <label class="dr-check"><input type="checkbox" id="dr-o-myxh"> Your crosshair (from VALORANT, or the one set in the Aim trainer)</label>
       <label class="dr-check"><input type="checkbox" id="dr-o-fe"> Crosshair shows the firing error</label>
       <label class="dr-check"><input type="checkbox" id="dr-o-graph"> Live error graph (why you miss)</label>
       <label>Gun field of view <input type="range" id="dr-o-vmfov" min="50" max="90" step="1"> <b id="dr-o-vmfov-v"></b></label>
@@ -63,5 +64,6 @@
 <script src="{{ url_for('static', filename='keys.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='drillai.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='gunfeel.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='crosshair.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='drill.js') }}?v={{ app_version }}"></script>
 {% endblock %}

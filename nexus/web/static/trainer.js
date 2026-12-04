@@ -131,35 +131,8 @@
       '0b', b(x.inner), '0t', x.it, '0l', x.il, ...(x.ig ? ['0v', x.iv, '0g', 1] : []), '0o', x.io, '0a', x.ia, '0m', 0, '0f', 0,
       '1b', b(x.outer), '1t', x.ot2, '1l', x.ol, ...(x.og ? ['1v', x.ov, '1g', 1] : []), '1o', x.oo2, '1a', x.oa, '1m', 0, '1f', 0].join(';');
   }
-  function xDraw(ctx, x, cx, cy, s = 1) {       // s: screen pixels per crosshair pixel; (cx, cy): the centre pixel
-    // Mirror-exact on all four sides. An odd thickness is centred on the centre pixel, an even one on the corner
-    // between pixels; the gap is measured from that centre, the same on every side.
-    const rects = [];                 // [x, y, w, h, alpha], whole pixels only
-    const lines = (t, l, v, off, a) => {
-      if (!t || (!l && !v)) return;
-      const T = Math.round(t), odd = T % 2 === 1, u = s;
-      const lo = c => (odd ? c - (T - 1) / 2 * u : c - T / 2 * u);                     // first pixel of the bar across
-      const far = c => (odd ? c + u : c);                                               // first pixel after the centre
-      const o = Math.round(off) * u, L = Math.round(l) * u, V = Math.round(v) * u, W = T * u;
-      if (L) { rects.push([far(cx) + o, lo(cy), L, W, a]); rects.push([cx - o - L, lo(cy), L, W, a]); }
-      if (V) { rects.push([lo(cx), far(cy) + o, W, V, a]); rects.push([lo(cx), cy - o - V, W, V, a]); }
-    };
-    if (x.inner) lines(x.it, x.il, x.ig ? x.iv : x.il, x.io, x.ia);
-    if (x.outer) lines(x.ot2, x.ol, x.og ? x.ov : x.ol, x.oo2, x.oa);
-    if (x.dot) {
-      const D = Math.round(x.dt), st = D % 2 ? (D - 1) / 2 * s : D / 2 * s;
-      rects.push([cx - st, cy - st, D * s, D * s, x.da]);
-    }
-    for (const r of rects) { r[0] = Math.round(r[0]); r[1] = Math.round(r[1]); }
-    if (x.outline && x.oo > 0) {
-      const w = Math.round(x.ot) * s;
-      ctx.fillStyle = `rgba(0,0,0,${x.oo})`;
-      for (const [rx, ry, rw, rh, a] of rects) if (a > 0) ctx.fillRect(rx - w, ry - w, rw + 2 * w, rh + 2 * w);
-    }
-    ctx.fillStyle = x.color;
-    for (const [rx, ry, rw, rh, a] of rects) { ctx.globalAlpha = a; ctx.fillRect(rx, ry, rw, rh); }
-    ctx.globalAlpha = 1;
-  }
+  // 5.21: drawn by crosshair.js (the drills on maps draw it the same way)
+  const xDraw = (ctx, x, cx, cy, s = 1) => window.NexusCrosshair.draw(ctx, x, cx, cy, s);
   // Canvases sized to the exact device pixels they cover (with Windows display scaling, e.g. 125%, a rounded size
   // makes the browser stretch the picture by a fraction of a pixel: smeared, uneven crosshair lines).
   const exact = new Map();             // canvas -> [w, h] in device pixels
@@ -241,8 +214,30 @@
       try { await navigator.clipboard.writeText(xCode(xh)); $('tr-xcode-msg').textContent = 'Copied.'; } catch (e) { $('tr-xcode-out').select(); }
     });
   }
+  // 5.21: every crosshair you have in VALORANT (from the Nexus app): pick one
+  function xGame() {
+    const box = $('tr-xgame'), list = $('tr-xglist'), xs = C.game_crosshairs || [];
+    if (!box || !list || !xs.length) return;
+    box.hidden = false;
+    const same = (a, b) => JSON.stringify(xClean(Object.assign({}, XDEF, a))) === JSON.stringify(xClean(b));
+    list.innerHTML = xs.map((g, i) => `<button type="button" class="tr-xg${same(g.crosshair, xh) ? ' on' : ''}" data-xg="${i}" title="${esc(g.name)}${g.current ? ' (in use in VALORANT)' : ''}">` +
+      `<canvas width="144" height="144"></canvas><span translate="no">${esc(g.name)}</span>${g.current ? '<small class="muted">in VALORANT</small>' : ''}</button>`).join('');
+    list.querySelectorAll('canvas').forEach((cv, i) => {
+      const c = cv.getContext('2d');
+      c.fillStyle = '#3a4252'; c.fillRect(0, 0, 144, 144);
+      xDraw(c, xClean(Object.assign({}, XDEF, xs[i].crosshair)), 72, 72, 2);
+    });
+  }
+  const xgList = $('tr-xglist');
+  if (xgList) xgList.addEventListener('click', e => {
+    const b = e.target.closest('[data-xg]'), g = b && (C.game_crosshairs || [])[+b.dataset.xg];
+    if (!g) return;
+    xh = xClean(Object.assign({}, XDEF, g.crosshair)); xShow(); xSave(); xGame();
+    const msg = $('tr-xcode-msg'); if (msg) msg.textContent = `${g.name}: in use here and in Aim on maps.`;
+  });
   watchPixels(xPrev, xShow);
   xShow();
+  xGame();
 
 
   // ------------------------------------------------------------------ WebGL

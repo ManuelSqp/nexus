@@ -155,7 +155,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             diff = gs.changes(gm, setup, keys)
             new = dig != old.get("digest")
             applied = bool(diff) and (force or (new and d.get("follow_game", True)))
-            d["game"] = {k: gm.get(k) for k in ("sens", "crosshair", "crosshair_name", "profiles", "keys", "custom_keys", "skipped", "source",
+            d["game"] = {k: gm.get(k) for k in ("sens", "crosshair", "crosshair_name", "profiles", "crosshairs", "keys", "custom_keys", "skipped", "source",
                                                 "enemy_color", "enemy_color_raw", "minimap")}
             d["game"].update(digest=dig, at=gm.get("at", time.time()) if gm is old else time.time())
             if applied:

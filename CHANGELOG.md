@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.21.0
+- **All your VALORANT crosshairs in Nexus.** The Nexus app already reads your crosshair from VALORANT's files; now it
+  brings every profile you have there, not only the one in use. In the aim trainer's Crosshair panel, "Your VALORANT
+  crosshairs" shows them all with a preview: click one to use it (the one in use in VALORANT is marked).
+- **Your crosshair in the drills on maps.** The drills draw the crosshair you use in the aim trainer (so the one from
+  VALORANT), pixel for pixel like the game, instead of their own small one. It still rides the spray, and with
+  "Crosshair shows the firing error" its lines open up. Options in a drill: turn it off for the simple one.
+
 ## 5.20.0
 - **Aim on maps: the Creator.** Build your own spot on a real map (Aim on maps › Creator): walk the map, aim, and click
   to put a box, a tall box, a wall, or an enemy who holds, peeks, strafes or rushes where you aim; right click takes
