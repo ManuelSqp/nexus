@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.16.0
+Internal: the analysis reads its positions from the match timeline. Reports don't change.
+- Every match gets one timeline, built once (`timeline.of(match)`). The analysis behind the reports (who was
+  isolated at a death, where each team stood at first contact, each player's path through the round, the duel
+  angles) now reads its positions from the timeline's snapshot at that moment instead of the raw match data.
+  The kill snapshots keep their view angles in the timeline for that.
+- Checked: the analysis of synthetic matches (6, 8 and 13 rounds, every player, with callouts) is byte-identical
+  before and after.
+- Still separate: the replay viewer builds from the replay file's and the recording's paths directly.
+
 ## 5.15.1
 - Security (CodeQL): the quality-check labels (*Label this match*) are read by splitting at the colons instead of a
   regular expression that could take very long on odd input; lines are cut at 500 characters. A share link that

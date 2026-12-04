@@ -85,6 +85,9 @@ def death_infos(match: Match, rnd: Round, map_info: MapInfo | None = None) -> li
 
 
 def _death_infos(match: Match, rnd: Round, map_info: MapInfo | None = None) -> list[DeathInfo]:
+    from ..timeline import of
+    tl = of(match)
+    tr = tl.rounds[next(i for i, r in enumerate(match.rounds) if r is rnd)]
     out: list[DeathInfo] = []
     dead: set[str] = set()
     team_alive = {t: len(match.players_on(t)) or 5 for t in match.teams}
@@ -99,11 +102,12 @@ def _death_infos(match: Match, rnd: Round, map_info: MapInfo | None = None) -> l
                 if k2.victim == k.killer and k2.killer_team == k.victim_team:
                     traded_by, trade_t = k2.killer, k2.t_round_ms - k.t_round_ms
                     break
-        # isolation: nearest alive teammate in player_locations
+        # isolation: nearest alive teammate at that moment (5.16: from the match timeline's snapshot)
         nearest = None
-        for pl in k.player_locations:
-            if pl.team == k.victim_team and pl.puuid != k.victim and pl.puuid not in dead:
-                d = dist(pl.x, pl.y, k.victim_x, k.victim_y)
+        team_of = tl.team_of
+        for p, s in tr.snapshot(k.t_round_ms / 1000).items():
+            if team_of.get(p) == k.victim_team and p != k.victim and p not in dead:
+                d = dist(s.x, s.y, k.victim_x, k.victim_y)
                 nearest = d if nearest is None else min(nearest, d)
         alive_before = (team_alive.get(k.victim_team, 5), team_alive.get(k.killer_team, 5))
         out.append(DeathInfo(
@@ -126,16 +130,16 @@ def zone_distribution(match: Match, kill: Kill, team: str, map_info: MapInfo | N
     """Where `team` players were at the moment of `kill` (coarse zones)."""
     if map_info is None:
         return {}
+    from ..timeline import of
+    tl = of(match)
+    tr = next((r for r in tl.rounds if any(abs(e.t - kill.t_round_ms / 1000) < 1e-6 and e.target == kill.victim
+                                          for e in r.deaths())), None)
     counts: dict[str, int] = {}
-    seen = set()
-    for pl in kill.player_locations:
-        if pl.team == team:
-            z = map_info.zone(pl.x, pl.y)
+    snap = tr.snapshot(kill.t_round_ms / 1000) if tr else {}
+    for p, s in snap.items():                      # 5.16: the timeline's snapshot (the victim at his kill spot)
+        if tl.team_of.get(p) == team:
+            z = map_info.zone(s.x, s.y)
             counts[z] = counts.get(z, 0) + 1
-            seen.add(pl.puuid)
-    if kill.victim_team == team and kill.victim not in seen:
-        z = map_info.zone(kill.victim_x, kill.victim_y)
-        counts[z] = counts.get(z, 0) + 1
     return dict(sorted(counts.items(), key=lambda kv: -kv[1]))
 
 
