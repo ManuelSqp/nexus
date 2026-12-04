@@ -345,3 +345,23 @@ def test_all_replays_are_sent_and_failed_ones_retried(tmp_path):
     api.broken_fixed = True
     sync.replays(s, api, log.append, now=now + sync.RETRY_S + 60)   # days later: the failed one once more
     assert api.sent == ["broken.vrf"] and {k.split(":")[0]: v for k, v in s.replays.items()}["broken.vrf"]["state"] == "done"
+
+
+def test_reports_open_in_an_app_window(tmp_path, monkeypatch):
+    """5.16.1: Nexus's own new-tab links (reports) open in a second app window; other sites still in the browser."""
+    import sys
+    import types
+    a, b, _ = make_app(tmp_path, monkeypatch)
+    js = []
+    a.window.evaluate_js = lambda code: js.append(code)
+    a.on_loaded()
+    assert js and "open_window" in js[0] and 'a[target="_blank"]' in js[0]
+    made = []
+    monkeypatch.setitem(sys.modules, "webview", types.SimpleNamespace(create_window=lambda *a, **k: made.append((a, k))))
+    assert b.open_window("https://coach.example.com/jobs/abc/report") == {"ok": True}
+    assert made and made[0][1]["url"] == "https://coach.example.com/jobs/abc/report"
+    assert b.open_window("https://evil.example/x") == {"ok": False} and len(made) == 1
+    assert b.open_window("javascript:alert(1)") == {"ok": False}
+    from nexus_desktop import app as appmod
+    assert appmod.same_server("https://coach.example.com/x", "https://coach.example.com")
+    assert not appmod.same_server("http://coach.example.com/x", "https://coach.example.com")

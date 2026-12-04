@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.16.1
+- **The Nexus app: reports open in the app.** "Open report" (and every other Nexus link that opens a new tab, like
+  shared pages) used to open in your browser, because the app sent every new-tab link there. Now Nexus's own links
+  open in a second app window; links to other websites still go to the browser. Needs the new app version (it
+  offers the update by itself).
+
 ## 5.16.0
 Internal: the analysis reads its positions from the match timeline. Reports don't change.
 - Every match gets one timeline, built once (`timeline.of(match)`). The analysis behind the reports (who was
