@@ -150,3 +150,12 @@ def test_quality_pages_and_eval(app, monkeypatch, capsys):  # noqa: F811 (fixtur
     assert "1 matches, 2 labelled issues" in out and "found by the findings" in out
     c.post(f"/jobs/{j.id}/labels", data={"labels": ""})
     assert store.quality_labels(MATCH_ID) == []
+
+
+def test_labels_stay_fast_on_odd_input():
+    """5.15.1 (CodeQL): long or odd lines are cut or refused, never slow."""
+    import time
+    t = time.perf_counter()
+    labels, bad = q.parse_labels(("1 " * 5000) + "\n" + ("7," * 3000) + ": x" + "\n" + ":" * 10000 + "\n7-9: " + "a" * 9000)
+    assert time.perf_counter() - t < 0.5
+    assert labels[-1]["rounds"] == [7, 8, 9] and len(labels[-1]["text"]) == 300 and len(bad) >= 2
