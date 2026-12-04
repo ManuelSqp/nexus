@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.21.1
+- **The Nexus app sends your VALORANT settings every hour.** It already read them every 5 minutes and sent them the
+  moment they changed; unchanged ones went again only once a week. Now that's every hour, so after an update of
+  Nexus (like 5.21's "all your crosshairs") they're there within the hour without touching anything in VALORANT. It
+  stays the same two files, read whether VALORANT is open or not: nothing of Riot's is asked.
+
 ## 5.21.0
 - **All your VALORANT crosshairs in Nexus.** The Nexus app already reads your crosshair from VALORANT's files; now it
   brings every profile you have there, not only the one in use. In the aim trainer's Crosshair panel, "Your VALORANT
