@@ -25,10 +25,21 @@ def m3_share_links(c: sqlite3.Connection) -> None:
     c.execute("CREATE INDEX IF NOT EXISTS share_links_team ON share_links(team_id)")
 
 
+def m4_passkeys_discord(c: sqlite3.Connection) -> None:
+    """5.14: passkeys, and a Discord account linked to a Nexus account (log in with Discord)."""
+    c.execute("CREATE TABLE IF NOT EXISTS passkeys (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
+              "cred_id TEXT NOT NULL UNIQUE, public_key BLOB NOT NULL, sign_count INTEGER NOT NULL DEFAULT 0, "
+              "name TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, last_used TEXT NOT NULL DEFAULT '')")
+    cols = [r[1] for r in c.execute("PRAGMA table_info(users)")]
+    if "discord_id" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN discord_id TEXT NOT NULL DEFAULT ''")
+
+
 # (number, name, function). Number 1 is the baseline (Store._baseline), always run first.
 MIGRATIONS = [
     (2, "documents table (JSON files into the database)", m2_docs),
     (3, "share links", m3_share_links),
+    (4, "passkeys, Discord login", m4_passkeys_discord),
 ]
 
 

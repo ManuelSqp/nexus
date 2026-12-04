@@ -176,6 +176,16 @@
   <button class="btn primary" type="submit">Change password</button>
 </form>
 
+<section class="card" id="passkeys">{# 5.14 #}
+  <h2>Passkeys and Discord</h2>
+  <p style="margin:0" class="small">Log in with Windows Hello, a fingerprint or Face ID instead of a password: {{ passkey_n }} passkey{{ '' if passkey_n == 1 else 's' }}.
+    <a class="btn sm" href="{{ url_for('passkeys_page') }}" style="margin-left:6px">{{ 'Manage' if passkey_n else 'Add one' }}</a></p>
+  {% if my_profiles %}<p style="margin:10px 0 0" class="small">Public player card (for LFT posts): {% for pp in my_profiles %}<a href="{{ url_for('player_card_page', pid=pp.id) }}" translate="no">{{ pp.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  <p style="margin:10px 0 0" class="small" id="discord">{% if user.discord_id %}Discord is linked: you can log in with it.
+    <form method="post" action="{{ url_for('discord_unlink') }}" style="display:inline"><button class="btn sm ghost">Unlink</button></form>
+    {% elif discord_login_on() %}<a class="btn sm" href="{{ url_for('discord_login') }}">Link Discord</a> to log in with it (and so the team's buttons know you).
+    {% else %}<span class="muted">Log in with Discord isn't set up on this server (Settings › Discord app › Client secret).</span>{% endif %}</p>
+</section>
 <section class="card" id="two-factor">{# 5.6 #}
   <h2>Two-factor login</h2>
   {% if user.two_factor %}

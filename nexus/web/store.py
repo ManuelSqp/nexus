@@ -223,7 +223,8 @@ DEFAULTS: dict[str, str] = {
     # positions (4.9): "replay" = the game's replay file when there is one (else the VOD minimap),
     # "vod" = only the VOD minimap, as before 4.9
     "replay_source": "replay",
-    "coach_engine": "rounds",      # 5.11: "rounds" (a call per round) or "findings" (one call, claims checked)
+    "coach_engine": "rounds",
+    "discord_client_secret": "",   # 5.14: log in with Discord (OAuth2)      # 5.11: "rounds" (a call per round) or "findings" (one call, claims checked)
     "vrfkit_path": "",             # empty = $NEXUS_VRFKIT, PATH or ~/.cargo/bin/vrfkit
     "comp_rules_yaml": "",         # optional: edited map rules for team comps (empty = built-in stats/comp_rules.yaml)
     "workers": "1",
@@ -302,6 +303,7 @@ class User:
     totp_secret: str = ""      # 5.6: two-factor login (authenticator app); empty = off
     totp_backup: str = "[]"    # 5.6: hashes of the unused backup codes (JSON)
     totp_last: int = 0         # 5.6: the last 30-second step a code was used for (no code works twice)
+    discord_id: str = ""       # 5.14: log in with Discord
 
     @property
     def two_factor(self) -> bool:
@@ -806,7 +808,7 @@ class Store:
         return int(self._all("SELECT COUNT(*) AS n FROM users WHERE last_seen >= ? AND disabled = 0", (cut,))[0]["n"])
 
     def update_user(self, uid: int, **fields) -> None:
-        allowed = {"is_admin", "vod_dir", "disabled", "display_name", "prefs", "perms", "email"}
+        allowed = {"is_admin", "vod_dir", "disabled", "display_name", "prefs", "perms", "email", "discord_id"}
         sets = {k: v for k, v in fields.items() if k in allowed}
         if not sets:
             return

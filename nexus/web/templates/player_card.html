@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{# 5.14: the player's public card: preview and switch #}
+{% block title %}Public card · {{ p.name }} · Nexus{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="crumbs">{{ p.name }}</div><h1>Public card</h1>
+  <div class="ctx">A page with your roles, agents, maps and recent form, to link in LFT posts or when you apply to a team. Off until you turn it on; only who has the link sees it.</div></div></div>
+{% include "_player_card_body.html" %}
+{% if can_edit %}<section class="card" style="margin-top:14px;max-width:560px">
+  {% if url %}<input type="text" readonly value="{{ url }}" onclick="this.select()" style="width:100%">{% endif %}
+  <form method="post" action="{{ url_for('player_card_toggle', pid=p.id) }}" class="row" style="gap:8px;margin-top:8px">
+    <button class="btn sm {{ '' if url else 'primary' }}">{{ 'New address' if url else 'Turn it on' }}</button>
+    {% if url %}<button class="btn sm ghost danger" name="off" value="1">Turn it off</button>{% endif %}</form>
+</section>{% endif %}
+{% endblock %}

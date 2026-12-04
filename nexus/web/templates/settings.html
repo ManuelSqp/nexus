@@ -35,6 +35,10 @@ section.card[id]{scroll-margin-top:60px}
   <div class="grid2">
     <div class="field"><label>Application ID</label><input type="text" name="discord_app_id" value="{{ dapp.app_id }}" inputmode="numeric"></div>
     <div class="field"><label>Public key</label><input type="text" name="discord_public_key" value="{{ dapp.public_key }}" spellcheck="false"></div>
+    <div class="field"><label>Client secret (log in with Discord) {% if s.discord_client_secret %}<span style="color:var(--win)">✓ set</span>{% endif %}</label>{# 5.14 #}
+      <input type="password" name="discord_client_secret" placeholder="{{ 'Leave empty to keep it' if s.discord_client_secret else 'OAuth2 › Client secret' }}" autocomplete="off">
+      <div class="hint">Also add the redirect <code>{{ (s.site_url or request.host_url)|trim('/') }}/login/discord/callback</code> under OAuth2 › Redirects.</div>
+      {% if s.discord_client_secret %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="clear_discord_secret" value="1"><span>Remove it (Discord login off)</span></label>{% endif %}</div>
     <div class="field"><label>Bot token {% if dapp.token %}<span style="color:var(--win)">✓ set</span>{% endif %}</label>
       <input type="password" name="discord_bot_token" placeholder="{{ 'Leave empty to keep it' if dapp.token else 'The bot token' }}" autocomplete="off">
       {% if dapp.token %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="clear_discord_token" value="1"><span>Remove the token</span></label>{% endif %}</div>

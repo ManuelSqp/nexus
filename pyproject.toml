@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexus"
-version = "5.13.0"
+version = "5.14.0"
 description = "Local Valorant coach: HenrikDev match data + replay files + VOD sync + minimap parsing + Ollama coaching, with a web app"
 requires-python = ">=3.11"
 dependencies = [
@@ -22,7 +22,8 @@ dependencies = [
   "pywebpush>=2.0",                # push notifications for the installed app
   "pyarrow>=15",                   # reads the tables vrfkit makes from the game's replay files (4.9)
   "fast-simplification>=0.1.7",    # simplifies the 3D maps built from the game's files (4.48)
-  "segno>=1.6",                    # the QR code for two-factor login (5.6); pure Python, no other packages
+  "segno>=1.6",
+  "webauthn>=2.5,<3",              # passkeys (5.14): checks what the browser's authenticator signed                    # the QR code for two-factor login (5.6); pure Python, no other packages
 ]
 
 [project.optional-dependencies]

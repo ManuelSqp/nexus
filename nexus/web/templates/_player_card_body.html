@@ -1,0 +1,16 @@
+{# 5.14: the card itself (owner page and public page) #}
+<div class="pc">
+  <div class="pc-h"><b translate="no">{{ p.name }}#{{ p.tag }}</b>{% if s.roles %}<span class="pc-chip">{{ s.roles|map('first')|join(' / ') }}</span>{% endif %}</div>
+  {% if s.games %}
+  <div class="pc-n"><span><b>{{ s.games }}</b> games</span><span><b>{{ s.wins }}</b> wins</span><span><b>{{ s.kd }}</b> K/D</span>{% if s.acs %}<span><b>{{ s.acs }}</b> ACS</span>{% endif %}{% if s.kast %}<span><b>{{ (s.kast * 100)|round|int if s.kast <= 1 else s.kast|round|int }}%</b> KAST</span>{% endif %}</div>
+  <div class="pc-l">Agents: {% for a, n in s.agents %}<span translate="no">{{ a }}</span> {{ n }}{{ ', ' if not loop.last }}{% endfor %}</div>
+  <div class="pc-l">Maps: {% for m, w, n in s.maps %}<span translate="no">{{ m }}</span> {{ w }}% ({{ n }}){{ ', ' if not loop.last }}{% endfor %}</div>
+  <div class="pc-l">Form: <span class="pc-form">{% for x in s.form %}<i class="{{ x }}">{{ x }}</i>{% endfor %}</span>
+    {% if s.acs_change is not none %} · ACS {{ '+' if s.acs_change > 0 }}{{ s.acs_change }} lately{% endif %}</div>
+  {% else %}<p class="pc-l">No games loaded yet.</p>{% endif %}
+</div>
+<style>.pc{max-width:560px;border:1px solid #2a2f3a;border-radius:12px;padding:16px 18px;background:#171a22;color:#e6e8ef}
+.pc-h{font-size:20px;display:flex;gap:10px;align-items:center}.pc-chip{font-size:12px;border:1px solid #3a4150;border-radius:6px;padding:1px 8px}
+.pc-n{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}.pc-n b{font-size:20px}.pc-l{margin:4px 0;font-size:14px;color:#c9ced8}
+.pc-form i{font-style:normal;display:inline-block;width:18px;text-align:center;border-radius:4px;margin-right:2px;font-size:12px}
+.pc-form .W{background:#1f6f43}.pc-form .L{background:#7a2b2b}.pc-form .D{background:#555}</style>
