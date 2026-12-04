@@ -165,3 +165,8 @@
 @media (max-width:700px){.m3-stage canvas.dr-err{width:180px;height:80px}}
 /* 5.19: you're hit */
 .dr-hurt{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 120px 30px rgba(255,40,60,.85)}
+/* 5.20: the Creator's tools */
+.dr-creating .dr-msg{top:auto;bottom:64px;font-size:13px;max-width:calc(100% - 300px);text-align:center;line-height:1.9}
+.dr-tool{white-space:nowrap;margin:0 3px;opacity:.75}.dr-tool.on{opacity:1;color:#ffd166;font-weight:800}
+.dr-tool kbd{font-size:11px;padding:0 4px;border:1px solid currentColor;border-radius:3px}
+#cr-name{min-width:260px}

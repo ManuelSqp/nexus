@@ -550,7 +550,8 @@ KINDS = {"death": "s", "hold": "s", "attack": "s", "track": "%", "clear": "%",  
          "entry": "s", "retake": "s", "postplant": "s",                              # 4.54
          "place": "°",                                   # 4.77: crosshair placement, degrees off the heads
          "lineup": "°",                                  # 4.81: lineups, degrees off the saved aim
-         "walk": "s"}                                    # 4.94: walk the map, seconds to each callout
+         "walk": "s",                                    # 4.94: walk the map, seconds to each callout
+         "custom": "s"}                                  # 5.20: your own spots (stats/myspots.py)
 HIGHER = {"track", "clear"}                     # the bigger the better (the others: times, the smaller the better)
 
 
@@ -560,7 +561,7 @@ def clean_run(body: dict) -> dict | None:
     reps = body.get("reps")
     kind = body.get("kind") if body.get("kind") in KINDS else "death"
     top = (100.0 if KINDS[kind] == "%" else 180.0 if KINDS[kind] == "°"
-           else 120.0 if kind in ("attack", "entry", "retake", "walk") else 30.0)       # moving: up to a minute
+           else 120.0 if kind in ("attack", "entry", "retake", "walk", "custom") else 30.0)       # moving: up to a minute
     if not isinstance(reps, list) or not 0 < len(reps) <= 50:
         return None
     out_reps = []
@@ -618,7 +619,7 @@ def summary(runs: list[dict], kind: str = "death") -> dict:
 # ------------------------------------------------------------------------------------------------ 4.65: your week
 MODE_NAMES = {"death": "Your deaths", "hold": "Hold an angle", "attack": "Take an angle", "track": "Tracking",
               "clear": "Clear a site", "entry": "Entry", "retake": "Retake", "postplant": "Post-plant",
-              "place": "Crosshair placement", "lineup": "Lineups", "walk": "Walk the map"}
+              "place": "Crosshair placement", "lineup": "Lineups", "walk": "Walk the map", "custom": "Your own spots"}
 WEEKS = 8
 
 

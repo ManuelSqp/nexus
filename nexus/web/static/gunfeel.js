@@ -10,6 +10,7 @@
 // 5.18: why a shot missed (your aim, moving, the spray), frame times (FPS and 1 % lows), the field of view at 4:3, and
 // sensitivity from other games (the same cm per 360°).
 // 5.19: enemies who shoot back, Iron to Radiant (how fast they react and aim, how often they hit, how many headshots).
+// 5.20: boxes on the map for your own spots (drawn, and in the way of sight, shots and feet).
 (function (root) {
   'use strict';
   const D2R = Math.PI / 180;
@@ -289,7 +290,44 @@
     return tap ? Math.max(1 / rate, patternOf(gunName).reset * 0.9) : 1 / rate;
   }
 
-  const api = {KIND, MOVE, PATTERNS, RUN, kindOf, patternOf, settle, spray, moveError, cone, shot, rides, sprayStats, aimed, kick,
+  // 5.20: boxes on the map (your own spots' cover, and the enemies in the Creator) -> [{col, P, N}] in the agent
+  // shader's order (x, z, y; map3d.js drawBoxes). items: [{c: [x, y, z] (the middle of its floor), s: [w, h, d], col}]
+  const FACES = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+                 [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+  function worldBoxes(items) {
+    const groups = new Map();
+    for (const it of items || []) {
+      const key = it.col.join(',');
+      if (!groups.has(key)) groups.set(key, {col: it.col, P: [], N: []});
+      const g = groups.get(key), h = [it.s[0] / 2, it.s[1] / 2, it.s[2] / 2], m = [it.c[0], it.c[1] + h[1], it.c[2]];
+      for (const [n, u, v] of FACES) {
+        const c = [m[0] + n[0] * h[0], m[1] + n[1] * h[1], m[2] + n[2] * h[2]];
+        const corner = (a, b) => [0, 1, 2].map(k => c[k] + u[k] * h[k] * a + v[k] * h[k] * b);
+        const q = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+        for (const k of [0, 1, 2, 0, 2, 3]) { g.P.push(q[k][0], q[k][2], q[k][1]); g.N.push(n[0], n[2], n[1]); }
+      }
+    }
+    return [...groups.values()];
+  }
+  // where a ray (origin o, unit direction d) first meets one of the boxes ([{c, s}]), up to maxT -> [t, index] or null
+  function boxRay(boxes, o, d, maxT = Infinity) {
+    let best = null;
+    (boxes || []).forEach((b, i) => {
+      const lo = [b.c[0] - b.s[0] / 2, b.c[1], b.c[2] - b.s[2] / 2], hi = [b.c[0] + b.s[0] / 2, b.c[1] + b.s[1], b.c[2] + b.s[2] / 2];
+      let t0 = 0, t1 = maxT;
+      for (let k = 0; k < 3; k++) {
+        if (Math.abs(d[k]) < 1e-12) { if (o[k] < lo[k] || o[k] > hi[k]) return; continue; }
+        let ta = (lo[k] - o[k]) / d[k], tb = (hi[k] - o[k]) / d[k];
+        if (ta > tb) [ta, tb] = [tb, ta];
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+        if (t0 > t1) return;
+      }
+      if (best === null || t0 < best[0]) best = [t0, i];
+    });
+    return best;
+  }
+
+  const api = {KIND, MOVE, PATTERNS, RUN, worldBoxes, boxRay, kindOf, patternOf, settle, spray, moveError, cone, shot, rides, sprayStats, aimed, kick,
                shape, posed, ON_HEAD, why, whyShare, fpsStats, vfov, hfov, YAW, GAMES, convert, cm360,
                SKILLS, botHitChance, botShot, botNext};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
