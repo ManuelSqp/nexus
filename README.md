@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.22.1** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.23.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -792,6 +792,13 @@ two more folders the same way and copy them anywhere into `data/game/` too:
 `data/agents3d/guns/`. Without them the agents stand in their default pose as before. Which animation plays is
 read from the replay (speed, direction compared to where the player looks, up or down, crouching from the height
 when the replay shows it); the legs follow the distance walked, so the feet don't slide.
+
+**First-person view (5.23).** The drills hold your gun with the game's own first-person arms and idle: export
+the agents' first-person arms (`Characters/<agent>/S0/1P/Models/FP_<agent>_S0_Skelmesh`, in an export of all of
+`Characters` already) and the first-person idles (`FP_Rifle_Idle` for the rifles and the other long guns; a gun's own
+`FP_<gun>_Idle` is used first when there is one) and copy them anywhere into `data/game/`. `nexus build-game` then
+writes `data/agents3d/fp/` (the arms of every agent and the idles, camera-relative). Sidearms keep the hand-placed gun
+until their idle is there.
 
 **Movement abilities (4.55).** Teleports (Omen, Chamber, Yoru, Waylay's Refract) jump in the replay instead of
 sliding through the walls, with a puff where they left and where they came out; dashes (Jett, Waylay) take one long

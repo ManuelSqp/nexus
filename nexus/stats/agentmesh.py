@@ -28,8 +28,11 @@ from .mapmesh import simplify
 VERSION = 2                   # 2 (5.22.1): finer (20,000 triangles, welded at 2 mm, not 2 cm), the normals outward
 TARGET_TRIS = 20000
 AGENT_WELD = 0.002                # m: points closer than this are one (the old 2 cm melted faces and fingers)
-GUN_VERSION = 2                # 2 (5.22.1): every triangle (the gun in your hand is close up), the magazine on
+GUN_VERSION = 3                # 2 (5.22.1): every triangle (the gun in your hand is close up), the magazine on;
+                               # 3 (5.23): its sockets (the sight, the muzzle, the left hand) and its root joint
 GUN_TRIS = 12000
+
+SOCKETS = ("Reflex", "Muzzle", "Barrel", "Left_Hand_Target", "Magazine_Main")   # 5.23: kept with a gun
 
 # the weapon's name (match data) -> its folder in Equippables/Guns (the game's codename)
 WEAPONS = {
@@ -101,6 +104,10 @@ def pack(m: dict) -> bytes:
             ("bind", np.ascontiguousarray(bind.transpose(0, 2, 1)).astype("<f4").tobytes() if bind is not None else b"")]
     head = {"nv": nv, "nt": int(len(T)), "u32": big, "joints": m.get("joints", []), "parents": m.get("parents", []),
             "height": round(float(V[:, 2].max()), 3), "sections": {}}
+    if m.get("sockets"):                                          # 5.23: a gun's sockets and root joint
+        head["sockets"] = m["sockets"]
+    if m.get("root") is not None:
+        head["root"] = m["root"]
     body = io.BytesIO()
     for name, data in secs:
         head["sections"][name] = [body.tell(), len(data)]
@@ -147,11 +154,22 @@ def build_all(files: gf.GameFiles, dest: Path, log=None, only: set[str] | None =
 def convert_gun(mesh: gf.Mesh, mag: gf.Mesh | None = None) -> dict:
     """A gun: metres, y mirrored back, x along the barrel, z up, the grip at 0 (the game's own origin).
     5.22.1: every triangle (it's right in front of you in the drills; the file's own points keep its hard edges), the
-    triangles turned to face out after the mirror, and the magazine (its own file) on the gun's Magazine_Main joint."""
+    triangles turned to face out after the mirror, and the magazine (its own file) on the gun's Magazine_Main joint.
+    5.23: "sockets" (where its joints sit in that frame: Reflex is the top of the sights, Muzzle, Left_Hand_Target…)
+    and "root" (its root joint's rotation, column-major 3 x 3: the first-person rig holds the gun by that joint)."""
     P, T = np.asarray(mesh.points, float), np.asarray(mesh.tris)
+    names = [j.rsplit("/", 1)[-1] for j in (mesh.joints or [])]
+    sockets, root = {}, None
+    if mesh.bind is not None and len(names) == len(mesh.bind):
+        F4 = np.diag([1.0, -1.0, 1.0, 1.0])
+        for k, n in enumerate(names):
+            B = F4 @ np.asarray(mesh.bind[k], float) @ F4
+            if k == 0:
+                root = [round(float(x), 5) for x in B[:3, :3].T.ravel()]
+            elif n in SOCKETS:
+                sockets[n] = [round(float(x) / 100.0, 5) for x in B[:3, 3]]
     if mag is not None and len(mag.tris):
         mp = np.asarray(mag.points, float)
-        names = [j.rsplit("/", 1)[-1] for j in (mesh.joints or [])]
         if "Magazine_Main" in names and mesh.bind is not None:
             B = np.asarray(mesh.bind[names.index("Magazine_Main")], float)
             if np.linalg.norm(mp.mean(0) - B[:3, 3]) > 15:        # in the joint's own frame (cm): onto the joint
@@ -162,7 +180,7 @@ def convert_gun(mesh: gf.Mesh, mag: gf.Mesh | None = None) -> dict:
     T = T[:, ::-1]
     if len(T) > GUN_TRIS:
         P, T = simplify(P, T, GUN_TRIS, 0.0005)
-    return {"V": P, "T": T, "N": normals(P, T)}
+    return {"V": P, "T": T, "N": normals(P, T), "sockets": sockets, "root": root}
 
 
 def guns_dir(dest: Path) -> Path:

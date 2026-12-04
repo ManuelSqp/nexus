@@ -7,7 +7,8 @@ A map is built again when its layout files change and when mapmesh.VERSION chang
 alone (replays don't change it).
 
 Routes: /api/maps3d/<map>/mesh (the browser's binary mesh, gzipped, cached for a year by its hash),
-/api/agents3d/<code> (an agent model), 4.50: /api/guns3d/<code> (a gun) and /api/anims3d (the animations)."""
+/api/agents3d/<code> (an agent model), 4.50: /api/guns3d/<code> (a gun) and /api/anims3d (the animations), 5.23:
+/api/fp3d/idle/<name> (a first-person idle) and /api/fp3d/arms/<code> (an agent's first-person arms)."""
 from __future__ import annotations
 
 import logging
@@ -21,6 +22,7 @@ from .. import gamefiles as gf
 from ..maps import MapRegistry
 from ..stats import agentanim as aa
 from ..stats import agentmesh as am
+from ..stats import fprig as fp
 from ..stats import mapmesh as mm
 
 log = logging.getLogger(__name__)
@@ -145,6 +147,10 @@ class GameBuilder:
                 aa.save(self.agents, self._files(), log=say or log.info)
             except Exception:
                 log.exception("building the animations")
+            try:                                     # 5.23: the first-person arms and idles
+                fp.build(self._files(), fp.fp_dir(self.agents), log=say or log.info)
+            except Exception:
+                log.exception("building the first-person view")
 
     def start(self) -> None:
         """Builds in the background (one thread at a time)."""
@@ -197,6 +203,9 @@ class GameBuilder:
 
     def anims(self) -> dict:
         return aa.read_meta(self.agents)
+
+    def fp_index(self) -> dict:
+        return fp.read_index(fp.fp_dir(self.agents))
 
 
 def _gz_file(path: Path, h: str):
@@ -253,8 +262,26 @@ def register(app, store, builder: GameBuilder) -> None:
             abort(404)
         return _gz_file(builder.agents / "anims.bin.gz", meta.get("hash", ""))
 
+    @app.get("/api/fp3d/idle/<name>")
+    def fp3d_idle(name: str):
+        idx = builder.fp_index().get("idles", {})
+        if name not in idx:
+            abort(404)
+        return _gz_file(fp.fp_dir(builder.agents) / f"idle_{name}.bin.gz", idx[name].get("hash", ""))
+
+    @app.get("/api/fp3d/arms/<code>")
+    def fp3d_arms(code: str):
+        if not code.isalnum() or len(code) > 30:
+            abort(404)
+        idx = builder.fp_index().get("arms", {})
+        key = next((k for k in idx if k.lower() == code.lower()), None)
+        if key is None:
+            abort(404)
+        return _gz_file(fp.fp_dir(builder.agents) / f"arms_{key.lower()}.bin.gz", idx[key].get("hash", ""))
+
     @app.get("/api/game/status")
     def game_status():
         return jsonify(available=builder.available(), running=builder.running, maps=builder.status,
                        agents=len(builder.agent_index()), guns=len(builder.gun_index()),
-                       animations=len(builder.anims().get("clips", [])))
+                       animations=len(builder.anims().get("clips", [])),
+                       first_person=len(builder.fp_index().get("arms", {})))

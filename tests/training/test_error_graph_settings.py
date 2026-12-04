@@ -63,7 +63,7 @@ def test_drill_page_parts():
     for x in ("function errGraph()", "function fpsMeter()", "GF.whyShare(S.shotLog)", "GF.fpsStats(S.frames.slice(-360))",
               "const vfovNow = () => (opt.stretch && GF ? GF.vfov(103, 4 / 3) : VFOV);",
               "const screen = () => ({aspect: opt.stretch ? 4 / 3 : 0, res: opt.res || 1});", "fov: vfovNow() / zoom(), ...screen()",
-              "'Why you missed'", "out.miss_aim = w.aim;", "fov: opt.vmfov || 68", "'graph', 'fps', 'res', 'stretch', 'vmfov'"):
+              "'Why you missed'", "out.miss_aim = w.aim;", "fov: opt.vmfov || 71", "'graph', 'fps', 'res', 'stretch', 'vmfov'"):
         assert x in js, x
     m3 = (STATIC / "map3d.js").read_text()
     assert "(window.devicePixelRatio || 1) * (me.res || 1)" in m3 and "me.aspect || w / h" in m3

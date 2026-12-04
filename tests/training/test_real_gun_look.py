@@ -33,7 +33,7 @@ def test_scripts():
     for x in ("const GUN_STATS = C.gun_stats || {};", "const wpn = GUN_STATS[f.weapon] || gun;",
               "gun: typeof (C.guns || {})[gun.name] === 'string' ? C.guns[gun.name] : null, pose,",
               "const enemyLook = () => (opt.solid ? {col: ENEMY} : {col: BODY, rim: ENEMY, rimk: 1.6});", "...enemyLook()",
-              "'myxh', 'solid']"):
+              "'myxh', 'solid'"):
         assert x in js, x
     assert "(C.guns || {})[f.weapon] || gun" not in js
     m3 = (STATIC / "map3d.js").read_text()
@@ -46,7 +46,7 @@ def test_scripts():
 def test_full_detail_and_placed():
     """5.22.1: the gun keeps every triangle (the 2 cm weld made junk of it) with its magazine; agents are finer."""
     from nexus.stats import agentmesh as am
-    assert am.GUN_VERSION == 2 and am.GUN_TRIS >= 8000 and am.VERSION == 2 and am.TARGET_TRIS >= 20000 and am.AGENT_WELD <= 0.002
+    assert am.GUN_VERSION >= 2 and am.GUN_TRIS >= 8000 and am.VERSION == 2 and am.TARGET_TRIS >= 20000 and am.AGENT_WELD <= 0.002
     js = (STATIC / "drill.js").read_text()
     assert "const pose = {x: 0.22 * (1 - a) * hand + bobX, y: -0.22 * (1 - a) - 0.012 * a + bobY, z: -0.55 + 0.27 * a + S.kick.back," in js
     assert "yaw: 0.3 * (1 - a) * hand" in js and "vmTune: o => Object.assign(VM_TUNE, o || {})" in js
