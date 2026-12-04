@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "desktop"))
 from test_game_settings import PROFILES, game  # noqa: E402
 from helpers import ADMIN_PW, MATCH_ID, add_profile, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.stats import gamesettings as gs  # noqa: E402
 from nexus_desktop import gamelog, sync, valsettings  # noqa: E402
 from nexus_desktop.config import Settings  # noqa: E402
@@ -93,7 +94,7 @@ def test_server(app, monkeypatch):  # noqa: F811 (fixture)
     page = c.get(f"/profiles/{pid}/trainer").data.decode()
     assert "Enemy colour" in page and "Yellow_Deuteranopia" in page and "from VALORANT&#39;s files" in page.replace("VALORANT's", "VALORANT&#39;s")
     sr = app.extensions["nexus"]["stats"]
-    assert json.loads((sr.games(pid).path.parent / "trainer.json").read_text())["setup"]["targets"]["enemy"] == "#f2e63c"
+    assert ds.read(sr.games(pid).path.parent / "trainer.json")["setup"]["targets"]["enemy"] == "#f2e63c"
     # the log's match IDs: kept, junk left out, only for the profile's owner
     r = anon.post(f"/api/companion/players/{pid}/game-log", headers=H, json={"matches": [{"id": B, "at": "2026-11-30T19:05:12"},
                                                                                        {"id": "nope"}, {"id": A, "at": "x"}]})

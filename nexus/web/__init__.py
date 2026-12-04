@@ -60,6 +60,7 @@ from .. import i18n
 from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
 from .twofactor import begin as two_factor_begin, register as register_two_factor
+from .. import docstore
 from .security import note_login, record as security_log, register as register_security, wants_login_mail
 from .models import choices as model_choices, last_choice, picked as picked_model
 
@@ -245,6 +246,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             for j in store.jobs(p.id, 100_000):
                 runner.delete(j.id)
             shutil.rmtree(store.profile_dir(p.id), ignore_errors=True)
+            docstore.delete_under(store.profile_dir(p.id))
         shutil.rmtree(store.upload_dir(uid), ignore_errors=True)
         store.delete_user(uid)
 
@@ -835,6 +837,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             runner.delete(j.id)
         store.delete_profile(pid)
         shutil.rmtree(store.profile_dir(pid), ignore_errors=True)
+        docstore.delete_under(store.profile_dir(pid))          # 5.12
         flash(f"Deleted {p.riot_id}.", "ok")
         return redirect(url_for("index"))
 

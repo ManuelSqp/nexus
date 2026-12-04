@@ -1,5 +1,4 @@
 """4.37: the weekly aim report and the team's aim board with a weekly challenge."""
-import json
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -7,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import add_profile, make_user, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.stats import aimweek as aw  # noqa: E402
 
 TODAY = date(2026, 11, 13)                          # a Friday; the week started Monday the 9th
@@ -68,4 +68,4 @@ def test_pages(app):  # noqa: F811 (fixture)
     assert mate.post(f"/teams/{tid}/aimboard", data={"challenge": "spider"}).status_code == 403
     r = c.post(f"/teams/{tid}/aimboard", data={"post": "1"}, follow_redirects=True).data.decode()
     assert "No Discord channel set" in r
-    assert json.loads((store.data_dir / "teams" / str(tid) / "aimboard.json").read_text())["challenges"]
+    assert ds.read(store.data_dir / "teams" / str(tid) / "aimboard.json")["challenges"]

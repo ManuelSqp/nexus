@@ -1,11 +1,11 @@
 """4.29: Practice › Sound, hearing where a sound comes from."""
-import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import add_profile, make_user, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.stats import sound as so  # noqa: E402
 
 
@@ -36,7 +36,7 @@ def test_page_and_saving(app):  # noqa: F811 (fixture)
     r = c.post(f"/profiles/{pid}/sound/runs", json={"mode": "dir", "sounds": [{"a": a, "guess": a + 5} for a in range(0, 360, 30)]})
     assert r.status_code == 200 and r.get_json()["err"] == 5.0
     assert c.post(f"/profiles/{pid}/sound/runs", json={"mode": "dir", "sounds": []}).status_code == 400
-    assert json.loads((store.data_dir / "profiles" / str(pid) / "stats" / "sound.json").read_text())["runs"][0]["n"] == 12
+    assert ds.read(store.data_dir / "profiles" / str(pid) / "stats" / "sound.json")["runs"][0]["n"] == 12
     assert "Direction" in c.get(f"/profiles/{pid}/sound").data.decode()
     other = make_user(app, c, "other")
     assert other.post(f"/profiles/{pid}/sound/runs", json={"mode": "dir", "sounds": []}).status_code in (403, 404)

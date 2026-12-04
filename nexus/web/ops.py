@@ -17,7 +17,7 @@ from flask import abort, flash, g, jsonify, redirect, render_template, send_file
 from . import backup as bk
 
 EXPORT_FILE_MAX = 25 * 1024 ** 2          # bigger single files (videos, raw caches) stay out of the export
-EXPORT_SKIP_SUFFIX = {".mp4", ".mkv", ".mov", ".webm", ".part", ".tmp", ".vrf"}
+EXPORT_SKIP_SUFFIX = {".mp4", ".mkv", ".mov", ".webm", ".part", ".tmp", ".vrf", ".moved"}
 TICK_OK_S = 15 * 60                       # the scheduler ticks every 5 min
 BACKUP_OK_S = 36 * 3600
 VERIFY_OK_S = 8 * 86400
@@ -153,7 +153,11 @@ def _redact_team(row: dict) -> dict:
 
 
 def _add_tree(z: zipfile.ZipFile, folder: Path, arc: str) -> int:
+    from .. import docstore
     n = 0
+    for rel, doc in docstore.under(folder):          # 5.12: the documents kept in the database
+        z.writestr(f"{arc}/{rel}", json.dumps(doc, indent=1, ensure_ascii=False))
+        n += 1
     if not folder.is_dir():
         return 0
     for root, dirs, files in os.walk(folder):

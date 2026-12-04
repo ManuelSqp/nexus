@@ -165,6 +165,8 @@ class StatsRunner:
             self.store.update_team(t.id, members=out)
         self.store.delete_profile(gone)
         shutil.rmtree(self.store.profile_dir(gone), ignore_errors=True)
+        from .. import docstore
+        docstore.delete_under(self.store.profile_dir(gone))
 
     def submit_tips(self, pid: int, map_name: str, queue: str, all_rows: list[dict], llm_choice: str = "") -> str:
         key = f"tips:{pid}:{slug(map_name)}:{queue}"

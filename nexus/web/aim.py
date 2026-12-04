@@ -21,6 +21,7 @@ from ..coach import websearch as ws
 from ..stats import aim as am
 from ..stats import aimweek as aw
 from ..stats import kovaaks as kv
+from .. import docstore
 from .urls import safe_next
 
 MAX_ROUTINES = 60
@@ -35,18 +36,13 @@ log = logging.getLogger(__name__)
 
 
 def _read(path: Path, default):
-    try:
-        d = json.loads(path.read_text())
-        return d if isinstance(d, dict) else default
-    except (OSError, ValueError):
-        return default
+    """5.12: through the document store (the database), like every practice file."""
+    d = docstore.read(path, default)
+    return d if isinstance(d, dict) else default
 
 
 def _write(path: Path, data: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False))
-    tmp.replace(path)
+    docstore.write(path, data)
 
 
 def player_runs(sr, pid: int) -> list[dict]:

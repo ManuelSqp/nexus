@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 import synth  # noqa: E402
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.web import create_app  # noqa: E402
 
 from helpers import (  # noqa: E402,F401
@@ -2265,7 +2266,7 @@ def test_aim_routines_and_warmup(app, monkeypatch):
     c.post(f"/profiles/{pid}/aim", data={"action": "add", "name": "Mine KK", "kind": "kovaaks", "code": "KovaaKsWarmup-1", "focus": ["tracking"]})
     page = c.get(f"/profiles/{pid}/aim").data.decode()
     assert "Flicks AL" in page and "Mine KK" in page and 'rel="noopener noreferrer nofollow"' in page
-    team_r = json.loads((store.data_dir / "teams" / str(tid) / "aim.json").read_text())["routines"][0]
+    team_r = ds.read(store.data_dir / "teams" / str(tid) / "aim.json")["routines"][0]
     # the owner makes it the team's warm-up: practice plan, match screen
     c.post(f"/profiles/{pid}/aim", data={"action": "team_warmup", "tid": str(tid), "rid": team_r["id"]})
     c.post(f"/teams/{tid}/practice", data={"action": "remake"})
@@ -2376,7 +2377,7 @@ def test_kovaaks_playlists_scores_and_scenarios(app, monkeypatch):
     for _ in range(2):
         c.post(f"/profiles/{pid}/aim", data={"action": "k_import_stats", "files": (_io.BytesIO(buf.getvalue()), "stats.zip")},
                content_type="multipart/form-data")
-    aim = json.loads((store.data_dir / "profiles" / str(pid) / "stats" / "aim.json").read_text())
+    aim = ds.read(store.data_dir / "profiles" / str(pid) / "stats" / "aim.json")
     assert len(aim["kovaaks"]) == 6
     page = c.get(f"/profiles/{pid}/aim/kovaaks").data.decode()
     assert "Found In Stats" in page and "6 runs" in page
@@ -2390,7 +2391,7 @@ def test_kovaaks_playlists_scores_and_scenarios(app, monkeypatch):
     assert mate.post(f"/profiles/{pid}/aim", data={"action": "k_import_stats", "files": (_io.BytesIO(b"x"), "a.csv")},
                      content_type="multipart/form-data").status_code == 403
     c.post(f"/profiles/{pid}/aim", data={"action": "k_clear_stats"})
-    assert "kovaaks" not in json.loads((store.data_dir / "profiles" / str(pid) / "stats" / "aim.json").read_text())
+    assert "kovaaks" not in ds.read(store.data_dir / "profiles" / str(pid) / "stats" / "aim.json")
 
 
 def test_ask_the_coach_chat_with_web_search(app, monkeypatch):
@@ -2634,7 +2635,6 @@ def test_old_database_name_and_backups_are_taken_over(tmp_path, monkeypatch):
 
 
 def test_aim_trainer_and_mouse_check(app):
-    import json as _json
     from nexus.stats import trainer as tr
     c = setup_admin(app)
     pid = add_profile(c)
@@ -2657,7 +2657,7 @@ def test_aim_trainer_and_mouse_check(app):
                                                        "plan_done": "warmup", "plan_score": 1500}, headers=H)
     assert r.status_code == 200
     sr = app.extensions["nexus"]["stats"]
-    aim = _json.loads((sr.games(pid).path.parent / "aim.json").read_text())
+    aim = ds.read(sr.games(pid).path.parent / "aim.json")
     assert aim["log"][-1]["routine"] == "t-warmup" and aim["log"][-1]["score"] == 1500
     aimpage = c.get(f"/profiles/{pid}/aim").data.decode()
     assert "Nexus trainer warm-up" in aimpage and "Open the trainer" in aimpage
@@ -2668,7 +2668,7 @@ def test_aim_trainer_and_mouse_check(app):
     assert d["numbers"]["edpi"] == 280 and d["numbers"]["cm360"] == 46.7 and d["numbers"]["dpi_off"] == -0.03
     assert "evil" not in d["setup"] and d["setup"]["raw"] is True
     assert c.post(f"/profiles/{pid}/trainer/setup", json={"sens": -1}, headers=H).status_code == 400
-    data = _json.loads((sr.games(pid).path.parent / "trainer.json").read_text())
+    data = ds.read(sr.games(pid).path.parent / "trainer.json")
     from nexus.coach import askcoach as ac
     f = ac.facts("x", [], [], data)
     assert f["nexus_trainer_scores"][0]["scenario"] == "Grid flicks" and f["mouse"]["dpi_measured"] == 776
@@ -2768,9 +2768,8 @@ def test_trainer_scenarios_hold_the_angle_and_the_long_sens_finder(app):
     r = c.post(f"/profiles/{pid}/trainer/runs", json={"scenario": "holdangle", "score": 1500, "seconds": 60, "hits": 12,
                                                        "shots": 16, "ms": 310, "body": 3, "escaped": 2}, headers=H)
     assert r.status_code == 200
-    import json as _json
     sr = app.extensions["nexus"]["stats"]
-    run = _json.loads((sr.games(pid).path.parent / "trainer.json").read_text())["runs"][-1]
+    run = ds.read(sr.games(pid).path.parent / "trainer.json")["runs"][-1]
     assert run["s"] == "holdangle" and run["body"] == 3 and run["escaped"] == 2 and run["acc"] == 0.75
     # the plan can pick the new ones (tracking need -> a tracking scenario first)
     assert tr.plan("training", [{"focus": ["peeking"], "weight": 3, "why": "x"}], [])["items"][0]["id"] in ("holdangle", "peek", "track_react")
@@ -2852,7 +2851,7 @@ def test_aim_insights_from_the_trainers_runs(app):
                                                        "detail": {"f": "nope"}}, headers=H)
     assert r.status_code == 200
     sr = app.extensions["nexus"]["stats"]
-    data = _json.loads((sr.games(pid).path.parent / "trainer.json").read_text())
+    data = ds.read(sr.games(pid).path.parent / "trainer.json")
     assert "x" in data["runs"][0] and "x" not in data["runs"][-1]
     # grip and hand are kept, nonsense isn't
     r = c.post(f"/profiles/{pid}/trainer/setup", json={"grip": "fingertip", "hand": "right"}, headers=H)
@@ -2902,11 +2901,11 @@ def test_aim_insights_from_the_trainers_runs(app):
     # the last round of the focus training ticks it off on the Aim page
     r = c.post(f"/profiles/{pid}/trainer/runs", json={"scenario": "grid", "score": 300, "seconds": 30, "hits": 12, "shots": 14,
                                                        "plan_done": "focus", "plan_score": 2000}, headers=H)
-    aim = _json.loads((sr.games(pid).path.parent / "aim.json").read_text())
+    aim = ds.read(sr.games(pid).path.parent / "aim.json")
     assert aim["log"][-1]["routine"] == "t-focus" and aim["log"][-1]["name"] == "Nexus trainer focus"
     # the coach knows the findings
     from nexus.coach import askcoach as ac
-    data = _json.loads((sr.games(pid).path.parent / "trainer.json").read_text())
+    data = ds.read(sr.games(pid).path.parent / "trainer.json")
     f = ac.facts("x", [], [], data)
     assert f["aim_trainer_insights"][0]["finding"] and f["mouse_grip"] == {"grip": "fingertip", "hand": "right"}
     # in German

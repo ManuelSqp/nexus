@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import add_profile, setup_admin  # noqa: E402,F401
 
+from nexus import docstore as ds  # noqa: E402
 from nexus.stats import onboarding as ob  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[2] / "nexus" / "web" / "static"
@@ -78,5 +79,5 @@ def test_quiz_several_answers(app):  # noqa: F811 (fixture)
     c.post(url, data={"act": "answer", "q": qid, "a": ["0", "2"]})
     store = app.extensions["nexus"]["store"]
     sr = app.extensions["nexus"]["stats"]
-    run = json.loads((sr.games(pid).path.parent / "role_quiz.json").read_text())["run"]
+    run = ds.read(sr.games(pid).path.parent / "role_quiz.json")["run"]
     assert run["answers"][qid] == [0, 2] and "Question 2 of 20" in c.get(url).data.decode() and store
