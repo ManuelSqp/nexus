@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{# 5.14: season recap #}
+{% block title %}Season recap · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<div class="row" style="gap:6px;margin-bottom:12px;flex-wrap:wrap"><span class="small muted">Period: {{ label }} ·</span>
+  <a class="btn sm ghost" href="{{ url_for('team_recap', tid=t.id) }}">This stage</a>{% for w in (4, 8, 12) %}<a class="btn sm ghost" href="{{ url_for('team_recap', tid=t.id, weeks=w) }}">{{ w }} weeks</a>{% endfor %}
+  {% if g.team_owner %}<form method="post"><button class="btn sm">Post to Discord</button></form>{% endif %}</div>
+{% if summary %}<section class="card" style="margin-bottom:12px"><b>{{ t.name }}</b> · most games: <b translate="no">{{ summary.most_games }}</b> · best K/D: <b translate="no">{{ summary.best_kd }}</b>{% if summary.improved %} · most improved: <b translate="no">{{ summary.improved }}</b>{% endif %}</section>{% endif %}
+<div class="grid2">{% for c in cards %}{% set s = c.stats %}<section class="card">
+  <h2 style="margin-top:0" translate="no">{{ c.name }}</h2>
+  {% if s.games %}<p style="margin:0">{{ s.games }} games · {{ s.wins }} wins · K/D <b>{{ s.kd }}</b>{% if s.acs %} · ACS <b>{{ s.acs }}</b>{% endif %}</p>
+  <p class="small" style="margin:6px 0 0">Most played: <b translate="no">{{ s.agent }}</b>{% if s.best_map %} · best map <b translate="no">{{ s.best_map.map }}</b> ({{ s.best_map.win_pct }}% in {{ s.best_map.games }}){% endif %}{% if s.acs_change is not none %} · ACS {{ '+' if s.acs_change > 0 }}{{ s.acs_change }} from the first half to the second{% endif %} · {{ s.first_kills }} first kills</p>
+  {% else %}<p class="small muted" style="margin:0">No games in this period.</p>{% endif %}
+</section>{% endfor %}</div>
+<p class="small muted">Made to screenshot and post. From the games Nexus has loaded for each player.</p>
+{% endblock %}

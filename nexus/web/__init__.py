@@ -48,7 +48,8 @@ PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shar
                     "discord_interactions",                  # 4.98: Discord signs its calls instead (Ed25519)
                     "healthz",                               # 5.2: an uptime monitor; says only ok or not
                     "forgot", "reset_password", "invite",    # 5.5: password reset and invite links
-                    "login_code"}                            # 5.6: the two-factor step (password already checked)
+                    "login_code", "passkey_login_options", "passkey_login",   # 5.14
+                    "discord_login", "discord_login_callback", "player_card"}                            # 5.6: the two-factor step (password already checked)
 MAX_LOGIN_FAILS = 5
 LOCKOUT_S = 600
 MAX_CACHE_ENTRIES = 200                # match-list cache (one entry per player / queue / page)
@@ -665,6 +666,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from .push import KINDS, available as push_ok, wants
         return render_template("account.html", navs=NAVS, widths=WIDTHS, push_kinds=KINDS, push_ok=push_ok(),
                                login_mail=wants_login_mail(g.user),
+                               passkey_n=len(app.extensions["nexus"]["passkeys_of"](g.user.id)),
+                               my_profiles=store.profiles(g.user.id),
                                push_on={k: wants(g.user, k) for k in KINDS}, push_devices=len(store.push_subs(g.user.id)), usage=usage, vod_root=vod_root(g.user), styles=STYLES, animations=ANIMATIONS,
                                devices=store.devices(g.user.id))
 
@@ -1416,6 +1419,10 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     store.set("discord_bot_token", f["discord_bot_token"].strip())
                 if f.get("clear_discord_token"):
                     store.set("discord_bot_token", "")
+                if f.get("discord_client_secret", "").strip():           # 5.14: log in with Discord
+                    store.set("discord_client_secret", f["discord_client_secret"].strip())
+                if f.get("clear_discord_secret"):
+                    store.set("discord_client_secret", "")
             numeric = {
                 "ollama_temperature": (float, 0, 2), "ollama_num_ctx": (int, 2048, 262144),
                 "ollama_parallel": (int, 1, 64), "ollama_timeout_s": (int, 10, 3600),
@@ -1699,6 +1706,11 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_quality(app, store, get_job)
     from .alerts import register as register_alerts          # 5.13: tell the admins when something breaks
     register_alerts(app, store, admin_required)
+    from .passkeys import register as register_passkeys       # 5.14: passkeys
+    register_passkeys(app, store, log_in)
+    from .discordlogin import configured as discord_login_on, register as register_discord_login
+    register_discord_login(app, store, log_in)                # 5.14: log in with Discord
+    app.jinja_env.globals["discord_login_on"] = lambda: discord_login_on(store)
     def start_background() -> None:
         """The scheduler: weekly letters, nightly syncs, the ticks (reminders, backups, Discord…). Runs in the web
         app, or with NEXUS_WORKER=external in `nexus worker` (5.10)."""

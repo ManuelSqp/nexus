@@ -32,7 +32,12 @@
   <button class="btn primary" type="submit" style="width:100%;justify-content:center">
     {{ {'login': 'Log in', 'signup': 'Create account', 'setup': 'Create admin and continue'}[mode] }}</button>
 
-  {% if mode == 'login' %}<p class="small" style="text-align:center;margin:12px 0 0"><a href="{{ url_for('forgot') }}">Forgot your password?</a></p>{% endif %}
+  {% if mode == 'login' %}<p class="small" style="text-align:center;margin:12px 0 0"><a href="{{ url_for('forgot') }}">Forgot your password?</a></p>
+  <div class="row" style="gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap">{# 5.14 #}
+    <button type="button" class="btn ghost" data-passkey-login="{{ url_for('passkey_login_options') }}" data-go="{{ url_for('passkey_login') }}" data-out="pk-out">🔑 Log in with a passkey</button>
+    {% if discord_login_on() %}<a class="btn ghost" href="{{ url_for('discord_login') }}">Log in with Discord</a>{% endif %}</div>
+  <p class="small muted" id="pk-out" style="text-align:center;margin:6px 0 0"></p>
+  <script src="{{ url_for('static', filename='passkeys.js') }}"></script>{% endif %}
   {% if mode == 'login' and signup_enabled %}
   <p class="muted small" style="text-align:center;margin:14px 0 0">No account? <a href="{{ url_for('signup') }}">Create one</a></p>
   {% elif mode == 'login' %}

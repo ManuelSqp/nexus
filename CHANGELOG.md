@@ -4,6 +4,24 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.14.0
+- **Passkeys** (Account › *Passkeys and Discord*): log in with Windows Hello, a fingerprint, Face ID, a phone or a
+  security key: no username, no password, no code (the passkey is the second factor itself, and it can't be
+  phished). *Log in with a passkey* on the login page. New dependency: `webauthn` (installed by `pip install -e .`).
+  The passkey belongs to the site's address (Settings › Discord app › site address, else the address you opened).
+- **Log in with Discord**: Settings › Discord app › *Client secret* (and the redirect shown there, under OAuth2 ›
+  Redirects in the Developer Portal). Each person links Discord once under Account; after that *Log in with Discord*
+  works (two-factor still asks for its code). Nobody gets an account by Discord alone. Linking also fills in the
+  Discord ID for the team's buttons if it was empty.
+- **Public player card** (Account › Public player card, per player): roles, agents, maps, recent form and K/D at a
+  secret address, to link in LFT posts. Off until the player turns it on; *New address* or *Turn it off* any time.
+- **Tryouts** (team › *Tryouts*): candidates with Riot ID and role, notes from each trial scrim, and every member's
+  vote (yes / maybe / no). *Add as a player* makes a player profile, so his games load like everyone's and his
+  numbers show on the board. The owner accepts, declines or removes.
+- **Season recap** (team › *Season recap*): a card per player (games, wins, K/D, ACS, most played agent, best map,
+  how much his ACS rose, first kills) and the team's lines (most games, best K/D, most improved), for this stage or
+  the last 4/8/12 weeks. Made to screenshot; *Post to Discord* sends the summary to the team's channel.
+
 ## 5.13.0
 - **Alerts when something breaks** (Server › Health, on by default): a health check that's red twice in a row (disk
   almost full, backups failing, background work or the worker stopped, no match data key…) sends every admin a
