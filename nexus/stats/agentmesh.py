@@ -43,9 +43,10 @@ WEAPONS = {
 }
 
 
-def convert(mesh: gf.Mesh) -> dict:
+def convert(mesh: gf.Mesh, colors: bool = False) -> dict:
     """-> {"V": (n, 3) m, "N": normals, "T": triangles, "J": joint indices (n, 4), "W": weights (n, 4),
-    "joints": names, "parents": [i], "bind": (j, 4, 4)} in the model's own frame (y mirrored back)."""
+    "joints": names, "parents": [i], "bind": (j, 4, 4)} in the model's own frame (y mirrored back).
+    5.23.2: `colors`: also "C" (n, 3), the file's per-vertex colours (the first-person arms: which parts are gloves)."""
     F = np.diag([1.0, -1.0, 1.0])
     P = mesh.points @ F / 100.0
     V, T = simplify(P, mesh.tris[:, ::-1], TARGET_TRIS, AGENT_WELD)   # mirrored: the triangles turned, so they face out
@@ -53,6 +54,8 @@ def convert(mesh: gf.Mesh) -> dict:
     if mesh.jidx is not None and mesh.jw is not None and len(mesh.joints):
         from scipy.spatial import cKDTree
         _d, near = cKDTree(P).query(V)
+        if colors and mesh.colors is not None:
+            out["C"] = np.clip(mesh.colors[near], 0, 1)
         J, W = mesh.jidx[near], mesh.jw[near]
         k = J.shape[1]
         if k < 4:
@@ -88,7 +91,8 @@ def normals(V, T):
 
 def pack(m: dict) -> bytes:
     """b"NXA1", u32 header length, header JSON, sections (4-byte aligned): pos i16 x 3 (mm), nrm i8 x 3 (+pad),
-    joint u8 x 4, weight u8 x 4, idx u16 or u32 x 3, bind f32 x 16 per joint (column-major)."""
+    joint u8 x 4, weight u8 x 4, idx u16 or u32 x 3, bind f32 x 16 per joint (column-major); 5.23.2: col u8 x 4
+    (r, g, b, 255) when the model keeps its per-vertex colours."""
     V, T = m["V"], m["T"]
     nv = len(V)
     pos = np.round(V * 1000).clip(-32767, 32767).astype("<i2")
@@ -102,6 +106,10 @@ def pack(m: dict) -> bytes:
     secs = [("pos", pos.tobytes()), ("nrm", nrm.tobytes()), ("joint", J.astype(np.uint8).tobytes()),
             ("weight", W.tobytes()), ("idx", idx.tobytes()),
             ("bind", np.ascontiguousarray(bind.transpose(0, 2, 1)).astype("<f4").tobytes() if bind is not None else b"")]
+    if m.get("C") is not None:
+        col = np.full((nv, 4), 255, np.uint8)
+        col[:, :3] = np.round(np.asarray(m["C"]) * 255).clip(0, 255)
+        secs.append(("col", col.tobytes()))
     head = {"nv": nv, "nt": int(len(T)), "u32": big, "joints": m.get("joints", []), "parents": m.get("parents", []),
             "height": round(float(V[:, 2].max()), 3), "sections": {}}
     if m.get("sockets"):                                          # 5.23: a gun's sockets and root joint

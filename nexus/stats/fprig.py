@@ -30,7 +30,7 @@ from .. import gamefiles as gf
 from . import agentanim as aa
 from . import agentmesh as am
 
-VERSION = 1
+VERSION = 2                                 # 2 (5.23.2): the arms keep their per-vertex colours (gloves)
 FPS = 15.0                                  # stored frames a second (the game's idles: 30)
 CAMERA = "Camera"
 WEAPON = ("R_WeaponPoint", "MasterWeapon")  # the joint the gun sits on (the first one there)
@@ -203,7 +203,7 @@ def build(files: gf.GameFiles, dest: Path, log=None) -> dict:
         if mesh is None or not len(mesh.tris) or mesh.bind is None:
             say(f"{code}: no first-person arms in {f.name}")
             continue
-        blob = am.pack(am.convert(mesh))
+        blob = am.pack(am.convert(mesh, colors=True))
         head = json.loads(blob[8:8 + struct.unpack("<I", blob[4:8])[0]])
         idx["arms"][code] = {"hash": _write(dest, f"arms_{code.lower()}", blob), "tris": head["nt"], "src": sig}
         say(f"{code}: first-person arms, {head['nt']} triangles ({time.time() - t0:.1f} s)")

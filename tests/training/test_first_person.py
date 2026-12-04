@@ -79,7 +79,9 @@ def write_arms(path: Path, name: str) -> None:
     skel = (f'    uniform token[] joints = [{", ".join(chr(34) + j + chr(34) for j in joints)}]\n'
             f'    uniform matrix4d[] bindTransforms = [{", ".join(_tmat(t) for t in glob)}]\n'
             f'    int[] primvars:skel:jointIndices = [{", ".join(map(str, ji))}] (\n        elementSize = 1\n    )\n'
-            f'    float[] primvars:skel:jointWeights = [{", ".join("1" for _ in ji)}] (\n        elementSize = 1\n    )\n')
+            f'    float[] primvars:skel:jointWeights = [{", ".join("1" for _ in ji)}] (\n        elementSize = 1\n    )\n'
+            f'    color3f[] primvars:displayColor = [{", ".join("(0, 0, 0)" if k < 8 else "(0.5, 1, 0)" for k in range(16))}] (\n'
+            f'        interpolation = "vertex"\n    )\n')
     usd_mesh(path, name, pts, faces, extra=skel)
 
 
@@ -204,6 +206,14 @@ def test_build_pack_and_sockets(tmp_path):
     arms = gzip.decompress((dest / "arms_wushu.bin.gz").read_bytes())
     head = json.loads(arms[8:8 + int.from_bytes(arms[4:8], "little")])
     assert arms[:4] == b"NXA1" and "R_Hand" in head["joints"] and head["sections"]["bind"][1] == 64 * len(head["joints"])
+    # 5.23.2: the arms keep their vertex colours (green: the glove mask), the third-person agents don't need them
+    o, ln = head["sections"]["col"]
+    col = np.frombuffer(arms, np.uint8, ln, 8 + int.from_bytes(arms[4:8], "little") + o).reshape(-1, 4)
+    pos = np.frombuffer(arms, "<i2", head["nv"] * 3, 8 + int.from_bytes(arms[4:8], "little") + head["sections"]["pos"][0]).reshape(-1, 3)
+    right = pos[:, 0] < 400                                                     # mm: the right hand's box (x < 40 cm)
+    assert len(col) == head["nv"] and (col[right, 1] == 0).all() and (col[~right, 1] == 255).all() and (col[:, 3] == 255).all()
+    assert (col[~right, 0] == 128).all() and fp.VERSION == 2
+    assert "C" not in am.convert(gf.read_mesh(files.fp_models()["Wushu"]))
     again = fp.build(files, dest, log=lambda *_: (_ for _ in ()).throw(AssertionError("built again")))
     assert again["arms"] == idx["arms"] and again["idles"] == idx["idles"]           # nothing changed: nothing built
     # 5.23: guns keep their sockets and root joint (GUN_VERSION 3: they're built again once)
@@ -268,10 +278,21 @@ def test_scripts():
         assert x in js, x
 
 
+def test_two_tone_arms_and_light():
+    """5.23.2: no textures yet, so the arms in two tones from their glove mask, the gun with a light and a highlight."""
+    m3 = (STATIC / "map3d.js").read_text()
+    for x in ("attribute vec4 vc;", "vec3 c = two > 0.5 ? mix(col, col2, vvc.g) : col;",
+              "vec3 L = dot(ld, ld) > 0.0 ? normalize(ld) : normalize(vec3(0.3, 1.0, 0.2));",
+              "gl.bindAttribLocation(aprog, 0, 'p');", "if (head.sections.col && head.sections.col[1] === nv * 4) m.cb =",
+              "gl.vertexAttribPointer(aloc.vc, 4, gl.UNSIGNED_BYTE, true, 4, 0);",
+              "gl.uniform3f(aloc.ld, 0, 0, 0); gl.uniform1f(aloc.spec, 0);", "gl.uniform1f(aloc.two, 0);"):
+        assert x in m3, x
+
+
 def test_texts_and_version():
     import nexus
     de = json.loads((ROOT / "nexus/i18n/de.json").read_text())
     for k in ("Arms", "The agent you play"):
         assert k in de and "ß" not in de[k]
     assert tuple(map(int, nexus.__version__.split("."))) >= (5, 23, 0)
-    assert "## 5.23.1" in (ROOT / "CHANGELOG.md").read_text()
+    assert "## 5.23.1" in (ROOT / "CHANGELOG.md").read_text() and "## 5.23.2" in (ROOT / "CHANGELOG.md").read_text()

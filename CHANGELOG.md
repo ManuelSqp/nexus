@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.23.2
+- **The arms in your view look less like clay.** Until the game's textures are on the server, the first-person arms
+  were one pale colour. They now come in two tones from the game's own mask in the arms' file: dark gloves, skin
+  (Jett's fingertips and forearms) lighter. The gun and the arms are lit from over your left shoulder, and the gun
+  gets a soft highlight.
+- Run `nexus build-game` once after updating: it builds the arms again with that mask.
+
 ## 5.23.1
 - **No "Gun field of view" any more.** VALORANT doesn't let you change it, so neither does the trainer: the gun is
   drawn with the game's own view (103° across, 4:3 stretched included). A value saved by 5.23.0 or older is ignored.
