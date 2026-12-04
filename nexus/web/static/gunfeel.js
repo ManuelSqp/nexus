@@ -1,0 +1,206 @@
+// 5.17: how the guns feel in the drills on maps (drill.js): recoil and spray, first-shot accuracy, the error from
+// moving, counter-strafing, and the gun in your hand (the viewmodel). No page and no map in here: randomness comes in
+// as a function, so tests run it in node.
+//
+// The numbers are Nexus's own, made from what's publicly known about how VALORANT's guns behave (the patch notes,
+// the game's own "firing error" crosshair, and how sprays look on a wall): the first bullet of a rifle goes where you
+// aim, the next few climb straight up, then the spray swings left and right while the cone grows; tapping lets the gun
+// settle again; moving adds error until you're down to walking speed. Riot doesn't publish its spray patterns, so
+// these feel close, not identical. They're all in PATTERNS below: change a number to tune a gun.
+(function (root) {
+  'use strict';
+  const D2R = Math.PI / 180;
+  const RUN = 6.75;                       // m/s: running with a rifle (drill.js uses the same)
+
+  // the kind of each gun: how it moves, what it looks like in your hand
+  const KIND = {Classic: 'pistol', Shorty: 'shotgun', Frenzy: 'pistol', Ghost: 'pistol', Sheriff: 'pistol', Bandit: 'pistol',
+                Stinger: 'smg', Spectre: 'smg', Bucky: 'shotgun', Judge: 'shotgun', Bulldog: 'rifle', Guardian: 'rifle',
+                Phantom: 'rifle', Vandal: 'rifle', Warden: 'rifle', Marshal: 'sniper', Outlaw: 'sniper', Operator: 'sniper',
+                Ares: 'heavy', Odin: 'heavy'};
+  // per kind: still accurate below this speed (m/s), the error at a full run (degrees), crouching, aiming down sights
+  const MOVE = {pistol: {acc: 2.0, run: 3.0}, smg: {acc: 2.2, run: 2.4}, rifle: {acc: 1.75, run: 6.0},
+                shotgun: {acc: 2.5, run: 1.5}, sniper: {acc: 1.2, run: 8.0}, heavy: {acc: 1.75, run: 4.0}};
+  const CROUCH = 0.85, ADS = 0.8;
+
+  // per gun (degrees, bullets, seconds):
+  //   first  the cone of the first bullet, standing (scoped: the snipers' "scope")
+  //   from   the bullet the climb starts at (0 = the second shot already climbs)
+  //   climb  how far each bullet climbs, up to cap
+  //   sway   after the cap: how far the spray swings left and right; every: bullets per swing
+  //   grow   the cone grows this much per bullet, up to cone
+  //   reset  seconds of not shooting for the gun to settle back to its first bullet
+  //   scope  the cone of the first bullet when aiming down sights (snipers: 0, they're exact scoped)
+  const PATTERNS = {
+    Classic: {first: 0.4, from: 0, climb: 0.9, cap: 4, sway: 0.6, every: 4, grow: 0.25, cone: 1.6, reset: 0.25},
+    Shorty: {first: 2.6, from: 0, climb: 0, cap: 0, sway: 0, every: 4, grow: 0, cone: 2.6, reset: 0.3},
+    Frenzy: {first: 0.65, from: 0, climb: 0.55, cap: 4.5, sway: 1.4, every: 4, grow: 0.3, cone: 3.0, reset: 0.3},
+    Ghost: {first: 0.3, from: 0, climb: 0.7, cap: 3.5, sway: 0.5, every: 4, grow: 0.2, cone: 1.4, reset: 0.25},
+    Sheriff: {first: 0.25, from: 0, climb: 2.2, cap: 6, sway: 0.8, every: 3, grow: 0.4, cone: 2.0, reset: 0.4},
+    Bandit: {first: 0.3, from: 0, climb: 1.4, cap: 5, sway: 0.7, every: 3, grow: 0.3, cone: 1.6, reset: 0.35},
+    Stinger: {first: 0.6, from: 1, climb: 0.35, cap: 3.0, sway: 1.3, every: 5, grow: 0.25, cone: 3.2, reset: 0.3, scope: 0.35},
+    Spectre: {first: 0.4, from: 1, climb: 0.3, cap: 2.8, sway: 1.1, every: 5, grow: 0.2, cone: 2.6, reset: 0.3, scope: 0.25},
+    Bucky: {first: 2.6, from: 0, climb: 0, cap: 0, sway: 0, every: 4, grow: 0, cone: 2.6, reset: 0.4},
+    Judge: {first: 2.25, from: 0, climb: 1.2, cap: 3.5, sway: 0.6, every: 3, grow: 0, cone: 2.25, reset: 0.35},
+    Bulldog: {first: 0.3, from: 1, climb: 0.6, cap: 4.5, sway: 1.0, every: 5, grow: 0.15, cone: 2.0, reset: 0.33, scope: 0.2},
+    Guardian: {first: 0.1, from: 0, climb: 1.8, cap: 5, sway: 0.5, every: 3, grow: 0.2, cone: 1.2, reset: 0.35, scope: 0.05},
+    Phantom: {first: 0.2, from: 1, climb: 0.5, cap: 4.2, sway: 0.9, every: 6, grow: 0.15, cone: 2.2, reset: 0.3, scope: 0.15},
+    Vandal: {first: 0.25, from: 2, climb: 0.6, cap: 5.5, sway: 1.2, every: 6, grow: 0.1, cone: 1.6, reset: 0.35, scope: 0.16},
+    Warden: {first: 0.2, from: 0, climb: 1.5, cap: 5, sway: 0.5, every: 3, grow: 0.2, cone: 1.4, reset: 0.35, scope: 0.1},
+    Marshal: {first: 0.75, from: 0, climb: 3, cap: 6, sway: 0, every: 4, grow: 0, cone: 0.75, reset: 0.6, scope: 0},
+    Outlaw: {first: 1.0, from: 0, climb: 3, cap: 6, sway: 0, every: 4, grow: 0, cone: 1.0, reset: 0.5, scope: 0},
+    Operator: {first: 5.0, from: 0, climb: 3, cap: 6, sway: 0, every: 4, grow: 0, cone: 5.0, reset: 1.2, scope: 0},
+    Ares: {first: 1.0, from: 1, climb: 0.25, cap: 3.0, sway: 1.4, every: 7, grow: 0.3, cone: 3.5, reset: 0.4, scope: 0.8},
+    Odin: {first: 1.25, from: 1, climb: 0.2, cap: 3.5, sway: 1.6, every: 8, grow: 0.25, cone: 4.0, reset: 0.45, scope: 1.0},
+  };
+  const kindOf = name => KIND[name] || 'rifle';
+  const patternOf = name => PATTERNS[name] || PATTERNS.Classic;
+
+  // how far into a spray you are (0: the next bullet is a first bullet), idle seconds after the last shot: holding the
+  // trigger keeps the spray going (a shot every `every` seconds: the gun's fire rate); past that the gun settles back
+  // in a straight line over reset seconds
+  function settle(n, idle, name, every = 0.12) {
+    const p = patternOf(name), rest = Math.max(0, idle - every * 1.5);
+    if (!(n > 0) || rest >= p.reset) return 0;
+    return Math.max(0, n * (1 - rest / p.reset));
+  }
+
+  // the pattern itself (no randomness): bullet n (0 = the first) -> [right, up] in degrees
+  function spray(name, n) {
+    const p = patternOf(name), k = Math.max(0, n - p.from);
+    const up = Math.min(p.cap, k * p.climb);
+    if (p.climb <= 0 || k * p.climb <= p.cap) return [0, up];
+    const past = k - p.cap / p.climb;                 // bullets since the climb topped out
+    return [p.sway * Math.sin(past / p.every * Math.PI), up];
+  }
+
+  // the error from moving (degrees): none at walking speed or slower, all of it at a full run
+  function moveError(name, speed, crouch = false) {
+    const m = MOVE[kindOf(name)];
+    if (!(speed > m.acc)) return 0;
+    const f = Math.min(1, (speed - m.acc) / (RUN - m.acc));
+    return m.run * Math.pow(f, 0.9) * (crouch ? CROUCH : 1);
+  }
+
+  // the cone of the next bullet (degrees, no randomness): st = {n (into the spray), speed, crouch, ads}
+  //   -> {cone, parts: {spread: the cone from the spray, move, base}, scoped}
+  function cone(name, st) {
+    const p = patternOf(name), n = Math.max(0, st.n || 0);
+    const ads = !!st.ads, scoped = ads && p.scope !== undefined;
+    const base = (scoped ? p.scope : p.first) * (st.crouch ? CROUCH : 1);
+    const spread = Math.min(p.cone, n * p.grow) * (st.crouch ? CROUCH : 1) * (ads && !scoped ? ADS : 1);
+    let move = moveError(name, st.speed || 0, st.crouch);
+    if (scoped && kindOf(name) === 'sniper') move *= 1.5;          // a moving scope is worse, not better
+    return {cone: base + spread + move, parts: {spread, move, base}, scoped, ads};
+  }
+  // one shot -> where it goes, as degrees off your crosshair, and why
+  //   {right, up}: the offset; parts: {recoil: the pattern, spread, move, base}
+  function shot(name, st, rnd = Math.random) {
+    const c = cone(name, st), [sx, sy] = spray(name, Math.floor(Math.max(0, st.n || 0)));
+    const a = rnd() * 2 * Math.PI, r = c.cone * Math.sqrt(rnd());
+    const kick = c.ads && !c.scoped ? 0.85 : 1;
+    return {right: sx * kick + Math.cos(a) * r, up: sy * kick + Math.sin(a) * r, cone: c.cone,
+            parts: {recoil: Math.hypot(sx, sy) * kick, ...c.parts}};
+  }
+  // where the crosshair sits n bullets into a spray (n may be part-way back: in between two bullets)
+  function rides(name, n) {
+    if (!(n > 0)) return [0, 0];
+    const lo = Math.floor(n), f = n - lo, a = spray(name, lo), b = spray(name, lo + 1);
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  }
+  // a run's shots by how far into the spray they were: the first bullet, bullets 2-4, 5 and on
+  //   log: [{n, part}] -> {first, early, late: {n, hit (%), head (%)}} (null % with no shots)
+  function sprayStats(log) {
+    const g = {first: [0, 0, 0], early: [0, 0, 0], late: [0, 0, 0]};
+    for (const s of log || []) {
+      if (!s) continue;
+      const k = !(s.n > 0) ? 'first' : s.n <= 3 ? 'early' : 'late';
+      g[k][0]++;
+      if (s.part && s.part !== 'miss') g[k][1]++;
+      if (s.part === 'head') g[k][2]++;
+    }
+    const pct = (a, n) => (n ? Math.round(a / n * 1000) / 10 : null);
+    return Object.fromEntries(Object.entries(g).map(([k, [n, h, hd]]) => [k, {n, hit: pct(h, n), head: pct(hd, n)}]));
+  }
+
+  // a look direction turned by [right, up] degrees -> a unit vector (yaw 0 looks along -z, like the drills)
+  function aimed(yaw, pitch, right, up) {
+    const y = yaw + right * D2R, pt = Math.max(-1.55, Math.min(1.55, pitch + up * D2R));
+    return [Math.sin(y) * Math.cos(pt), Math.sin(pt), -Math.cos(y) * Math.cos(pt)];
+  }
+
+  // the visual kick of a shot: the gun jumps back and up, and the crosshair rides the pattern
+  function kick(name) {
+    const k = kindOf(name);
+    return {pistol: {back: 0.035, up: 5}, smg: {back: 0.018, up: 2.5}, rifle: {back: 0.028, up: 3.5}, shotgun: {back: 0.07, up: 9},
+            sniper: {back: 0.09, up: 11}, heavy: {back: 0.02, up: 2}}[k];
+  }
+
+  // ---------------------------------------------------------------- the gun in your hand
+  // A simple gun made of boxes (Nexus's own shapes, no files from the game): per kind, in the gun's own frame
+  // (x right, y up, z back towards you; metres), and the colour of each part. The hand and sleeve hold it.
+  const C_GUN = [0.17, 0.18, 0.21], C_METAL = [0.34, 0.36, 0.4], C_ACC = [0.98, 0.3, 0.42], C_HAND = [0.76, 0.6, 0.5],
+        C_SLEEVE = [0.12, 0.42, 0.4];
+  // [cx, cy, cz, sx, sy, sz, colour]
+  const SHAPES = {
+    rifle: [[0, 0, 0, 0.055, 0.07, 0.42, C_GUN], [0, 0.01, -0.33, 0.026, 0.026, 0.26, C_METAL], [0, -0.075, -0.05, 0.04, 0.12, 0.06, C_GUN],
+            [0, -0.07, 0.11, 0.04, 0.1, 0.045, C_GUN], [0, 0, 0.3, 0.05, 0.08, 0.2, C_GUN], [0, 0.05, 0.02, 0.02, 0.025, 0.14, C_ACC]],
+    smg: [[0, 0, 0, 0.05, 0.065, 0.3, C_GUN], [0, 0.005, -0.22, 0.024, 0.024, 0.16, C_METAL], [0, -0.09, -0.02, 0.035, 0.15, 0.05, C_GUN],
+          [0, -0.065, 0.09, 0.04, 0.09, 0.045, C_GUN], [0, -0.01, 0.21, 0.035, 0.05, 0.13, C_GUN], [0, 0.045, 0, 0.018, 0.02, 0.1, C_ACC]],
+    pistol: [[0, 0.02, -0.04, 0.038, 0.045, 0.2, C_GUN], [0, 0.025, -0.15, 0.018, 0.018, 0.04, C_METAL], [0, -0.05, 0.04, 0.036, 0.11, 0.05, C_GUN],
+             [0, 0.048, -0.04, 0.012, 0.012, 0.16, C_ACC]],
+    shotgun: [[0, 0, 0, 0.065, 0.075, 0.38, C_GUN], [0, 0.015, -0.33, 0.035, 0.035, 0.3, C_METAL], [0, -0.03, -0.22, 0.045, 0.04, 0.12, C_GUN],
+              [0, -0.07, 0.1, 0.04, 0.1, 0.045, C_GUN], [0, -0.01, 0.3, 0.05, 0.08, 0.2, C_GUN], [0, 0.05, 0, 0.02, 0.02, 0.12, C_ACC]],
+    sniper: [[0, 0, 0, 0.055, 0.07, 0.5, C_GUN], [0, 0.01, -0.45, 0.024, 0.024, 0.4, C_METAL], [0, 0.085, -0.02, 0.05, 0.05, 0.26, C_METAL],
+             [0, -0.07, 0.12, 0.04, 0.1, 0.045, C_GUN], [0, 0, 0.34, 0.05, 0.08, 0.22, C_GUN], [0, 0.085, -0.16, 0.054, 0.054, 0.02, C_ACC]],
+    heavy: [[0, 0, 0, 0.09, 0.1, 0.48, C_GUN], [0, 0, -0.4, 0.05, 0.05, 0.32, C_METAL], [0, -0.11, -0.04, 0.06, 0.12, 0.14, C_GUN],
+            [0, -0.08, 0.14, 0.045, 0.1, 0.05, C_GUN], [0, 0.065, 0, 0.025, 0.025, 0.2, C_ACC]],
+  };
+  const HANDS = [[0, -0.1, 0.12, 0.06, 0.06, 0.09, C_HAND], [0, -0.16, 0.24, 0.085, 0.085, 0.26, C_SLEEVE]];
+  const SUPPORT = [[0, -0.06, -0.17, 0.06, 0.05, 0.08, C_HAND], [-0.05, -0.12, -0.05, 0.08, 0.08, 0.26, C_SLEEVE]];
+  function shape(name) {
+    const k = kindOf(name);
+    return SHAPES[k].concat(HANDS, k === 'pistol' ? SUPPORT.map(b => [b[0], b[1] - 0.01, b[2] + 0.17, b[3], b[4], b[5], b[6]]) : SUPPORT);
+  }
+  // where the gun sits in front of your eyes (camera frame: x right, y up, -z ahead), hip and down the sights
+  const HIP = {x: 0.15, y: -0.16, z: -0.52}, SIGHTS = {x: 0, y: -0.075, z: -0.68};
+
+  // the boxes posed in front of the camera -> [{col, P: [x, z, y, …] per vertex, N: the same for normals}] (the
+  // agent shader of map3d.js reads (x, z, y): q.x right, q.z up, q.y back). pose: {ads (0..1), back, up (degrees),
+  // bobX, bobY, left (true: left-handed)}
+  function posed(name, pose = {}) {
+    const a = Math.max(0, Math.min(1, pose.ads || 0)), hand = pose.left ? -1 : 1;
+    const ox = (HIP.x + (SIGHTS.x - HIP.x) * a) * hand + (pose.bobX || 0), oy = HIP.y + (SIGHTS.y - HIP.y) * a + (pose.bobY || 0);
+    const oz = HIP.z + (SIGHTS.z - HIP.z) * a + (pose.back || 0);
+    const pitch = (pose.up || 0) * D2R, cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const yaw = -0.06 * (1 - a) * hand, cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const rot = ([x, y, z]) => {                       // the muzzle up by pitch (around x), then a little inward (around y)
+      const y1 = y * cp + z * sp, z1 = -y * sp + z * cp;
+      return [x * cy + z1 * sy, y1, -x * sy + z1 * cy];
+    };
+    const groups = new Map();
+    for (const [cx, cy0, cz, sx, sy0, sz, col] of shape(name)) {
+      const key = col.join(',');
+      if (!groups.has(key)) groups.set(key, {col, P: [], N: []});
+      const g = groups.get(key), hx = sx / 2, hy = sy0 / 2, hz = sz / 2;
+      for (const [n, u, v] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+                               [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]]) {
+        const c = [cx * hand + n[0] * hx, cy0 + n[1] * hy, cz + n[2] * hz];
+        const du = [u[0] * hx, u[1] * hy, u[2] * hz], dv = [v[0] * hx, v[1] * hy, v[2] * hz];
+        const corner = (s, t) => [c[0] + du[0] * s + dv[0] * t, c[1] + du[1] * s + dv[1] * t, c[2] + du[2] * s + dv[2] * t];
+        const q = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+        const nn = rot(n);
+        for (const k of [0, 1, 2, 0, 2, 3]) {
+          const w = rot(q[k]);
+          g.P.push(w[0] + ox, w[2] + oz, w[1] + oy);
+          g.N.push(nn[0], nn[2], nn[1]);
+        }
+      }
+    }
+    return [...groups.values()];
+  }
+
+  const api = {KIND, MOVE, PATTERNS, RUN, kindOf, patternOf, settle, spray, moveError, cone, shot, rides, sprayStats, aimed, kick,
+               shape, posed};
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.NexusGunFeel = api;
+})(typeof window !== 'undefined' ? window : this);

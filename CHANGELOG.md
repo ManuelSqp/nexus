@@ -4,6 +4,21 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.17.0
+- **Aim on maps: the guns feel like guns.** Every gun now has recoil and a spray: a rifle's first bullet goes where you
+  aim, the next ones climb, then the spray swings left and right while it opens up; stop shooting for a moment and the
+  gun settles back to an accurate first bullet. The crosshair rides the spray like in the game. Moving makes your shots
+  go wide depending on the gun (SMGs forgive more than rifles, snipers less), crouching helps a little, and pressing the
+  opposite key (a counter-strafe) stops you faster than letting go. Aiming down sights tightens rifles and SMGs; a
+  sniper is only exact scoped.
+- **Your gun in your hand.** A Nexus gun model for every kind of gun (no files from the game): it kicks with each shot,
+  bobs as you run, comes up when you aim down sights and dips while you reload. Options in a drill: show it or not,
+  left-handed, and a crosshair that opens up with the firing error.
+- **What your shots did.** The results show how often your first bullet hit, bullets 2–4, and bullet 5 on (and the
+  headshots), and how many of the shots you stopped for came from a counter-strafe. Kept with each run.
+- The spray patterns are Nexus's own, made from what's publicly known about the game's guns: close, not identical.
+  They're all in one table (`gunfeel.js`) to tune.
+
 ## 5.16.5
 - **Passkeys, second fix.** Adding one still said "made for a different address" when the reverse proxy didn't pass
   on that the browser uses https. Nexus now always accepts the https address of the host the passkey belongs to

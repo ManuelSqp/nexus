@@ -42,12 +42,17 @@
 // on the minimap, after 60 s the rep is missed and you're put there. Each rep starts where the last one ended, so it's
 // a walk through the map. No shooting, no reading against the clock: the callout stays on the screen.
 // The spots and routes come from the fights in all replays of the map (stats/drills.py spots()).
+// 5.17: the guns feel like guns (gunfeel.js): recoil and spray (the crosshair rides it, the gun settles when you tap),
+// first-shot accuracy, the error from moving per kind of gun, counter-strafing (the opposite key brakes harder than
+// letting go), and the gun in your hand (Options: show it, left-handed; the crosshair can show the firing error).
+// Every shot is kept (shotLog: how far into the spray, how fast you moved, how far your crosshair was off his head).
 (function () {
   'use strict';
   const C = window.NEXUS_MAP3D;
   if (!C || !C.drill) return;
   const MODE = C.mode || 'death', D = C.drill, SP = C.spot || null, O = C.opts || {};
   const NM = window.NexusMotion, KB = window.NexusKeys, AI = window.NexusDrillAI;
+  const GF = window.NexusGunFeel;            // 5.17
   const $ = id => document.getElementById(id);
   const T = s => (window.vcT ? window.vcT(s) : s);
   const V = () => window.nexusMap3D;
@@ -60,9 +65,11 @@
   const hexRgb = hx => /^#[0-9a-f]{6}$/i.test(hx || '') ? [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16) / 255) : null;
   const ENEMY = hexRgb((C.targets || {}).enemy) || [0.86, 0.3, 0.36];
   const HEAD_ON = hexRgb((C.targets || {}).color) || [1, 0.22, 0.28];
-  // moving like Valorant (m/s): running, walking, crouching; how fast you speed up and stop; above ACCURATE the
-  // first shot goes wide (up to SPREAD degrees at full speed)
-  const RUN = 6.75, WALK = 3.6, CROUCH = 2.4, ACCEL = 40, STOP = 55, ACCURATE = 1.75, SPREAD = 6;
+  // moving like Valorant (m/s): running, walking, crouching; how fast you speed up and stop (5.17: COUNTER when you
+  // press the opposite key: a counter-strafe); above ACCURATE a rifle's shots go wide (gunfeel.js: per kind of gun;
+  // without it, up to SPREAD degrees at full speed)
+  const RUN = 6.75, WALK = 3.6, CROUCH = 2.4, ACCEL = 40, STOP = 55, COUNTER = 90, ACCURATE = 1.75, SPREAD = 6;
+  const CS_S = 0.35;                        // s: a shot this soon after a counter-strafe counts as one
   const MOVING = MODE === 'attack' || MODE === 'clear' || MODE === 'entry' || MODE === 'retake' || MODE === 'lineup' || MODE === 'walk';
   const WALKS = MODE === 'walk';            // 4.94: walk the map
   const WALK_HINT = 20, WALK_OUT = 60, WALK_NEAR = 3.5, WALK_MIN = 14;   // s, s, m (there), m (a target this far at least)
@@ -77,16 +84,20 @@
   const NFOES = O.foes || 2, DEFUSE = O.defuse || 7;
   const canvas = $('m3-canvas');
   let keys = KB.normalize(C.keys, C.defaults);
-  const opt = {speed: 1, heads: true, reps: O.reps || 10, replay: true};
+  // 5.17: gun (your gun in your hand), left (left-handed), fe (the crosshair shows the firing error)
+  const opt = {speed: 1, heads: true, reps: O.reps || 10, replay: true, gun: true, left: false, fe: false};
+  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe'];   // kept for every kind of drill (the rest: your deaths only)
   if (MODE === 'death') try { Object.assign(opt, JSON.parse(localStorage.getItem('nexus.drill') || '{}')); } catch (e) {}
   else try {
     const o = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
     opt.heads = o.heads !== false; opt.replay = o.replay !== false;
+    opt.gun = o.gun !== false; opt.left = o.left === true; opt.fe = o.fe === true;
   } catch (e) {}
   const saveOpt = () => {
     try {
       const old = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
-      localStorage.setItem('nexus.drill', JSON.stringify(MODE === 'death' ? opt : Object.assign(old, {heads: opt.heads, replay: opt.replay})));
+      const mine = Object.fromEntries(SHARED.map(k => [k, opt[k]]));
+      localStorage.setItem('nexus.drill', JSON.stringify(MODE === 'death' ? opt : Object.assign(old, mine)));
     } catch (e) {}
   };
   const REPLAY_S = 3, REPLAY_SPEED = 0.75, TRAIL_S = 4;   // the death replay: the last 3 s, a bit slowed down
@@ -111,7 +122,8 @@
              hides: [], deaths: 0, kills: 0, spike: null, defusing: false, lefts: [],
              U: [], hp: HP_ME, revealed: 0, slowed: false, burnt: 0, utilReps: 0, teamUtil: 0,
              kit: {}, anchor: {}, tp: null, fast: 0, fastMult: 1, casts: 0, toast: '', toastT: 0,
-             trail: [], rp: null, heard: false};
+             trail: [], rp: null, heard: false,
+             spray: 0, lastShot: -9, kick: {back: 0, up: 0}, adsT: 0, shotLog: [], bob: 0};   // 5.17
 
   // ------------------------------------------------------------------------------------------ where you stand
   function home() {                       // where a rep starts: [x, y, z, yaw]
@@ -559,14 +571,22 @@
     if (S.ammo <= 0) { startReload(); return; }
     S.ammo--; S.next = now + 1 / gun.rate;
     const o = eye(), sp = speed();
-    let d = look();
-    if (sp > ACCURATE) {                                   // moving: the shot goes wide
+    let d = look(), err = null;
+    const off = aimOff();                                  // 5.17: your crosshair (not the bullet) off his head
+    if (GF) {                                              // 5.17: the gun's pattern, its cone, your movement
+      S.spray = GF.settle(S.spray, now - S.lastShot, gun.name, 1 / gun.rate);
+      err = GF.shot(gun.name, {n: S.spray, speed: sp, crouch: S.me.crouch, ads: S.ads});
+      d = GF.aimed(S.yaw, S.pitch, err.right, err.up);
+      const k = GF.kick(gun.name);
+      S.kick.back = k.back; S.kick.up = k.up;
+    } else if (sp > ACCURATE) {                            // moving: the shot goes wide
       const cone = Math.min(SPREAD, (sp - ACCURATE) / (RUN - ACCURATE) * SPREAD) * D2R * (S.me.crouch ? 0.6 : 1);
       const a = Math.random() * 2 * Math.PI, r = Math.tan(Math.sqrt(Math.random()) * cone);
       const side = norm(cross(d, [0, 1, 0])), up = norm(cross(side, d));
       d = norm(add(add(d, side, Math.cos(a) * r), up, Math.sin(a) * r));
     }
-    if (MOVING) S.shots.push({sp, still: S.me.still});
+    const cs = S.t - (S.me.cs ?? -99) < CS_S && sp <= ACCURATE;   // 5.17: stopped by a counter-strafe
+    if (MOVING) S.shots.push({sp, still: S.me.still, cs});
     let hit = null;
     for (const f of S.foes) {
       if (f.dead || hiding(f)) continue;
@@ -585,11 +605,27 @@
     }
     const part = hit ? hit[1] : 'miss';
     if (!S.first) { S.first = part; S.firsts[part]++; }
-    marker(part, MOVING && sp > ACCURATE);
+    if (MODE !== 'track' && S.shotLog.length < 2000)      // 5.17: every shot, for the error graph and the results
+      S.shotLog.push({t: S.t, n: err ? Math.round(S.spray) : 0, part, sp: Math.round(sp * 100) / 100, off, cs,
+                      ...(err ? {cone: err.cone, ...err.parts} : {})});
+    if (GF) { S.spray += 1; S.lastShot = now; }
+    marker(part, err ? err.parts.move > 0.05 : MOVING && sp > ACCURATE);
     if (!hit || MODE === 'track') return;
     const f = hit[0];
     f.hp -= gun[part] || 0;
     if (part === 'head' ? (opt.heads || f.hp <= 0) : (!opt.heads && f.hp <= 0)) kill(f);
+  }
+  // 5.17: how far your crosshair was off the nearest enemy's head (degrees), or null with nobody in view
+  function aimOff() {
+    let best = null;
+    for (const f of S.foes) {
+      if (f.dead || hiding(f) || f.seen === null) continue;
+      const hd = hitboxes(f)[0];
+      if (!hd) continue;
+      const a = angleTo(hd[1]);
+      if (best === null || a < best) best = a;
+    }
+    return best === null ? null : Math.round(best * 100) / 100;
   }
   function startReload() {
     const now = performance.now() / 1000;
@@ -621,6 +657,7 @@
     S.t = MODE === 'death' ? D.t0 : 0; S.lastT = S.t; S.t0 = S.t;
     place(home());
     S.dead = false; S.ammo = gun.mag; S.reload = 0; S.next = 0; S.first = null; S.flash = 0; S.msg = '';
+    S.spray = 0; S.lastShot = -9; S.kick = {back: 0, up: 0};
     S.foes = []; S.spike = null; S.defusing = false; S.heard = false; S.trail = []; S.rp = null;
     S.U = []; S.hp = HP_ME; S.revealed = 0; S.slowed = false;
     resetKit();
@@ -936,7 +973,7 @@
   }
   function restart() {
     S.reps = []; S.firsts = {head: 0, body: 0, legs: 0, miss: 0}; S.offs = []; S.saved = false; S.styles = {}; S.histHasMe = false; S.placed = []; S.luErr = [];
-    S.shots = []; S.deaths = 0; S.kills = 0; startRep();
+    S.shots = []; S.deaths = 0; S.kills = 0; S.shotLog = []; startRep();
   }
   function watch() {
     if (MODE !== 'death' || !S.R) return;
@@ -960,7 +997,9 @@
     const L = Math.hypot(wx, wz);
     const tx = L ? wx / L * max : 0, tz = L ? wz / L * max : 0;
     const dvx = tx - m.vx, dvz = tz - m.vz, dv = Math.hypot(dvx, dvz);
-    const a = (tx * m.vx + tz * m.vz < 0 || Math.hypot(tx, tz) < Math.hypot(m.vx, m.vz)) ? STOP : ACCEL;
+    const counter = L > 0 && tx * m.vx + tz * m.vz < 0;   // 5.17: the opposite key: a counter-strafe brakes harder
+    if (counter && Math.hypot(m.vx, m.vz) > ACCURATE) m.cs = S.t;
+    const a = counter ? COUNTER : Math.hypot(tx, tz) < Math.hypot(m.vx, m.vz) ? STOP : ACCEL;
     if (dv > 1e-6) { const s = Math.min(dv, a * dt); m.vx += dvx / dv * s; m.vz += dvz / dv * s; }
     if (!L) m.still += dt; else m.still = 0;
     const nx = m.x + m.vx * dt, nz = m.z + m.vz * dt;
@@ -1013,8 +1052,36 @@
     }
     if (S.reload && now >= S.reload) { S.reload = 0; S.ammo = gun.mag; }
     S.flash = Math.max(0, S.flash - dt / 1.6);
+    S.kick.back *= Math.exp(-dt * 16); S.kick.up *= Math.exp(-dt * 12);          // 5.17: the gun settles back
+    S.adsT += ((S.ads ? 1 : 0) - S.adsT) * Math.min(1, dt * 12);
+    S.bob += dt * speed();
     camera();
+    xhair();
     hud();
+  }
+  // 5.17: the crosshair rides the spray (and settles with the gun); with "firing error" its lines open to the cone
+  const XH = $('dr-xh'), XHL = XH ? [...XH.children] : [];
+  function xhair() {
+    if (!XH || !GF) return;
+    const n = S.phase === 'run' ? GF.settle(S.spray, performance.now() / 1000 - S.lastShot, gun.name, 1 / gun.rate) : 0;
+    const [r, u] = GF.rides(gun.name, n);
+    const h = canvas.clientHeight || 1, half = Math.tan(VFOV / zoom() * D2R / 2);
+    const px = deg => Math.tan(deg * D2R) / half * h / 2;
+    XH.style.transform = r || u ? `translate(${px(r).toFixed(1)}px, ${(-px(u)).toFixed(1)}px)` : '';
+    const fe = opt.fe ? px(GF.cone(gun.name, {n, speed: speed(), crouch: S.me.crouch, ads: S.ads}).cone) : 0;
+    const t = fe > 0.5 ? [`translateX(${-fe}px)`, `translateX(${fe}px)`, `translateY(${-fe}px)`, `translateY(${fe}px)`] : ['', '', '', ''];
+    XHL.forEach((el, i) => { el.style.transform = t[i]; });
+  }
+  // 5.17: your gun in your hand (gunfeel.js posed(), drawn by map3d.js): it kicks with each shot, bobs as you run,
+  // comes up to your eyes when you aim down sights (a scoped sniper: the scope only) and dips while you reload
+  function viewmodel() {
+    if (!GF || !opt.gun || WALKS || LINEUP || S.dead || !['ready', 'count', 'run', 'between', 'hold'].includes(S.phase)) return null;
+    const sniper = GF.kindOf(gun.name) === 'sniper';
+    if (sniper && S.adsT > 0.5) return null;
+    const rel = S.reload > performance.now() / 1000 ? 1 : 0, sp = Math.min(1, speed() / RUN);
+    return {fov: 68, groups: GF.posed(gun.name, {ads: sniper ? 0 : S.adsT, back: S.kick.back, up: S.kick.up - rel * 18,
+                                                bobX: Math.sin(S.bob * 1.7) * 0.012 * sp, bobY: -Math.abs(Math.cos(S.bob * 1.7)) * 0.01 * sp - rel * 0.05,
+                                                left: opt.left})};
   }
   function trackTick(dt) {
     const tr = S.track, f = S.foes[0], o = eye(), d = look();
@@ -1355,6 +1422,14 @@
       out.deaths = S.deaths; out.kills = S.kills;
     }
     if (MODE === 'track' && S.track) out.body = S.track.all ? S.track.body / S.track.all * 100 : 0;
+    if (GF && S.shotLog.length) {                    // 5.17: the first bullet, bullets 2-4, 5 and on (% that hit)
+      const sp = GF.sprayStats(S.shotLog);
+      for (const k of ['first', 'early', 'late']) if (sp[k].hit !== null) out[k + '_hit'] = sp[k].hit;
+    }
+    if (MOVING && S.shots.length) {                  // 5.17: of the shots you stopped for, how many by a counter-strafe
+      const st = S.shots.filter(s => s.sp <= ACCURATE);
+      if (st.length) out.cs = st.filter(s => s.cs).length / st.length * 100;
+    }
     if (MODE === 'retake' && S.lefts.length) out.left = median(S.lefts);
     return out;
   }
@@ -1395,7 +1470,14 @@
     if (MOVING && !LINEUP && !WALKS) {
       const sh = S.shots, st = sh.filter(s => s.sp <= ACCURATE);
       const stopT = avg(st.filter(s => s.still > 0).map(s => s.still * 1000));
-      facts.push(`<div><b>${esc(T('Stopped when you shot'))}</b><p>${sh.length ? `${Math.round(st.length / sh.length * 100)} % ${esc(T('of your shots'))}${stopT !== null ? ` · ${esc(T('after'))} ${Math.round(stopT)} ms` : ''}` : '–'}</p></div>`);
+      const cs = st.filter(s => s.cs).length;
+      facts.push(`<div><b>${esc(T('Stopped when you shot'))}</b><p>${sh.length ? `${Math.round(st.length / sh.length * 100)} % ${esc(T('of your shots'))}${stopT !== null ? ` · ${esc(T('after'))} ${Math.round(stopT)} ms` : ''}${st.length ? ` · ${Math.round(cs / st.length * 100)} % ${esc(T('by counter-strafing'))}` : ''}` : '–'}</p></div>`);
+    }
+    if (GF && S.shotLog.length >= 3 && !LINEUP && !WALKS) {   // 5.17: how your sprays went
+      const sp = GF.sprayStats(S.shotLog), one = (k, label) => sp[k].n
+        ? `<span>${esc(T(label))} <b>${Math.round(sp[k].hit)} %</b> <small class="muted">(${esc(T('head'))} ${Math.round(sp[k].head)} %)</small></span>` : '';
+      facts.push(`<div class="dr-wide"><b>${esc(T('Hits by bullet'))}</b><p>${[one('first', 'first bullet'), one('early', 'bullets 2–4'), one('late', 'bullet 5 and on')].filter(Boolean).join(' · ')}</p>` +
+        `<p class="muted small">${esc(T(sp.late.n && sp.first.n && sp.late.hit < sp.first.hit - 25 ? 'Your long sprays lose most of their bullets: tap or burst, and let the gun settle.' : 'Tap, burst, or spray: the gun settles after a short pause.'))}</p></div>`);
     }
     if (MODE === 'track' && S.track) {
       const bins = S.track.bins.map(b => (b && b[0] ? b[1] / b[0] : 0));
@@ -1534,6 +1616,7 @@
     el.hidden = false;
     $('dr-o-speed').value = String(opt.speed); $('dr-o-heads').checked = !!opt.heads; $('dr-o-reps').value = String(opt.reps);
     if ($('dr-o-replay')) $('dr-o-replay').checked = !!opt.replay;
+    for (const k of ['gun', 'left', 'fe']) if ($('dr-o-' + k)) $('dr-o-' + k).checked = !!opt[k];   // 5.17
     $('dr-o-speed').closest('label').hidden = MODE !== 'death';
     $('dr-o-reps').closest('label').hidden = MODE !== 'death';
     KB.editor($('dr-keys'), {keys, defaults: C.defaults || keys, actions: C.actions, api: C.keys_api, onSave: k => { keys = k; panel(); }});
@@ -1541,6 +1624,7 @@
   $('dr-opts').addEventListener('change', () => {
     opt.heads = $('dr-o-heads').checked;
     if ($('dr-o-replay')) opt.replay = $('dr-o-replay').checked;
+    for (const k of ['gun', 'left', 'fe']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17
     if (MODE === 'death') { opt.speed = +$('dr-o-speed').value || 1; opt.reps = +$('dr-o-reps').value || 10; }
     saveOpt(); hud(true);
   });
@@ -1562,7 +1646,7 @@
     $('dr-info').innerHTML = `<b translate="no">${esc(D.map)} · ${esc(title())}</b><small>${esc(T(diff))} · <span translate="no">${esc(gun.name)}</span> · ${esc(what)}</small>`;
   }
   if (C.anims && V().anims) V().anims(C.anims);
-  V().setLayer({tick, models, objects, radar, ready: () => camera()});
+  V().setLayer({tick, models, objects, radar, viewmodel, ready: () => camera()});
   V().setOpt('labels', false); V().setOpt('radar', true);    // like the game: the minimap in the corner (not saved)
   panel();
   load();
@@ -1574,7 +1658,9 @@
                                       spike: S.spike ? {...S.spike} : null, defusing: S.defusing,
                                       myhp: S.hp, revealed: S.t < S.revealed, slowed: S.slowed, util: S.U.length,
                                       walk: S.walkTo ? {label: S.walkTo.label, x: S.walkTo.x, y: S.walkTo.y, z: S.walkTo.z} : null,
-                                      walkLog: (S.walkLog || []).slice(), msg: S.msg}),
+                                      walkLog: (S.walkLog || []).slice(), msg: S.msg,
+                                      spray: S.spray, kick: {...S.kick}, shots: S.shotLog.length, cs: S.me.cs ?? null}),
+                       shotLog: () => S.shotLog.slice(), viewmodel,                       // 5.17
                        utilNow: () => S.U.map(u => ({type: u.type, agent: u.agent, t0: u.t0, t1: u.t1, x: u.x, z: u.z, arm: u.arm, live: NM.live(u, S.t), team: !!u.team})),
                        hitboxes: (i = 0) => (S.foes[i] ? hitboxes(S.foes[i]) : []),
                        aimAt: p => { const v = sub(p, eye()), L = Math.hypot(...v); S.yaw = Math.atan2(v[0], -v[2]); S.pitch = Math.asin(v[1] / L); },
