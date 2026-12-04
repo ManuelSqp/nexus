@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.16.4
+- Security (CodeQL): a passkey that doesn't check out gets a fixed sentence (another address, too slow, the
+  fingerprint/PIN step skipped) instead of the error's own text; the details are in the server log. The comms review's
+  "Round 1 starts at" is read with plain string checks instead of a regular expression that could be slow on odd input.
+  A test compares the passkey address exactly instead of with `in`.
+
 ## 5.16.3
 - **Passkeys behind the reverse proxy.** Adding a passkey failed with "The browser's answer didn't check out": Nginx
   Proxy Manager talks plain http to Nexus, so Nexus expected the passkey for `http://…` while the browser made it for

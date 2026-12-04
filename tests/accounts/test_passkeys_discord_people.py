@@ -146,12 +146,13 @@ def test_passkeys_behind_the_reverse_proxy(app, monkeypatch):  # noqa: F811 (fix
         return SimpleNamespace(credential_id=b"c2", credential_public_key=b"pk", sign_count=0)
     monkeypatch.setattr(webauthn, "verify_registration_response", fake)
     assert c.post("/account/passkeys", json={"credential": {"id": "x"}}, headers=h).get_json()["ok"]
-    assert "https://nexus.example.ch" in seen["expected_origin"] and seen["expected_rp_id"] == "nexus.example.ch"
+    assert seen["expected_origin"][0] == "https://nexus.example.ch" and seen["expected_rp_id"] == "nexus.example.ch"
     # a failure says why
     monkeypatch.setattr(webauthn, "verify_registration_response",
                         lambda **kw: (_ for _ in ()).throw(ValueError("Unexpected client data origin")))
     c.post("/account/passkeys/options", headers=h)
     r = c.post("/account/passkeys", json={"credential": {"id": "x"}}, headers=h)
-    assert r.status_code == 400 and "Unexpected client data origin" in r.get_json()["error"]
+    assert r.status_code == 400 and "made for a different address" in r.get_json()["error"]
+    assert "Unexpected client data origin" not in r.get_json()["error"]          # never the exception's own text
     from nexus.web import discordlogin
     assert discordlogin.AUTH

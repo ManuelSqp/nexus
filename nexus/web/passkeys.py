@@ -42,6 +42,20 @@ def site(store) -> tuple[str, list[str]]:
     return (u.hostname or "localhost"), origins
 
 
+def _why(e: Exception) -> str:
+    """What to tell the person when a new passkey doesn't check out (5.16.4: a fixed sentence, never the exception's
+    own text; the details are in the server log)."""
+    text = str(e).lower()
+    if "origin" in text or "rp id" in text or "rp_id" in text:
+        return ("The browser's answer didn't check out: the passkey was made for a different address. Open Nexus at "
+                "its normal https address and try again.")
+    if "challenge" in text:
+        return "The browser's answer didn't check out: it took too long or was sent twice. Try again."
+    if "verification" in text or "presence" in text:
+        return "The browser's answer didn't check out: the fingerprint, face or PIN step was skipped. Try again."
+    return "The browser's answer didn't check out. Try again; the server log (journalctl -u nexus) has the details."
+
+
 def keys_of(store, uid: int) -> list[dict]:
     return [dict(r) for r in store._all("SELECT id, cred_id, name, created, last_used FROM passkeys WHERE user_id = ? "
                                          "ORDER BY created", (uid,))]
@@ -77,7 +91,7 @@ def register(app, store, log_in) -> None:
                                                       expected_rp_id=rp_id)
         except Exception as e:                               # noqa: BLE001 (any malformed answer)
             app.logger.warning("passkey registration: %s (rp %s, origins %s)", e, rp_id, origin)
-            return jsonify(error=f"The browser's answer didn't check out: {str(e)[:160] or e.__class__.__name__}"), 400
+            return jsonify(error=_why(e)), 400
         name = " ".join(str(body.get("name") or "Passkey").split())[:60] or "Passkey"
         store._exec("INSERT INTO passkeys(user_id, cred_id, public_key, sign_count, name, created) VALUES(?, ?, ?, ?, ?, ?)",
                     (g.user.id, _b64(v.credential_id), v.credential_public_key, v.sign_count, name, now()))

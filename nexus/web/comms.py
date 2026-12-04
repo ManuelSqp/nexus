@@ -22,12 +22,17 @@ AUDIO = {".mp3", ".wav", ".m4a", ".ogg", ".opus", ".webm", ".flac", ".mp4", ".mk
 
 
 def _offset(s: str) -> float | None:
-    m = re.fullmatch(r"\s*(\d{1,3}):([0-5]\d)(?:\.(\d))?\s*|\s*(\d{1,5})\s*", s or "")
-    if not m:
+    """"2:15", "2:15.5" or "135" (seconds) -> seconds. 5.16.4: plain string checks, no regular expression (CodeQL)."""
+    s = (s or "").strip()[:12]
+    if s.isdigit() and len(s) <= 5:
+        return float(s)
+    mins, colon, rest = s.partition(":")
+    secs, dot, tenth = rest.partition(".")
+    if not colon or not mins.isdigit() or len(mins) > 3 or len(secs) != 2 or not secs.isdigit() or int(secs) > 59:
         return None
-    if m.group(4):
-        return float(m.group(4))
-    return int(m.group(1)) * 60 + int(m.group(2)) + (int(m.group(3)) / 10 if m.group(3) else 0)
+    if dot and not (len(tenth) == 1 and tenth.isdigit()):
+        return None
+    return int(mins) * 60 + int(secs) + (int(tenth) / 10 if dot else 0)
 
 
 def register(app, store, sr, get_team) -> None:
