@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 import requests
 from flask import flash, g, redirect, request, session, url_for
 
-from .security import note_login, record
+from .security import note_login, public_origin, record
 
 AUTH = "https://discord.com/oauth2/authorize"
 TOKEN = "https://discord.com/api/oauth2/token"
@@ -28,8 +28,7 @@ def configured(store) -> bool:
 
 def register(app, store, log_in) -> None:
     def redirect_uri() -> str:
-        base = (store.get("site_url") or "").strip().rstrip("/") or request.host_url.rstrip("/")
-        return base + url_for("discord_login_callback")
+        return public_origin() + url_for("discord_login_callback")      # 5.16.3: https behind the proxy
 
     @app.get("/login/discord")
     def discord_login():

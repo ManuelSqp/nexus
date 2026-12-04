@@ -62,6 +62,18 @@ def client_ip() -> str:
     return addr[:64]
 
 
+def public_origin() -> str:
+    """5.16.3: the address the person's browser shows (scheme://host), also behind the reverse proxy: Nginx Proxy
+    Manager talks plain http to Nexus and says "https" in X-Forwarded-Proto (it doesn't always send X-Forwarded-Host;
+    then the Host header is already the public one)."""
+    from . import _from_proxy
+    host, scheme = request.host, request.scheme
+    if _from_proxy(request.remote_addr or ""):
+        host = (request.headers.get("X-Forwarded-Host") or host).split(",")[0].strip()
+        scheme = (request.headers.get("X-Forwarded-Proto") or scheme).split(",")[0].strip().lower()
+    return f"{scheme if scheme in ('http', 'https') else 'https'}://{host}"
+
+
 def record(store, kind: str, user=None, username: str = "", detail: str = "") -> None:
     """One line in the security log (never fails the request that writes it)."""
     try:

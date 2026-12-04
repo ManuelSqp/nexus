@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 
 from flask import flash, g, jsonify, redirect, render_template, request, session, url_for
 
-from .security import note_login, record
+from .security import note_login, public_origin, record
 from .store import now
 
 CHALLENGE_S = 300
@@ -30,11 +30,16 @@ def _unb64(s: str) -> bytes:
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
-def site(store) -> tuple[str, str]:
-    """(rp_id, origin): the host name and the address passkeys belong to."""
-    base = (store.get("site_url") or "").strip().rstrip("/") or request.host_url.rstrip("/")
-    u = urlparse(base)
-    return (u.hostname or "localhost"), f"{u.scheme}://{u.netloc}"
+def site(store) -> tuple[str, list[str]]:
+    """(rp_id, origins): the host name passkeys belong to and the addresses accepted for it. 5.16.3: the address the
+    browser shows (https behind the reverse proxy), not the plain-http one the proxy talks to Nexus with."""
+    here = public_origin()
+    u = urlparse(here)
+    origins = [here]
+    saved = (store.get("site_url") or "").strip().rstrip("/")
+    if saved and urlparse(saved).hostname == u.hostname and saved not in origins:
+        origins.append(saved)
+    return (u.hostname or "localhost"), origins
 
 
 def keys_of(store, uid: int) -> list[dict]:
@@ -71,7 +76,8 @@ def register(app, store, log_in) -> None:
                                                       expected_challenge=_unb64(st["c"]), expected_origin=origin,
                                                       expected_rp_id=rp_id)
         except Exception as e:                               # noqa: BLE001 (any malformed answer)
-            return jsonify(error=f"The browser's answer didn't check out ({e.__class__.__name__})."), 400
+            app.logger.warning("passkey registration: %s (rp %s, origins %s)", e, rp_id, origin)
+            return jsonify(error=f"The browser's answer didn't check out: {str(e)[:160] or e.__class__.__name__}"), 400
         name = " ".join(str(body.get("name") or "Passkey").split())[:60] or "Passkey"
         store._exec("INSERT INTO passkeys(user_id, cred_id, public_key, sign_count, name, created) VALUES(?, ?, ?, ?, ?, ?)",
                     (g.user.id, _b64(v.credential_id), v.credential_public_key, v.sign_count, name, now()))

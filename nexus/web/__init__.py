@@ -62,7 +62,7 @@ from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
 from .twofactor import begin as two_factor_begin, register as register_two_factor
 from .. import docstore
-from .security import note_login, record as security_log, register as register_security, wants_login_mail
+from .security import note_login, public_origin, record as security_log, register as register_security, wants_login_mail
 from .models import choices as model_choices, last_choice, picked as picked_model
 
 # one-click tags on the notes page (they add the words to the note; your own sentence is still the best part)
@@ -449,11 +449,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     def _remember_site() -> None:
         """The address people open Nexus at (4.16), for links in Discord posts sent from background jobs
         (check-in reminder). Behind a reverse proxy on this machine or the LAN: the forwarded host."""
-        host, scheme = request.host, request.scheme
-        if _from_proxy(request.remote_addr) and request.headers.get("X-Forwarded-Host"):
-            host = request.headers["X-Forwarded-Host"].split(",")[0].strip()
-            scheme = (request.headers.get("X-Forwarded-Proto") or "https").split(",")[0].strip()
-        url = f"{scheme}://{host}"
+        url = public_origin()                       # 5.16.3: also https behind a proxy without X-Forwarded-Host
+        scheme, host = url.split("://", 1)
         if scheme in ("http", "https") and host and _site.get("url") != url:
             _site["url"] = url
             if store.get("site_url") != url:
