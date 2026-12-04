@@ -142,12 +142,12 @@
             px: canvas.height / 2 / Math.tan(71 * D2R / 2) / q[3]};   // pixels per metre at that distance
   }
   function draw() {
-    const dpr = window.devicePixelRatio || 1, w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    const dpr = (window.devicePixelRatio || 1) * (me.res || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);   // 5.18: me.res (render scale)
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; over.width = w; over.height = h; }
     gl.viewport(0, 0, w, h);
     gl.clearColor(0.55, 0.62, 0.72, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!mesh) return;
-    VP = mul(persp((me.fov || 71) * D2R, w / h, 0.05, 600), viewM());   // 4.51: me.fov (the drills zoom when aiming down sights)
+    VP = mul(persp((me.fov || 71) * D2R, me.aspect || w / h, 0.05, 600), viewM());   // 4.51: me.fov (the drills zoom when aiming down sights); 5.18: me.aspect (4:3 stretched)
     if (G && G.ready) drawGame();
     else {
       gl.useProgram(prog);

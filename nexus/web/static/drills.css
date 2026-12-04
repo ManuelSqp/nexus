@@ -159,3 +159,7 @@
 .dc .dc-goal{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4}
 .dc .dc-goal.done{stroke:var(--good,#5fe0c6)}
 .dc .dc-goal-l{fill:var(--muted);font-size:10px;font-family:var(--font-num,inherit)}
+/* 5.18: the live error graph and the FPS meter */
+.m3-stage canvas.dr-err{position:absolute;inset:auto auto 12px 12px;width:240px;height:96px;background:rgba(13,14,23,.86);border-radius:12px;z-index:3;pointer-events:none}
+.dr-fps{position:absolute;right:12px;top:12px;background:rgba(13,14,23,.86);border-radius:8px;padding:3px 9px;font:600 12px/1.4 ui-monospace,monospace;color:#c9cde0;z-index:3;pointer-events:none}
+@media (max-width:700px){.m3-stage canvas.dr-err{width:180px;height:80px}}

@@ -111,7 +111,7 @@ def test_drill_uses_it():
               "d = GF.aimed(S.yaw, S.pitch, err.right, err.up);", "COUNTER = 90", "const a = counter ? COUNTER :",
               "function viewmodel()", "V().setLayer({tick, models, objects, radar, viewmodel,", "function xhair()",
               "function aimOff()", "S.shotLog.push(", "GF.sprayStats(S.shotLog)", "'by counter-strafing'",
-              "const SHARED = ['heads', 'replay', 'gun', 'left', 'fe'];"):
+              "const SHARED = ['heads', 'replay', 'gun', 'left', 'fe'"):
         assert x in js, x
     m3 = (STATIC / "map3d.js").read_text()
     assert "function drawViewmodel(vm, asp)" in m3 and "if (layer && layer.viewmodel) drawViewmodel(" in m3

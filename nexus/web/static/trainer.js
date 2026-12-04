@@ -46,6 +46,20 @@
   }
   sensIn.addEventListener('input', saveSetup);
   dpiIn.addEventListener('input', saveSetup);
+  // 5.18: your sensitivity from another game (gunfeel.js: each game's degrees per mouse count): the same cm per 360°
+  (function () {
+    const GF = window.NexusGunFeel, sel = $('tr-conv-game'), inp = $('tr-conv-sens'), out = $('tr-conv-out'), use = $('tr-conv-use');
+    if (!GF || !sel || !inp) return;
+    sel.innerHTML = GF.GAMES.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('');
+    const calc = () => {
+      const v = GF.convert(parseFloat(inp.value), sel.value), dpi = parseInt(dpiIn.value, 10), cm = GF.cm360(v, dpi);
+      out.innerHTML = v ? `VALORANT <b>${v}</b>${cm ? ` · <b>${cm}</b> cm / 360°` : ''}` : '';
+      use.disabled = !v;
+      return v;
+    };
+    sel.addEventListener('change', calc); inp.addEventListener('input', calc);
+    use.addEventListener('click', () => { const v = calc(); if (!v) return; sensIn.value = String(v); saveSetup(); });
+  })();
 
   // ------------------------------------------------------------------ crosshair (like Valorant's primary crosshair)
   // Sizes in screen pixels like in Valorant. A Valorant crosshair code (Settings › Crosshair › Import/Export) can be

@@ -24,6 +24,8 @@
     <div class="dr-msg" id="dr-msg" hidden aria-live="polite"></div>
     <div class="dr-ammo dr-box" id="dr-ammo"></div>
     <div class="dr-move dr-box" id="dr-move" hidden></div>
+    <canvas class="dr-err" id="dr-err" hidden aria-label="Your last shots: the gun's error and your aim"></canvas>
+    <div class="dr-fps" id="dr-fps" hidden translate="no"></div>
     <div class="dr-panel" id="dr-panel" hidden></div>
 
     <section class="dr-opts" id="dr-opts" hidden aria-label="Options and keys">
@@ -36,6 +38,12 @@
       <label class="dr-check"><input type="checkbox" id="dr-o-gun"> Show your gun in your hand</label>
       <label class="dr-check"><input type="checkbox" id="dr-o-left"> Left-handed</label>
       <label class="dr-check"><input type="checkbox" id="dr-o-fe"> Crosshair shows the firing error</label>
+      <label class="dr-check"><input type="checkbox" id="dr-o-graph"> Live error graph (why you miss)</label>
+      <label>Gun field of view <input type="range" id="dr-o-vmfov" min="50" max="90" step="1"> <b id="dr-o-vmfov-v"></b></label>
+      <h3>Video</h3>
+      <label>Render scale <select id="dr-o-res"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></label>
+      <label class="dr-check"><input type="checkbox" id="dr-o-stretch"> 4:3 stretched (103° across, like the game)</label>
+      <label class="dr-check"><input type="checkbox" id="dr-o-fps"> Show frames per second (and 1 % lows)</label>
       <h3>Your keys</h3>
       <div id="dr-keys"></div>
     </section>
