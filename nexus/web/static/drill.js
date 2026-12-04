@@ -46,6 +46,9 @@
 // first-shot accuracy, the error from moving per kind of gun, counter-strafing (the opposite key brakes harder than
 // letting go), and the gun in your hand (Options: show it, left-handed; the crosshair can show the firing error).
 // Every shot is kept (shotLog: how far into the spray, how fast you moved, how far your crosshair was off his head).
+// 5.18: the live error graph (each shot: the gun's error from moving and from the spray, and how far off your
+// crosshair was; why each miss happened), an FPS meter with 1 % lows, and video settings: render scale, 4:3
+// stretched (103° across, like the game), the gun's field of view.
 (function () {
   'use strict';
   const C = window.NEXUS_MAP3D;
@@ -85,13 +88,19 @@
   const canvas = $('m3-canvas');
   let keys = KB.normalize(C.keys, C.defaults);
   // 5.17: gun (your gun in your hand), left (left-handed), fe (the crosshair shows the firing error)
-  const opt = {speed: 1, heads: true, reps: O.reps || 10, replay: true, gun: true, left: false, fe: false};
-  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe'];   // kept for every kind of drill (the rest: your deaths only)
+  // 5.18: graph (the live error graph), fps (the meter), res (render scale), stretch (4:3 stretched), vmfov (the gun's
+  // field of view)
+  const opt = {speed: 1, heads: true, reps: O.reps || 10, replay: true, gun: true, left: false, fe: false,
+               graph: true, fps: false, res: 1, stretch: false, vmfov: 68};
+  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'vmfov'];   // kept for every kind of drill (the rest: your deaths only)
   if (MODE === 'death') try { Object.assign(opt, JSON.parse(localStorage.getItem('nexus.drill') || '{}')); } catch (e) {}
   else try {
     const o = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
     opt.heads = o.heads !== false; opt.replay = o.replay !== false;
     opt.gun = o.gun !== false; opt.left = o.left === true; opt.fe = o.fe === true;
+    opt.graph = o.graph !== false; opt.fps = o.fps === true; opt.stretch = o.stretch === true;
+    if ([0.5, 0.75, 1].includes(o.res)) opt.res = o.res;
+    if (o.vmfov >= 50 && o.vmfov <= 90) opt.vmfov = o.vmfov;
   } catch (e) {}
   const saveOpt = () => {
     try {
@@ -123,7 +132,8 @@
              U: [], hp: HP_ME, revealed: 0, slowed: false, burnt: 0, utilReps: 0, teamUtil: 0,
              kit: {}, anchor: {}, tp: null, fast: 0, fastMult: 1, casts: 0, toast: '', toastT: 0,
              trail: [], rp: null, heard: false,
-             spray: 0, lastShot: -9, kick: {back: 0, up: 0}, adsT: 0, shotLog: [], bob: 0};   // 5.17
+             spray: 0, lastShot: -9, kick: {back: 0, up: 0}, adsT: 0, shotLog: [], bob: 0,   // 5.17
+             frames: [], lastFrame: 0};                                                      // 5.18
 
   // ------------------------------------------------------------------------------------------ where you stand
   function home() {                       // where a rep starts: [x, y, z, yaw]
@@ -961,7 +971,7 @@
   function replayCam() {                   // from his eyes, onto your chest
     const p = foeAt(S.rp.f, S.t), me = NM.atClamped(S.rp.path, S.t) || [S.me.x, S.me.y, S.me.z];
     const e = [p[0], p[1] + 1.6, p[2]], to = [me[0], me[1] + 1.3, me[2]], v = sub(to, e), L = Math.hypot(...v) || 1;
-    V().view({x: e[0], y: e[1] - MAP_EYE, z: e[2], yaw: Math.atan2(v[0], -v[2]), pitch: Math.asin(v[1] / L), fly: true, fov: VFOV});
+    V().view({x: e[0], y: e[1] - MAP_EYE, z: e[2], yaw: Math.atan2(v[0], -v[2]), pitch: Math.asin(v[1] / L), fly: true, fov: vfovNow(), ...screen()});
   }
   function placement() {                    // % of the opened hiding places your crosshair was on (within 7°)
     const op = S.hides.filter(h => h.off !== null);
@@ -1009,6 +1019,9 @@
     if (fl !== null) m.y = fl;
   }
   function tick(dt) {
+    const fnow = performance.now();                                   // 5.18: frame times for the FPS meter
+    if (S.lastFrame && fnow - S.lastFrame < 1000) { S.frames.push(fnow - S.lastFrame); if (S.frames.length > 2400) S.frames.splice(0, 1200); }
+    S.lastFrame = fnow;
     if (S.phase === 'loading' || S.phase === 'error') { camera(); return; }
     const now = performance.now() / 1000;
     if (S.phase === 'count' && now >= S.until) { S.phase = 'run'; panel(); }
@@ -1065,9 +1078,10 @@
     if (!XH || !GF) return;
     const n = S.phase === 'run' ? GF.settle(S.spray, performance.now() / 1000 - S.lastShot, gun.name, 1 / gun.rate) : 0;
     const [r, u] = GF.rides(gun.name, n);
-    const h = canvas.clientHeight || 1, half = Math.tan(VFOV / zoom() * D2R / 2);
-    const px = deg => Math.tan(deg * D2R) / half * h / 2;
-    XH.style.transform = r || u ? `translate(${px(r).toFixed(1)}px, ${(-px(u)).toFixed(1)}px)` : '';
+    const h = canvas.clientHeight || 1, w = canvas.clientWidth || 1, vf = vfovNow() / zoom();
+    const half = Math.tan(vf * D2R / 2), halfX = Math.tan(GF.hfov(vf, opt.stretch ? 4 / 3 : w / h) * D2R / 2);   // 5.18
+    const px = deg => Math.tan(deg * D2R) / half * h / 2, pxX = deg => Math.tan(deg * D2R) / halfX * w / 2;
+    XH.style.transform = r || u ? `translate(${pxX(r).toFixed(1)}px, ${(-px(u)).toFixed(1)}px)` : '';
     const fe = opt.fe ? px(GF.cone(gun.name, {n, speed: speed(), crouch: S.me.crouch, ads: S.ads}).cone) : 0;
     const t = fe > 0.5 ? [`translateX(${-fe}px)`, `translateX(${fe}px)`, `translateY(${-fe}px)`, `translateY(${fe}px)`] : ['', '', '', ''];
     XHL.forEach((el, i) => { el.style.transform = t[i]; });
@@ -1079,7 +1093,7 @@
     const sniper = GF.kindOf(gun.name) === 'sniper';
     if (sniper && S.adsT > 0.5) return null;
     const rel = S.reload > performance.now() / 1000 ? 1 : 0, sp = Math.min(1, speed() / RUN);
-    return {fov: 68, groups: GF.posed(gun.name, {ads: sniper ? 0 : S.adsT, back: S.kick.back, up: S.kick.up - rel * 18,
+    return {fov: opt.vmfov || 68, aspect: opt.stretch ? 4 / 3 : 0, groups: GF.posed(gun.name, {ads: sniper ? 0 : S.adsT, back: S.kick.back, up: S.kick.up - rel * 18,
                                                 bobX: Math.sin(S.bob * 1.7) * 0.012 * sp, bobY: -Math.abs(Math.cos(S.bob * 1.7)) * 0.01 * sp - rel * 0.05,
                                                 left: opt.left})};
   }
@@ -1181,8 +1195,11 @@
   }
   function camera() {
     if (S.phase === 'replay' && S.rp) { replayCam(); return; }
-    V().view({x: S.me.x, y: S.me.y + eyeH() - MAP_EYE, z: S.me.z, yaw: S.yaw, pitch: S.pitch, fly: true, fov: VFOV / zoom()});
+    V().view({x: S.me.x, y: S.me.y + eyeH() - MAP_EYE, z: S.me.z, yaw: S.yaw, pitch: S.pitch, fly: true, fov: vfovNow() / zoom(), ...screen()});
   }
+  // 5.18: 4:3 stretched keeps 103° across (a taller view, drawn wider); the render scale
+  const vfovNow = () => (opt.stretch && GF ? GF.vfov(103, 4 / 3) : VFOV);
+  const screen = () => ({aspect: opt.stretch ? 4 / 3 : 0, res: opt.res || 1});
 
   // ------------------------------------------------------------------------------------------ for map3d.js
   // 4.56.1: someone fully behind (or in) a smoke isn't drawn: his head and his chest both behind it
@@ -1351,6 +1368,7 @@
       S.slowed ? `<span class="warn">${esc(T('slowed'))}</span>` : ''].filter(Boolean).map(x => x + ' · ').join('');
     $('dr-ammo').innerHTML = kitHtml() + state + (rel ? `<b>${esc(T('Reloading…'))}</b>` : `<b>${S.ammo}</b> / ${gun.mag} · <span translate="no">${esc(gun.name)}</span>`);
     $('dr-flash').style.opacity = String(Math.min(1, S.flash * 1.1));
+    errGraph(); fpsMeter();                                           // 5.18
     $('dr-msg').innerHTML = S.msg;
     $('dr-msg').hidden = !S.msg || S.phase === 'done';
     if (MOVING && !WALKS) {
@@ -1359,6 +1377,53 @@
       const band = sp <= ACCURATE ? ['good', T('Still: accurate')] : sp <= WALK ? ['warn', T('Slowing down')] : ['bad', T('Moving: shots go wide')];
       el.innerHTML = `<div class="dr-meter"><i style="left:${Math.min(100, sp / RUN * 100)}%"></i></div><span class="${band[0]}">${esc(band[1])}</span>`;
     }
+  }
+  // 5.18: the live error graph: the last shots, each a bar of the gun's error (orange: moving, violet: the spray and the
+  // cone) with a blue mark for how far your crosshair was off his head; below it a green (hit) or red (miss) dot
+  const ERR = $('dr-err'), ERR_MAX = 6, ERR_N = 24;
+  const ERR_COL = {aim: '#58a6ff', moving: '#ffa94d', spray: '#b197fc', hit: '#5fe0c6', miss: '#ff7d8b'};
+  let errSeen = -1;
+  function errGraph() {
+    if (!ERR) return;
+    const show = !!(GF && opt.graph && !LINEUP && !WALKS && MODE !== 'track' && S.phase !== 'done' && S.phase !== 'ready');
+    ERR.hidden = !show;
+    if (!show || errSeen === S.shotLog.length) return;
+    errSeen = S.shotLog.length;
+    const dpr = window.devicePixelRatio || 1, W = ERR.clientWidth || 240, H = ERR.clientHeight || 96;
+    if (ERR.width !== Math.round(W * dpr)) { ERR.width = Math.round(W * dpr); ERR.height = Math.round(H * dpr); }
+    const g = ERR.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const top = 18, base = H - 12, y = deg => base - Math.min(ERR_MAX, deg) / ERR_MAX * (base - top);
+    const shots = S.shotLog.slice(-ERR_N), bw = (W - 8) / ERR_N, sh = GF.whyShare(S.shotLog);
+    g.font = '600 10px system-ui, sans-serif'; g.textBaseline = 'top';
+    const miss = sh.aim + sh.moving + sh.spray;
+    g.fillStyle = '#c9cde0'; g.fillText(miss ? `${T('Misses')}: ` : T('Shots: your aim and the gun'), 4, 3);
+    if (miss) {
+      let x = 4 + g.measureText(`${T('Misses')}: `).width;
+      for (const k of ['aim', 'moving', 'spray']) {
+        const t = `${T({aim: 'aim', moving: 'moving', spray: 'spray'}[k])} ${sh[k]}  `;
+        g.fillStyle = ERR_COL[k]; g.fillText(t, x, 3); x += g.measureText(t).width;
+      }
+    }
+    g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([3, 3]); g.beginPath();
+    g.moveTo(4, y(GF.ON_HEAD)); g.lineTo(W - 4, y(GF.ON_HEAD)); g.stroke(); g.setLineDash([]);
+    shots.forEach((s, i) => {
+      const x = 4 + i * bw, mv = s.move || 0, gun = (s.recoil || 0) + (s.spread || 0) + (s.base || 0);
+      g.fillStyle = ERR_COL.spray; g.fillRect(x + 1, y(gun), bw - 2, base - y(gun));
+      if (mv > 0) { g.fillStyle = ERR_COL.moving; g.fillRect(x + 1, y(gun + mv), bw - 2, y(gun) - y(gun + mv)); }
+      if (s.off !== null && s.off !== undefined) { g.fillStyle = ERR_COL.aim; g.fillRect(x, y(s.off) - 1.5, bw, 3); }
+      g.fillStyle = s.part === 'miss' ? ERR_COL.miss : ERR_COL.hit;
+      g.beginPath(); g.arc(x + bw / 2, H - 5, 2.5, 0, Math.PI * 2); g.fill();
+    });
+  }
+  // 5.18: frames per second and the 1 % lows (the last few seconds)
+  const FPS = $('dr-fps');
+  function fpsMeter() {
+    if (!FPS) return;
+    FPS.hidden = !opt.fps || !GF;
+    if (FPS.hidden) return;
+    const f = GF.fpsStats(S.frames.slice(-360));
+    FPS.textContent = f.fps ? `${f.fps} fps · 1 % low ${f.low1}` : '– fps';
   }
   let markT = 0;
   function marker(part, wide) {
@@ -1426,6 +1491,11 @@
       const sp = GF.sprayStats(S.shotLog);
       for (const k of ['first', 'early', 'late']) if (sp[k].hit !== null) out[k + '_hit'] = sp[k].hit;
     }
+    if (GF && S.shotLog.length) {                    // 5.18: why you missed (counts), and the frame rate
+      const w = GF.whyShare(S.shotLog);
+      out.miss_aim = w.aim; out.miss_moving = w.moving; out.miss_spray = w.spray;
+    }
+    if (GF && S.frames.length > 60) { const f = GF.fpsStats(S.frames); out.fps = f.fps; out.low1 = f.low1; }
     if (MOVING && S.shots.length) {                  // 5.17: of the shots you stopped for, how many by a counter-strafe
       const st = S.shots.filter(s => s.sp <= ACCURATE);
       if (st.length) out.cs = st.filter(s => s.cs).length / st.length * 100;
@@ -1478,6 +1548,22 @@
         ? `<span>${esc(T(label))} <b>${Math.round(sp[k].hit)} %</b> <small class="muted">(${esc(T('head'))} ${Math.round(sp[k].head)} %)</small></span>` : '';
       facts.push(`<div class="dr-wide"><b>${esc(T('Hits by bullet'))}</b><p>${[one('first', 'first bullet'), one('early', 'bullets 2–4'), one('late', 'bullet 5 and on')].filter(Boolean).join(' · ')}</p>` +
         `<p class="muted small">${esc(T(sp.late.n && sp.first.n && sp.late.hit < sp.first.hit - 25 ? 'Your long sprays lose most of their bullets: tap or burst, and let the gun settle.' : 'Tap, burst, or spray: the gun settles after a short pause.'))}</p></div>`);
+    }
+    if (GF && !LINEUP && !WALKS && MODE !== 'track') {         // 5.18: why you missed
+      const w = GF.whyShare(S.shotLog), n = w.aim + w.moving + w.spray;
+      if (n) {
+        const top = ['aim', 'moving', 'spray'].reduce((a, b) => (w[b] > w[a] ? b : a));
+        const tip = {aim: 'Most misses were your aim: your crosshair wasn\'t on him. Have it where he\'ll show before he does.',
+                     moving: 'Most misses came from moving: stop before you shoot (press the opposite key to stop faster).',
+                     spray: 'Most misses came from the spray: shorter bursts, or pull down against the climb.'}[top];
+        facts.push(`<div class="dr-wide"><b>${esc(T('Why you missed'))}</b><p>${['aim', 'moving', 'spray'].map(k =>
+          `<span style="color:${ERR_COL[k]}">${esc(T({aim: 'your aim', moving: 'moving', spray: 'the spray'}[k]))} <b>${Math.round(w[k] / n * 100)} %</b></span>`).join(' · ')}
+          <small class="muted">(${n} ${esc(T(n === 1 ? 'miss' : 'misses'))})</small></p><p class="muted small">${esc(T(tip))}</p></div>`);
+      }
+    }
+    if (GF && opt.fps && S.frames.length > 60) {
+      const f = GF.fpsStats(S.frames);
+      facts.push(`<div><b>${esc(T('Frame rate'))}</b><p>${f.fps} fps · 1 % low ${f.low1}</p></div>`);
     }
     if (MODE === 'track' && S.track) {
       const bins = S.track.bins.map(b => (b && b[0] ? b[1] / b[0] : 0));
@@ -1616,15 +1702,21 @@
     el.hidden = false;
     $('dr-o-speed').value = String(opt.speed); $('dr-o-heads').checked = !!opt.heads; $('dr-o-reps').value = String(opt.reps);
     if ($('dr-o-replay')) $('dr-o-replay').checked = !!opt.replay;
-    for (const k of ['gun', 'left', 'fe']) if ($('dr-o-' + k)) $('dr-o-' + k).checked = !!opt[k];   // 5.17
+    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch']) if ($('dr-o-' + k)) $('dr-o-' + k).checked = !!opt[k];   // 5.17, 5.18
+    if ($('dr-o-res')) $('dr-o-res').value = String(opt.res);
+    if ($('dr-o-vmfov')) { $('dr-o-vmfov').value = String(opt.vmfov); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
     $('dr-o-speed').closest('label').hidden = MODE !== 'death';
     $('dr-o-reps').closest('label').hidden = MODE !== 'death';
     KB.editor($('dr-keys'), {keys, defaults: C.defaults || keys, actions: C.actions, api: C.keys_api, onSave: k => { keys = k; panel(); }});
   }
+  if ($('dr-o-vmfov')) $('dr-o-vmfov').addEventListener('input', () => { $('dr-opts').dispatchEvent(new Event('change')); });
   $('dr-opts').addEventListener('change', () => {
     opt.heads = $('dr-o-heads').checked;
     if ($('dr-o-replay')) opt.replay = $('dr-o-replay').checked;
-    for (const k of ['gun', 'left', 'fe']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17
+    for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17, 5.18
+    if ($('dr-o-res')) opt.res = [0.5, 0.75, 1].includes(+$('dr-o-res').value) ? +$('dr-o-res').value : 1;
+    if ($('dr-o-vmfov')) { opt.vmfov = Math.max(50, Math.min(90, +$('dr-o-vmfov').value || 68)); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
+    errSeen = -1;
     if (MODE === 'death') { opt.speed = +$('dr-o-speed').value || 1; opt.reps = +$('dr-o-reps').value || 10; }
     saveOpt(); hud(true);
   });
@@ -1659,7 +1751,8 @@
                                       myhp: S.hp, revealed: S.t < S.revealed, slowed: S.slowed, util: S.U.length,
                                       walk: S.walkTo ? {label: S.walkTo.label, x: S.walkTo.x, y: S.walkTo.y, z: S.walkTo.z} : null,
                                       walkLog: (S.walkLog || []).slice(), msg: S.msg,
-                                      spray: S.spray, kick: {...S.kick}, shots: S.shotLog.length, cs: S.me.cs ?? null}),
+                                      spray: S.spray, kick: {...S.kick}, shots: S.shotLog.length, cs: S.me.cs ?? null,
+                                      why: GF ? GF.whyShare(S.shotLog) : null, opt: {...opt}}),
                        shotLog: () => S.shotLog.slice(), viewmodel,                       // 5.17
                        utilNow: () => S.U.map(u => ({type: u.type, agent: u.agent, t0: u.t0, t1: u.t1, x: u.x, z: u.z, arm: u.arm, live: NM.live(u, S.t), team: !!u.team})),
                        hitboxes: (i = 0) => (S.foes[i] ? hitboxes(S.foes[i]) : []),

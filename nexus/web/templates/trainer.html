@@ -57,6 +57,10 @@
 .tr-setup label.tr-fs{display:flex;align-items:center;gap:8px;color:var(--text);font-size:13px;padding-bottom:9px}
 .tr-setup .tr-num{font-size:13px;color:var(--muted);padding-bottom:9px}
 .tr-setup .tr-num b{color:var(--text);font-family:var(--font-num)}
+.tr-conv{margin:-8px 0 18px;font-size:13.5px}.tr-conv summary{cursor:pointer;color:var(--muted)}
+.tr-conv-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-top:10px}
+.tr-conv .tr-num{font-size:13px;color:var(--muted);padding-bottom:9px}.tr-conv .tr-num b{color:var(--text);font-family:var(--font-num)}
+.tr-conv p{margin:8px 0 0}
 .tr-game{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:-6px 0 18px;padding:9px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);font-size:13px}
 .tr-game b{font-family:var(--font-num)}
 .tr-game .tr-gfrom{font-weight:600}
@@ -182,6 +186,16 @@
   <label class="tr-fs"><input type="checkbox" id="tr-fs" checked> Fullscreen while playing</label>
   <span class="tr-raw" id="tr-raw">Raw mouse input: checked when you start</span>
 </div>
+{% if can_save %}<details class="tr-conv" id="tr-conv">
+  <summary>Your sensitivity from another game</summary>
+  <div class="tr-conv-row">
+    <label>Game <select id="tr-conv-game"></select></label>
+    <label>Its sensitivity <input type="number" id="tr-conv-sens" step="0.001" min="0.001" max="1000"></label>
+    <span class="tr-num" id="tr-conv-out" translate="no"></span>
+    <button type="button" class="btn sm" id="tr-conv-use" disabled>Use it</button>
+  </div>
+  <p class="small muted">The same turn for the same hand movement (cm per 360°) at the same mouse DPI, from each game's own numbers. Hip fire only: scopes and zooms differ by game.</p>
+</details>{% endif %}
 {% if game %}
 <div class="tr-game" id="tr-game">
   <span class="tr-gfrom">From VALORANT</span>
@@ -520,6 +534,7 @@ window.NEXUS_TRAINER = {{ {
 }|tojson }};
 </script>
 <script src="{{ url_for('static', filename='keys.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='gunfeel.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='trainer.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='sandbox.js') }}?v={{ app_version }}"></script>
 {% endblock %}

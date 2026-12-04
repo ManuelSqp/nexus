@@ -7,6 +7,8 @@
 // aim, the next few climb straight up, then the spray swings left and right while the cone grows; tapping lets the gun
 // settle again; moving adds error until you're down to walking speed. Riot doesn't publish its spray patterns, so
 // these feel close, not identical. They're all in PATTERNS below: change a number to tune a gun.
+// 5.18: why a shot missed (your aim, moving, the spray), frame times (FPS and 1 % lows), the field of view at 4:3, and
+// sensitivity from other games (the same cm per 360°).
 (function (root) {
   'use strict';
   const D2R = Math.PI / 180;
@@ -199,8 +201,57 @@
     return [...groups.values()];
   }
 
+  // ---------------------------------------------------------------- 5.18: why a shot missed, frame times, settings
+  // A missed shot -> 'aim' (your crosshair wasn't on him: further off than the gun's error could explain), 'moving'
+  // (the error from moving was the bigger part) or 'spray' (the recoil and the cone); null for a hit or a shot with
+  // nobody in view. s: a shotLog entry ({part, off, cone, recoil, move, spread, base})
+  const ON_HEAD = 1.2;                    // degrees: a crosshair this close counts as on him (a head, a bit of body)
+  function why(s) {
+    if (!s || s.part !== 'miss' || s.off === null || s.off === undefined) return null;
+    const gun = (s.recoil || 0) + (s.cone || 0);
+    if (s.off > ON_HEAD + gun) return 'aim';
+    return (s.move || 0) >= (s.recoil || 0) + (s.spread || 0) + (s.base || 0) ? 'moving' : 'spray';
+  }
+  // a run's misses by why -> {shots, hits, aim, moving, spray} (counts)
+  function whyShare(log) {
+    const out = {shots: 0, hits: 0, aim: 0, moving: 0, spray: 0};
+    for (const s of log || []) {
+      if (!s) continue;
+      out.shots++;
+      if (s.part && s.part !== 'miss') out.hits++;
+      const w = why(s);
+      if (w) out[w]++;
+    }
+    return out;
+  }
+  // frame times (ms) -> {fps (the average), low1 (the "1 % low": the average of the slowest 1 % of frames), worst (ms)}
+  function fpsStats(ms) {
+    const xs = (ms || []).filter(x => x > 0 && Number.isFinite(x));
+    if (!xs.length) return {fps: null, low1: null, worst: null};
+    const mean = xs.reduce((a, b) => a + b, 0) / xs.length, slow = xs.slice().sort((a, b) => b - a);
+    const k = Math.max(1, Math.round(xs.length / 100)), m1 = slow.slice(0, k).reduce((a, b) => a + b, 0) / k;
+    return {fps: Math.round(1000 / mean), low1: Math.round(1000 / m1), worst: Math.round(slow[0] * 10) / 10};
+  }
+  // the vertical field of view for a horizontal one (degrees) at an aspect ratio: VALORANT keeps 103° across, so a
+  // 4:3 picture shows more up and down, and stretched to a 16:9 screen everything looks wider
+  const vfov = (hfov, aspect) => 2 * Math.atan(Math.tan(hfov * D2R / 2) / aspect) / D2R;
+  const hfov = (vf, aspect) => 2 * Math.atan(Math.tan(vf * D2R / 2) * aspect) / D2R;
+
+  // degrees turned per mouse count at sensitivity 1 (the games' own "yaw"); the same cm per 360° in every game
+  const YAW = {valorant: 0.07, cs2: 0.022, apex: 0.022, kovaaks: 0.022, overwatch: 0.0066, cod: 0.0066, destiny2: 0.0066,
+               rivals: 0.0066, finals: 0.0066, fortnite: 0.005555, r6: 0.00572957795};
+  const GAMES = [['cs2', 'Counter-Strike 2 / CS:GO'], ['apex', 'Apex Legends'], ['overwatch', 'Overwatch 2'],
+                 ['cod', 'Call of Duty (MW3, Warzone, BO6)'], ['destiny2', 'Destiny 2'], ['fortnite', 'Fortnite'],
+                 ['r6', 'Rainbow Six Siege'], ['rivals', 'Marvel Rivals'], ['finals', 'The Finals'], ['kovaaks', "KovaaK's"]];
+  function convert(sens, from, to = 'valorant') {
+    if (!(sens > 0) || !YAW[from] || !YAW[to]) return null;
+    return Math.round(sens * YAW[from] / YAW[to] * 1000) / 1000;
+  }
+  const cm360 = (sens, dpi, game = 'valorant') => (sens > 0 && dpi > 0 && YAW[game]
+    ? Math.round(360 / (YAW[game] * sens) / dpi * 25.4) / 10 : null);
+
   const api = {KIND, MOVE, PATTERNS, RUN, kindOf, patternOf, settle, spray, moveError, cone, shot, rides, sprayStats, aimed, kick,
-               shape, posed};
+               shape, posed, ON_HEAD, why, whyShare, fpsStats, vfov, hfov, YAW, GAMES, convert, cm360};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NexusGunFeel = api;
 })(typeof window !== 'undefined' ? window : this);

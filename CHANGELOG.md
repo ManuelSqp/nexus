@@ -4,6 +4,19 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.18.0
+- **Aim on maps: a live error graph.** Bottom left in every drill with shooting: your last shots, each a bar of the
+  gun's error (orange: from moving, violet: the spray and the cone) with a blue mark for how far your crosshair was
+  off his head, and a green or red dot for hit or miss. On top it counts your misses by why: your aim (the crosshair
+  wasn't on him), moving, or the spray. The results show the same split with a tip for the biggest one.
+- **FPS meter.** Options in a drill: show frames per second and the 1 % lows (the slowest frames), top right; the
+  results add the frame rate.
+- **Video settings in the drills.** Render scale (100, 75 or 50 %, for slower PCs), 4:3 stretched (103° across like
+  the game: a taller view, stretched wider), and the field of view of the gun in your hand.
+- **Your sensitivity from another game.** Aim trainer: "Your sensitivity from another game" turns a CS2, Apex,
+  Overwatch 2, Call of Duty, Destiny 2, Fortnite, Rainbow Six Siege, Marvel Rivals, The Finals or KovaaK's sensitivity
+  into VALORANT's (the same cm per 360°) and sets it with one click.
+
 ## 5.17.0
 - **Aim on maps: the guns feel like guns.** Every gun now has recoil and a spray: a rifle's first bullet goes where you
   aim, the next ones climb, then the spray swings left and right while it opens up; stop shooting for a moment and the
