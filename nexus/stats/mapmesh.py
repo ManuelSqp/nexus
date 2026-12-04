@@ -497,8 +497,9 @@ def _to_frame(V, mi, fr) -> np.ndarray:
     return np.stack([u / fr.per_m, V[:, 2] / 100.0, v / fr.per_m], 1)
 
 
-def simplify(V: np.ndarray, T: np.ndarray, target: int) -> tuple[np.ndarray, np.ndarray]:
-    V, T = weld(V, T, 0.02)
+def simplify(V: np.ndarray, T: np.ndarray, target: int, grid: float = 0.02) -> tuple[np.ndarray, np.ndarray]:
+    """5.22.1: grid, the first weld (m): 2 cm suits a map; an agent or a gun is welded much finer."""
+    V, T = weld(V, T, grid)
     if len(T) <= target:
         return V, T
     try:

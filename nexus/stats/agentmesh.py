@@ -25,10 +25,11 @@ import numpy as np
 from .. import gamefiles as gf
 from .mapmesh import simplify
 
-VERSION = 1
-TARGET_TRIS = 5000
-GUN_VERSION = 1
-GUN_TRIS = 1500
+VERSION = 2                   # 2 (5.22.1): finer (20,000 triangles, welded at 2 mm, not 2 cm), the normals outward
+TARGET_TRIS = 20000
+AGENT_WELD = 0.002                # m: points closer than this are one (the old 2 cm melted faces and fingers)
+GUN_VERSION = 2                # 2 (5.22.1): every triangle (the gun in your hand is close up), the magazine on
+GUN_TRIS = 12000
 
 # the weapon's name (match data) -> its folder in Equippables/Guns (the game's codename)
 WEAPONS = {
@@ -44,7 +45,7 @@ def convert(mesh: gf.Mesh) -> dict:
     "joints": names, "parents": [i], "bind": (j, 4, 4)} in the model's own frame (y mirrored back)."""
     F = np.diag([1.0, -1.0, 1.0])
     P = mesh.points @ F / 100.0
-    V, T = simplify(P, mesh.tris, TARGET_TRIS)
+    V, T = simplify(P, mesh.tris[:, ::-1], TARGET_TRIS, AGENT_WELD)   # mirrored: the triangles turned, so they face out
     out = {"V": V, "T": T}
     if mesh.jidx is not None and mesh.jw is not None and len(mesh.joints):
         from scipy.spatial import cKDTree
@@ -143,11 +144,25 @@ def build_all(files: gf.GameFiles, dest: Path, log=None, only: set[str] | None =
     return idx
 
 
-def convert_gun(mesh: gf.Mesh) -> dict:
-    """A gun: metres, y mirrored back, x along the barrel, z up, the grip at 0 (the game's own origin)."""
-    P = mesh.points * np.array([1.0, -1.0, 1.0]) / 100.0
-    V, T = simplify(P, mesh.tris, GUN_TRIS)
-    return {"V": V, "T": T, "N": normals(V, T)}
+def convert_gun(mesh: gf.Mesh, mag: gf.Mesh | None = None) -> dict:
+    """A gun: metres, y mirrored back, x along the barrel, z up, the grip at 0 (the game's own origin).
+    5.22.1: every triangle (it's right in front of you in the drills; the file's own points keep its hard edges), the
+    triangles turned to face out after the mirror, and the magazine (its own file) on the gun's Magazine_Main joint."""
+    P, T = np.asarray(mesh.points, float), np.asarray(mesh.tris)
+    if mag is not None and len(mag.tris):
+        mp = np.asarray(mag.points, float)
+        names = [j.rsplit("/", 1)[-1] for j in (mesh.joints or [])]
+        if "Magazine_Main" in names and mesh.bind is not None:
+            B = np.asarray(mesh.bind[names.index("Magazine_Main")], float)
+            if np.linalg.norm(mp.mean(0) - B[:3, 3]) > 15:        # in the joint's own frame (cm): onto the joint
+                mp = mp @ B[:3, :3].T + B[:3, 3]
+        T = np.vstack([T, np.asarray(mag.tris) + len(P)])
+        P = np.vstack([P, mp])
+    P = P * np.array([1.0, -1.0, 1.0]) / 100.0
+    T = T[:, ::-1]
+    if len(T) > GUN_TRIS:
+        P, T = simplify(P, T, GUN_TRIS, 0.0005)
+    return {"V": P, "T": T, "N": normals(P, T)}
 
 
 def guns_dir(dest: Path) -> Path:
@@ -165,14 +180,15 @@ def build_guns(files: gf.GameFiles, dest: Path, log=None) -> dict:
         return idx
     out.mkdir(parents=True, exist_ok=True)
     for code, f in sorted(found.items()):
-        sig = f"{GUN_VERSION}:{f.name}:{f.stat().st_size}"
+        magf = f.parent / f"GN_{code}_Magazine_S0_Staticmesh.usda"          # 5.22.1: its magazine, in the same folder
+        sig = f"{GUN_VERSION}:{f.name}:{f.stat().st_size}" + (f":{magf.stat().st_size}" if magf.is_file() else "")
         if idx.get(code, {}).get("src") == sig and (out / f"{code.lower()}.bin.gz").is_file():
             continue
         mesh = gf.read_mesh(f)
         if mesh is None or not len(mesh.tris):
             say(f"gun {code}: no model in {f.name}")
             continue
-        blob = pack(convert_gun(mesh))
+        blob = pack(convert_gun(mesh, gf.read_mesh(magf) if magf.is_file() else None))
         tmp = out / f"{code.lower()}.tmp"
         with gzip.open(tmp, "wb", compresslevel=6) as fh:
             fh.write(blob)

@@ -43,6 +43,15 @@ def test_scripts():
         assert x in m3, x
 
 
+def test_full_detail_and_placed():
+    """5.22.1: the gun keeps every triangle (the 2 cm weld made junk of it) with its magazine; agents are finer."""
+    from nexus.stats import agentmesh as am
+    assert am.GUN_VERSION == 2 and am.GUN_TRIS >= 8000 and am.VERSION == 2 and am.TARGET_TRIS >= 20000 and am.AGENT_WELD <= 0.002
+    js = (STATIC / "drill.js").read_text()
+    assert "const pose = {x: 0.22 * (1 - a) * hand + bobX, y: -0.22 * (1 - a) - 0.012 * a + bobY, z: -0.55 + 0.27 * a + S.kick.back," in js
+    assert "yaw: 0.3 * (1 - a) * hand" in js and "vmTune: o => Object.assign(VM_TUNE, o || {})" in js
+
+
 def test_texts_and_version():
     import nexus
     de = json.loads((ROOT / "nexus/i18n/de.json").read_text())
