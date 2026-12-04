@@ -24,6 +24,8 @@ def test_align_and_summary(synthetic):
     s = cm.summary(al)
     assert s["rounds"] == len(rs) and 1 not in s["quiet"] and 2 in s["quiet"]
     assert _offset("2:15") == 135 and _offset("75") == 75 and _offset("1:5") is None and _offset("x") is None
+    assert _offset(" 2:15.5 ") == 135.5 and _offset("2:75") is None and _offset("2:15.55") is None
+    assert _offset(" " * 50000 + "1" * 50000) is None and _offset("123456") is None
 
 
 def test_upload_flow(app, monkeypatch):  # noqa: F811 (fixture)
