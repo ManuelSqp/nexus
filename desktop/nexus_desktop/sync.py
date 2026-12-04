@@ -87,7 +87,9 @@ def recordings(s: Settings, api: Api, ffmpeg: str, log, now: float | None = None
             state["state"] = "done"
 
 
-GAME_SETTINGS_RESEND_S = 7 * 86400  # unchanged settings are sent again after a week (a new player picked, a server restored)
+# Every sync (5 minutes) reads VALORANT's two files and sends them when they changed. 5.21.1: unchanged ones go again
+# every hour (was a week), so what a new Nexus takes from them (5.21: all your crosshairs) is there within the hour.
+GAME_SETTINGS_RESEND_S = 3600
 
 
 def game_settings(s: Settings, api: Api, log, now: float | None = None, base: Path | None = None) -> None:

@@ -85,6 +85,12 @@ def test_scripts():
         assert x in js, x
 
 
+def test_sent_again_every_hour():
+    """5.21.1: unchanged settings go to Nexus again after an hour (was a week)."""
+    from nexus_desktop import sync
+    assert sync.GAME_SETTINGS_RESEND_S == 3600
+
+
 def test_texts_and_version():
     import nexus
     de = json.loads((ROOT / "nexus/i18n/de.json").read_text())
