@@ -4,6 +4,10 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.23.1
+- **No "Gun field of view" any more.** VALORANT doesn't let you change it, so neither does the trainer: the gun is
+  drawn with the game's own view (103° across, 4:3 stretched included). A value saved by 5.23.0 or older is ignored.
+
 ## 5.23.0
 - **The gun held exactly like the game.** In the drills on maps the gun no longer sits at an angle Nexus guessed: the
   game's own first-person arms of your agent hold it, posed by the game's own idle (`FP_Rifle_Idle`), seen from the

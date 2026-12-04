@@ -108,11 +108,11 @@
   const canvas = $('m3-canvas');
   let keys = KB.normalize(C.keys, C.defaults);
   // 5.17: gun (your gun in your hand), left (left-handed), fe (the crosshair shows the firing error)
-  // 5.18: graph (the live error graph), fps (the meter), res (render scale), stretch (4:3 stretched), vmfov (the gun's
-  // field of view)
+  // 5.18: graph (the live error graph), fps (the meter), res (render scale), stretch (4:3 stretched)
+  // 5.23.1: no field of view of its own for the gun any more: VALORANT has none, the gun is drawn with the game's
   const opt = {speed: 1, heads: true, reps: O.reps || 10, replay: true, gun: true, left: false, fe: false,
-               graph: true, fps: false, res: 1, stretch: false, vmfov: 71, myxh: true, solid: false, arms: ''};   // 5.21: myxh; 5.22: solid; 5.23: arms
-  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'vmfov', 'myxh', 'solid', 'arms'];   // kept for every kind of drill (the rest: your deaths only)
+               graph: true, fps: false, res: 1, stretch: false, myxh: true, solid: false, arms: ''};   // 5.21: myxh; 5.22: solid; 5.23: arms
+  const SHARED = ['heads', 'replay', 'gun', 'left', 'fe', 'graph', 'fps', 'res', 'stretch', 'myxh', 'solid', 'arms'];   // kept for every kind of drill (the rest: your deaths only)
   if (MODE === 'death') try { Object.assign(opt, JSON.parse(localStorage.getItem('nexus.drill') || '{}')); } catch (e) {}
   else try {
     const o = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
@@ -120,10 +120,9 @@
     opt.gun = o.gun !== false; opt.left = o.left === true; opt.fe = o.fe === true;
     opt.graph = o.graph !== false; opt.fps = o.fps === true; opt.stretch = o.stretch === true; opt.myxh = o.myxh !== false; opt.solid = o.solid === true;
     if ([0.5, 0.75, 1].includes(o.res)) opt.res = o.res;
-    if (o.vmfov >= 50 && o.vmfov <= 90) opt.vmfov = o.vmfov;
     if (typeof o.arms === 'string') opt.arms = o.arms;
   } catch (e) {}
-  if (opt.vmfov === 68) opt.vmfov = 71;   // 5.23: the old default -> the game's own (103° across at 16:9, the arms are the game's)
+  delete opt.vmfov;                         // 5.23.1: saved by older versions, no longer an option
   const saveOpt = () => {
     try {
       const old = JSON.parse(localStorage.getItem('nexus.drill') || '{}');
@@ -1301,7 +1300,7 @@
     const idle = (FP.idles || {})[gun.name];
     const fp = idle ? {idle, arms: armsUrl(), t: performance.now() / 1000, ads: a, back: S.kick.back, up: S.kick.up, rel,
                        bob: [bobX, bobY], left: opt.left, tune: VM_TUNE} : null;
-    return {fov: opt.vmfov || 71, aspect: opt.stretch ? 4 / 3 : 0, gun: typeof (C.guns || {})[gun.name] === 'string' ? C.guns[gun.name] : null, pose,
+    return {fov: vfovNow(), aspect: opt.stretch ? 4 / 3 : 0, gun: typeof (C.guns || {})[gun.name] === 'string' ? C.guns[gun.name] : null, pose,
             fp, groups: GF.posed(gun.name, {ads: a, back: S.kick.back, up: S.kick.up - rel * 18, bobX, bobY, left: opt.left})};
   }
   // 5.23: whose arms: the one picked in the options, else the agent you play here (a death: that round's; your
@@ -1978,7 +1977,6 @@
     for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh', 'solid']) if ($('dr-o-' + k)) $('dr-o-' + k).checked = !!opt[k];   // 5.17, 5.18, 5.21, 5.22
     if ($('dr-o-myxh')) $('dr-o-myxh').closest('label').hidden = !MYXH;
     if ($('dr-o-res')) $('dr-o-res').value = String(opt.res);
-    if ($('dr-o-vmfov')) { $('dr-o-vmfov').value = String(opt.vmfov); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
     if ($('dr-o-arms')) {                                  // 5.23: whose first-person arms hold the gun
       const sel = $('dr-o-arms'), names = Object.keys(FP.arms || {}).sort();
       sel.innerHTML = `<option value="">${esc(T('The agent you play'))}</option>` + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -1989,13 +1987,11 @@
     $('dr-o-reps').closest('label').hidden = MODE !== 'death';
     KB.editor($('dr-keys'), {keys, defaults: C.defaults || keys, actions: C.actions, api: C.keys_api, onSave: k => { keys = k; panel(); }});
   }
-  if ($('dr-o-vmfov')) $('dr-o-vmfov').addEventListener('input', () => { $('dr-opts').dispatchEvent(new Event('change')); });
   $('dr-opts').addEventListener('change', () => {
     opt.heads = $('dr-o-heads').checked;
     if ($('dr-o-replay')) opt.replay = $('dr-o-replay').checked;
     for (const k of ['gun', 'left', 'fe', 'graph', 'fps', 'stretch', 'myxh', 'solid']) if ($('dr-o-' + k)) opt[k] = $('dr-o-' + k).checked;   // 5.17, 5.18, 5.21, 5.22
     if ($('dr-o-res')) opt.res = [0.5, 0.75, 1].includes(+$('dr-o-res').value) ? +$('dr-o-res').value : 1;
-    if ($('dr-o-vmfov')) { opt.vmfov = Math.max(50, Math.min(90, +$('dr-o-vmfov').value || 71)); $('dr-o-vmfov-v').textContent = opt.vmfov + '°'; }
     if ($('dr-o-arms')) opt.arms = $('dr-o-arms').value || '';
     errSeen = -1;
     if (MODE === 'death') { opt.speed = +$('dr-o-speed').value || 1; opt.reps = +$('dr-o-reps').value || 10; }

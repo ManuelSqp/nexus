@@ -63,12 +63,12 @@ def test_drill_page_parts():
     for x in ("function errGraph()", "function fpsMeter()", "GF.whyShare(S.shotLog)", "GF.fpsStats(S.frames.slice(-360))",
               "const vfovNow = () => (opt.stretch && GF ? GF.vfov(103, 4 / 3) : VFOV);",
               "const screen = () => ({aspect: opt.stretch ? 4 / 3 : 0, res: opt.res || 1});", "fov: vfovNow() / zoom(), ...screen()",
-              "'Why you missed'", "out.miss_aim = w.aim;", "fov: opt.vmfov || 71", "'graph', 'fps', 'res', 'stretch', 'vmfov'"):
+              "'Why you missed'", "out.miss_aim = w.aim;", "fov: vfovNow(), aspect:", "'graph', 'fps', 'res', 'stretch'"):
         assert x in js, x
     m3 = (STATIC / "map3d.js").read_text()
     assert "(window.devicePixelRatio || 1) * (me.res || 1)" in m3 and "me.aspect || w / h" in m3
     html = (ROOT / "nexus/web/templates/drill_view.html").read_text()
-    for k in ("dr-err", "dr-fps", "dr-o-graph", "dr-o-vmfov", "dr-o-res", "dr-o-stretch", "dr-o-fps"):
+    for k in ("dr-err", "dr-fps", "dr-o-graph", "dr-o-res", "dr-o-stretch", "dr-o-fps"):
         assert f'id="{k}"' in html, k
     css = (STATIC / "drills.css").read_text()
     assert ".m3-stage canvas.dr-err{" in css                  # beats map3d.css's full-size canvases
