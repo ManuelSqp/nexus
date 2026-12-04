@@ -1,0 +1,44 @@
+# 5.10: coaching jobs and scheduled work in their own process, so restarting the site never kills a coaching run.
+#
+# Install (check User= and the paths, the same as nexus.service):
+#   sudo cp deploy/nexus-worker.service /etc/systemd/system/nexus-worker.service
+#   sudo nano /etc/systemd/system/nexus-worker.service
+#   sudo systemctl edit nexus        # add the two lines:  [Service]  and  Environment=NEXUS_WORKER=external
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nexus-worker
+#   sudo systemctl restart nexus
+# Logs:     journalctl -u nexus-worker -f
+# Restart:  sudo systemctl restart nexus-worker   (waits for a running coaching job, up to 30 minutes)
+# Back to one process: remove the Environment line from nexus, restart it, and disable nexus-worker.
+
+[Unit]
+Description=Nexus - coaching jobs and scheduled work
+Wants=network-online.target
+After=network-online.target ollama.service
+
+[Service]
+Type=simple
+User=sysadmin
+Group=sysadmin
+WorkingDirectory=/home/sysadmin/valcoach-v2
+ExecStart=/home/sysadmin/valcoach-v2/.venv/bin/nexus worker --data /home/sysadmin/valcoach-v2/data
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
+# a stop lets the running coaching job finish first
+KillSignal=SIGTERM
+TimeoutStopSec=1800
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/sysadmin/valcoach-v2/data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

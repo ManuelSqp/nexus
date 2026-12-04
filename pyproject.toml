@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexus"
-version = "5.9.1"
+version = "5.10.0"
 description = "Local Valorant coach: HenrikDev match data + replay files + VOD sync + minimap parsing + Ollama coaching, with a web app"
 requires-python = ">=3.11"
 dependencies = [
@@ -39,6 +39,8 @@ nexus = ["web/templates/*.html", "web/static/*", "web/static/styles/*.css", "web
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# 5.10: `pytest` runs everything; `pytest -m "not slow"` skips video, 3D map builds and whole coaching jobs
+markers = ["slow: decodes video, builds 3D maps or runs a whole coaching job (CI runs them on main and nightly)"]
 
 [tool.ruff]
 # Linting only (no reformatting). target-version makes ruff reject syntax that needs a newer Python

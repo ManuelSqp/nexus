@@ -45,7 +45,20 @@ def checks(app, store, now: float | None = None) -> list[dict]:
 
     sr = ext.get("stats")
     last_tick = getattr(sr, "last_tick", 0) if sr else 0
-    if not last_tick:
+    if ext.get("worker_elsewhere"):                     # 5.10: jobs and background work run in `nexus worker`
+        from .worker import seen_ago
+        ago = seen_ago(store)
+        if ago is None:
+            add("ticks", "bad", "The worker isn't running",
+                "NEXUS_WORKER=external is set, so coaching jobs and background work wait for `nexus worker`: "
+                "start it (sudo systemctl start nexus-worker) and check its log.")
+        elif ago > 60:
+            add("ticks", "bad", f"The worker last checked in {_age(ago)}",
+                "Coaching jobs and background work have stopped: sudo systemctl restart nexus-worker, then check "
+                "journalctl -u nexus-worker.")
+        else:
+            add("ticks", "ok", "The worker is running", "Coaching jobs and background work run in `nexus worker`.")
+    elif not last_tick:
         add("ticks", "warn", "Background work hasn't run yet", "It runs every 5 minutes once Nexus is up (syncs, reminders, backups).")
     elif now - last_tick > TICK_OK_S:
         add("ticks", "bad", f"Background work last ran {_age(now - last_tick)}",

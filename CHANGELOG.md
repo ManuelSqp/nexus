@@ -4,6 +4,27 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.10.0
+Groundwork: faster tests, a written spec, and coaching jobs that survive a restart of the site. Nothing changes in
+how Nexus looks or what it does.
+- **AGENTS.md**: what Nexus is for (after a match, tell the team which decisions cost rounds and what to practise),
+  what belongs to the coaching core and what's built around it, the hard rules (ban safety, the game's files, versions,
+  German), and the checks before a change is done. CONTRIBUTING points to it.
+- **Tests by area**: the 122 test files moved from `tests/test_448.py`-style names into `tests/<area>/` (`core`,
+  `coach`, `replay`, `training`, `team`, `accounts`, `app`, `ui`) with names that say what they check. Shared
+  fixtures are in `tests/conftest.py`, shared helpers in `tests/helpers.py` (they used to be imported from
+  `test_web.py`).
+- **The suite runs in about 7 minutes instead of 30+**: the synthetic match and VOD (about 30 s to build) used to be
+  built again for every test file; now once, cached by the contents of `synth.py`, and copied per file. The slowest
+  tests are marked `slow` (`pytest -m "not slow"` for a quick loop). CI's timeout is down from 45 to 30 minutes.
+- **`nexus worker`** (optional): with `NEXUS_WORKER=external` on the web app, a second service runs the coaching jobs
+  and the scheduled work (letters, syncs, reminders, backups, Discord). Restarting the site then never stops a coaching
+  run, and stopping the worker lets a running job finish first. `deploy/nexus-worker.service` and the README
+  (Run it permanently) have the setup; the health page shows whether the worker checks in. Without the variable
+  everything runs in one process as before.
+- Tests: the match-day ping test sent the ping "by hand" for the next real Premier match day, so it failed in a week
+  without one (the playoffs, a break). It accepts both now.
+
 ## 5.9.1
 - Tests: the team report test expected a regular Premier match in the coming week; in a playoffs week (like now) the
   day is called *Playoffs*, so it failed on GitHub. Both count now. Nothing changes in Nexus itself.
