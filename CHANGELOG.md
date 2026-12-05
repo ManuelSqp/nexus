@@ -4,6 +4,17 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.26.0
+- **Practice range.** *Aim on maps › Practice range*: walk a real map as long as the session runs (1 to 5 minutes)
+  while enemies keep coming in front of you, 1 to 5 at a time, 6 to 30 m away where you can see them. Pick what they
+  do (hold still, a wide peek, ADAD at the corner, rush you) and whether they shoot back (Iron to Radiant). Killed:
+  the next one comes; too old or too far away: he goes and another comes.
+- **Your gun and your sidearm**: 1 and 2, the game's keys (change them under *Options & keys*). Each keeps its
+  magazine; switching stops a reload and takes a moment to draw.
+- When they shoot back and get you, you're back up at once (a moment's grace) and it counts as a death.
+- At the end: your kills, the time to each kill (from when you could see him), accuracy, headshots of your hits and
+  deaths, with the usual first-shot, spray and miss facts. Saved per map like the other drills, in your week too.
+
 ## 5.25.0
 - **Share your spots with a code.** In *Aim on maps › Creator*, *Share* on one of your spots gives it a code like
   `ABCD-EFGH` (with a Copy button). Send it to a friend: under *A spot from a friend* they type it in and get a copy

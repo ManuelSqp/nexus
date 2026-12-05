@@ -551,7 +551,8 @@ KINDS = {"death": "s", "hold": "s", "attack": "s", "track": "%", "clear": "%",  
          "place": "°",                                   # 4.77: crosshair placement, degrees off the heads
          "lineup": "°",                                  # 4.81: lineups, degrees off the saved aim
          "walk": "s",                                    # 4.94: walk the map, seconds to each callout
-         "custom": "s"}                                  # 5.20: your own spots (stats/myspots.py)
+         "custom": "s",                                  # 5.20: your own spots (stats/myspots.py)
+         "range": "s"}                                   # 5.26: the practice range, seconds to each kill
 HIGHER = {"track", "clear"}                     # the bigger the better (the others: times, the smaller the better)
 
 
@@ -619,7 +620,8 @@ def summary(runs: list[dict], kind: str = "death") -> dict:
 # ------------------------------------------------------------------------------------------------ 4.65: your week
 MODE_NAMES = {"death": "Your deaths", "hold": "Hold an angle", "attack": "Take an angle", "track": "Tracking",
               "clear": "Clear a site", "entry": "Entry", "retake": "Retake", "postplant": "Post-plant",
-              "place": "Crosshair placement", "lineup": "Lineups", "walk": "Walk the map", "custom": "Your own spots"}
+              "place": "Crosshair placement", "lineup": "Lineups", "walk": "Walk the map", "custom": "Your own spots",
+              "range": "Practice range"}
 WEEKS = 8
 
 
@@ -769,6 +771,35 @@ WARM_MAX = 6                  # drills in a warm-up (about 10 minutes)
 def token(mode: str, sid: str, map_name: str) -> str:
     """A general drill in a queue: g-<mode>-<spot>@<map>; a death drill is its own id."""
     return f"g-{mode}-{sid}@{map_name}"
+
+
+# ------------------------------------------------------------------------------------------------ 5.26: the range
+RANGE_ROLES = ("hold", "peek", "strafe", "rush")
+RANGE_SECS = (60, 120, 180, 300)
+RANGE_BOTS = (1, 2, 3, 4, 5)
+SIDEARMS = ("Classic", "Shorty", "Frenzy", "Ghost", "Sheriff", "Bandit")
+
+
+def range_id(map_name: str) -> str:
+    """5.26: the runs of the practice range on one map: "r-" + 10 hex digits of the map's name."""
+    return "r-" + hashlib.sha1(map_name.lower().encode()).hexdigest()[:10]
+
+
+def range_opts(args) -> dict:
+    """The range's settings from the form (?bots=3&roles=hold,peek&secs=120&skill=gold&gun=Vandal&side=Classic)."""
+    def num(k, allowed, default):
+        try:
+            v = int(args.get(k) or default)
+        except (TypeError, ValueError):
+            v = default
+        return v if v in allowed else default
+    roles = [r for r in str(args.get("roles") or "").split(",") if r in RANGE_ROLES] or ["hold", "peek", "strafe"]
+    skill = args.get("skill", "gold")
+    skill = skill if skill in SKILLS else ""
+    gun_name = args.get("gun") if args.get("gun") in GUNS else "Vandal"
+    side = args.get("side") if args.get("side") in SIDEARMS else "Classic"
+    return {"bots": num("bots", RANGE_BOTS, 3), "roles": roles, "secs": num("secs", RANGE_SECS, 120), "skill": skill,
+            "gun": gun_name, "side": side}
 
 
 def walk_id(map_name: str) -> str:
@@ -946,6 +977,9 @@ ACTIONS = {
     "ab_c": ("Ability C", "KeyZ"),
     "ab_q": ("Ability Q", "KeyQ"),
     "ab_e": ("Ability E", "KeyE"),
+    # 5.26: the practice range: your gun and your sidearm, on the game's own keys
+    "primary": ("Primary gun", "Digit1"),
+    "sidearm": ("Sidearm", "Digit2"),
 }
 FIXED = {"Escape"}           # always stops a drill
 

@@ -87,7 +87,8 @@
   const RUN = 6.75, WALK = 3.6, CROUCH = 2.4, ACCEL = 40, STOP = 55, COUNTER = 90, ACCURATE = 1.75, SPREAD = 6;
   const CS_S = 0.35;                        // s: a shot this soon after a counter-strafe counts as one
   const CREATE = MODE === 'create', CUSTOM = MODE === 'custom';   // 5.20: the Creator, your own spot as a drill
-  const MOVING = MODE === 'attack' || MODE === 'clear' || MODE === 'entry' || MODE === 'retake' || MODE === 'lineup' || MODE === 'walk' || CREATE || CUSTOM;
+  const RANGE = MODE === 'range';                                  // 5.26: the practice range
+  const MOVING = MODE === 'attack' || MODE === 'clear' || MODE === 'entry' || MODE === 'retake' || MODE === 'lineup' || MODE === 'walk' || CREATE || CUSTOM || RANGE;
   const MY = C.myspot || null;
   const BOXES = ((MY && MY.boxes) || []).map(b => ({c: b.c.slice(), s: b.s.slice()}));
   const BOTS = ((MY && MY.bots) || []).map(b => ({p: b.p.slice(), yaw: b.yaw, role: b.role, crouch: !!b.crouch}));
@@ -132,7 +133,9 @@
   };
   const REPLAY_S = 3, REPLAY_SPEED = 0.75, TRAIL_S = 4;   // the death replay: the last 3 s, a bit slowed down
   const ME_COL = [0.18, 0.77, 0.7];
-  const gun = C.gun, HP = C.hp || 150;
+  // 5.26: the gun in your hands can change (the range: 1 your gun, 2 your sidearm)
+  let gun = C.gun;
+  const HP = C.hp || 150, PRIMARY = C.gun, SIDE = C.sidearm || null;
   // 5.23: the game's first-person view (stats/fprig.py): {idles: {gun: URL}, arms: {agent: URL}}
   const FP = C.fp || {idles: {}, arms: {}};
   const GUN_STATS = C.gun_stats || {};      // 5.22: every gun's numbers (C.guns: their models, once the server has them)
@@ -170,6 +173,7 @@
     if (CUSTOM) return [...MY.stand, MY.yaw];
     if (LINEUP) return RECORD || !LU.length ? C.start : lineupStart(curLU());
     if (WALKS) return S.walkFrom || C.start || walkStart();
+    if (RANGE) return C.start || walkStart();          // 5.26: the map's start
     if (MODE === 'attack') return SP._start || [...SP.start, SP.start_yaw];
     if (ROUTE) {
       const i = SP._from || 0, p = SP.route[i];
@@ -675,6 +679,7 @@
       if (bx && bx[0] < hit[2] - 0.02) hit = null;
     }
     const part = hit ? hit[1] : 'miss';
+    if (RANGE && S.range) { S.range.shots++; if (hit) { S.range.hits++; if (part === 'head') S.range.heads++; } }   // 5.26
     if (!S.first) { S.first = part; S.firsts[part]++; }
     if (MODE !== 'track' && S.shotLog.length < 2000)      // 5.17: every shot, for the error graph and the results
       S.shotLog.push({t: S.t, n: err ? Math.round(S.spray) : 0, part, sp: Math.round(sp * 100) / 100, off, cs,
@@ -704,7 +709,9 @@
       f.nextShot += next; f.shotAt = S.t; f.shots = (f.shots || 0) + 1;
       if (!part) continue;
       const dmg = wpn[part] || 0;
+      if (RANGE && S.t < S.range.safe) continue;           // 5.26: just back up: a moment before they hit again
       S.hp -= dmg; S.hurt = performance.now() / 1000; S.hits.push({part, dmg, by: f.key});
+      if (S.hp <= 0 && RANGE) { rangeDown(part); return true; }
       if (S.hp <= 0) { S.hp = 0; failRep(part === 'head' ? T('Headshot: he got you') : null, f); return true; }
     }
     return false;
@@ -729,6 +736,10 @@
   function kill(f) {
     f.dead = {t: S.t, wall: performance.now() / 1000};
     S.kills++;
+    if (RANGE) {                              // 5.26: time to kill (from when you could see him); the next one comes
+      S.range.ttk.push(Math.max(0, S.t - (f.seen ?? f.born ?? S.t)));
+      return;
+    }
     if (!S.foes.every(x => x.dead)) return;
     if (MODE === 'death' || MODE === 'hold' || CUSTOM) {
       const seen = Math.min(...S.foes.map(x => (x.seen ?? x.dead.t)));
@@ -744,6 +755,76 @@
       S.reps.push(Math.round(mine * 1000) / 1000);
       endRep(mine);
     } else if (MODE === 'retake') S.msg = `<b class="good">${esc(T('All down: defuse the spike'))}</b>`;
+  }
+
+  // ------------------------------------------------------------------------------------------ 5.26: the range
+  // Walk a real map as long as the session runs (O.secs); O.bots enemies at once, each one somewhere in front of you
+  // (6 to 30 m away, on the floor, where you can see him), playing one of O.roles: holding still, a wide peek from the
+  // nearest cover, ADAD at the corner or a rush. Killed: the next one comes. With SKILL they shoot back: down, you're
+  // back up at once (a moment's grace), it counts as a death. Kept: the time to each kill, shots, hits and headshots.
+  function rangeSpot() {
+    const H = eye(), me = S.me;
+    for (let k = 0; k < 80; k++) {
+      const a = S.yaw + (Math.random() - 0.5) * (k < 50 ? 1.6 : 3.6), d = 6 + Math.random() * 24;
+      const x = me.x + Math.sin(a) * d, z = me.z - Math.cos(a) * d, y = floor(x, z, me.y + 3);
+      if (y === null || Math.abs(y - me.y) > 5 || V().blocked(x, z, y) || inBox(x, z, y)) continue;
+      if (!seeFrom(H, [x, y + 1.5, z])) continue;
+      if (S.foes.some(f => !f.dead && !hiding(f) && Math.hypot(foeAt(f, S.t)[0] - x, foeAt(f, S.t)[2] - z) < 3)) continue;
+      return [x, y, z];
+    }
+    return null;
+  }
+  function rangeFoe() {
+    const P = rangeSpot();
+    if (!P) return null;
+    const R = S.range, role = pick(O.roles && O.roles.length ? O.roles : ['hold']), at = S.t + 0.25 + Math.random() * 0.5;
+    const f = role === 'hold' ? foe(R.n, still(P, yawTo(P, eye()), Math.random() < 0.25), {fov: 60, style: 'hold', appear: at})
+      : foe(R.n, peekPath(P, role === 'peek' ? 'wide' : role, at), {style: role, appear: at});
+    R.n++;
+    f.born = at; f.harmless = !SKILL;
+    return f;
+  }
+  function rangeTick() {
+    const R = S.range;
+    if (S.t >= (O.secs || 120)) { rangeEnd(); return; }
+    for (const f of S.foes) {                 // too old or too far away, never shot: he goes, another one comes
+      if (f.dead || f.gone !== undefined) continue;
+      const p = foeAt(f, S.t);
+      if (S.t - f.born > 25 || Math.hypot(p[0] - S.me.x, p[2] - S.me.z) > 50) f.gone = S.t;
+    }
+    S.foes = S.foes.filter(f => (f.dead ? S.t - f.dead.t < 1.5 : f.gone === undefined || S.t < f.gone));
+    const live = S.foes.filter(f => !f.dead).length;
+    if (live < (O.bots || 3) && S.t >= R.next) {
+      const f = rangeFoe();
+      if (f) S.foes.push(f);
+      R.next = S.t + (f ? 0.35 + Math.random() * 0.6 : 0.4);
+    }
+  }
+  function rangeDown(part) {
+    S.deaths++; S.hp = HP_ME; S.range.safe = S.t + 1.5; S.flash = 0;
+    S.msg = `<b class="bad">${esc(T(part === 'head' ? 'Headshot: he got you' : 'He got you'))}</b> · ${esc(T('back up'))}`;
+    for (const f of S.foes) { f.sees = null; f.nextShot = null; }
+    setTimeout(() => { if (S.phase === 'run' && RANGE) S.msg = ''; }, 1600);
+  }
+  function rangeEnd() {
+    const R = S.range;
+    S.reps = R.ttk.length ? R.ttk.slice(-50).map(v => Math.round(Math.min(30, v) * 1000) / 1000) : [null];
+    endRep(R.ttk.length ? median(R.ttk) : null, T('Time'));
+  }
+  function rangeLine() {
+    const R = S.range;
+    if (!R) return '–';
+    return `${S.kills} · ${R.shots ? Math.round(R.hits / R.shots * 100) : 0} % · ${R.hits ? Math.round(R.heads / R.hits * 100) : 0} %`;
+  }
+  function switchGun(which) {               // 1 your gun, 2 your sidearm; each keeps its magazine
+    const g = which === 'sidearm' ? SIDE : PRIMARY;
+    if (!RANGE || !g || g === gun || S.phase !== 'run') return;
+    S.mags = S.mags || {};
+    S.mags[gun.name] = S.ammo;                         // a reload stops (like the game)
+    gun = g;
+    S.ammo = S.mags[g.name] ?? g.mag; S.reload = 0; S.firing = false; S.ads = false; S.spray = 0;
+    S.next = performance.now() / 1000 + 0.45;          // drawing it
+    hud(true);
   }
 
   // ------------------------------------------------------------------------------------------ the reps
@@ -803,6 +884,10 @@
         at += 0.4 + Math.random() * 1.6;
         return foe(i, peekPath(b.p, b.role === 'peek' ? 'wide' : b.role, delay), {style: b.role, appear: delay});
       });
+    } else if (RANGE) {                       // 5.26: enemies keep coming, in front of you
+      gun = PRIMARY; S.mags = {}; S.ammo = gun.mag;
+      S.range = {ttk: [], shots: 0, hits: 0, heads: 0, n: 0, next: 0.6, safe: 0};
+      S.msg = `${esc(T('Enemies keep coming in front of you'))}${SIDE ? ` · <b>${esc(keyName('primary'))}</b> ${esc(T('your gun'))} · <b>${esc(keyName('sidearm'))}</b> ${esc(T('your sidearm'))}` : ''}`;
     } else if (CREATE) {                      // 5.20: building: nobody here
       S.msg = toolBar();
     } else if (MODE === 'postplant') {
@@ -1094,6 +1179,7 @@
     else if (MODE === 'retake') S.msg = `<b class="good">${esc(T('Defused'))} · ${Math.max(0, S.spike.left).toFixed(1)} s ${esc(T('left on the spike'))}</b>`;
     else if (his !== null && his !== undefined) S.msg = mine < his ? `<b class="good">${esc(T('Faster than him'))} · ${mine.toFixed(2)} s</b>` : `<b class="bad">${esc(T('Slower than him'))} · ${mine.toFixed(2)} s</b>`;
     else if (CUSTOM) S.msg = `<b class="good">${esc(T('Cleared'))} · ${mine.toFixed(2)} s</b>`;   // 5.20
+    else if (RANGE) S.msg = `<b class="good">${S.kills} ${esc(T(S.kills === 1 ? 'kill' : 'kills'))} · ${mine.toFixed(2)} s ${esc(T('to kill'))}</b>`;   // 5.26
     else S.msg = `<b class="good">${esc(label || '')} ${mine.toFixed(2)} s</b>`;
     S.until = performance.now() / 1000 + (mine === null ? 1.3 : 1.6);
     hud(true);
@@ -1226,6 +1312,7 @@
       if (SPIKE && S.phase === 'run') spikeTick(dt);
       if (MODE === 'hold' && S.phase === 'run' && S.t > 40) failRep(T('Out of time'));
       if (CUSTOM && S.phase === 'run' && S.t > 45) failRep(T('Out of time'));
+      if (RANGE && S.phase === 'run') rangeTick();
       if ((UTIL || KIT) && S.phase === 'run') { utilTick(dt); if (KIT) myTick(); }
       flashes();
       if (S.phase === 'run' && S.firing && gun.auto) shoot();
@@ -1589,6 +1676,7 @@
     else if (MODE === 'clear') clock = S.hides.some(h => h.off !== null) ? Math.round(placement()) + ' %' : '–';
     else if (PLACE) { const sm = AI.placeSummary(S.hides.filter(h => h.off !== null)); clock = sm.median === null ? '–' : sm.median.toFixed(1) + '°'; }
     else if (MODE === 'attack' || MODE === 'entry' || WALKS) clock = S.phase === 'run' || S.phase === 'between' ? S.t.toFixed(1) + ' s' : '–';
+    else if (RANGE) clock = S.range ? Math.max(0, (O.secs || 120) - S.t).toFixed(0) + ' s' : (O.secs || 120) + ' s';   // 5.26: time left
     else if (SPIKE) clock = S.spike ? Math.max(0, S.spike.left).toFixed(1) + ' s' : (SP.left || 45).toFixed(0) + ' s';
     else if (S.phase === 'run' && seen.length && live.length) clock = (S.t - Math.min(...seen)).toFixed(2) + ' s';
     else if (S.reps.length && S.phase === 'between' && S.reps[S.reps.length - 1] !== null) clock = S.reps[S.reps.length - 1].toFixed(2) + ' s';
@@ -1606,6 +1694,7 @@
       })()
       : CREATE ? [T('enemies · boxes'), `${BOTS.length} / ${C.max_bots || 8} · ${BOXES.length} / ${C.max_boxes || 40}`]   // 5.20
       : CUSTOM ? [T('enemies left'), `${live.length} / ${S.foes.length}`]
+      : RANGE ? [T('kills · hit · head'), rangeLine()]
       : [T('spots checked'), `${S.hides.filter(h => h.off !== null).length} / ${S.hides.filter(h => h.open !== -1).length}`];
     $('dr-his-l').textContent = sub2[0]; $('dr-his').textContent = sub2[1];
     const pct = MODE === 'track' || MODE === 'clear';
@@ -1615,9 +1704,10 @@
       const cls = i < S.reps.length ? (v === null ? 'miss' : good ? 'beat' : 'slow') : (i === S.reps.length ? 'now' : '');
       return `<i class="${cls}" title="${esc(T('Rep'))} ${i + 1}"></i>`;
     }).join('');
-    $('dr-rep').textContent = CREATE ? T('Building') : `${T('Rep')} ${Math.min(opt.reps, S.reps.length + (S.phase === 'between' ? 0 : 1))} / ${opt.reps}`;
+    $('dr-rep').textContent = CREATE ? T('Building') : RANGE ? T('Practice range') : `${T('Rep')} ${Math.min(opt.reps, S.reps.length + (S.phase === 'between' ? 0 : 1))} / ${opt.reps}`;
     const rel = S.reload > performance.now() / 1000;
-    const state = !(UTIL || KIT || SKILL) || S.phase === 'done' ? '' : [
+    const state = !(UTIL || KIT || SKILL || RANGE) || S.phase === 'done' ? '' : [
+      RANGE && S.deaths ? `<span class="bad">${esc(T('deaths'))} ${S.deaths}</span>` : '',
       S.hp < HP_ME ? `<span class="${S.hp < 60 ? 'bad' : 'warn'}">♥ ${Math.ceil(S.hp)}</span>` : '',
       S.t < S.revealed ? `<span class="bad">${esc(T('revealed'))}</span>` : '',
       S.slowed ? `<span class="warn">${esc(T('slowed'))}</span>` : ''].filter(Boolean).map(x => x + ' · ').join('');
@@ -1703,6 +1793,7 @@
     retake: 'The spike is down. Come back in on the defenders\' way, kill the attackers where they played the spike, and defuse before it goes off (hold your defuse key; half a defuse stays). They hold a crossfire and shift; when they hear the defuse, they peek the spike: tap it to bait them.',
     postplant: 'You play the spike after the plant. The retakers come in on their real routes at their real speed. Kill each before he has you, and before anyone defuses.',
     custom: 'Your own spot: the enemies come as you placed them (one holds, the others peek, strafe or rush, one after another). Kill them all.',
+    range: 'The practice range: walk the map as you like. Enemies keep coming in front of you, a few at a time: they hold, peek, strafe or rush. Kill as many as you can before the time is up; 1 is your gun, 2 your sidearm.',
     create: 'Walk the map and build your spot. Aim and click to put the tool there, right click takes away what you aim at. 1 box, 2 tall box, 3 wall, 4 an enemy who holds, 5 one who peeks, 6 one who strafes, 7 one who rushes, 8 where you stand (and look). The mouse wheel goes through them too.'};
   function panel(err) {
     const el = $('dr-panel');
@@ -1762,6 +1853,11 @@
       if (st.length) out.cs = st.filter(s => s.cs).length / st.length * 100;
     }
     if (MODE === 'retake' && S.lefts.length) out.left = median(S.lefts);
+    if (RANGE && S.range) {                          // 5.26: the range's session
+      const R = S.range;
+      Object.assign(out, {shots: R.shots, hits: R.hits, heads: R.heads, acc: R.shots ? R.hits / R.shots * 100 : 0,
+                          hs: R.hits ? R.heads / R.hits * 100 : 0, secs: O.secs || 120});
+    }
     return out;
   }
   function result() {
@@ -1777,7 +1873,8 @@
       `<i class="${v === null ? 'miss' : good(v) ? 'beat' : 'slow'}" style="height:${v === null ? 100 : Math.max(3, Math.round(v / top * 100))}%"></i><small>${i + 1}</small></div>`).join('');
     const off = avg(S.offs), mo = matchOff();
     const h = C.history || {}, meds = (h.medians || []).concat(med !== null && !S.histHasMe ? [med] : []);
-    const head = CUSTOM ? `${esc(T('Cleared'))} <span class="good">${vals.length} / ${S.reps.length}</span>`
+    const head = RANGE ? `${esc(T('Kills'))} <span class="good">${S.kills}</span> · ${esc(T('median time to kill'))} <span class="good">${fmt(med)}</span>`   // 5.26
+      : CUSTOM ? `${esc(T('Cleared'))} <span class="good">${vals.length} / ${S.reps.length}</span>`
       : MODE === 'death' && his !== null ? `${esc(T('You beat him'))} <span class="good">${beat} / ${S.reps.length}</span>`
       : MODE === 'hold' ? `${esc(T('Peeks won'))} <span class="good">${beat} / ${S.reps.length}</span>`
       : MODE === 'attack' ? `${esc(T('Spot taken'))} <span class="good">${vals.length} / ${S.reps.length}</span>`
@@ -1792,6 +1889,10 @@
       : `${esc(T('Kills'))} <span class="good">${vals.length} / ${S.reps.length}</span>`;
     const facts = [];
     if (WALKS) facts.push(`<div class="dr-wide"><b>${esc(T('Each callout'))}</b><p>${(S.walkLog || []).map(w => `<span translate="no">${esc(w.label)}</span> <b class="${w.t === null ? 'bad' : ''}">${w.t === null ? esc(T('not found')) : w.t.toFixed(1) + ' s'}</b>`).join(' · ') || '–'}</p></div>`);
+    if (RANGE && S.range) {                          // 5.26: the range's session
+      const R = S.range, acc = R.shots ? Math.round(R.hits / R.shots * 100) : 0, hs = R.hits ? Math.round(R.heads / R.hits * 100) : 0;
+      facts.push(`<div><b>${esc(T('Kills and hits'))}</b><p>${esc(T('kills'))} <b>${S.kills}</b> · ${esc(T('deaths'))} <b class="${S.deaths ? 'bad' : ''}">${S.deaths}</b> · ${esc(T('hit'))} <b>${acc} %</b> ${esc(T('of your shots'))} · ${esc(T('headshots'))} <b>${hs} %</b> ${esc(T('of your hits'))}</p></div>`);
+    }
     if (MODE !== 'track' && !WALKS) facts.push(`<div><b>${esc(T('Your first shots'))}</b><p><span class="hd">${esc(T('head'))} ${S.firsts.head}</span> <span>${esc(T('body'))} ${S.firsts.body}</span> <span>${esc(T('legs'))} ${S.firsts.legs}</span> <span class="bad">${esc(T('missed'))} ${S.firsts.miss}</span></p></div>`);
     if (['death', 'hold', 'attack', 'entry', 'retake', 'postplant'].includes(MODE))
       facts.push(`<div><b>${esc(T('Your crosshair when he appeared'))}</b><p>${off !== null ? `${esc(T('On average'))} ${Math.round(off)}° ${esc(T('off him'))}.` : '–'}${mo !== null ? ` ${esc(T('In the match:'))} ${Math.round(mo)}°.` : ''}</p></div>`);
@@ -1920,6 +2021,7 @@
       else if (a === 'ads') { if (CREATE) { if (down && S.phase === 'run') takeAway(); } else S.ads = down && (gun.zoom || 1) > 1; }
       else if (!down) continue;
       else if (a === 'reload') startReload();
+      else if (a === 'primary' || a === 'sidearm') switchGun(a);         // 5.26
       else if (SLOT_OF[a]) cast(SLOT_OF[a]);
       else if (a === 'restart') { if (document.pointerLockElement !== canvas) lock(); S.paused = false; restart(); }
       else if (a === 'next') { if (S.phase === 'replay') endReplay(); if (S.phase === 'between' && !S.paused) S.until = 0; }
@@ -2012,6 +2114,7 @@
       : MODE === 'retake' ? `${Math.min(NFOES, SP.posts.length)} ${T('attackers')}`
       : MODE === 'postplant' ? `${NFOES} ${T('retakers')}`
       : CREATE ? T('Creator') : CUSTOM ? `${BOTS.length} ${T(BOTS.length === 1 ? 'enemy' : 'enemies')} · ${BOXES.length} ${T(BOXES.length === 1 ? 'box' : 'boxes')}`
+      : RANGE ? `${O.bots || 3} ${T('at once')} · ${Math.round((O.secs || 120) / 60)} min`        // 5.26
       : `${SP.hides.length} ${T('hiding places')}`;
     const diff = SKILL ? (O.skill_name || SKILL) : (O.diff || 'medium').replace(/^./, c => c.toUpperCase());   // 5.19: their skill
     $('dr-info').innerHTML = CREATE ? `<b translate="no">${esc(D.map)} · ${esc(title())}</b><small>${esc(T('Build your spot'))}</small>`   // 5.20
@@ -2051,6 +2154,10 @@
                        },
                        goTo: p => { S.me.x = p[0]; S.me.y = p[1]; S.me.z = p[2]; },          // for tests: stand there
                        trackSecs: s => { if (S.track) S.track.secs = s; },                  // for tests: shorter
+                       range: () => (S.range ? {kills: S.kills, deaths: S.deaths, shots: S.range.shots, hits: S.range.hits,        // 5.26
+                                               heads: S.range.heads, ttk: S.range.ttk.slice(), gun: gun.name, ammo: S.ammo,
+                                               live: S.foes.filter(f => !f.dead && !hiding(f)).length, all: S.foes.length} : null),
+                       rangeSecs: s => { O.secs = s; }, switchGun,                           // for tests: shorter, 1 / 2
                        foeAt: (i = 0) => (S.foes[i] ? foeAt(S.foes[i], S.t) : null), spot: () => SP,
                        foeInfo: (i = 0) => (S.foes[i] ? {at: S.foes[i].at, swing: S.foes[i].swing || null, seen: S.foes[i].seen,
                                                           hp: S.foes[i].hp, blind: S.foes[i].blind || 0, daze: S.foes[i].daze || 0, rev: S.foes[i].rev || 0} : null),

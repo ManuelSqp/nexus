@@ -43,6 +43,7 @@ LINEUP_ID = re.compile(r"^l-[0-9a-f]{10}$")          # 4.81: a map's lineup prac
 QUEUE_G = re.compile(r"^g-(" + "|".join(MODES) + r")-([0-9a-f]{10})@([A-Za-z' ]{2,24})$")   # 4.67: a general drill in a queue
 QUEUE_X = re.compile(r"^(walk|lineup)@([A-Za-z' ]{2,24})$")   # 4.94: walk a map, a map's lineups, in a queue
 WALK_ID = re.compile(r"^w-[0-9a-f]{10}$")                    # 4.94: walking a map (stats/drills.py walk_id)
+RANGE_ID = re.compile(r"^r-[0-9a-f]{10}$")                   # 5.26: the practice range (stats/drills.py range_id)
 WALK_REPS = 8
 PEEKS = ("wide", "jiggle", "crouch", "jump", "two", "strafe", "rush")   # 5.19: strafe (ADAD at the corner), rush
 DIFFS = {"easy": 0.9, "medium": 0.6, "hard": 0.42, "pro": 0.3}   # the enemies' reaction time (s)
@@ -203,7 +204,9 @@ def register(app, store, sr, view_profile) -> None:
             d["url"] = drill_link(pid, d["id"], d["map"])
         return render_template("aim_maps.html", p=p, active_pid=pid, can_edit=can_edit, boot=boot, week=week,
                                goals=goals, goal_ideas=goal_ideas, goal_fmt=dg.fmt,
-                               match_teams=match_teams(p), prep=prep_maps(p))
+                               match_teams=match_teams(p), prep=prep_maps(p),
+                               range_roles=dr.RANGE_ROLES, range_secs=dr.RANGE_SECS, range_bots=dr.RANGE_BOTS,
+                               sidearms=dr.SIDEARMS)
 
     @app.get("/api/profiles/<int:pid>/aim/drills")
     def aim_drills_api(pid: int):
@@ -263,9 +266,10 @@ def register(app, store, sr, view_profile) -> None:
         l_id = LINEUP_ID.match(drill_id)
         w_id = WALK_ID.match(drill_id)
         c_id = ms.DRILL_ID.match(drill_id)                  # 5.20: one of your own spots
+        r_id = RANGE_ID.match(drill_id)                     # 5.26: the practice range
         if c_id and ms.get(stats_dir(pid), c_id.group(1)) is None:
             abort(404)
-        if not g_id and not l_id and not w_id and not c_id and find_drill(p, drill_id) is None:
+        if not g_id and not l_id and not w_id and not c_id and not r_id and find_drill(p, drill_id) is None:
             abort(404)
         body = request.get_json(silent=True) or {}
         if l_id and isinstance(body, dict):
@@ -274,6 +278,8 @@ def register(app, store, sr, view_profile) -> None:
             body["kind"] = "walk"
         if c_id and isinstance(body, dict):
             body["kind"] = "custom"
+        if r_id and isinstance(body, dict):
+            body["kind"] = "range"
         run = dr.clean_run(body)
         if run is None:
             return jsonify(error="That's no run."), 400
@@ -731,6 +737,26 @@ def register(app, store, sr, view_profile) -> None:
                 "queue": queue_of(me), "next": item_url(pid, queue_of(me)), "step": step(queue_of(me)),
                 "agents": ext.get("agents_boot", dict)(), "my_agent": my_agent(pid),
                 **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
+        return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
+
+    # ---- 5.26: the practice range: walk a map, enemies keep coming
+    @app.get("/profiles/<int:pid>/aim/range/<map_name>")
+    def aim_range(pid: int, map_name: str):
+        p, can_edit = view_profile(pid)
+        name = real_map(map_name)
+        if name is None:
+            abort(404)
+        o = dr.range_opts(request.args)
+        did = dr.range_id(name)
+        runs = dr.read_runs(stats_dir(pid)).get(did, [])
+        title = "Practice range"
+        sk = o["skill"]
+        opts = {"reps": 1, "bots": o["bots"], "roles": o["roles"], "secs": o["secs"], "foes": o["bots"], "skill": sk,
+                "skill_name": dr.SKILLS[sk][0] if sk else "", "react": dr.SKILLS[sk][1] if sk else 0.3, "diff": "medium"}
+        boot = drill_boot(pid, name, "range", did, title, opts, o["gun"], can_edit, runs,
+                          {"sidearm": dr.gun(o["side"]), "start": None, "list": url_for("aim_maps", pid=pid) + "#am-range",
+                           "history": dr.summary(runs, "range"),
+                           "chart": dch.chart(runs, "range", goal_of(dg.read(stats_dir(pid)), did))})
         return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
 
     @app.get("/profiles/<int:pid>/aim/prep")
