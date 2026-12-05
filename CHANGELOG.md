@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.38.0
+- **Who uses the space.** *Overview › Disk* (admins) now lists the space per account (its players' files and reports,
+  its uploads, the Nexus app's clips) and per team, the biggest first.
+- **Download my data, complete.** The zip (*Account › Download my data*) now also has your aim routines, keys and
+  sandbox, and the routines and spots you shared by code; team folders include the team playbook.
+
 ## 5.37.0
 - **Comms review finds round 1 itself.** Picking the recording and a match in it now fills *Round 1 starts at* with a
   first guess. After transcribing, the review checks the start against the talk (people speak right after kills); when

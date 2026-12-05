@@ -146,6 +146,34 @@ def disk(data_dir: Path) -> dict:
     return _cached(f"disk:{data_dir}", 300, measure)
 
 
+def by_owner(store) -> dict:
+    """5.38: space per account (its players' folders and reports, its uploads, the Nexus app's clips) and per team
+    (its folder), the biggest first; measured every 5 minutes. -> {"users": [...], "teams": [...]}"""
+    def measure():
+        data = Path(store.data_dir)
+        users = []
+        for u in store.users():
+            total, files = 0, 0
+            dirs = [store.profile_dir(p.id) for p in store.profiles(u.id)] + [store.upload_dir(u.id), data / "companion" / str(u.id)]
+            for p in store.profiles(u.id):
+                for j in store.jobs(p.id, 100_000):
+                    jp = store.resolve(j.json_path) if j.json_path else None
+                    if jp and Path(jp).parent != data / "reports":
+                        dirs.append(Path(jp).parent)
+            for d in dict.fromkeys(dirs):
+                if d.exists():
+                    s, n = dir_size(d)
+                    total, files = total + s, files + n
+            users.append({"name": u.label, "bytes": total, "size": human(total), "files": files})
+        teams = []
+        for t in store.all_teams():
+            d = data / "teams" / str(t.id)
+            s, n = dir_size(d) if d.exists() else (0, 0)
+            teams.append({"name": t.name, "bytes": s, "size": human(s), "files": n})
+        return {"users": sorted(users, key=lambda x: -x["bytes"])[:15], "teams": sorted(teams, key=lambda x: -x["bytes"])[:15]}
+    return _cached(f"owners:{store.data_dir}", 300, measure)
+
+
 def replays(data_dir: Path, vrfkit: str = "") -> dict:
     """Replay files on the server (4.16.1): how many, how big, how recent, how many could be used."""
     def measure():
@@ -229,6 +257,6 @@ def register(app, store, started_at: float) -> None:
             henrik=henrik_usage(now), model=model_usage(store.get("ollama_url"), now), model_name=store.get("ollama_model"),
             claude=claude_usage(store),
             backup=__import__("nexus.web.backup", fromlist=["last"]).last(store),
-            disk=disk(store.data_dir), replays=replays(store.data_dir, store.get("vrfkit_path") or ""), active=sorted(active, key=lambda a: -a["age_s"]), failed=sorted(failed, key=lambda f: f["age_s"])[:10],
+            disk=disk(store.data_dir), owners=by_owner(store) if g.user.is_admin else None, replays=replays(store.data_dir, store.get("vrfkit_path") or ""), active=sorted(active, key=lambda a: -a["age_s"]), failed=sorted(failed, key=lambda f: f["age_s"])[:10],
             done_day=done_day.most_common(), coach=coach, counts=counts,
             tick_age_s=int(now - sr.last_tick) if sr.last_tick else None, has_key=bool(store.get("henrik_api_key")))
