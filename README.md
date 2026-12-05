@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.26.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.27.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1035,6 +1035,10 @@ To know whether a change helps, label your own matches: on a report's job page, 
 that really cost rounds (`7, 12: untraded: our entry died alone on B`). **Coach › Quality** then shows how many of
 them the coach finds and how much it made up. From the server: `nexus eval --data data` (`--no-llm` for the findings
 alone, `--model NAME` to compare models). 15–20 labelled matches with replay files give a number you can trust.
+
+**Your ratings (5.27).** The 👍 / 👎 next to each line of a report count too: a 👎 asks why (it didn't happen, wrong
+round or player, not useful, too vague, bad advice; the coach is told), and *Coach › Quality* shows how many of the
+lines you rated helped, week by week, and where the coach is weak for you: by kind of line, reason, model and map.
 
 ### Run it permanently
 

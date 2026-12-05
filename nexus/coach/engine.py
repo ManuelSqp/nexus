@@ -95,6 +95,11 @@ def load_notes(notes_dir: Path, match_id: str) -> tuple[dict[int, str], list[str
     return this, examples[:10]
 
 
+# 5.27: why a line was marked 👎 (web/coachratings.py), as the coach is told it
+WHY_PROMPT = {"made_up": "it didn't happen", "wrong_round": "wrong round or player", "not_useful": "true but not useful",
+              "vague": "too vague", "wrong_advice": "bad advice"}
+
+
 def load_votes(notes_dir: Path, match_id: str = "") -> tuple[list[str], list[str]]:
     """Lines from earlier reports the user marked 👍 (liked) and 👎 (disliked), newest first.
     The file sits next to the notes folder (profiles/<id>/feedback_votes.json)."""
@@ -105,7 +110,8 @@ def load_votes(notes_dir: Path, match_id: str = "") -> tuple[list[str], list[str
         return [], []
     votes = [v for v in votes if isinstance(v, dict) and v.get("text") and v.get("match_id") != match_id]
     liked = [v["text"] for v in reversed(votes) if v.get("vote") == "up"]
-    disliked = [v["text"] for v in reversed(votes) if v.get("vote") == "down"]
+    disliked = [v["text"] + (f" (why: {WHY_PROMPT[v['why']]})" if v.get("why") in WHY_PROMPT else "")   # 5.27
+                for v in reversed(votes) if v.get("vote") == "down"]
     return list(dict.fromkeys(liked))[:6], list(dict.fromkeys(disliked))[:5]
 
 

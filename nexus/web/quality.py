@@ -124,5 +124,7 @@ def register(app, store, get_job) -> None:
             return redirect(url_for("quality"))
         sets = store.quality_labels()
         mine = sets if g.user.is_admin else [s for s in sets if s.get("user_id") == g.user.id]
+        from . import coachratings                      # 5.27: your 👍 / 👎 on the reports, and where the coach is weak
+        ratings = coachratings.summary(coachratings.votes_of(store, g.user.id))
         return render_template("quality.html", sets=mine, last=last("quality_last"), last_llm=last("quality_last_llm"),
-                               kinds=q.LABEL_KINDS)
+                               kinds=q.LABEL_KINDS, ratings=ratings)

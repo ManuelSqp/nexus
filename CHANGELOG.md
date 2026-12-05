@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.27.0
+- **Where the coach is weak, for you.** A 👎 on a report's line now asks why: *It didn't happen*, *Wrong round or
+  player*, *True, but not useful*, *Too vague* or *Bad advice*. The coach is told the reason with the lines to avoid,
+  and each vote keeps the report's model, engine and map.
+- **Coach › Quality › Your ratings of the coach** (your own players): how many of the lines you rated helped, week by
+  week for 8 weeks, why lines didn't help, and the share by kind of line (about you, about the team, key moments), by
+  model and by map, with the weakest of them and your latest 👎 (each linked to its report).
+- The labels page and the Riot ID check showed their green in the wrong colour: fixed.
+
 ## 5.26.0
 - **Practice range.** *Aim on maps › Practice range*: walk a real map as long as the session runs (1 to 5 minutes)
   while enemies keep coming in front of you, 1 to 5 at a time, 6 to 30 m away where you can see them. Pick what they
