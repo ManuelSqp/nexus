@@ -58,12 +58,16 @@ def analyse(match: Match, focus_puuid: str, map_info: MapInfo | None) -> Analysi
 # ---------------------------------------------------------------------------
 # knowledge: playbook + user's own notes
 # ---------------------------------------------------------------------------
-def load_playbook(path: Path, map_name: str) -> str:
+PLAYBOOK_TITLE = "Team playbook (judge decisions against this)"
+OWN_TITLE = "The player's own playbook (on top of the team's; where they differ, this one is newer)"
+
+
+def load_playbook(path: Path, map_name: str, title: str = PLAYBOOK_TITLE) -> str:
     if not path.is_file():
         return ""
     pb = yaml.safe_load(path.read_text()) or {}
     if not isinstance(pb, dict):
-        return "\nTeam playbook (judge decisions against this):\n" + str(pb) + "\n"
+        return f"\n{title}:\n" + str(pb) + "\n"
     maps = pb.get("maps")
     if not isinstance(maps, dict):
         maps = {}
@@ -73,7 +77,34 @@ def load_playbook(path: Path, map_name: str) -> str:
             relevant["this_map"] = {name: data}
     if not relevant:
         return ""
-    return "\nTeam playbook (judge decisions against this):\n" + yaml.safe_dump(relevant, sort_keys=False, allow_unicode=True)
+    return f"\n{title}:\n" + yaml.safe_dump(relevant, sort_keys=False, allow_unicode=True)
+
+
+def _text(p: Path | None) -> str:
+    try:
+        return p.read_text().strip() if p and p.is_file() else ""
+    except OSError:
+        return ""
+
+
+def playbook_note(own: Path | None, team: Path | None) -> str:
+    """5.30: which playbooks the coach gets, for the job's log."""
+    t, o = _text(team), _text(own)
+    if t:
+        return "the team's, with the player's own on top" if o and o != t else "the team's"
+    return "the player's own" if o else ""
+
+
+def load_playbooks(own: Path | None, team: Path | None, map_name: str) -> str:
+    """5.30: the team's playbook, then the player's own on top of it (left out when it's the same text, e.g. a copy
+    of the team's). Without a team playbook the player's own is the team playbook, as before."""
+    t, o = _text(team), _text(own)
+    if not t:
+        return load_playbook(own, map_name) if own else ""
+    out = load_playbook(team, map_name)
+    if o and o != t:
+        out += load_playbook(own, map_name, OWN_TITLE)
+    return out
 
 
 def load_notes(notes_dir: Path, match_id: str) -> tuple[dict[int, str], list[str]]:
@@ -182,13 +213,14 @@ def findings_of(an: Analysis, mode: str) -> list[dict]:
 
 def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: str = "English",
               playbook_path: Path | None = None, notes_dir: Path | None = None,
-              parallel: int = 4, sync=None, progress=None, engine: str = "rounds") -> CoachReport:
+              parallel: int = 4, sync=None, progress=None, engine: str = "rounds",
+              team_playbook_path: Path | None = None) -> CoachReport:
     m = an.match
     found = findings_of(an, mode)
     me = m.players[an.focus_puuid]
     team_label = f"team {an.team} on {m.map_name}"
     who = prompts.who(mode, f"{me.riot_id} ({me.agent})", team_label)
-    playbook = load_playbook(playbook_path, m.map_name) if playbook_path else ""
+    playbook = load_playbooks(playbook_path, team_playbook_path, m.map_name)      # 5.30: the team's, then his own
     own_notes, examples = load_notes(notes_dir, m.match_id) if notes_dir else ({}, [])
     liked, disliked = load_votes(notes_dir, m.match_id) if notes_dir else ([], [])
 

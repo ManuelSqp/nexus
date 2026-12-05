@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
@@ -1123,6 +1124,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_scrims(app, store, sr, get_team, KNOWN_MAPS)
     from .vodreview import register as register_vodreview
     register_vodreview(app, store, sr, get_team)
+    from .teamplaybook import register as register_playbook   # 5.30: one coaching playbook per team
+    register_playbook(app, store, get_team, (Path(__file__).parent / "playbook_example.yaml").read_text())
     from .evening import register as register_evening
     register_evening(app, store, sr, get_team)
     from .prep_views import register as register_prep

@@ -264,6 +264,20 @@ def test_engine_and_report(tmp_path, match, map_info, focus, sync):
     assert 'id="r8"' in html and "Match review" in html
 
 
+def test_team_playbook_in_the_prompt(tmp_path, match, map_info, focus):
+    """5.30: the team's playbook goes to the coach first, the player's own on top of it."""
+    from nexus.coach.engine import OWN_TITLE
+    an = analyse(match, focus, map_info)
+    own, team = tmp_path / "own.yaml", tmp_path / "team.yaml"
+    own.write_text("principles: ['I lurk B']\n")
+    team.write_text("principles: ['trade every entry']\nmaps:\n  Testmap:\n    defense: {setup: '2-1-2'}\n")
+    llm = FakeLLM()
+    run_coach(an, llm, mode="both", playbook_path=own, team_playbook_path=team, parallel=3)
+    sys_prompt = llm.calls[0][0]
+    assert sys_prompt.index("trade every entry") < sys_prompt.index(OWN_TITLE) < sys_prompt.index("I lurk B")
+    assert "2-1-2" in sys_prompt
+
+
 def test_parse_json_tolerant():
     assert parse_json('```json\n{"a": 1}\n```') == {"a": 1}
 

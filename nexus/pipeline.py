@@ -444,9 +444,16 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
                                                     else f"{cfg.ollama.parallel} parallel") + ", "
                 f"reasoning {cfg.ollama.think or 'model default'}) ...")
 
+    if llm is not None:                                      # 5.30: the team's playbook and/or the player's own
+        from .coach.engine import playbook_note
+        note = playbook_note(cfg.path(cfg.coach.playbook) if cfg.coach.playbook else None,
+                             cfg.path(cfg.coach.team_playbook) if cfg.coach.team_playbook else None)
+        if note:
+            log(f"· Playbook: {note}")
     report = run_coach(
         an, llm, mode=mode, language=cfg.coach.language,
         playbook_path=cfg.path(cfg.coach.playbook) if cfg.coach.playbook else None,
+        team_playbook_path=cfg.path(cfg.coach.team_playbook) if cfg.coach.team_playbook else None,
         notes_dir=cfg.path(cfg.coach.notes_dir),
         parallel=cfg.ollama.parallel, sync=sync,
         progress=(lambda n, N: log("  coached the match from its findings")) if cfg.coach.engine == "findings"

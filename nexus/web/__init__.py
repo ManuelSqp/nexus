@@ -58,7 +58,7 @@ MAX_TRACKED_LOGINS = 1000              # failed-login records kept for the locko
 
 from .ui import fonts_url, ui_prefs
 from .. import i18n
-from . import coachratings, riotcheck
+from . import coachratings, riotcheck, teamplaybook
 from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
 from .twofactor import begin as two_factor_begin, register as register_two_factor
@@ -777,15 +777,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             return "Enter the name without #TAG; the tag goes in its own field."
         if v["region"] not in REGIONS or v["platform"] not in PLATFORMS or v["mode"] not in MODES:
             return "Invalid region / platform / mode."
-        if v["playbook"].strip():
-            import yaml
-            try:
-                doc = yaml.safe_load(v["playbook"])
-            except yaml.YAMLError as e:
-                return f"Playbook is not valid YAML: {e}"
-            if isinstance(doc, dict) and doc.get("maps") and not isinstance(doc["maps"], dict):
-                return "Playbook 'maps' must list each map by name, e.g. Ascent: ..."
-        return None
+        return teamplaybook.playbook_error(v["playbook"])       # 5.30: shared with the team playbook
 
     def _riot_check(v: dict, old=None) -> tuple[str | None, str | None, bool]:
         """5.24.1 (riotcheck.py): -> (why it can't be saved, a note after saving, offer "Save anyway").
@@ -851,7 +843,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     err = "You already have a player with this Riot ID."
             flash(err, "error")
         return render_template("profile_form.html", v=v, profile=p, regions=REGIONS,
-                               platforms=PLATFORMS, example=PLAYBOOK_EXAMPLE, active_pid=pid, anyway=anyway)
+                               platforms=PLATFORMS, example=PLAYBOOK_EXAMPLE, active_pid=pid, anyway=anyway,
+                               team_pb=store.playbook_team(p))
 
     @app.post("/profiles/<int:pid>/delete")
     def profile_delete(pid: int):

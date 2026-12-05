@@ -1118,6 +1118,45 @@ class Store:
     def all_teams(self) -> list["Team"]:
         return [_load(Team, r) for r in self._all("SELECT * FROM teams ORDER BY id")]
 
+    # ---- 5.30: one coaching playbook per team ----------------------------------
+    def team_playbook_path(self, tid: int) -> Path:
+        return safe_join(self.data_dir / "teams", str(int(tid))) / "playbook.yaml"
+
+    def team_playbook(self, tid: int) -> str:
+        try:
+            return self.team_playbook_path(tid).read_text()
+        except OSError:
+            return ""
+
+    def set_team_playbook(self, tid: int, text: str) -> None:
+        p = self.team_playbook_path(tid)
+        if text.strip():
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(text)
+            tmp.replace(p)
+        elif p.exists():
+            p.unlink()
+
+    def playbook_team(self, profile: "Profile") -> "Team | None":
+        """5.30: the team whose playbook the coach uses for this player: a team of his owner that lists him, or a team
+        this account was added to where it plays as the same Riot ID. The oldest such team that has a playbook."""
+        if profile is None or profile.owner_id is None:
+            return None
+        rid = f"{profile.name}#{profile.tag}".lower()
+        hits = []
+        for t in self.teams_for_user(profile.owner_id):
+            for m in t.member_list:
+                if t.owner_id == profile.owner_id and m.get("pid") == profile.id:
+                    hits.append(t)
+                    break
+                if t.owner_id != profile.owner_id and m.get("user_id") == profile.owner_id:
+                    mp = self.profile(m.get("pid"))
+                    if mp is not None and f"{mp.name}#{mp.tag}".lower() == rid:
+                        hits.append(t)
+                        break
+        return next((t for t in sorted(hits, key=lambda t: t.id) if self.team_playbook(t.id).strip()), None)
+
     # ---- team access (teammates with their own accounts) -------------------
     def teams_for_user(self, uid: int) -> list["Team"]:
         """Teams you own plus teams you were added to."""
@@ -1364,7 +1403,8 @@ class Store:
                              fallback=s["claude_fallback"] == "1"),
             coach=CoachCfg(mode=profile.mode, language=profile.language,
                            engine=s["coach_engine"] if s["coach_engine"] in ("rounds", "findings") else "rounds",
-                           playbook=str(pdir / "playbook.yaml"), notes_dir=str(pdir / "notes")),
+                           playbook=str(pdir / "playbook.yaml"), notes_dir=str(pdir / "notes"),
+                           team_playbook=str(self.team_playbook_path(pt.id)) if (pt := self.playbook_team(profile)) else ""),
             video=VideoCfg(minimap_roi=parse_roi(s["minimap_roi"]), killfeed_roi=parse_roi(s["killfeed_roi"]),
                            sample_fps=float(s["sample_fps"])),
             replay=ReplayCfg(source=s["replay_source"] if s["replay_source"] in ("replay", "vod") else "replay",

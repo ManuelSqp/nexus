@@ -4,6 +4,17 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.30.0
+- **One playbook for the team.** *Roster & setup › Team playbook*: write your defaults, executes, setups and economy
+  rules once for the whole team instead of pasting them into every player. The coach judges every round of every
+  player in the team against it, with the player's own playbook on top (an own playbook that's only a copy of the
+  team's is sent once). The job's log says which it got.
+- Teammates with their own account who linked themselves to a player of the team get the team's playbook for their
+  own player with that Riot ID too.
+- The owner and managers change it, everyone in the team reads it. *Use his as the team's* starts from a player's
+  own; *Clear his own* empties a player's old copy. *Player & playbook* says when a team's playbook is used and links
+  to it; the players' own playbooks stay.
+
 ## 5.29.0
 - **First person for every agent.** The drills already use the arms of the agent you play; this makes sure every
   agent in a full export gets them: the arms are found wherever the export puts `ShooterGame/Content`, Breach's

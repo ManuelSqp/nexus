@@ -26,8 +26,9 @@
       <div class="hint">The language the coach writes in, e.g. English or German.</div></div>
   </div>
   <div class="field">
-    <div class="row between"><label style="margin:0">Team playbook (YAML, optional)</label>
+    <div class="row between"><label style="margin:0">{{ 'Own playbook, on top of the team\'s (YAML, optional)' if team_pb else 'Team playbook (YAML, optional)' }}</label>
       <button type="button" class="btn sm ghost" onclick="loadExample()">Insert example</button></div>
+    {% if team_pb %}<div class="hint" id="team-pb" style="margin-bottom:6px">The coach uses <a href="{{ url_for('team_playbook', tid=team_pb.id) }}">{{ team_pb.name }}'s team playbook</a> for this player. What you write here goes on top of it; leave it empty to use only the team's.</div>{% endif %}
     <textarea name="playbook" id="playbook" rows="16" placeholder="Your team's defaults, executes, setups and economy rules. The coach judges every round against it.">{{ v.playbook }}</textarea>
     <div class="hint">Only the section for the map being coached is sent to the model, plus everything outside <code>maps</code>.</div>
   </div>
