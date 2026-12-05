@@ -43,7 +43,7 @@
   const nm = f.elements.name, tg = f.elements.tag, rg = f.elements.region;
   const start = (nm.value + '#' + tg.value).toLowerCase();
   let timer = 0, n = 0;
-  const say = (t, cls) => { out.textContent = t; out.style.color = cls === 'ok' ? 'var(--green)' : cls === 'bad' ? 'var(--red)' : ''; };
+  const say = (t, cls) => { out.textContent = t; out.style.color = cls === 'ok' ? 'var(--win)' : cls === 'bad' ? 'var(--red)' : ''; };
   async function go() {
     const name = nm.value.trim(), tag = tg.value.trim().replace(/^#/, '');
     if (!name || !tag || name.includes('#')) { say('', ''); return; }

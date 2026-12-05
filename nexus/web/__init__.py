@@ -58,7 +58,7 @@ MAX_TRACKED_LOGINS = 1000              # failed-login records kept for the locko
 
 from .ui import fonts_url, ui_prefs
 from .. import i18n
-from . import riotcheck
+from . import coachratings, riotcheck
 from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
 from .twofactor import begin as two_factor_begin, register as register_two_factor
@@ -1135,9 +1135,12 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         html = path.read_text(encoding="utf-8", errors="replace")
         if "</body>" in html:
             # 👍 / 👎 / 🎯 on the coach's lines (reports from 2.22 on), ask the coach, clips
-            votes = {f"{v['round']}|{v['text']}": v["vote"] for v in read_votes(j.profile_id) if v.get("job") == jid}
+            mine = [v for v in read_votes(j.profile_id) if v.get("job") == jid]
+            votes = {f"{v['round']}|{v['text']}": v["vote"] for v in mine}
+            whys = {f"{v['round']}|{v['text']}": v["why"] for v in mine if v.get("why")}       # 5.27
             boot = json.dumps({"vote_url": url_for("job_vote", jid=jid), "focus_url": url_for("own_focus", pid=j.profile_id),
-                               "votes": votes, "match": j.map or "this match", **report_boot(j)}).replace("</", "<\\/")
+                               "votes": votes, "whys": whys, "why_list": list(coachratings.WHY.items()),
+                               "match": j.map or "this match", **report_boot(j)}).replace("</", "<\\/")
             tag = (f'<script>window.VALCOACH_FB = {boot};</script>'
                    f'<script src="{url_for("static", filename="report_fb.js")}?v={__version__}"></script>'
                    f'<script src="{url_for("static", filename="report_tools.js")}?v={__version__}"></script>')
@@ -1185,10 +1188,13 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         if not text or b.get("vote") not in ("up", "down", "none") or b.get("who") not in ("you", "team", "key") \
                 or not isinstance(b.get("round"), int) or isinstance(b.get("round"), bool):
             return jsonify(error="bad vote"), 400
+        why = b.get("why") if b["vote"] == "down" and b.get("why") in coachratings.WHY else None   # 5.27: why a 👎
+        old = next((v for v in read_votes(j.profile_id) if v.get("job") == jid and v.get("round") == b["round"] and v.get("text") == text), None)
         votes = [v for v in read_votes(j.profile_id) if not (v.get("job") == jid and v.get("round") == b["round"] and v.get("text") == text)]
         if b["vote"] != "none":
+            meta = {k: old[k] for k in ("model", "engine", "map") if old and k in old} or coachratings.report_meta(store, j)
             votes.append({"job": jid, "match_id": j.match_id, "round": b["round"], "who": b["who"], "text": text,
-                          "vote": b["vote"], "t": time.time()})
+                          "vote": b["vote"], "t": time.time(), **meta, **({"why": why} if why else {})})
         f = votes_file(j.profile_id)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps({"votes": votes[-300:]}, ensure_ascii=False))
