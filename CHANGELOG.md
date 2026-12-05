@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.31.0
+- **Compare models on your own matches.** *Coach › Quality › Compare models* (admins): tick up to three models (the
+  ones in Ollama and, with the key, Claude's) and *Compare*. In the background each one coaches every labelled match
+  the same way, one after the other, while the rest of Nexus keeps working.
+- The table keeps each model's latest result, best first: how many of the labelled issues it found, how much it made
+  up, seconds per match and your 👍 share for its reports (5.27), with the best of each column in green and a *Match by
+  match* view of where they differ. Compare a new one later and the others' results stay.
+- *Make default* switches the coaching to a compared local model; *Stop* ends a comparison after the match it's on.
+- From the shell: `nexus eval --model qwen3.8:27b,gemma4:26b` compares them the same way and prints the table.
+
 ## 5.30.0
 - **One playbook for the team.** *Roster & setup › Team playbook*: write your defaults, executes, setups and economy
   rules once for the whole team instead of pasting them into every player. The coach judges every round of every

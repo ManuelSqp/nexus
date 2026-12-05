@@ -195,7 +195,18 @@ def cmd_eval(cfg: Config, args) -> None:
     from .web import create_app
     from .web.quality import evaluate
     app = create_app(Path(args.data).resolve(), start_workers=False)
-    res = evaluate(app.extensions["nexus"]["store"], use_llm=not args.no_llm, model=args.model or "")
+    store = app.extensions["nexus"]["store"]
+    models = [m.strip() for m in (args.model or "").split(",") if m.strip()]
+    if len(models) > 1 and not args.no_llm:                  # 5.31: compare models (Coach › Quality › Compare models)
+        from .web.quality import compare, table
+        if not store.quality_labels():
+            raise SystemExit("No labelled matches yet: label some on their report's job page (Label this match).")
+        res = compare(store, models, log=print)
+        print("\nmodel                         found   made up   s/match")
+        for r in table({k: v for k, v in res.items() if v.get("choice") in models}):
+            print(f"{r['name'][:28]:28}  {str(r['found']) + '%':>6}  {str(r['made_up']) + '%':>8}  {r['secs'] if r['secs'] is not None else '-':>8}")
+        return
+    res = evaluate(store, use_llm=not args.no_llm, model=models[0] if models else "")
     t = res["total"]
     if not t["matches"]:
         raise SystemExit("No labelled matches yet: label some on their report's job page (Label this match).")
@@ -240,7 +251,8 @@ def main(argv: list[str] | None = None) -> None:
 
     ev = sub.add_parser("eval", help="score the coach against your labelled matches (Coach › Quality)")
     ev.add_argument("--data", default="data", help="the web app's data folder")
-    ev.add_argument("--model", help="the model to coach with (default: the one in Settings)")
+    ev.add_argument("--model", help="the model to coach with (default: the one in Settings); several, comma-separated, "
+                    "compares them (Coach › Quality › Compare models)")
     ev.add_argument("--no-llm", action="store_true", help="the findings only (seconds, no model)")
 
     h = sub.add_parser("history", help="list recent matches")

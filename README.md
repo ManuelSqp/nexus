@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.30.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.31.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -63,8 +63,9 @@ Any Ollama model works; set it in *Settings → Ollama → Model*. Some good cho
 
 Both families are reasoning models. *Settings → Reasoning* is **Off** by
 default (fast; the task is turning facts into feedback, not puzzle-solving).
-Try **On** if the feedback is shallow. Compare models by coaching the same
-match with each and use *Run again*.
+Try **On** if the feedback is shallow. To compare models on your own matches,
+use *Coach › Quality › Compare models* (5.31, below), or coach the same match
+with each and use *Run again*.
 
 **Claude (optional).** With an Anthropic API key under *Settings → Claude*,
 Claude Haiku, Sonnet and Opus show up in the model picker next to every button
@@ -1058,6 +1059,15 @@ alone, `--model NAME` to compare models). 15–20 labelled matches with replay f
 **Your ratings (5.27).** The 👍 / 👎 next to each line of a report count too: a 👎 asks why (it didn't happen, wrong
 round or player, not useful, too vague, bad advice; the coach is told), and *Coach › Quality* shows how many of the
 lines you rated helped, week by week, and where the coach is weak for you: by kind of line, reason, model and map.
+
+**Compare models (5.31).** *Coach › Quality › Compare models* (admins): tick up to three models (the ones installed in
+Ollama and, with the key, Claude's) and *Compare*. In the background, each one coaches every labelled match the same
+way (one model after the other, a few minutes each; reports being made meanwhile are slower). The table keeps each
+model's latest result, best first: how many labelled issues it found, how much it made up, seconds per match and your
+👍 share for its reports, the best of each column in green, and *Match by match* shows where they differ. *Make
+default* switches the coaching to a compared local model; *Stop* ends a comparison after the match it's on. From the
+shell: `nexus eval --data data --model qwen3.8:27b,gemma4:26b`. A new model (a new Qwen or Gemma, say) has to be
+pulled in Ollama first (`ollama pull NAME`), then it shows in the list.
 
 ### Run it permanently
 
