@@ -1,7 +1,11 @@
 """5.20: your own spots (Practice › Aim on maps › Creator): built in the 3D map of a real map (drill.js "create"
 mode): boxes and walls where you want cover, enemies with a role (one who holds, one who peeks, one who strafes, one
 who rushes), and where you stand. Then played as a drill (drill.js "custom" mode), with the enemies shooting back if
-you like. Kept per player in myspots.json next to the drill runs (in the database: docstore)."""
+you like. Kept per player in myspots.json next to the drill runs (in the database: docstore).
+
+5.25: share a spot with a code (ABCD-EFGH, like a crosshair code): anyone on this server adds it to their own spots
+(a copy: changes to yours later reach the code, not the copies they made). The codes are in data/aim/spotcodes.json:
+{code: {"spot", "uid", "pid", "sid", "by", "at"}}; they go with the spot, the player or the account."""
 from __future__ import annotations
 
 import math
@@ -124,3 +128,79 @@ def summary(x: dict) -> str:
     if x.get("boxes"):
         parts.append(f"{len(x['boxes'])} box{'es' if len(x['boxes']) != 1 else ''}")
     return " · ".join(parts)
+
+
+# ------------------------------------------------------------------------------------------------ 5.25: share codes
+CODE_ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"     # Crockford's base 32: no I, L, O, U
+CODE_LEN = 8
+MAX_CODES = 5000
+
+
+def codes_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "aim" / "spotcodes.json"
+
+
+def _codes(data_dir: Path) -> dict:
+    d = docstore.read(codes_path(data_dir), {})
+    return d if isinstance(d, dict) else {}
+
+
+def norm_code(s: str) -> str:
+    """What someone typed -> the code ("abcd efgh", "ABCD-EFGH", O for 0, I or L for 1 all work), "" if it isn't one."""
+    c = "".join(ch for ch in str(s or "").upper() if ch.isalnum()).translate(str.maketrans("OILU", "011V"))
+    return c if len(c) == CODE_LEN and all(ch in CODE_ABC for ch in c) else ""
+
+
+def show_code(c: str) -> str:
+    return f"{c[:4]}-{c[4:]}" if c else ""
+
+
+def code_of(data_dir: Path, pid: int, sid: str) -> str:
+    return next((c for c, r in _codes(data_dir).items() if r.get("pid") == pid and r.get("sid") == sid), "")
+
+
+def codes_for(data_dir: Path, pid: int) -> dict[str, str]:
+    """sid -> code, for one player's shared spots."""
+    return {r.get("sid"): c for c, r in _codes(data_dir).items() if r.get("pid") == pid}
+
+
+def share(data_dir: Path, uid: int, by: str, pid: int, sid: str, spot: dict) -> str:
+    """The spot's code (a new one, or the one it has; its copy for others brought up to date)."""
+    xs = _codes(data_dir)
+    code = next((c for c, r in xs.items() if r.get("pid") == pid and r.get("sid") == sid), "")
+    while not code or (code in xs and (xs[code].get("pid"), xs[code].get("sid")) != (pid, sid)):
+        code = "".join(secrets.choice(CODE_ABC) for _ in range(CODE_LEN))
+    keep = {k: spot[k] for k in ("map", "name", "stand", "yaw", "bots", "boxes") if k in spot}
+    xs[code] = {"spot": keep, "uid": int(uid), "pid": int(pid), "sid": sid, "by": by, "at": int(time.time())}
+    if len(xs) > MAX_CODES:
+        for c in sorted(xs, key=lambda k: xs[k].get("at", 0))[:len(xs) - MAX_CODES]:
+            del xs[c]
+    docstore.write(codes_path(data_dir), xs)
+    return code
+
+
+def refresh(data_dir: Path, pid: int, sid: str, spot: dict) -> None:
+    """A shared spot was saved again: its code gives the new version."""
+    xs = _codes(data_dir)
+    c = next((c for c, r in xs.items() if r.get("pid") == pid and r.get("sid") == sid), "")
+    if c:
+        xs[c]["spot"] = {k: spot[k] for k in ("map", "name", "stand", "yaw", "bots", "boxes") if k in spot}
+        docstore.write(codes_path(data_dir), xs)
+
+
+def unshare(data_dir: Path, pid: int | None = None, sid: str | None = None, uid: int | None = None) -> int:
+    """Drops codes: one spot's (pid + sid), a player's (pid) or an account's (uid). -> how many."""
+    xs = _codes(data_dir)
+    gone = [c for c, r in xs.items()
+            if (uid is not None and r.get("uid") == uid)
+            or (pid is not None and r.get("pid") == pid and (sid is None or r.get("sid") == sid))]
+    for c in gone:
+        del xs[c]
+    if gone:
+        docstore.write(codes_path(data_dir), xs)
+    return len(gone)
+
+
+def by_code(data_dir: Path, code: str) -> dict | None:
+    c = norm_code(code)
+    return _codes(data_dir).get(c) if c else None

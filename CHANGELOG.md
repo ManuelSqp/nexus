@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.25.0
+- **Share your spots with a code.** In *Aim on maps › Creator*, *Share* on one of your spots gives it a code like
+  `ABCD-EFGH` (with a Copy button). Send it to a friend: under *A spot from a friend* they type it in and get a copy
+  of your spot (its map, cover, enemies and where you stand) in their own spots, to play or change. When you change
+  your spot, the code gives the new version; *Stop sharing* makes the code stop working (copies already made stay).
+- Codes work for anyone on this server. They go with the spot, the player or the account. Wrong codes are limited
+  (20 in 10 minutes), so codes can't be guessed.
+
 ## 5.24.1
 - **The Riot ID is checked when you add a player.** While you type, the form asks HenrikDev and says "Found:
   Name#TAG, plays in EU", "Riot doesn't know this Riot ID" (check the name and the tag) or "this account hasn't
