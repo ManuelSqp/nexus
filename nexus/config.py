@@ -47,6 +47,7 @@ class CoachCfg:
     # "findings" = code finds what cost rounds, one call ranks and words it, every claim checked against the findings
     engine: str = "rounds"
     playbook: str = "knowledge/playbook.yaml"
+    team_playbook: str = ""                 # 5.30: the team's playbook (the player's own goes on top of it)
     notes_dir: str = "notes"
 
 

@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.29.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.30.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -115,7 +115,8 @@ Then in the browser:
    recordings folder on the server. Or turn on *Allow sign-up* in Settings so
    they can create their own accounts.
 3. **+ Player**: Riot name, tag, region (EU), default coaching mode and,
-   optionally, the team playbook (there's an *Insert example* button).
+   optionally, a playbook (there's an *Insert example* button). Once you have a team, write the playbook once
+   for everyone under *Roster & setup › Team playbook* (5.30).
 4. Open the player → **Recent matches** → **Coach** on a match.
 5. Choose what to coach, pick the recording (or *No VOD*, or upload one) →
    **Start coaching**. The job page shows progress; **Open report** when done.
@@ -627,6 +628,13 @@ so coaching them can fail.
 
 ### Accounts and workspaces
 
+- **Team playbook** (5.30, *Roster & setup › Team playbook*): one coaching playbook for the whole team. The coach
+  judges every round of every player in the team against it, with the player's own playbook (*Player & playbook*)
+  on top; an own playbook that's just a copy of the team's is sent once. Teammates with their own account who linked
+  themselves to a player of the team get it for their own player with that Riot ID too. The owner and managers change
+  it (or start from a player's own: *Use his as the team's*); everyone in the team reads it; *Clear his own* empties a
+  player's old copy (for whoever owns that player). The job's log says which playbooks the coach got. Stored in
+  `data/teams/<id>/playbook.yaml`.
 - Every user has a **private workspace**: their players, playbooks, notes, reports
   and uploaded VODs. Other users, admins included, can't see or open them (they get 404).
 - **Admins** additionally manage users (create, reset password, disable, delete
@@ -1207,5 +1215,5 @@ match). Deleting a report also deletes its uploaded VOD.
 - Teammate tracking is tuned on synthetic recordings (95 % coverage, ~1.7 m median error there).
   Real minimaps have agent portraits, utility icons and pings, so expect less on real recordings.
 - After you die, the minimap shows your spectated teammate's view, so your own path ends at your death.
-- Teams are shared (comps, game plans, notes, strats), but each player's coaching playbook
-  is still a separate copy per profile.
+- Teams are shared (comps, game plans, notes, strats and, since 5.30, the coaching playbook). A player in several
+  teams with a playbook is coached against the oldest team's.
