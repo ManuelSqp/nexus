@@ -213,7 +213,7 @@ class Comparison:
         with self.lock:
             self.state["log"] = (self.state["log"] + [m])[-60:]
 
-    def start(self, choices: list[str]) -> bool:
+    def start(self, choices: list[str], uid: int | None = None) -> bool:
         with self.lock:
             if self.state["status"] == "running":
                 return False
@@ -225,6 +225,13 @@ class Comparison:
                 compare(self.store, choices, log=self._log, stop=lambda: self.stopping)
                 with self.lock:
                     self.state["status"] = "stopped" if self.stopping else "done"
+                if uid is not None and not self.stopping:          # 5.37: tell whoever started it
+                    try:
+                        from . import push
+                        push.send(self.store, uid, "Model comparison done", "Open Coach › Quality to see the results.",
+                                  url="/quality#compare", tag="compare", kind="report")
+                    except Exception:                              # noqa: BLE001
+                        pass
             except Exception as e:                           # noqa: BLE001
                 self._log(f"! {e}")
                 with self.lock:
@@ -349,7 +356,7 @@ def register(app, store, get_job) -> None:
                 flash(f"At most {COMPARE_MAX} models at once.", "error")
             elif len(runs) > RUNS_MAX:
                 flash(f"At most {RUNS_MAX} runs at once: fewer models, or one switch less.", "error")
-            elif not cmp_run.start(runs):
+            elif not cmp_run.start(runs, g.user.id):
                 flash("A comparison is already running.", "error")
             else:
                 flash("Comparison started: each model coaches every labelled match, one after the other.", "ok")

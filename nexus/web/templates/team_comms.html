@@ -49,6 +49,10 @@
     if (!R || !o || !(+o.dataset.start)) { when.textContent = first; return; }
     when.textContent = inside(o) ? `This match started about ${fmt(+o.dataset.start - R.t0)} into the recording: round 1 starts a minute or two after that.`
       : "By its time, this match isn't in the recording.";
+    const offIn = f.form && f.form.elements.offset;                         // 5.37: a first guess; the review checks it
+    if (inside(o) && offIn && (!offIn.value || offIn.dataset.guess === offIn.value)) {
+      offIn.value = offIn.dataset.guess = fmt(+o.dataset.start - R.t0 + 75);
+    }
   }
   f.addEventListener('change', async () => {
     const file = f.files[0];
@@ -69,6 +73,17 @@
   sel.addEventListener('change', show);
 })();
 </script>
+{# 5.37: the team's comms over its reviews #}
+{% if trend.rows|length >= 2 %}<section class="card" style="margin-top:14px" id="comms-trend">
+  <h2 style="margin-top:0">Your comms over time</h2>
+  {% set a, b = trend.last, trend.before %}
+  {% if b %}<p class="small" style="margin:0 0 8px">The last 3 reviews against the ones before: words per round <b>{{ a.words }}</b> ({{ b.words }}),
+    quiet rounds <b>{{ a.quiet_pct }}%</b> ({{ b.quiet_pct }}%){% if a.first_pct is not none and b.first_pct is not none %}, a call before the first kill <b>{{ a.first_pct }}%</b> ({{ b.first_pct }}%){% endif %}.</p>{% endif %}
+  <div class="tablewrap"><table class="small"><tr><th>Review</th><th>Words per round</th><th>Quiet rounds</th><th>Call before the first kill</th></tr>
+    {% for r in trend.rows|reverse %}<tr><td><a href="{{ url_for('team_comms_view', tid=t.id, cid=r.id) }}" translate="no">{{ r.map or r.id }}</a> <span class="muted">{{ r.created|epoch }}</span></td>
+      <td>{{ r.words }}</td><td>{{ r.quiet_pct }}%</td><td>{{ (r.first_pct ~ '%') if r.first_pct is not none else '–' }}</td></tr>{% endfor %}</table></div>
+  <p class="small muted" style="margin:8px 0 0">For the whole team: the transcript doesn't tell who speaks.</p>
+</section>{% endif %}
 <section class="card" style="margin-top:14px">
   <h2 style="margin-top:0">Reviews</h2>
   {% for d in items %}<div class="row" style="justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">

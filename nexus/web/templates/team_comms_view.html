@@ -6,6 +6,13 @@
 {% include "_team_head.html" %}
 {% if d.status != 'done' %}<section class="card"><p style="margin:0">{{ 'Transcribing… reload in a minute.' if d.status in ('queued', 'transcribing') else 'It failed: ' ~ (d.error or '') }}</p></section>
 {% else %}{% set s = d.summary %}
+{# 5.37: the talk lines up better somewhere else #}
+{% if d.suggest %}<section class="card" style="margin-bottom:12px;border-color:var(--amber)"><p style="margin:0">The talk lines up better with round 1 at <b>{{ '%d:%02d' % ((d.suggest.offset // 60)|int, (d.suggest.offset % 60)|int) }}</b> than at <b>{{ '%d:%02d' % ((d.offset // 60)|int, (d.offset % 60)|int) }}</b>: someone speaks right after {{ d.suggest.hits }} of the {{ d.suggest.kills }} kills there.</p>
+  <form method="post" action="{{ url_for('team_comms_offset', tid=t.id, cid=d.id) }}" style="margin-top:8px"><input type="hidden" name="use" value="suggest"><button class="btn sm primary">Use it</button></form></section>{% endif %}
+{% if d.segs and (g.team_owner or d.consent_by == user.id) %}<details class="card" style="margin-bottom:12px"><summary class="small">Round 1 starts somewhere else</summary>
+  <form method="post" action="{{ url_for('team_comms_offset', tid=t.id, cid=d.id) }}" class="row" style="gap:8px;margin-top:8px;align-items:end">
+    <label class="small" style="display:flex;flex-direction:column;gap:3px">Round 1 starts at<input type="text" name="offset" value="{{ '%d:%02d' % ((d.offset // 60)|int, (d.offset % 60)|int) }}" style="width:90px"></label>
+    <button class="btn sm">Line it up again</button></form></details>{% endif %}
 <section class="card" style="margin-bottom:12px"><b translate="no">{{ d.map }}</b> · {{ s.rounds }} rounds · {{ s.words_per_round }} words per round
   {% if s.called_first_pct is not none %} · a call before the first kill in {{ s.called_first_pct }}% of rounds{% endif %}
   {% if s.quiet %}<div class="small" style="margin-top:6px">Quiet rounds (fewer than {{ quiet }} words): {% for n in s.quiet %}<a href="#r{{ n }}">R{{ n }}</a> {% endfor %}{% if s.lost_quiet %} · lost: {{ s.lost_quiet|join(', ') }}{% endif %}</div>{% endif %}</section>

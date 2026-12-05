@@ -47,8 +47,63 @@ def rounds_of(match, team: str) -> list[dict]:
         nxt = next((x for x in starts[i + 1:] if x is not None), None)
         end = (nxt - base) / 1000 if nxt is not None else st + 140
         fk = ((r.kills[0].t_match_ms - base) / 1000) if r.kills else None
-        out.append({"number": r.number, "start_s": st, "end_s": end, "first_kill_s": fk, "won": r.winning_team == team})
+        out.append({"number": r.number, "start_s": st, "end_s": end, "first_kill_s": fk, "won": r.winning_team == team,
+                    "kills_s": [round((k.t_match_ms - base) / 1000, 2) for k in r.kills if k.t_match_ms is not None]})
     return out
+
+
+# ---------------------------------------------------------------------------- 5.37: where round 1 really starts
+SPEECH_AFTER_KILL = 5.0      # s: people call a kill within this
+SUGGEST_MIN_KILLS, SUGGEST_MIN_LINES = 8, 15
+
+
+def suggest_offset(segments: list[dict], rounds: list[dict], guess: float | None = None, span: float = 240.0) -> dict | None:
+    """Where round 1 starts in the recording, from the talk: people speak right after kills, so the offset that puts the
+    most lines just after the match's kills wins. Searched in 1 s steps within `span` of `guess` (else everywhere).
+    -> {"offset", "hits", "kills", "sure"} (sure: it stands out clearly), or None with too little to go on."""
+    kills = sorted(k for r in rounds for k in r.get("kills_s") or [])
+    starts = sorted(float(s["start"]) for s in segments)
+    if len(kills) < SUGGEST_MIN_KILLS or len(starts) < SUGGEST_MIN_LINES:
+        return None
+    import bisect
+    lo = max(0.0, (guess - span) if guess is not None else 0.0)
+    hi = (guess + span) if guess is not None else max(0.0, starts[-1] - kills[0])
+    scores = []
+    off = lo
+    while off <= hi:
+        n = 0
+        for k in kills:                      # a kill with at least one line right after it
+            a = bisect.bisect_left(starts, off + k)
+            if a < len(starts) and starts[a] <= off + k + SPEECH_AFTER_KILL:
+                n += 1
+        scores.append((n, off))
+        off += 1.0
+    if not scores:
+        return None
+    best_n = max(n for n, _ in scores)
+    bests = [o for n, o in scores if n == best_n]          # a plateau as wide as the window: its middle
+    best = bests[len(bests) // 2]
+    ns = sorted(n for n, _ in scores)
+    median = ns[len(ns) // 2]
+    one_place = bests[-1] - bests[0] <= 2 * SPEECH_AFTER_KILL
+    return {"offset": round(best, 1), "hits": best_n, "kills": len(kills),
+            "sure": one_place and best_n >= max(6, 1.4 * median) and best_n >= 0.5 * len(kills)}
+
+
+def trend(reviews: list[dict]) -> dict:
+    """5.37: the team's comms over its reviews (oldest first): per review the numbers, and the last 3 against the ones
+    before (words per round, quiet rounds, a call before the first kill)."""
+    done = sorted((d for d in reviews if d.get("status") == "done" and d.get("summary")), key=lambda d: d.get("created") or 0)
+    rows = [{"id": d["id"], "created": d.get("created") or 0, "map": d.get("map", ""), "words": d["summary"].get("words_per_round"),
+             "quiet_pct": round(100 * len(d["summary"].get("quiet") or []) / max(1, d["summary"].get("rounds") or 0)),
+             "first_pct": d["summary"].get("called_first_pct")} for d in done]
+
+    def avg(xs, k):
+        v = [x[k] for x in xs if x[k] is not None]
+        return round(sum(v) / len(v), 1) if v else None
+    last, before = rows[-3:], rows[:-3]
+    return {"rows": rows, "last": {k: avg(last, k) for k in ("words", "quiet_pct", "first_pct")},
+            "before": {k: avg(before, k) for k in ("words", "quiet_pct", "first_pct")} if before else None}
 
 
 def summary(aligned: list[dict]) -> dict:

@@ -109,8 +109,12 @@ def register(app, store, sr, get_team) -> None:
             segs = app.extensions["nexus"].get("comms_transcribe", cm.transcribe)(str(audio))
             t = store.team(tid)
             match, side = match_and_team(t, d["match_id"])
-            al = cm.align(segs, cm.rounds_of(match, side), d["offset"])
-            d.update(status="done", map=match.map_name, rounds=al, summary=cm.summary(al), segments=len(segs))
+            rounds = cm.rounds_of(match, side)
+            al = cm.align(segs, rounds, d["offset"])
+            d.update(status="done", map=match.map_name, rounds=al, summary=cm.summary(al), segments=len(segs),
+                     segs=segs[:4000])                       # 5.37: kept, to line them up again
+            sug = cm.suggest_offset(segs, rounds, guess=d["offset"])
+            d["suggest"] = sug if sug and sug["sure"] and abs(sug["offset"] - d["offset"]) >= 8 else None
         except Exception as e:                               # noqa: BLE001 (shown on the page)
             app.logger.exception("comms review")
             d.update(status="error", error=str(e)[:300])
@@ -119,6 +123,16 @@ def register(app, store, sr, get_team) -> None:
                 audio.unlink(missing_ok=True)
                 d["audio"] = ""
             save(tid, d)
+            if d.get("consent_by"):                          # 5.37: tell whoever uploaded it
+                try:
+                    from . import push
+                    ok = d.get("status") == "done"
+                    push.send(store, d["consent_by"], "Comms review ready" if ok else "Comms review failed",
+                              f"{d.get('map') or 'The match'}: the transcript is lined up with the rounds." if ok
+                              else (d.get("error") or "Open it to see why.")[:120],
+                              url=f"/teams/{tid}/comms/{cid}", tag=f"comms-{cid}", kind="report")
+                except Exception:                            # noqa: BLE001 (a notification never breaks the review)
+                    app.logger.exception("comms push")
 
     @app.route("/teams/<int:tid>/comms", methods=["GET", "POST"])
     def team_comms(tid: int):
@@ -162,7 +176,8 @@ def register(app, store, sr, get_team) -> None:
         days: dict[str, list[dict]] = {}
         for r in recent:
             days.setdefault(r["day"], []).append(r)
-        return render_template("team_comms.html", t=t, tab="comms", items=items, recent=recent, days=days)
+        return render_template("team_comms.html", t=t, tab="comms", items=items, recent=recent, days=days,
+                               trend=cm.trend(items))
 
     @app.get("/teams/<int:tid>/comms/<cid>")
     def team_comms_view(tid: int, cid: str):
@@ -171,6 +186,27 @@ def register(app, store, sr, get_team) -> None:
         if d is None:
             abort(404)
         return render_template("team_comms_view.html", t=t, tab="comms", d=d, quiet=cm.QUIET_WORDS)
+
+    @app.post("/teams/<int:tid>/comms/<cid>/offset")
+    def team_comms_offset(tid: int, cid: str):
+        """5.37: line the transcript up again with another start of round 1 (typed, or the suggested one)."""
+        t = get_team(tid)
+        d = load(tid, cid)
+        if d is None or d.get("status") != "done":
+            abort(404)
+        if not (g.team_owner or d.get("consent_by") == g.user.id):
+            abort(403)
+        off = (d.get("suggest") or {}).get("offset") if request.form.get("use") == "suggest" else _offset(request.form.get("offset", ""))
+        if off is None or not d.get("segs"):
+            flash("Where round 1 starts in the recording: like 2:15." if d.get("segs") else
+                  "This review was made before 5.37: upload it again to line it up anew.", "error")
+            return redirect(url_for("team_comms_view", tid=tid, cid=cid))
+        match, side = match_and_team(t, d["match_id"])
+        al = cm.align(d["segs"], cm.rounds_of(match, side), off)
+        d.update(offset=off, rounds=al, summary=cm.summary(al), suggest=None)
+        save(tid, d)
+        flash(f"Lined up again: round 1 at {int(off // 60)}:{int(off % 60):02d}.", "ok")
+        return redirect(url_for("team_comms_view", tid=tid, cid=cid))
 
     @app.post("/teams/<int:tid>/comms/<cid>/delete")
     def team_comms_delete(tid: int, cid: str):
