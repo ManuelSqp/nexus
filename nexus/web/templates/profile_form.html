@@ -8,6 +8,9 @@
   <div class="grid2">
     <div class="field"><label>Riot name</label><input type="text" name="name" value="{{ v.name }}" placeholder="Name" required autofocus></div>
     <div class="field"><label>Tag (without #)</label><input type="text" name="tag" value="{{ v.tag }}" placeholder="TAG" required></div>
+    {# 5.24.1: the Riot ID checked while you type (riotcheck.py) #}
+    <div class="field" style="grid-column:1/-1;margin-top:-6px"><div class="hint" id="rid-state" aria-live="polite"></div>
+      {% if anyway %}<label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" name="anyway" value="1"> Save anyway (a brand-new account HenrikDev doesn't know yet)</label>{% endif %}</div>
     <div class="field"><label>Region</label>
       <select name="region">{% for r in regions %}<option value="{{ r }}" {{ 'selected' if v.region == r }}>{{ r|upper }}</option>{% endfor %}</select>
       <div class="hint">Europe = EU, North America = NA, Asia-Pacific = AP</div></div>
@@ -33,6 +36,35 @@
     {% if profile %}<a class="btn ghost" href="{{ url_for('profile', pid=profile.id) }}">Cancel</a>{% endif %}
   </div>
 </form>
+<script>
+(function () {                                   // 5.24.1: is this Riot ID real, and where does it play?
+  const f = document.querySelector('form.card'), out = document.getElementById('rid-state');
+  if (!f || !out) return;
+  const nm = f.elements.name, tg = f.elements.tag, rg = f.elements.region;
+  const start = (nm.value + '#' + tg.value).toLowerCase();
+  let timer = 0, n = 0;
+  const say = (t, cls) => { out.textContent = t; out.style.color = cls === 'ok' ? 'var(--green)' : cls === 'bad' ? 'var(--red)' : ''; };
+  async function go() {
+    const name = nm.value.trim(), tag = tg.value.trim().replace(/^#/, '');
+    if (!name || !tag || name.includes('#')) { say('', ''); return; }
+    if ({{ 'true' if profile else 'false' }} && (name + '#' + tag).toLowerCase() === start) { say('', ''); return; }
+    const me = ++n;
+    say('Checking the Riot ID…', '');
+    let r;
+    try { r = await (await fetch('{{ url_for('riot_id_check') }}?' + new URLSearchParams({name, tag}), {credentials: 'same-origin'})).json(); }
+    catch (e) { r = {state: 'offline'}; }
+    if (me !== n) return;
+    if (r.state === 'found') {
+      if (rg && r.region && rg.value !== r.region && [...rg.options].some(o => o.value === r.region)) rg.value = r.region;
+      say(`Found: ${r.name}#${r.tag}, plays in ${String(r.region).toUpperCase()}.`, 'ok');
+    } else if (r.state === 'unknown' || r.state === 'no_region') say(r.msg, 'bad');
+    else say('', '');
+  }
+  const later = () => { clearTimeout(timer); timer = setTimeout(go, 700); };
+  nm.addEventListener('input', later); tg.addEventListener('input', later);
+  if (nm.value && tg.value && !{{ 'true' if profile else 'false' }}) go();
+})();
+</script>
 {% if profile %}
 <form method="post" action="{{ url_for('profile_delete', pid=profile.id) }}" onsubmit="return confirm('Delete {{ profile.riot_id }} and all of their reports?')">
   <button class="btn danger ghost" type="submit">Delete player and all reports</button>

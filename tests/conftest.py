@@ -55,8 +55,13 @@ def synthetic(tmp_path_factory):
 
 
 @pytest.fixture()
-def app(tmp_path, synthetic):
+def app(tmp_path, synthetic, monkeypatch):
+    from nexus import henrik
     from nexus.web import create_app
+
+    def _offline(client, name, tag):          # 5.24.1: no Riot ID check against HenrikDev (tests that need it fake it)
+        raise henrik.HenrikError(henrik.OFFLINE)
+    monkeypatch.setattr(henrik, "account", _offline)
     data = tmp_path / "data"
     prepare_data(data, synthetic)
     vods = tmp_path / "recordings" / "Valorant"

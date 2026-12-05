@@ -10,8 +10,8 @@ What stays: the replay files (one per match, shared by everyone who played it), 
 teams (notes, strats, lineups: without your name), and the security log's lines (kept half a year for the admins).
 
 It takes your username typed out, your password and, with two-factor login, a code. It's refused while a report of
-yours is being made, and for the last admin (the server would have none). Admins delete other accounts the same way
-(Users › Delete), there without the team choice: their teams go with them."""
+yours is being made or your stats are being updated (5.24.1), and for the last admin (the server would have none).
+Admins delete other accounts the same way (Users › Delete), there without the team choice: their teams go with them."""
 from __future__ import annotations
 
 import json
@@ -25,13 +25,16 @@ from . import twofactor
 from .security import record
 
 
-def blockers(store, user) -> list[str]:
-    """Why this account can't be deleted right now (empty: it can)."""
+def blockers(store, user, stats=None) -> list[str]:
+    """Why this account can't be deleted right now (empty: it can). 5.24.1: stats (the StatsRunner): also not while
+    a stats sync, tips or Premier update of theirs is running (it would write files after the deletion)."""
     out = []
     if user.is_admin and not user.disabled and store.admin_count() <= 1:
         out.append("You're the only admin. Make someone else admin first (Users), or this server would have none.")
     if any(j.status == "running" for p in store.profiles(user.id) for j in store.jobs(p.id, 1000)):
         out.append("A report of yours is being made right now. Try again when it's done.")
+    if stats is not None and stats.busy_for([p.id for p in store.profiles(user.id)], [t.id for t in store.teams(user.id)]):
+        out.append("Your stats are being updated right now. Try again in a minute.")
     return out
 
 
@@ -90,10 +93,12 @@ def wipe(store, runner, uid: int, give: dict[int, int] | None = None) -> dict:
 
 
 def register(app, store, runner) -> None:
+    stats = app.extensions.get("nexus", {}).get("stats")
+
     @app.route("/account/delete", methods=["GET", "POST"])
     def account_delete():
         u = store.user(g.user.id)
-        stop = blockers(store, u)
+        stop = blockers(store, u, stats)
         shared = shared_teams(store, u.id)
         alone = [t for t in store.teams(u.id) if t.id not in {s["team"].id for s in shared}]
         if request.method == "POST" and not stop:

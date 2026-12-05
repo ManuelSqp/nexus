@@ -4,6 +4,19 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.24.1
+- **The Riot ID is checked when you add a player.** While you type, the form asks HenrikDev and says "Found:
+  Name#TAG, plays in EU", "Riot doesn't know this Riot ID" (check the name and the tag) or "this account hasn't
+  played a match for a while" (play one, a Deathmatch is enough). A typo can't be saved any more ("Save anyway" for a
+  brand-new account HenrikDev doesn't know yet), the name and tag are saved the way Riot writes them, and the region
+  is set to the one the account plays in. Changing a player's Riot ID checks the new one. No API key, or HenrikDev
+  busy or down: no check, saving works as before.
+- **Deleting your account waits for your stats.** While a stats sync, tips or a Premier update of yours is running,
+  the page says so, so nothing is written after the deletion.
+- **More of the game's first-person idles are found:** FP_Pistol_Idle (or the gun's own, like FP_Sheriff_Idle) for the
+  sidearms, FP_SMG_Idle, FP_Shotgun_Idle, FP_Sniper_Idle and FP_LMG_Idle. Sidearms get the game's hold as soon as
+  their idle is in `data/game/` and `nexus build-game` has run.
+
 ## 5.24.0
 - **Delete your own account.** *Account › Delete my account* shows what goes and what stays, then asks for your
   username typed out, your password and, with two-factor login, a code. Deleted: the account, your players with their
