@@ -3,7 +3,7 @@
    One family (Archivo), condensed for headings and numbers, normal width for reading. */
 :root,[data-theme=dark]{
   --bg:#121822;--side:#0e131b;--panel:#18202c;--panel2:#141b26;--panel3:#212b3a;--line:#263142;--line2:#36445a;
-  --text:#e7ecf3;--muted:#8d99ab;--faint:#5f6b7e;
+  --text:#e7ecf3;--muted:#8d99ab;--faint:#7d899c;
   --accent:#f4b740;--accent-ink:#1b1305;--accent-soft:rgba(244,183,64,.13);
   --win:#36c7a6;--win-soft:rgba(54,199,166,.13);--red:#ef6a5b;--red-soft:rgba(239,106,91,.13);--amber:#f4b740;--blue:#6aa8f7;
   --ink:#0b1017;--btn:#212b3a;--logtext:#b8c2d1;--on-accent:#1b1305;--navbg:#0e131b;
@@ -13,7 +13,7 @@
 }
 [data-theme=light]{
   --bg:#eef1f5;--side:#e3e8ef;--panel:#ffffff;--panel2:#f5f7fa;--panel3:#e9edf3;--line:#d9dfe8;--line2:#c2cad6;
-  --text:#172030;--muted:#5d6a7e;--faint:#8b96a7;
+  --text:#172030;--muted:#5d6a7e;--faint:#636e80;
   --accent:#f4b740;--accent-ink:#1b1305;--accent-soft:rgba(214,150,20,.14);
   --win:#13906f;--win-soft:rgba(19,144,111,.11);--red:#d24a3b;--red-soft:rgba(210,74,59,.1);--amber:#b97d06;--blue:#2f6fc4;
   --ink:#f5f7fa;--btn:#ffffff;--logtext:#334055;--navbg:#e3e8ef;

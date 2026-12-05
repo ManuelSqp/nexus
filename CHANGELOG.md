@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.40.0
+- **German, everywhere.** Every page was checked in German with sample data: about 100 texts that were still English
+  are translated (badges, settings, team settings, roles, availability, the monthly report, the quizzes, passkeys,
+  comms, …), and German texts with numbers that never showed (their number marker was glued to a word) are fixed.
+- **Accessibility.** Every form field now has a name screen readers read out (its label is tied to it), and the faint
+  grey text (the version, "Team" and "Player" above the pickers, hints in lists) has enough contrast in the dark and
+  the light look. An automatic check (axe-core, WCAG A and AA) finds nothing left on the main pages.
+
 ## 5.39.0
 - **Security headers.** Every page now carries a content policy: only Nexus's own scripts and styles run, pictures and
   media can come from anywhere (agent icons, thumbnails), no plugins, and no other site can put a Nexus page in a frame.

@@ -248,3 +248,28 @@
     }
   });
 })();
+
+// 5.40: every form control has a name screen readers read out: a <label> in the same .field (or right before the
+// control) is tied to it (for/id); a control with no label at all takes its placeholder or title
+(function () {
+  function tieLabels(root) {
+    root.querySelectorAll('label:not([for])').forEach(l => {
+      if (l.querySelector('input,select,textarea')) return;
+      let c = null;
+      const field = l.closest('.field');
+      if (field) c = field.querySelector('input:not([type=hidden]),select,textarea');
+      if (!c) { const n = l.nextElementSibling; if (n && n.matches('input:not([type=hidden]),select,textarea')) c = n; }
+      if (!c || (c.labels && c.labels.length)) return;
+      if (!c.id) c.id = 'f-' + Math.random().toString(36).slice(2, 10);
+      l.htmlFor = c.id;
+    });
+    root.querySelectorAll('select:not([aria-label]),input:not([type=hidden]):not([aria-label]),textarea:not([aria-label])').forEach(c => {
+      if (c.labels && c.labels.length) return;
+      const t = c.getAttribute('placeholder') || c.getAttribute('title');
+      if (t) c.setAttribute('aria-label', t);
+    });
+  }
+  window.nexusTieLabels = tieLabels;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => tieLabels(document));
+  else tieLabels(document);
+})();
