@@ -54,6 +54,21 @@ def synthetic(tmp_path_factory):
     return cached_synth(tmp_path_factory.mktemp("websynth"), with_vod=True, n_rounds=6)
 
 
+@pytest.fixture(autouse=True)
+def _no_henrik_waits(monkeypatch):
+    """5.41: HenrikDev's retry waits don't sleep in the tests. Tests that end up asking the real HenrikDev (with the
+    fake key) waited 5 to 20 s per retry without network: 50 s and more per test. The message still goes out."""
+    from nexus import henrik
+
+    def _wait(self, seconds, why):
+        if self.on_wait:
+            try:
+                self.on_wait(f"  … {why}, waiting {seconds:.0f} s")
+            except Exception:
+                pass
+    monkeypatch.setattr(henrik.HenrikClient, "_wait", _wait)
+
+
 @pytest.fixture()
 def app(tmp_path, synthetic, monkeypatch):
     from nexus import henrik

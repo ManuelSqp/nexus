@@ -69,7 +69,7 @@ global.document = {querySelector: q => (q.includes('audio') ? input : sel), getE
                    createElement: () => { const o = {}; setTimeout(() => o.onloadedmetadata && (o.duration = 7200, o.onloadedmetadata()), 1); return o; }};
 URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
 %s
-input.on().then(() => console.log(JSON.stringify({value: sel.value, rec: els['cm-rec'].textContent, when: els['cm-when'].textContent})));
+input.on().then(() => { console.log(JSON.stringify({value: sel.value, rec: els['cm-rec'].textContent, when: els['cm-when'].textContent})); process.exit(0); });
 """ % (",".join(f'["{v}", {int(s)}]' for v, s in (("late", t0 + 3 * 3600), ("two", t0 + 3000), ("one", t0 + 300), ("old", t0 - 86400))), src)
     out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
@@ -92,7 +92,7 @@ global.document = {querySelector: q => (q.includes('audio') ? input : sel), getE
 const urls = ['javascript:alert(1)', 'blob:http://x/1'];
 URL.createObjectURL = () => urls.shift(); URL.revokeObjectURL = () => {};
 %s
-input.on().then(() => input.on()).then(() => console.log(JSON.stringify(made.map(o => o.src || null))));
+input.on().then(() => input.on()).then(() => { console.log(JSON.stringify(made.map(o => o.src || null))); process.exit(0); });
 setTimeout(() => made.forEach(o => o.onloadedmetadata && (o.duration = 60, o.onloadedmetadata())), 5);
 """ % src
     out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)

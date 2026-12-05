@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.41.0
+- **A faster test suite.** Tests that ended up asking the real HenrikDev (with the tests' fake key) waited out its
+  retry pauses: 50 s and more each without network. The pauses don't sleep in tests any more (the messages still go
+  out), and the page-script tests end as soon as they have their answer. Nothing changes in the app.
+
 ## 5.40.0
 - **German, everywhere.** Every page was checked in German with sample data: about 100 texts that were still English
   are translated (badges, settings, team settings, roles, availability, the monthly report, the quizzes, passkeys,
