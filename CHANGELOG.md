@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.36.0
+- **Share an aim routine with a code.** *Practice › Aim › Library*: *Share* on one of your routines gives it a code like
+  `ABCD-EFGH` (with *Copy code*). A friend types it under *A routine from a friend* and gets a copy in their own
+  routines: its steps, link or KovaaK's code, minutes and what it trains. *Share* again brings the code's copy up to
+  date; *Stop sharing* ends it (copies already made stay).
+
 ## 5.35.0
 - **Practice range: more kinds of enemies.** Besides holding, peeking, strafing and rushing they can now jiggle peek,
   crouch peek, jump peek and swing late (after a wait). Tick them on the range's form.

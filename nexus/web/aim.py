@@ -21,6 +21,7 @@ from ..coach import websearch as ws
 from ..stats import aim as am
 from ..stats import aimweek as aw
 from ..stats import kovaaks as kv
+from ..stats import routinecodes as rcodes
 from .. import docstore
 from .urls import safe_next
 
@@ -219,10 +220,45 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                                owned={t.id for t in teams if t.owner_id == uid}, focus=am.FOCUS, kinds=am.KINDS,
                                scores={r["id"]: am.scores(log, r["id"]) for r in lib}, is_aimlabs=am.is_aimlabs,
                                min_games=am.MIN_GAMES, shared_pick=kv.suggest(need, runs, 4, have), shared_all=shared_all,
-                               shared_groups=kv.SHARED_GROUPS, n_shared=len(kv.SHARED), search_on=bool(ws.provider(store)))
+                               shared_groups=kv.SHARED_GROUPS, n_shared=len(kv.SHARED), search_on=bool(ws.provider(store)),
+                               rcodes={k: rcodes.show_code(v) for k, v in rcodes.codes_for(store.data_dir, uid).items()})
 
     def back(pid: int):
         return redirect(safe_next(request.form.get("next"), url_for("aim", pid=pid)))
+
+    def routine_code_post(p, uid: int, act: str):
+        """5.36: share one of your routines with a code, stop sharing it, or copy a friend's by its code."""
+        from ..stats import routinecodes as rc
+        f = request.form
+        back_to = url_for("aim", pid=p.id) + "#library"
+        with _lock:
+            if act == "r_code":
+                x = rc.by_code(store.data_dir, f.get("code", ""))
+                if x is None:
+                    flash("No routine with that code: check it, or ask for a new one.", "error")
+                    return redirect(url_for("aim", pid=p.id) + "#from-code")
+                d = _read(user_path(uid), {})
+                d.setdefault("routines", [])
+                if len(d["routines"]) >= MAX_ROUTINES:
+                    flash(f"your routines already has {MAX_ROUTINES} routines: remove one first.", "error")
+                    return redirect(back_to)
+                r = {**{k: v for k, v in x["routine"].items() if k in rc.KEEP}, "id": am.new_id(),
+                     "by": x.get("by", ""), "added_by": uid, "from_code": rc.norm_code(f.get("code", ""))}
+                d["routines"].append(r)
+                _write(user_path(uid), d)
+                flash(f"Added {r.get('name', 'the routine')} (from {x.get('by') or 'a friend'}) to your routines.", "ok")
+                return redirect(back_to)
+            rid = f.get("rid", "")
+            r = next((x for x in _read(user_path(uid), {}).get("routines", []) if x.get("id") == rid), None)
+            if r is None:
+                abort(404)
+            if act == "r_share":
+                code = rc.share(store.data_dir, uid, g.user.display_name or g.user.username, r)
+                flash(f"{r['name']}: share the code {rc.show_code(code)}. Your friend types it under A routine from a friend.", "ok")
+            else:
+                rc.unshare(store.data_dir, uid, rid)
+                flash(f"{r['name']} isn't shared any more (copies already made stay).", "ok")
+        return redirect(back_to)
 
     def aim_post(p, can_edit: bool, uid: int):
         f = request.form
@@ -235,6 +271,8 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
             return kovaaks_post(p, can_edit, uid, act, teams)
         if act == "add" and f.get("kind") == "kovaaks" and not kv.WEB:
             abort(400)
+        if act in ("r_share", "r_unshare", "r_code"):          # 5.36: routine codes
+            return routine_code_post(p, uid, act)
         with _lock:
             if act == "add":
                 r, err = am.clean({**f, "focus": f.getlist("focus")})

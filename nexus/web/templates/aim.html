@@ -192,12 +192,27 @@
         {% if can_log and r.id != wid %}<form method="post"><input type="hidden" name="action" value="warmup"><input type="hidden" name="rid" value="{{ r.id }}"><button class="btn sm ghost">My warm-up</button></form>{% endif %}
         {% if can_log %}{% if r.id in done %}<span class="done-tag">Done today</span>{% else %}<form method="post"><input type="hidden" name="action" value="done"><input type="hidden" name="rid" value="{{ r.id }}"><button class="btn sm ghost">Done today</button></form>{% endif %}{% endif %}
         {% for t in teams if team_warm.get(t.id) == r.id %}<span class="ft">{{ t.name }}'s warm-up</span>{% endfor %}
+        {% if r.source == 'mine' %}{% if rcodes.get(r.id) %}<span class="ft" translate="no">{{ rcodes[r.id] }}</span>
+          <button type="button" class="btn sm ghost" data-copy="{{ rcodes[r.id] }}">Copy code</button>
+          <form method="post"><input type="hidden" name="action" value="r_unshare"><input type="hidden" name="rid" value="{{ r.id }}"><button class="btn sm ghost">Stop sharing</button></form>
+        {% else %}<form method="post"><input type="hidden" name="action" value="r_share"><input type="hidden" name="rid" value="{{ r.id }}"><button class="btn sm ghost">Share</button></form>{% endif %}{% endif %}
         {% if r.source == 'mine' or (r.source == 'team' and (r.tid in owned or r.added_by == user.id)) %}
         <form method="post" data-q="Remove {{ r.name }}?" onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="action" value="remove"><input type="hidden" name="rid" value="{{ r.id }}"><input type="hidden" name="scope" value="{{ 'team:' ~ r.tid if r.source == 'team' else 'me' }}"><button class="btn sm ghost danger">Remove</button></form>{% endif %}
       </div>
     </div>
     {% endfor %}
   </div>
+</section>
+
+{# 5.36: a routine from a friend, by its code #}
+<section class="card" id="from-code">
+  <h2>A routine from a friend</h2>
+  <form method="post" class="row" style="gap:8px;flex-wrap:wrap;align-items:end">
+    <input type="hidden" name="action" value="r_code">
+    <label class="small" style="display:flex;flex-direction:column;gap:3px">Code<input type="text" name="code" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" required style="text-transform:uppercase"></label>
+    <button class="btn">Add to my routines</button>
+    <span class="hint">Share one of yours with <i>Share</i> on it (in the library): it gives a code like this.</span>
+  </form>
 </section>
 
 <section class="card" id="add">
