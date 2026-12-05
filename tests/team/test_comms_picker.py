@@ -67,7 +67,7 @@ const els = {'cm-rec': el('cm-rec'), 'cm-when': el('cm-when')};
 const input = {files: [{name: 'Valorant 2026-12-04 19-00.mp4', type: 'video/mp4', lastModified: 0}], addEventListener(e, f) { this.on = f; }};
 global.document = {querySelector: q => (q.includes('audio') ? input : sel), getElementById: id => els[id],
                    createElement: () => { const o = {}; setTimeout(() => o.onloadedmetadata && (o.duration = 7200, o.onloadedmetadata()), 1); return o; }};
-global.URL = {createObjectURL: () => 'blob:x', revokeObjectURL() {}};
+URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
 %s
 input.on().then(() => console.log(JSON.stringify({value: sel.value, rec: els['cm-rec'].textContent, when: els['cm-when'].textContent})));
 """ % (",".join(f'["{v}", {int(s)}]' for v, s in (("late", t0 + 3 * 3600), ("two", t0 + 3000), ("one", t0 + 300), ("old", t0 - 86400))), src)
@@ -76,6 +76,28 @@ input.on().then(() => console.log(JSON.stringify({value: sel.value, rec: els['cm
     r = json.loads(out.stdout)
     assert r["value"] == "one" and r["rec"].startswith("2 of your matches are in this recording")
     assert "This match started about 5:00 into the recording" in r["when"]
+
+
+@pytest.mark.skipif(not NODE, reason="needs node")
+def test_only_blob_urls_reach_the_media_element():
+    """5.28.1 (CodeQL): the media element only ever gets the file's own blob: URL; anything else is never loaded."""
+    src = TPL.read_text().split("<script>", 1)[1].split("</script>", 1)[0]
+    js = """
+const made = [];
+const sel = {options: [], value: '', get selectedOptions() { return []; }, addEventListener() {}};
+const els = {'cm-rec': {textContent: ''}, 'cm-when': {textContent: ''}};
+const input = {files: [{name: 'voice.mp3', type: 'audio/mpeg', lastModified: 0}], addEventListener(e, f) { this.on = f; }};
+global.document = {querySelector: q => (q.includes('audio') ? input : sel), getElementById: id => els[id],
+                   createElement: () => { const o = {}; made.push(o); return o; }};
+const urls = ['javascript:alert(1)', 'blob:http://x/1'];
+URL.createObjectURL = () => urls.shift(); URL.revokeObjectURL = () => {};
+%s
+input.on().then(() => input.on()).then(() => console.log(JSON.stringify(made.map(o => o.src || null))));
+setTimeout(() => made.forEach(o => o.onloadedmetadata && (o.duration = 60, o.onloadedmetadata())), 5);
+""" % src
+    out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == [None, "blob:http://x/1"]
 
 
 def test_texts_and_version():

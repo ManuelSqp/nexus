@@ -38,7 +38,9 @@
     const el = document.createElement(file.type.startsWith('video') ? 'video' : 'audio'), u = URL.createObjectURL(file);
     const done = v => { URL.revokeObjectURL(u); res(v); };
     el.preload = 'metadata'; el.onloadedmetadata = () => done(isFinite(el.duration) ? el.duration : null); el.onerror = () => done(null);
-    setTimeout(() => done(null), 8000); el.src = u;
+    setTimeout(() => done(null), 8000);
+    const s = new URL(u);           // 5.28.1: only the picked file's own blob: URL ever goes into src
+    if (s.protocol === 'blob:') el.src = s.href; else done(null);
   });
   const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const inside = o => R && o && +o.dataset.start > 0 && +o.dataset.start - R.t0 >= -90 && (!R.len || +o.dataset.start - R.t0 <= R.len);
