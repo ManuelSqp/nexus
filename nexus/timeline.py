@@ -56,6 +56,7 @@ class TRound:
     buys: dict[str, str] = field(default_factory=dict)                 # team -> eco | force/half buy | … | pistol
     tracks: dict[str, list[Sample]] = field(default_factory=dict)     # puuid -> samples, sorted by time
     casts: dict[str, list[float]] = field(default_factory=dict)       # 5.32: puuid -> ability cast times (replay file)
+    credits: dict[str, int] = field(default_factory=dict)             # 5.33: team -> about its credits (loadout + left)
 
     def at(self, puuid: str, t: float, max_gap: float = 2.5) -> Sample | None:
         """The sample nearest to `t` (within `max_gap` seconds), or None: the position isn't known then."""
@@ -103,7 +104,9 @@ def from_match(match: Match) -> Timeline:
     rounds = []
     for r in match.rounds:
         tr = TRound(number=r.number, winner=r.winning_team, attackers=r.attacking_team, result=r.result,
-                    buys={t: buy_type(team_loadout(r, t)[1], is_pistol(match, r)) for t in match.teams})
+                    buys={t: buy_type(team_loadout(r, t)[1], is_pistol(match, r)) for t in match.teams},
+                    credits={t: sum(s.loadout_value + s.remaining for s in r.stats.values() if s.team == t)
+                             for t in match.teams})
         for k in r.kills:
             t = k.t_round_ms / 1000
             tr.events.append(Event(t, "kill", k.killer, k.victim, k.victim_x, k.victim_y, k.killer_team, k.weapon))

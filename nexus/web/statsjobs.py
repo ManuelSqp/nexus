@@ -649,8 +649,10 @@ class StatsRunner:
             for i, it in enumerate(items, 1):
                 self._log(key, f"· {it['map']} ({i}/{len(items)}) with {llm.model} ...")
                 try:
+                    from ..coach.engine import load_playbook
+                    pb = load_playbook(self.store.team_playbook_path(tid), it["map"])          # 5.33
                     out = write_plans(llm, it["map"], it["facts"], it["lineup"], it["callouts"], it["notes"], it["tips"], language,
-                                      opponent=it.get("opponent"))
+                                      opponent=it.get("opponent"), playbook=pb)
                     out["_created"] = time.time()
                     (d / f"{slug(it['map'])}.json").write_text(json.dumps(out, ensure_ascii=False))
                 except Exception as e:

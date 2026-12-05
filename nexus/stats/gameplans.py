@@ -46,7 +46,7 @@ def schema(players: list[str]) -> dict:
 
 
 def write_plans(llm, map_name: str, facts: dict, lineup: list[dict], callouts: list[str], notes: list[str],
-                tips: list[str], language: str = "English", opponent: dict | None = None) -> dict:
+                tips: list[str], language: str = "English", opponent: dict | None = None, playbook: str = "") -> dict:
     """lineup: [{player, agent, roles}] for the 5 starters. opponent (4.19): {name, habits} from replay scouting
     -> counter-plans against that team."""
     payload = {"map": map_name, "lineup": lineup, "your_numbers_on_this_map": facts,
@@ -60,6 +60,8 @@ def write_plans(llm, map_name: str, facts: dict, lineup: list[dict], callouts: l
     system = SYSTEM.format(map=map_name, callouts=", ".join(callouts) or "the map's usual callouts", language=language)
     if opponent:
         system += COUNTER.format(opponent=opponent.get("name") or "this opponent")
+    if playbook:                                   # 5.33: build on the team's own defaults and executes
+        system += playbook + "Build the plans on the playbook's defaults and executes for this map where it has them.\n"
     out = llm.chat_json(system + field_guide(sch), user, sch)
     # keep each plan's steps in lineup order, one per player
     for p in out.get("plans", []):

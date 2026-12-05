@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.32.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.33.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -629,6 +629,10 @@ so coaching them can fail.
 
 ### Accounts and workspaces
 
+- **The playbook everywhere** (5.33): *Ask the coach* (with the section of the map you ask about), the weekly letter,
+  the team review and the game plans get the team's playbook too. Its optional `economy_rules`
+  (`min_credits_to_force`, `save_after_lost_pistol`, `force_last_round_of_half`, see *Insert example*) are checked
+  against the buys of every report: a round that breaks one is a finding, *against the playbook*.
 - **Team playbook** (5.30, *Roster & setup › Team playbook*): one coaching playbook for the whole team. The coach
   judges every round of every player in the team against it, with the player's own playbook (*Player & playbook*)
   on top; an own playbook that's just a copy of the team's is sent once. Teammates with their own account who linked

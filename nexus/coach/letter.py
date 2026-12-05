@@ -85,8 +85,8 @@ def facts(name: str, rows: list[dict], drills: dict | None, now: float | None = 
     return out
 
 
-def write(llm, player: str, language: str, f: dict) -> dict:
-    out = llm.chat_json(SYSTEM.format(player=player, language=language) + field_guide(SCHEMA),
+def write(llm, player: str, language: str, f: dict, playbook: str = "") -> dict:
+    out = llm.chat_json(SYSTEM.format(player=player, language=language) + playbook + field_guide(SCHEMA),
                         "The player's week (YAML-like JSON):\n" + json.dumps(f, ensure_ascii=False, indent=1), SCHEMA)
     letter = str(out.get("letter") or "").strip()[:3000]
     if not letter:

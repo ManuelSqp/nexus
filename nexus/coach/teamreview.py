@@ -114,7 +114,7 @@ def schema() -> dict:
 
 def review(match: Match, team: str, mi: MapInfo | None, llm=None, language: str = "English",
            roles: dict[str, list[str]] | None = None, parallel: int = 4, progress=None,
-           check_in: dict | None = None) -> dict:
+           check_in: dict | None = None, playbook: str = "") -> dict:
     """roles: lower-case 'name#tag' -> assigned team roles (from the team page). check_in (4.15): the team's
     post-match check-ins for this match (stats/checkins.match_facts), if any were given before the review."""
     f = facts(match, team, mi)
@@ -139,7 +139,8 @@ def review(match: Match, team: str, mi: MapInfo | None, llm=None, language: str 
             role_line = (f"This player's team role(s): {', '.join(r)}. Judge them against what that role needs.\n"
                          if r else "")
             try:
-                entry["feedback"] = llm.chat_json(SYSTEM.format(roles=role_line, language=language) + field_guide(schema()),
+                entry["feedback"] = llm.chat_json(SYSTEM.format(roles=role_line, language=language) + playbook
+                                                  + field_guide(schema()),
                                                   "Facts (YAML):\n" + yaml.safe_dump(payload, sort_keys=False, allow_unicode=True),
                                                   schema())
             except Exception as e:

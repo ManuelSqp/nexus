@@ -93,8 +93,9 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 data.update(sr.coach_extras(pid, rows, store.data_dir / "cache"))     # 4.15
                 f = path(pid, uid)
                 hist = _read(f).get("items", [])
+                from ..coach.engine import playbook_for
                 out = ac.answer(llm, p.name, p.language or "English", q, hist, data, search=search, step=step,
-                                rows=rows)
+                                rows=rows, playbook=playbook_for(_cfg, hint=q))
                 with _lock:
                     d = _read(f)
                     d.setdefault("items", []).append({"q": q, "a": out["answer"], "sources": out["sources"],
@@ -148,7 +149,8 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 from ..stats import drillgoals as dg
                 runs_ = dr.read_runs(sdir(p.id))
                 f = lt.facts(p.name, rows, runs_, now, dg.status(dg.read(sdir(p.id)), runs_, now))
-                out = lt.write(llm, p.name, p.language or "English", f)
+                from ..coach.engine import playbook_for
+                out = lt.write(llm, p.name, p.language or "English", f, playbook=playbook_for(_cfg))
                 with _lock:
                     lt.save(sdir(p.id), f["week"], out, getattr(llm, "model", ""))
                     _state.pop(key, None)

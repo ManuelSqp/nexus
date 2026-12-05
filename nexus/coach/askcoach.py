@@ -86,7 +86,7 @@ def facts(name: str, rows: list[dict], kovaaks_runs: list[dict] | None = None, t
 
 
 def answer(llm, player: str, language: str, question: str, history: list[dict], data: dict,
-           search=None, step=lambda s: None, rows: list[dict] | None = None) -> dict:
+           search=None, step=lambda s: None, rows: list[dict] | None = None, playbook: str = "") -> dict:
     """-> {answer, sources: [{title, url}], searched: [queries], search_errors: [...], picked: why | ""}
     rows (4.57): all the player's stored games: the coach picks the ones the question is about."""
     picked = ""
@@ -113,7 +113,8 @@ def answer(llm, player: str, language: str, question: str, history: list[dict], 
     talk = "".join(f"\nPlayer: {h['q']}\nCoach: {h['a']}" for h in history[-HISTORY:])
     user = (f"The player's data (YAML):\n{context}" + (f"\nThe conversation so far:{talk}\n" if talk else "") +
             ws.sources_block(sources) + f"\n\nQuestion: {question}")
-    system = SYSTEM.format(player=player, language=language) + (ws.SOURCES_RULES if sources else "") + field_guide(SCHEMA)
+    system = (SYSTEM.format(player=player, language=language) + playbook       # 5.33: the team's playbook
+              + (ws.SOURCES_RULES if sources else "") + field_guide(SCHEMA))
     out = llm.chat_json(system, user, SCHEMA)
     text = str(out.get("answer") or "").strip()[:6000]
     if not text:

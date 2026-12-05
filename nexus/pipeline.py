@@ -304,6 +304,11 @@ def replay_positions(cfg: Config, match: Match, puuid: str, map_info: MapInfo | 
         return None
 
 
+def _playbook_for(cfg: Config, map_name: str) -> str:
+    from .coach.engine import playbook_for
+    return playbook_for(cfg, map_name)
+
+
 # ---------------------------------------------------------------------------
 # notes
 # ---------------------------------------------------------------------------
@@ -481,7 +486,8 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
         report.team_review = review(match, an.team, map_info, None if report.meta["llm_gave_up"] else llm,
                                     cfg.coach.language, req.team_roles,
                                     parallel=cfg.ollama.parallel,
-                                    progress=lambda n, N: log(f"  reviewed player {n}/{N}"))
+                                    progress=lambda n, N: log(f"  reviewed player {n}/{N}"),
+                                    playbook=_playbook_for(cfg, match.map_name))
     from .coach.replay import agent_icons, map_meta
     from .maps import AgentRegistry
     report.map = map_meta(map_info, MapRegistry(cfg.path(cfg.paths.cache_dir)))
