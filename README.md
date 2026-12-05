@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.33.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.34.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1073,7 +1073,10 @@ way (one model after the other, a few minutes each; reports being made meanwhile
 model's latest result, best first: how many labelled issues it found, how much it made up, seconds per match and your
 👍 share for its reports, the best of each column in green, and *Match by match* shows where they differ. *Make
 default* switches the coaching to a compared local model; *Stop* ends a comparison after the match it's on. From the
-shell: `nexus eval --data data --model qwen3.8:27b,gemma4:26b`. A new model (a new Qwen or Gemma, say) has to be
+shell: `nexus eval --data data --model qwen3.8:27b,gemma4:26b`. Two switches (5.34) run each model more ways:
+*with reasoning off and on* and *with and without the playbook* (at most 6 runs at once); *Make default* on a
+reasoning variant sets *Settings › Reasoning* too. The check scores the *Findings first* coaching (its issues cite
+findings); the round-by-round coaching can't be scored this way. A new model (a new Qwen or Gemma, say) has to be
 pulled in Ollama first (`ollama pull NAME`), then it shows in the list.
 
 ### Run it permanently

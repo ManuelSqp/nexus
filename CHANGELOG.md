@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.34.0
+- **Compare models, more ways.** Two switches under *Compare models*: *each with reasoning off and on* and *each with
+  and without the playbook* (at most 6 runs at once). The table shows every variant on its own row, with your 👍
+  share for the model next to each. *Make default* on a reasoning variant also sets *Settings › Reasoning*.
+- The comparison now gives the coach your playbooks, like a real report does (5.33).
+
 ## 5.33.0
 - **The team playbook everywhere.** *Ask the coach* (with the section of the map your question names), the weekly
   letter, the team review after a match and the game plans now work from your team's playbook too: advice within

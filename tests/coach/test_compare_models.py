@@ -156,3 +156,33 @@ def test_german_and_version(app, monkeypatch):
     assert all("ß" not in v for v in de.values())
     assert tuple(map(int, nexus.__version__.split("."))) >= (5, 31, 0)
     assert "## 5.31.0" in (ROOT / "CHANGELOG.md").read_text()
+
+
+def test_variants_reasoning_and_playbook(app, monkeypatch):
+    """5.34: each model with reasoning off and on, and with and without the playbook; Claude has no reasoning switch."""
+    assert quality.runs_of(["ollama:good:1", "claude:x"], ["think", "playbook"]) == [
+        "ollama:good:1|think=off", "ollama:good:1|think=off,pb=0", "ollama:good:1|think=on", "ollama:good:1|think=on,pb=0",
+        "claude:x", "claude:x|pb=0"]
+    assert quality.variant_label("think=on,pb=0") == "reasoning on · no playbook" and quality.variant_label("") == ""
+    c, store = _labelled(app, monkeypatch)
+    _fake_models(monkeypatch)
+    from nexus.coach.ollama import Ollama
+    seen = []
+    real = Ollama.chat_json
+    monkeypatch.setattr(Ollama, "chat_json", lambda self, system, user, schema=None, **k:
+                        (seen.append((self.model, self.think, "Team playbook" in system)), real(self, system, user, schema))[1])
+    r = c.post("/quality/compare", data={"model": ["ollama:good:1", "ollama:bad:1", ""], "variant": ["think", "playbook"]},
+               follow_redirects=True)
+    assert b"At most 6 runs at once" in r.data
+    c.post("/quality/compare", data={"model": ["ollama:good:1"], "variant": ["think"]})
+    assert _wait(app)["status"] == "done"
+    res = quality.compared(store)
+    assert set(res) == {"good:1 · reasoning off", "good:1 · reasoning on"}
+    assert {(m, t) for m, t, _ in seen} == {("good:1", "off"), ("good:1", "on")}
+    assert res["good:1 · reasoning on"]["base"] == "good:1"
+    rows = quality.table(res, {"model": [{"name": "good:1", "pct": 70, "n": 4}]})
+    assert all(x["liked"] == 70 for x in rows)                      # your 👍 for the model, whichever variant
+    page = c.get("/quality").data.decode()
+    assert "Each with reasoning off and on" in page and "good:1 · reasoning on" in page
+    c.post("/quality/compare", data={"what": "default", "model": "good:1 · reasoning on"})
+    assert store.get("ollama_model") == "good:1" and store.get("ollama_think") == "on"
