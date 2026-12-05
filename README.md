@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.27.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.28.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1023,6 +1023,8 @@ spot shows your sessions on it as a small line, and the first ones against the l
 Team › *Comms review* transcribes a voice-chat recording of a match on your server and lines it up with the rounds
 (quiet rounds, calls before the first kill). It needs `pip install -e ".[comms]"` (faster-whisper) and, every time,
 everyone's consent to the recording. The audio is deleted after transcribing unless you keep it.
+Since 5.28 the match list has everyone's matches in the team, and a recording with a time in its file name (Medal,
+OBS) or a known length finds the matches in it and says where the picked one starts: full-session recordings work.
 
 ### Findings and the quality check (5.11)
 

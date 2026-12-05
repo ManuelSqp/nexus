@@ -7,17 +7,66 @@
   <h2 style="margin-top:0">Review a match's comms</h2>
   <p class="small muted" style="margin-top:-4px">Upload a recording of your voice chat. Your server transcribes it (Whisper, locally: nothing leaves the server) and puts every line into its round: what was called, rounds where nobody spoke, and whether a call came before the first kill.</p>
   <div class="grid2">
-    <div class="field"><label>Match</label><select name="match_id">{% for r in recent %}<option value="{{ r.match_id }}">{{ (r.started_at or '')[:10] }} · {{ r.map }} · {{ r.score }}</option>{% endfor %}</select>
-      <div class="hint">Or paste a match ID: <input type="text" name="match_id_other" placeholder="optional" style="width:100%"></div></div>
+    {# 5.28: the recording first: it tells which matches are in it #}
+    <div class="field"><label>Recording</label><input type="file" name="audio" accept="audio/*,video/*" required>
+      <div class="hint" id="cm-rec" aria-live="polite">A whole session works too: pick it, then the match.</div></div>
+    <div class="field"><label>Match</label><select name="match_id">{% for day, rs in days.items() %}<optgroup label="{{ day }}">{% for r in rs %}
+      <option value="{{ r.match_id }}" data-start="{{ r.ts }}">{{ r.time }} · {{ r.map }} · {{ r.score }}{% if r.queue %} · {{ r.queue }}{% endif %} · {{ r.who|join(', ') }}{% if r.team %} · team{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
+      <div class="hint">Everyone's matches in the team, the newest first. Or paste a match ID: <input type="text" name="match_id_other" placeholder="optional" style="width:100%"></div></div>
     <div class="field"><label>Round 1 starts at (in the recording)</label><input type="text" name="offset" placeholder="2:15" required>
-      <div class="hint">When the barriers drop in round 1, as minutes:seconds into the recording.</div></div>
-    <div class="field"><label>Recording</label><input type="file" name="audio" accept="audio/*,video/*" required></div>
+      <div class="hint" id="cm-when">When the barriers drop in round 1, as minutes:seconds into the recording (62:10 for an hour in).</div></div>
   </div>
   <label class="choice"><input type="checkbox" name="consent" value="1" required><span><b>Everyone on this recording agreed to be recorded and reviewed.</b>
     <span class="muted small">Required. Recording a conversation without everyone's consent is a crime in Switzerland (Art. 179bis StGB) and many other countries.</span></span></label>
   <label class="choice"><input type="checkbox" name="keep" value="1"><span>Keep the audio <span class="muted small">(by default it's deleted once it's transcribed; only the text stays)</span></span></label>
   <button class="btn primary" style="margin-top:10px">Upload and transcribe</button>
 </form>
+<script>
+(function () {                     // 5.28: which matches are in the recording (its name's time, or its length and save time)
+  const f = document.querySelector('input[name=audio]'), sel = document.querySelector('select[name=match_id]');
+  const rec = document.getElementById('cm-rec'), when = document.getElementById('cm-when');
+  if (!f || !sel) return;
+  const first = when.textContent;
+  let R = null;
+  const fromName = n => {          // "Valorant 2026-10-20 19-17.mp4", "2026-10-20 19-17-03.mkv", "20261020_191703.wav", …
+    const m = n.match(/(20\d\d)[-._ ]?(\d\d)[-._ ]?(\d\d)[ _T-]+(\d\d)[-._ :h]?(\d\d)(?:[-._ :m]?(\d\d))?/);
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+    return isNaN(d) ? null : d.getTime() / 1000;
+  };
+  const length = file => new Promise(res => {
+    const el = document.createElement(file.type.startsWith('video') ? 'video' : 'audio'), u = URL.createObjectURL(file);
+    const done = v => { URL.revokeObjectURL(u); res(v); };
+    el.preload = 'metadata'; el.onloadedmetadata = () => done(isFinite(el.duration) ? el.duration : null); el.onerror = () => done(null);
+    setTimeout(() => done(null), 8000); el.src = u;
+  });
+  const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const inside = o => R && o && +o.dataset.start > 0 && +o.dataset.start - R.t0 >= -90 && (!R.len || +o.dataset.start - R.t0 <= R.len);
+  function show() {
+    const o = sel.selectedOptions[0];
+    if (!R || !o || !(+o.dataset.start)) { when.textContent = first; return; }
+    when.textContent = inside(o) ? `This match started about ${fmt(+o.dataset.start - R.t0)} into the recording: round 1 starts a minute or two after that.`
+      : "By its time, this match isn't in the recording.";
+  }
+  f.addEventListener('change', async () => {
+    const file = f.files[0];
+    R = null;
+    if (file) {
+      const len = await length(file);
+      let t0 = fromName(file.name);
+      if (t0 === null && len && file.lastModified) t0 = file.lastModified / 1000 - len;
+      if (t0 !== null) R = {t0, len};
+    }
+    const ins = [...sel.options].filter(inside);
+    [...sel.options].forEach(o => { o.textContent = o.textContent.replace(/ ✓$/, '') + (ins.includes(o) ? ' ✓' : ''); });
+    if (ins.length && !ins.includes(sel.selectedOptions[0])) sel.value = ins[ins.length - 1].value;   // the first match in it
+    rec.textContent = !file ? '' : !R ? 'No time in its name: pick the match yourself.'
+      : ins.length ? `${ins.length} of your matches are in this recording (✓).` : 'None of your matches is in this recording (by its time).';
+    show();
+  });
+  sel.addEventListener('change', show);
+})();
+</script>
 <section class="card" style="margin-top:14px">
   <h2 style="margin-top:0">Reviews</h2>
   {% for d in items %}<div class="row" style="justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">
