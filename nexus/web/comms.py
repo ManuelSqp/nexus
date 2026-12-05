@@ -1,6 +1,10 @@
 """5.15: Team › Comms review: upload a voice-chat recording of a match, transcribed on the server and lined up with
 the rounds (stats/comms.py).
 
+5.28: the match picker lists the matches of everyone in the team (each once, with who of you played it; matches two
+or more of you played marked "team"), by day; picking the recording finds the matches in it (by the time in its file
+name, or its length and when it was saved) and says where the picked one starts in it.
+
 Every upload needs the box "everyone on this recording agreed" ticked: recording people without their consent is a
 crime in Switzerland (Art. 179bis StGB). The audio is deleted once it's transcribed (unless *keep the audio* is
 ticked); the transcript can be deleted any time. Files: data/teams/<tid>/comms/<id>.json (+ the audio while it waits)."""
@@ -11,6 +15,7 @@ import re
 import secrets
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
@@ -65,6 +70,36 @@ def register(app, store, sr, get_team) -> None:
             side = next((pl.team for pl in match.players.values() if pl.puuid in ours), None)
             return match, side or match.teams[0]
         raise RuntimeError("The team has no players to load the match with.")
+
+    def team_matches(t, limit: int = 40) -> list[dict]:
+        """5.28: everyone's matches in the team, newest first, each once: {match_id, started_at, ts, day, time, map,
+        score, queue, who: [names], team: two or more of you}."""
+        by: dict[str, dict] = {}
+        for m in t.member_list:
+            p = store.profile(m.get("pid"))
+            if p is None:
+                continue
+            try:
+                rows = sr.games(p.id).rows()
+            except Exception:                               # noqa: BLE001 (no stats yet)
+                continue
+            for r in rows:
+                mid = str(r.get("match_id") or "")
+                if not valid_match_id(mid):
+                    continue
+                x = by.setdefault(mid, {"match_id": mid, "started_at": str(r.get("started_at") or ""), "map": r.get("map") or "",
+                                        "score": r.get("score") or "", "queue": r.get("queue") or "", "who": []})
+                if p.name not in x["who"]:
+                    x["who"].append(p.name)
+        out = sorted(by.values(), key=lambda x: x["started_at"], reverse=True)[:limit]
+        for x in out:
+            try:
+                d = datetime.fromisoformat(x["started_at"].replace("Z", "+00:00")).astimezone()
+                x.update(ts=int(d.timestamp()), day=d.strftime("%d.%m.%Y"), time=d.strftime("%H:%M"))
+            except ValueError:
+                x.update(ts=0, day="", time="")
+            x["team"] = len(x["who"]) >= 2
+        return out
 
     def work(tid: int, cid: str, audio: Path, keep: bool) -> None:
         d = load(tid, cid) or {}
@@ -123,10 +158,11 @@ def register(app, store, sr, get_team) -> None:
             if d:
                 items.append(d)
         items.sort(key=lambda d: -(d.get("created") or 0))
-        recent = []
-        for m in t.member_list[:1]:
-            recent = [r for r in sr.games(m["pid"]).rows()[:15]]
-        return render_template("team_comms.html", t=t, tab="comms", items=items, recent=recent)
+        recent = team_matches(t)                            # 5.28: everyone's, not only the first player's
+        days: dict[str, list[dict]] = {}
+        for r in recent:
+            days.setdefault(r["day"], []).append(r)
+        return render_template("team_comms.html", t=t, tab="comms", items=items, recent=recent, days=days)
 
     @app.get("/teams/<int:tid>/comms/<cid>")
     def team_comms_view(tid: int, cid: str):

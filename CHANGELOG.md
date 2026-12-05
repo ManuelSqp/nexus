@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.28.0
+- **Comms review: the right match, faster.** The match list now has everyone's matches in the team, not only the
+  first player's: each match once, grouped by day, newest first, with who of you played it and *team* when two or
+  more of you did (Premier included).
+- **Pick the recording first: it finds its matches.** From the time in its file name (Medal's
+  "Valorant 2026-12-04 19-00.mp4", OBS and most recorders), or from its length and when it was saved, the page
+  marks the matches inside it (✓), picks the first, and says where the picked one starts: "This match started about
+  62:10 into the recording". A whole-session recording works: you only look for round 1 near there.
+
 ## 5.27.0
 - **Where the coach is weak, for you.** A 👎 on a report's line now asks why: *It didn't happen*, *Wrong round or
   player*, *True, but not useful*, *Too vague* or *Bad advice*. The coach is told the reason with the lines to avoid,
