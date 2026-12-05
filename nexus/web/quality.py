@@ -4,24 +4,38 @@
   ("7, 12: untraded: our entry died alone on B"). Kept per match and player.
 - /quality lists the labelled matches and the last results, and runs the check with the findings alone (seconds).
 - `nexus eval` runs it with the model too (one coaching call per match): `nexus eval --data data [--model NAME]`.
+- 5.31: *Compare models* (admins): pick up to 3 models (Ollama's and, with the key, Claude's); the server coaches every
+  labelled match with each, one after the other in the background, and keeps each model's latest result: how many
+  labelled issues it found, how much it made up, seconds per match, next to your 👍 share for that model (5.27).
+  *Make default* sets a local model as the coaching model. `nexus eval --model A,B` does the same from the shell.
 The scoring itself is in coach/quality.py."""
 from __future__ import annotations
 
 import json
+import threading
 import time
 
-from flask import abort, flash, g, redirect, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ..coach import quality as q
 
 
-def evaluate(store, use_llm: bool = False, model: str = "", log=print) -> dict:
-    """Run the findings (and with use_llm the coaching) on every labelled match -> {rows, total, at, model}."""
+COMPARE_MAX = 3                     # 5.31: models per comparison
+COMPARE_KEY = "quality_models"      # their latest results: {model name: {...}}
+
+
+def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None) -> dict:
+    """Run the findings (and with use_llm the coaching) on every labelled match -> {rows, total, at, model, secs}.
+    model: an Ollama model's name, or the model picker's "ollama:<name>" / "claude:<name>" (5.31); "" the default.
+    stop (5.31): checked before each match; True ends the run there."""
     from .. import pipeline
     from ..coach.engine import analyse, findings_of
     rows = []
     llm_used = ""
     for s in store.quality_labels():
+        if stop is not None and stop():
+            log("· stopped")
+            break
         p = store.profile(s["profile_id"]) if s.get("profile_id") else None
         if p is None:
             log(f"· {s['match_id'][:8]}: skipped (its profile is gone)")
@@ -39,30 +53,148 @@ def evaluate(store, use_llm: bool = False, model: str = "", log=print) -> dict:
                     an.positions = "replay"
             found = findings_of(an, p.mode)
             coaching = None
+            secs = None
             if use_llm:
                 from ..coach.findings_coach import coach
                 from ..coach.llm import make_llm
-                if model:
-                    cfg.ollama.model = model
-                llm = make_llm(cfg)
+                if model.startswith(("ollama:", "claude:")):
+                    llm = make_llm(cfg, choice=model)
+                else:
+                    if model:
+                        cfg.ollama.model = model
+                    llm = make_llm(cfg)
                 llm.check()
                 llm_used = llm.model
                 me = match.players[puuid]
                 team = match.team_of(puuid)
                 score = f"{match.team_rounds_won.get(team, 0)}-{match.team_rounds_won.get(match.other_team(team), 0)}"
+                t0 = time.time()
                 coaching = coach(llm, found, f"{me.riot_id} ({me.agent})", cfg.coach.language, score)
+                secs = round(time.time() - t0, 1)
             sc = q.score(s["labels"], found, coaching)
             sc.update(match_id=s["match_id"], map=match.map_name, player=match.players[puuid].riot_id,
-                      findings=len(found), error=(coaching or {}).get("error", ""))
+                      findings=len(found), error=(coaching or {}).get("error", ""), secs=secs)
             rows.append(sc)
             log(f"· {match.map_name} {s['match_id'][:8]}: {sc['found_by_findings']}/{sc['labels']} by the findings"
                 + (f", {sc['found_by_coaching']}/{sc['labels']} by the coaching, {sc['made_up']} made up" if use_llm else ""))
         except Exception as e:                               # noqa: BLE001 (one broken match doesn't stop the check)
             log(f"! {s['match_id'][:8]}: {e}")
+    timed = [r["secs"] for r in rows if r.get("secs") is not None]
     res = {"rows": rows, "total": q.total(rows), "at": time.strftime("%Y-%m-%d %H:%M"), "model": llm_used,
-           "with_model": use_llm}
+           "with_model": use_llm, "secs": round(sum(timed) / len(timed), 1) if timed else None}
     store.set("quality_last" + ("_llm" if use_llm else ""), json.dumps(res))
     return res
+
+
+# ---------------------------------------------------------------------------- 5.31: comparing models
+def compared(store) -> dict:
+    """{model name: {"choice", "total", "secs", "at", "rows": [per match]}}: each model's latest comparison."""
+    try:
+        d = json.loads(store.get(COMPARE_KEY) or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def compare(store, choices: list[str], log=print, stop=None) -> dict:
+    """Coach every labelled match with each model (one after the other), keeping each one's result -> compared()."""
+    for ch in choices[:COMPARE_MAX]:
+        if stop is not None and stop():
+            break
+        log(f"· {ch.split(':', 1)[-1] or 'the default model'}:")
+        try:
+            res = evaluate(store, use_llm=True, model=ch, log=log, stop=stop)
+        except Exception as e:                               # noqa: BLE001 (a model that won't load: the next one)
+            log(f"! {ch}: {e}")
+            continue
+        if not res["rows"] or not res["model"]:
+            log(f"! {ch or 'the default model'}: no match could be coached")
+            continue
+        keep = ("match_id", "map", "labels", "found_by_coaching", "claims", "made_up", "secs", "error")
+        out = compared(store)
+        out[res["model"]] = {"choice": ch, "total": res["total"], "secs": res["secs"], "at": res["at"],
+                             "rows": [{k: r.get(k) for k in keep} for r in res["rows"]]}
+        store.set(COMPARE_KEY, json.dumps(out))
+        t = res["total"]
+        log(f"✓ {res['model']}: {t['found_by_coaching']}/{t['labels']} found, {t['made_up']} of {t['claims']} made up"
+            + (f", {res['secs']} s a match" if res["secs"] is not None else ""))
+    return compared(store)
+
+
+def table(results: dict, ratings: dict | None = None) -> list[dict]:
+    """The comparison as rows, best first (most found, then least made up, then fastest), with your 👍 share."""
+    liked = {x["name"]: x for x in (ratings or {}).get("model") or []}
+    rows = []
+    for name, r in results.items():
+        t = r.get("total") or {}
+        rows.append({"name": name, "choice": r.get("choice", ""), "found": t.get("coaching_pct"),
+                     "found_n": t.get("found_by_coaching", 0), "labels": t.get("labels", 0),
+                     "made_up": t.get("made_up_pct"), "made_up_n": t.get("made_up", 0), "claims": t.get("claims", 0),
+                     "matches": t.get("matches", 0), "secs": r.get("secs"), "at": r.get("at", ""),
+                     "liked": liked.get(name, {}).get("pct"), "liked_n": liked.get(name, {}).get("n", 0),
+                     "local": not str(r.get("choice", "")).startswith("claude:")})
+    rows.sort(key=lambda x: (-(x["found"] or 0), x["made_up"] if x["made_up"] is not None else 101,
+                             x["secs"] if x["secs"] is not None else 1e9))
+    for k, better in (("found", max), ("made_up", min), ("secs", min)):
+        vals = [x[k] for x in rows if x[k] is not None]
+        for x in rows:
+            x[f"best_{k}"] = len(rows) > 1 and x[k] is not None and x[k] == better(vals)
+    return rows
+
+
+def per_match(results: dict) -> tuple[list[str], list[dict]]:
+    """(model names, [{match_id, map, labels, by: {model: "found/labels · made up"}}]) to see where models differ."""
+    names = list(results)
+    by: dict[str, dict] = {}
+    for name, r in results.items():
+        for row in r.get("rows") or []:
+            m = by.setdefault(row["match_id"], {"match_id": row["match_id"], "map": row.get("map", ""),
+                                                "labels": row.get("labels", 0), "by": {}})
+            m["by"][name] = row
+    return names, list(by.values())
+
+
+class Comparison:
+    """One comparison at a time, in its own thread (a few minutes per model: the stats jobs keep running)."""
+
+    def __init__(self, store):
+        self.store = store
+        self.lock = threading.Lock()
+        self.state = {"status": "none", "log": [], "models": [], "t": 0.0}
+        self.stopping = False
+
+    def running(self) -> bool:
+        return self.state["status"] == "running"
+
+    def status(self) -> dict:
+        with self.lock:
+            return dict(self.state, log=list(self.state["log"]))
+
+    def _log(self, m: str) -> None:
+        with self.lock:
+            self.state["log"] = (self.state["log"] + [m])[-60:]
+
+    def start(self, choices: list[str]) -> bool:
+        with self.lock:
+            if self.state["status"] == "running":
+                return False
+            self.state = {"status": "running", "log": [], "models": choices[:COMPARE_MAX], "t": time.time()}
+            self.stopping = False
+
+        def run():
+            try:
+                compare(self.store, choices, log=self._log, stop=lambda: self.stopping)
+                with self.lock:
+                    self.state["status"] = "stopped" if self.stopping else "done"
+            except Exception as e:                           # noqa: BLE001
+                self._log(f"! {e}")
+                with self.lock:
+                    self.state["status"] = "error"
+        threading.Thread(target=run, name="nexus-compare", daemon=True).start()
+        return True
+
+    def stop(self) -> None:
+        self.stopping = True
 
 
 def _puuid(store, profile, match_id: str, riot_id: str) -> str:
@@ -112,6 +244,9 @@ def register(app, store, get_job) -> None:
         return render_template("quality_labels.html", j=j, p=p, meta=meta, rounds=rounds, kinds=q.LABEL_KINDS,
                                text=q.labels_text(cur[0]["labels"]) if cur else "", active_pid=j.profile_id)
 
+    cmp_run = Comparison(store)
+    app.extensions["nexus"]["compare"] = cmp_run          # for tests
+
     @app.route("/quality", methods=["GET", "POST"])
     def quality():
         if request.method == "POST":
@@ -125,6 +260,53 @@ def register(app, store, get_job) -> None:
         sets = store.quality_labels()
         mine = sets if g.user.is_admin else [s for s in sets if s.get("user_id") == g.user.id]
         from . import coachratings                      # 5.27: your 👍 / 👎 on the reports, and where the coach is weak
+        from .models import choices
         ratings = coachratings.summary(coachratings.votes_of(store, g.user.id))
+        results = compared(store)
+        names, matches = per_match(results)
         return render_template("quality.html", sets=mine, last=last("quality_last"), last_llm=last("quality_last_llm"),
-                               kinds=q.LABEL_KINDS, ratings=ratings)
+                               kinds=q.LABEL_KINDS, ratings=ratings, cmp=table(results, ratings), cmp_names=names,
+                               cmp_matches=matches, cmp_state=cmp_run.status(), cmp_max=COMPARE_MAX,
+                               cmp_choices=choices(store, g.user) if g.user.is_admin else [],
+                               default_model=store.get("ollama_model"), labelled=len(sets))
+
+    @app.post("/quality/compare")
+    def quality_compare():
+        """5.31: start or stop a comparison, forget the results, or make a compared local model the default."""
+        if not g.user.is_admin:
+            abort(403)
+        from .models import choices, local_models
+        what = request.form.get("what", "start")
+        if what == "stop":
+            cmp_run.stop()
+            flash("Stopping after the match it's on.", "ok")
+        elif what == "clear":
+            store.set(COMPARE_KEY, "{}")
+            flash("Comparison results removed.", "ok")
+        elif what == "default":
+            name = request.form.get("model", "")
+            if name not in compared(store) or name not in local_models(store.get("ollama_url")):
+                flash("Only a compared model that's installed in Ollama can be the default.", "error")
+            else:
+                store.set("ollama_model", name)
+                flash(f"{name} is now the coaching model (Settings › Ollama › Model).", "ok")
+        else:
+            allowed = {c["value"] for c in choices(store, g.user)}
+            picked = [c for c in request.form.getlist("model") if c in allowed]
+            if not store.quality_labels():
+                flash("Label some matches first: open a finished report's job page and click Label this match.", "error")
+            elif not picked:
+                flash("Pick one to three models to compare.", "error")
+            elif len(picked) > COMPARE_MAX:
+                flash(f"At most {COMPARE_MAX} models at once.", "error")
+            elif not cmp_run.start(picked):
+                flash("A comparison is already running.", "error")
+            else:
+                flash("Comparison started: each model coaches every labelled match, one after the other.", "ok")
+        return redirect(url_for("quality") + "#compare")
+
+    @app.get("/quality/compare/status")
+    def quality_compare_status():
+        if not g.user.is_admin:
+            abort(403)
+        return jsonify(cmp_run.status())

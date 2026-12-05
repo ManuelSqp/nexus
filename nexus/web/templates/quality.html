@@ -46,11 +46,85 @@
     ({{ t.found_by_findings if title == 'Findings alone' else t.found_by_coaching }}) in {{ t.matches }} match{{ 'es' if t.matches != 1 }}.</p>
   {% if title != 'Findings alone' %}<p class="small" style="margin:6px 0 0">Made up: <b>{{ t.made_up }}</b> of {{ t.claims }} claims{% if t.made_up_pct is not none %} ({{ t.made_up_pct }}%){% endif %}, dropped by the check.{% if res.model %} Model: <span translate="no">{{ res.model }}</span>.{% endif %}</p>{% endif %}
   <p class="small muted" style="margin:6px 0 0">{{ res.at }}</p>
-  {% else %}<p class="small muted" style="margin:0">{{ 'Not run yet.' if title == 'Findings alone' else 'Run it on the server: nexus eval --data data (add --model NAME to compare models).' }}</p>{% endif %}
+  {% else %}<p class="small muted" style="margin:0">{{ 'Not run yet.' if title == 'Findings alone' else 'Not run yet: Compare models below, or on the server: nexus eval --data data --model NAME.' }}</p>{% endif %}
   {% if title == 'Findings alone' and user.is_admin %}<form method="post" style="margin-top:10px"><button class="btn sm">Run the check now</button></form>{% endif %}
 </section>
 {% endfor %}
 </div>
+
+{# 5.31: compare models on the labelled matches (quality.py: compare, table, per_match) #}
+<section class="card" id="compare" style="margin-bottom:14px">
+  <div class="row between"><h2 style="margin:0">Compare models</h2>
+    {% if user.is_admin and cmp and cmp_state.status != 'running' %}<form method="post" action="{{ url_for('quality_compare') }}" data-confirm="Remove the comparison results?">
+      <input type="hidden" name="what" value="clear"><button class="btn sm ghost">Clear results</button></form>{% endif %}</div>
+  <p class="small muted">Each model coaches every labelled match the same way: how many of the labelled issues it found, how much it made up (dropped by the check), how long a match took, and your 👍 share for its reports.</p>
+  {% if cmp %}
+  <div class="tablewrap"><table class="cmp">
+    <tr><th>Model</th><th>Found</th><th>Made up</th><th>Per match</th><th class="hide-sm">Your 👍</th><th class="hide-sm">Matches · when</th>{% if user.is_admin %}<th></th>{% endif %}</tr>
+    {% for r in cmp %}<tr>
+      <td><b translate="no">{{ r.name }}</b>{% if r.name == default_model %} <span class="pill done">default</span>{% endif %}</td>
+      <td class="{{ 'best' if r.best_found }}">{% if r.found is not none %}<b>{{ r.found }}%</b> <span class="muted small">{{ r.found_n }}/{{ r.labels }}</span>{% else %}–{% endif %}</td>
+      <td class="{{ 'best' if r.best_made_up }}">{% if r.made_up is not none %}<b>{{ r.made_up }}%</b> <span class="muted small">{{ r.made_up_n }}/{{ r.claims }}</span>{% else %}–{% endif %}</td>
+      <td class="{{ 'best' if r.best_secs }}">{{ (r.secs|string ~ ' s') if r.secs is not none else '–' }}</td>
+      <td class="hide-sm">{% if r.liked is not none %}{{ r.liked }}% <span class="muted small">({{ r.liked_n }})</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+      <td class="hide-sm small muted">{{ r.matches }} · {{ r.at }}</td>
+      {% if user.is_admin %}<td>{% if r.local and r.name != default_model and cmp_state.status != 'running' %}<form method="post" action="{{ url_for('quality_compare') }}" data-confirm="Coach with {{ r.name }} from now on?">
+        <input type="hidden" name="what" value="default"><input type="hidden" name="model" value="{{ r.name }}"><button class="btn sm ghost">Make default</button></form>{% endif %}</td>{% endif %}
+    </tr>{% endfor %}
+  </table></div>
+  <p class="small muted" style="margin:6px 0 0">Best in each column in green. Your 👍 counts the reports you rated that this model wrote.</p>
+  {% if cmp_matches %}<details style="margin-top:8px"><summary class="small">Match by match</summary>
+    <div class="tablewrap"><table class="small">
+      <tr><th>Match</th><th>Labels</th>{% for n in cmp_names %}<th translate="no">{{ n }}</th>{% endfor %}</tr>
+      {% for m in cmp_matches %}<tr><td><span translate="no">{{ m.map }} {{ m.match_id[:8] }}</span></td><td>{{ m.labels }}</td>
+        {% for n in cmp_names %}{% set x = m.by.get(n) %}<td>{% if x %}{{ x.found_by_coaching }}/{{ x.labels }} found{% if x.made_up %}, {{ x.made_up }} made up{% endif %}{% if x.error %} <span class="bad" title="{{ x.error }}">!</span>{% endif %}{% else %}<span class="muted">–</span>{% endif %}</td>{% endfor %}
+      </tr>{% endfor %}
+    </table></div></details>{% endif %}
+  {% elif cmp_state.status != 'running' %}<p class="small muted" style="margin:0">No comparison yet.</p>{% endif %}
+
+  {% if cmp_state.status == 'running' %}
+  <div id="cmp-run" style="margin-top:12px"><span class="pill running">comparing</span> <span class="small" translate="no">{{ cmp_state.models|map('replace', 'ollama:', '')|map('replace', 'claude:', '')|join(', ') }}</span>
+    <pre class="log" id="cmp-log" style="margin-top:8px">{{ cmp_state.log|join('\n') }}</pre>
+    {% if user.is_admin %}<form method="post" action="{{ url_for('quality_compare') }}"><input type="hidden" name="what" value="stop"><button class="btn sm ghost">Stop</button></form>{% endif %}</div>
+  <script>
+  (function () {
+    const pre = document.getElementById('cmp-log');
+    const tick = async () => {
+      try {
+        const s = await (await fetch('{{ url_for("quality_compare_status") }}', {credentials: 'same-origin'})).json();
+        if (s.log) pre.textContent = s.log.join('\n');
+        if (s.status !== 'running') { location.reload(); return; }
+      } catch (e) {}
+      setTimeout(tick, 2500);
+    };
+    setTimeout(tick, 2500);
+  })();
+  </script>
+  {% elif user.is_admin %}
+  {% if cmp_state.log %}<details style="margin-top:10px"><summary class="small">The last comparison's log ({{ {'done': 'finished', 'stopped': 'stopped', 'error': 'failed'}.get(cmp_state.status, cmp_state.status) }})</summary><pre class="log">{{ cmp_state.log|join('\n') }}</pre></details>{% endif %}
+  <form method="post" action="{{ url_for('quality_compare') }}" id="cmp-form" style="margin-top:12px">
+    <input type="hidden" name="what" value="start">
+    <b class="small">Models to compare (up to {{ cmp_max }})</b>
+    <div class="row" style="gap:6px 14px;flex-wrap:wrap;margin:6px 0 8px">{% for c in cmp_choices %}
+      <label class="choice" style="margin:0"><input type="checkbox" name="model" value="{{ c.value }}"><span translate="no">{{ c.label }}</span></label>{% endfor %}</div>
+    <div class="row between" style="gap:8px;flex-wrap:wrap"><span class="hint">{% if labelled %}Labelled matches: {{ labelled }}. Each model coaches all of them, one model after the other. A new model: pull it in Ollama first (ollama pull NAME), then it shows here. Reports being made at the same time are slower meanwhile.{% else %}Label some matches first (below): 15 to 20 give a reliable number.{% endif %}</span>
+      <button class="btn primary" {{ 'disabled' if not labelled }}>Compare</button></div>
+  </form>
+  {% endif %}
+</section>
+<style>.cmp td.best b,.cmp td.best{color:var(--win)}</style>
+<script>
+(function () {
+  document.querySelectorAll('#compare form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
+    if (!confirm(f.dataset.confirm)) e.preventDefault();
+  }));
+  const f = document.getElementById('cmp-form');
+  if (!f) return;
+  const boxes = [...f.querySelectorAll('input[name=model]')];
+  const sync = () => { const n = boxes.filter(b => b.checked).length; boxes.forEach(b => { b.disabled = !b.checked && n >= {{ cmp_max }}; }); };
+  boxes.forEach(b => b.addEventListener('change', sync));
+})();
+</script>
 
 <section class="card">
   <h2 style="margin-top:0">Labelled matches</h2>
