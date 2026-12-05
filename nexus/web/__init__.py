@@ -243,13 +243,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         return store.get("allow_signup") == "1"
 
     def delete_user_data(uid: int) -> None:
-        for p in store.profiles(uid):
-            for j in store.jobs(p.id, 100_000):
-                runner.delete(j.id)
-            shutil.rmtree(store.profile_dir(p.id), ignore_errors=True)
-            docstore.delete_under(store.profile_dir(p.id))
-        shutil.rmtree(store.upload_dir(uid), ignore_errors=True)
-        store.delete_user(uid)
+        """An account and its data (5.24: accountdelete.py, the same as deleting your own; their teams go too)."""
+        from .accountdelete import wipe
+        wipe(store, runner, uid)
 
     # ------------------------------------------------------------- templating
     @app.template_filter("localtime")
@@ -1706,6 +1702,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_passkeys(app, store, log_in)
     from .discordlogin import configured as discord_login_on, register as register_discord_login
     register_discord_login(app, store, log_in)                # 5.14: log in with Discord
+    from .accountdelete import register as register_account_delete
+    register_account_delete(app, store, runner)               # 5.24: delete your own account
     app.jinja_env.globals["discord_login_on"] = lambda: discord_login_on(store)
     def start_background() -> None:
         """The scheduler: weekly letters, nightly syncs, the ticks (reminders, backups, Discord…). Runs in the web

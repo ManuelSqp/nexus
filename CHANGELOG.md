@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.24.0
+- **Delete your own account.** *Account › Delete my account* shows what goes and what stays, then asks for your
+  username typed out, your password and, with two-factor login, a code. Deleted: the account, your players with their
+  stats, reports, notes and clips, uploaded videos, the Nexus app's clips, aim trainer, keys and sandbox, coach
+  conversations, passkeys, devices, notifications and push. The **replay files stay**: one per match, shared by everyone
+  who played it. Your notes, strats and lineups in other people's teams stay too (without your name).
+- **Teams you own that others use** can be given to one of them on that page: the team keeps its players (they move to
+  the new owner's account; one they already have is used instead), plans and history. Or delete it with your account.
+- Not possible for the last admin (make someone else admin first) or while one of your reports is being made.
+- Deleting a user as admin (Users) and deleting a team now also remove what was left behind: the Nexus app's clips,
+  aim and sandbox files, coach conversations, passkeys, reset links, and a deleted team's own files and share links.
+
 ## 5.23.3
 - **HenrikDev's errors in plain words.** Instead of "HTTP 404 for /valorant/v4/matches/…: [{'code': 23, …}]" a player
   page now says what happened and what to do, e.g. "This account hasn't played a match for a while (or ever), so it

@@ -818,6 +818,16 @@ class Store:
         self._exec(f"UPDATE users SET {cols} WHERE id = ?", (*sets.values(), uid))
 
     def delete_user(self, uid: int) -> None:
+        """The account (cascades to its players, reports, teams, team access, inbox, devices, push). 5.24: also what
+        has no cascade: passkeys, reset and invite links, quality labels, the "seen this version" note. The
+        security log keeps its lines (half a year, see EVENTS_KEEP_DAYS)."""
+        for sql in ("DELETE FROM passkeys WHERE user_id = ?", "DELETE FROM tokens WHERE user_id = ?",
+                    "DELETE FROM quality_labels WHERE user_id = ?"):
+            try:
+                self._exec(sql, (uid,))
+            except sqlite3.OperationalError:            # a database from before that table
+                pass
+        self._exec("DELETE FROM settings WHERE key = ?", (f"seen_version:{int(uid)}",))
         self._exec("DELETE FROM users WHERE id = ?", (uid,))     # cascades to profiles + jobs
 
     def claim_orphans(self, uid: int) -> int:
@@ -1071,6 +1081,39 @@ class Store:
 
     def delete_team(self, tid: int) -> None:
         self._exec("DELETE FROM teams WHERE id = ?", (tid,))
+        for sql in ("DELETE FROM share_links WHERE team_id = ?", "DELETE FROM tokens WHERE team_id = ?"):   # 5.24
+            try:
+                self._exec(sql, (tid,))
+            except sqlite3.OperationalError:
+                pass
+
+    def give_team(self, tid: int, to_uid: int) -> None:
+        """5.24: a team to another account (its owner deletes theirs). Its players are the old owner's: each goes
+        along (a player the new owner already has with that Riot ID: theirs is used, with its availability)."""
+        t = self.team(tid)
+        if t is None or t.owner_id == to_uid:
+            return
+        old = t.owner_id
+        try:
+            members = json.loads(t.members or "[]")
+        except ValueError:
+            members = []
+        top = self._all("SELECT COALESCE(MAX(position), 0) AS n FROM profiles WHERE owner_id = ?", (to_uid,))[0]["n"]
+        for m in members:
+            p = self.profile(m.get("pid")) if isinstance(m, dict) else None
+            if p is None or p.owner_id == to_uid:
+                continue
+            have = self.find_profile(to_uid, p.name, p.tag)
+            if have is not None:
+                self._exec("UPDATE OR IGNORE availability SET pid = ? WHERE team_id = ? AND pid = ?", (have.id, tid, p.id))
+                m["pid"] = have.id
+            elif p.owner_id == old:
+                top += 1
+                self._exec("UPDATE profiles SET owner_id = ?, position = ? WHERE id = ?", (to_uid, top, p.id))
+            else:                                       # already went to someone else with another team: a copy
+                m["pid"] = self.create_profile(to_uid, p.name, p.tag, p.region, p.platform, p.mode, p.language, p.playbook)
+        self._exec("UPDATE teams SET owner_id = ?, members = ? WHERE id = ?", (to_uid, json.dumps(members), tid))
+        self._exec("DELETE FROM team_access WHERE team_id = ? AND user_id = ?", (tid, to_uid))
 
     def all_teams(self) -> list["Team"]:
         return [_load(Team, r) for r in self._all("SELECT * FROM teams ORDER BY id")]

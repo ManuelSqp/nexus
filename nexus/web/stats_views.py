@@ -1210,6 +1210,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     @app.post("/teams/<int:tid>/delete")
     def team_delete(tid: int):
         get_team(tid, owner_only=True)
+        from .accountdelete import drop_team_files
+        drop_team_files(store, tid)                    # 5.24: its folder and documents too
         store.delete_team(tid)
         flash("Team deleted.", "ok")
         return redirect(url_for("teams"))

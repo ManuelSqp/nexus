@@ -236,4 +236,11 @@
   <p class="hint">Changing your password logs out every device too.</p>
   {% else %}<p class="muted small">No device is logged in.</p>{% endif %}
 </section>
+
+<section class="card" id="delete">{# 5.24 #}
+  <h2>Delete my account</h2>
+  <p class="small muted" style="max-width:80ch;margin:-4px 0 12px">Deletes your account with your players, reports, clips and everything else
+    that's only yours. The replay files stay (everyone who played the match shares them). You confirm it on the next page.</p>
+  <a class="btn sm danger ghost" href="{{ url_for('account_delete') }}">Delete my account…</a>
+</section>
 {% endblock %}
