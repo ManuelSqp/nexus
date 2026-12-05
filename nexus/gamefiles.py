@@ -481,11 +481,28 @@ class GameFiles:
         return out
 
     def fp_idles(self) -> dict[str, Path]:
-        """5.23: the first-person idles ("FP_<something>_Idle": FP_Rifle_Idle, …), lower-case stem -> file."""
+        """5.23: the first-person idles ("FP_<something>_Idle": FP_Rifle_Idle, …), lower-case stem -> file.
+        5.29: also the game's "FP_Core_<kind>_Idle" names (FP_Core_Grenade_Idle -> fp_grenade_idle; a plain
+        FP_<kind>_Idle wins), and an idle alone in its kind's folder (_Core/1P/Anims/Pistol/…_Idle) stands for that
+        kind too (fp_pistol_idle). The poses and the additive or subtract layers (…_Idle_Pose, …_Idle_Additive,
+        …_IdlePose) are no idles."""
         out: dict[str, Path] = {}
+        core: dict[str, Path] = {}
+        folders: dict[str, list[Path]] = {}
         for name, paths in self._index().items():
-            if re.match(r"^fp_[a-z0-9]+_idle\.usda$", name):
-                out[name[:-5]] = sorted(paths)[0]
+            m = re.match(r"^fp_(core_)?([a-z0-9]+(?:_[a-z0-9]+)*?)_idle\.usda$", name)
+            if not m:
+                continue
+            f = sorted(paths)[0]
+            (core if m.group(1) else out).setdefault(f"fp_{m.group(2)}_idle", f)
+            for p in paths:
+                if p.parent.parent.name.lower() == "anims":
+                    folders.setdefault(p.parent.name.lower(), []).append(p)
+        for stem, f in core.items():
+            out.setdefault(stem, f)
+        for kind, fs in folders.items():
+            if re.fullmatch(r"[a-z0-9]+", kind) and len({p.name.lower() for p in fs}) == 1:
+                out.setdefault(f"fp_{kind}_idle", sorted(fs)[0])
         return out
 
     def gun_models(self) -> dict[str, Path]:

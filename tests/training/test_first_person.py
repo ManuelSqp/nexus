@@ -212,7 +212,7 @@ def test_build_pack_and_sockets(tmp_path):
     pos = np.frombuffer(arms, "<i2", head["nv"] * 3, 8 + int.from_bytes(arms[4:8], "little") + head["sections"]["pos"][0]).reshape(-1, 3)
     right = pos[:, 0] < 400                                                     # mm: the right hand's box (x < 40 cm)
     assert len(col) == head["nv"] and (col[right, 1] == 0).all() and (col[~right, 1] == 255).all() and (col[:, 3] == 255).all()
-    assert (col[~right, 0] == 128).all() and fp.VERSION == 2
+    assert (col[~right, 0] == 128).all() and fp.VERSION >= 2
     assert "C" not in am.convert(gf.read_mesh(files.fp_models()["Wushu"]))
     again = fp.build(files, dest, log=lambda *_: (_ for _ in ()).throw(AssertionError("built again")))
     assert again["arms"] == idx["arms"] and again["idles"] == idx["idles"]           # nothing changed: nothing built

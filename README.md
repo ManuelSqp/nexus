@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.28.1** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.29.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -806,6 +806,15 @@ the agents' first-person arms (`Characters/<agent>/S0/1P/Models/FP_<agent>_S0_Sk
 `FP_<gun>_Idle` is used first when there is one) and copy them anywhere into `data/game/`. `nexus build-game` then
 writes `data/agents3d/fp/` (the arms of every agent and the idles, camera-relative). Sidearms keep the hand-placed gun
 until their idle is there.
+
+Every agent (5.29): the arms are found under any `…/ShooterGame/Content/Characters/<agent>/S0/1P/Models/` (also
+`FP_Breach_New_S0_Skelmesh`; for agents with several, the plain `FP_<agent>_S0_Skelmesh`), the idles anywhere in
+`data/game/` (e.g. `Characters_with_animation/_Core/1P/Anims/Rifle/FP_Rifle_Idle`). The game's `FP_Core_<kind>_Idle`
+names count too, and an idle alone in a kind's folder stands for that kind, so a pistol idle for the sidearms can be
+`FP_Pistol_Idle`, `FP_Core_Pistol_Idle` or the one idle in `…/Anims/Pistol/`; poses and additive layers
+(`…_Idle_Pose`, `…_Idle_Additive`, `…_IdlePose`) are skipped. Arms whose skin hangs mostly on joints the idle doesn't
+move (another skeleton) are left out, and the drill shows Jett's arms for that agent instead. At the end
+`nexus build-game` prints whose arms it built, which guns use which idle and which guns still have none.
 
 **Movement abilities (4.55).** Teleports (Omen, Chamber, Yoru, Waylay's Refract) jump in the replay instead of
 sliding through the walls, with a puff where they left and where they came out; dashes (Jett, Waylay) take one long

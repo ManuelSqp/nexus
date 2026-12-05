@@ -13,8 +13,13 @@ Which idle a gun uses: one named after the gun (FP_Carbine_Idle, or its name in 
 after its kind (FP_Rifle_Idle for Guns/Rifles/…; 5.24.1: FP_Pistol_Idle for the sidearms, FP_LMG_Idle for the
 heavies, …, see KIND_WORDS), else the rifle idle for every gun but the sidearms (they keep the hand-placed gun).
 
+5.29: every agent's arms are checked against the idles: arms whose skin hangs mostly on joints the idles don't move
+(another skeleton) are skipped, so the drill shows Jett's arms instead of broken ones (FIT; "skipped" in the index,
+so they aren't read again until their file changes). summary() is what `nexus build-game` prints about it.
+
 Stored in data/agents3d/fp/: arms_<code>.bin.gz (agentmesh.pack()), idle_<name>.bin.gz (pack_idle()) and
-index.json {"idles": {name: {hash, frames, src}}, "guns": {gun code: idle name}, "arms": {code: {hash, tris, src}}}."""
+index.json {"idles": {name: {hash, frames, src, joints}}, "guns": {gun code: idle name},
+"arms": {code: {hash, tris, src, fit}}, "skipped": {code: {src, fit}}, "no_idle": [gun codes held the old way]}."""
 from __future__ import annotations
 
 import gzip
@@ -31,7 +36,8 @@ from .. import gamefiles as gf
 from . import agentanim as aa
 from . import agentmesh as am
 
-VERSION = 2                                 # 2 (5.23.2): the arms keep their per-vertex colours (gloves)
+VERSION = 3                                 # 2 (5.23.2): the arms keep their per-vertex colours (gloves); 3 (5.29): fit
+FIT = 0.5                                   # 5.29: the least share of the arms' skin on joints the idles move (Jett: 0.97)
 FPS = 15.0                                  # stored frames a second (the game's idles: 30)
 CAMERA = "Camera"
 WEAPON = ("R_WeaponPoint", "MasterWeapon")  # the joint the gun sits on (the first one there)
@@ -161,6 +167,47 @@ def idle_for(gun_path: Path, idles: dict[str, Path]) -> str | None:
     return RIFLE if RIFLE in idles else None
 
 
+def fit_of(mesh, joints: set[str]) -> float:
+    """5.29: the share of the arms' skin weight on joints the idles move (the rest follow their parent joint)."""
+    if not joints or mesh.jidx is None or mesh.jw is None or not len(mesh.joints):
+        return 0.0
+    names = [j.rsplit("/", 1)[-1] for j in mesh.joints]
+    moved = np.array([n in joints for n in names])
+    jidx, jw = np.asarray(mesh.jidx), np.asarray(mesh.jw, float)
+    total = float(jw.sum())
+    return float((jw * moved[np.clip(jidx, 0, len(names) - 1)]).sum() / total) if total > 0 else 0.0
+
+
+def summary(idx: dict) -> list[str]:
+    """5.29: what `nexus build-game` prints about the first-person view: whose arms, which guns on which idle, what
+    the export still lacks."""
+    if not idx.get("arms") and not idx.get("idles"):
+        return ["first person: no first-person arms or idles in the export (README › First-person view)"]
+    out = [f"first person: arms for {len(idx.get('arms', {}))} agents: " + ", ".join(sorted(idx.get("arms", {})))]
+    if idx.get("skipped"):
+        out.append("first person: arms that don't fit the idles (Jett's are shown instead): "
+                   + ", ".join(f"{k} ({v.get('fit', 0):.0%})" for k, v in sorted(idx["skipped"].items())))
+    by: dict[str, list[str]] = {}
+    for gun, stem in sorted(idx.get("guns", {}).items()):
+        by.setdefault(stem, []).append(gun)
+    for stem, guns in sorted(by.items()):
+        out.append(f"first person: {stem}: " + ", ".join(guns))
+    names = {c.lower(): n for n, c in am.WEAPONS.items()}
+    if idx.get("no_idle"):
+        out.append("first person: no idle in the export for these, so they keep the hand-placed gun: "
+                   + ", ".join(sorted(names.get(c.lower(), c) for c in idx["no_idle"])))
+    return out
+
+
+def _idle_joints(dest: Path, stem: str) -> list[str]:
+    try:
+        with gzip.open(dest / f"idle_{stem}.bin.gz", "rb") as fh:
+            blob = fh.read()
+        return json.loads(blob[8:8 + struct.unpack("<I", blob[4:8])[0]])["joints"]
+    except (OSError, ValueError, KeyError, struct.error):
+        return []
+
+
 def _write(dest: Path, name: str, blob: bytes) -> str:
     tmp = dest / f"{name}.tmp"
     with gzip.open(tmp, "wb", compresslevel=6) as fh:
@@ -179,8 +226,9 @@ def build(files: gf.GameFiles, dest: Path, log=None) -> dict:
     if not idles or not arms:
         return old
     dest.mkdir(parents=True, exist_ok=True)
-    idx = {"version": VERSION, "idles": {}, "guns": {}, "arms": {}}
-    for code, f in sorted(files.gun_models().items()):
+    idx = {"version": VERSION, "idles": {}, "guns": {}, "arms": {}, "skipped": {}}
+    guns = files.gun_models()
+    for code, f in sorted(guns.items()):
         stem = idle_for(f, idles)
         if stem:
             idx["guns"][code] = stem
@@ -189,7 +237,7 @@ def build(files: gf.GameFiles, dest: Path, log=None) -> dict:
         sig = f"{VERSION}:{f.name}:{f.stat().st_size}"
         have = old.get("idles", {}).get(stem, {})
         if have.get("src") == sig and (dest / f"idle_{stem}.bin.gz").is_file():
-            idx["idles"][stem] = have
+            idx["idles"][stem] = {**have, "joints": have.get("joints") or _idle_joints(dest, stem)}
             continue
         cf = camera_frames(aa.read_anim(f) or {"joints": []}) if f else None
         if not cf or not weapon_of(cf["joints"]):
@@ -198,25 +246,38 @@ def build(files: gf.GameFiles, dest: Path, log=None) -> dict:
                 del idx["guns"][k]
             continue
         h = _write(dest, f"idle_{stem}", pack_idle(cf, f.stem))
-        idx["idles"][stem] = {"hash": h, "frames": cf["frames"], "src": sig}
+        idx["idles"][stem] = {"hash": h, "frames": cf["frames"], "src": sig, "joints": list(cf["joints"])}
         say(f"first person: {f.stem}, {cf['frames']} frames")
+    moved = {j for v in idx["idles"].values() for j in v.get("joints", [])}
     for code, f in sorted(arms.items()):
         sig = f"{VERSION}:{am.VERSION}:{f.name}:{f.stat().st_size}"
         have = old.get("arms", {}).get(code, {})
         if have.get("src") == sig and (dest / f"arms_{code.lower()}.bin.gz").is_file():
             idx["arms"][code] = have
             continue
+        gone = old.get("skipped", {}).get(code, {})
+        if gone.get("src") == sig:                          # 5.29: didn't fit last time, same file
+            idx["skipped"][code] = gone
+            continue
         t0 = time.time()
         mesh = gf.read_mesh(f)
         if mesh is None or not len(mesh.tris) or mesh.bind is None:
             say(f"{code}: no first-person arms in {f.name}")
             continue
+        fit = fit_of(mesh, moved) if moved else 1.0
+        if fit < FIT:
+            idx["skipped"][code] = {"src": sig, "fit": round(fit, 3)}
+            (dest / f"arms_{code.lower()}.bin.gz").unlink(missing_ok=True)
+            say(f"{code}: first-person arms skipped, only {fit:.0%} of them move with the idle (another skeleton)")
+            continue
         blob = am.pack(am.convert(mesh, colors=True))
         head = json.loads(blob[8:8 + struct.unpack("<I", blob[4:8])[0]])
-        idx["arms"][code] = {"hash": _write(dest, f"arms_{code.lower()}", blob), "tris": head["nt"], "src": sig}
-        say(f"{code}: first-person arms, {head['nt']} triangles ({time.time() - t0:.1f} s)")
+        idx["arms"][code] = {"hash": _write(dest, f"arms_{code.lower()}", blob), "tris": head["nt"], "src": sig,
+                             "fit": round(fit, 3)}
+        say(f"{code}: first-person arms, {head['nt']} triangles, {fit:.0%} on the idle ({time.time() - t0:.1f} s)")
     if not idx["idles"]:
         idx["guns"] = {}
+    idx["no_idle"] = sorted(c for c in guns if c not in idx["guns"])    # 5.29: for summary()
     buf = io.StringIO()
     json.dump(idx, buf, indent=1)
     (dest / "index.json").write_text(buf.getvalue())
