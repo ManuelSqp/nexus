@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.31.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.32.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1048,7 +1048,10 @@ OBS) or a known length finds the matches in it and says where the picked one sta
 
 Every report starts with **what the data shows**: moments code found in the match data that likely cost rounds
 (first deaths, untraded and lone deaths, leads thrown, plants and retakes lost, full buys lost to an eco), numbered
-F1, F2… With **Settings › Model › How the coach works › Findings first**, one model call turns them into 2–5 issues,
+F1, F2… With a replay file there are utility findings too (5.32): someone died in a lost round without having used
+any ability, or we took the first fight on attack before anyone used one. A finding that also happened (same kind, same
+place) in at least 2 of your last 10 matches on the map says so: *[also in 3 of your last 8 matches on Ascent]*, so
+the coach sees a habit, not a one-off. With **Settings › Model › How the coach works › Findings first**, one model call turns them into 2–5 issues,
 and each issue must cite the findings it rests on; anything that doesn't is dropped.
 
 To know whether a change helps, label your own matches: on a report's job page, *Label this match*, one line per thing
@@ -1211,8 +1214,8 @@ match). Deleting a report also deletes its uploaded VOD.
   calibration within 1–2 px) and has been fixed on a first real recording (2.16/2.17:
   ultrawide, minimap orientation, ally counts). Other recording setups (resolution,
   HUD scale, minimap settings) may still need the screen areas or `COLOR_RANGES` adjusted once.
-- The live API has no per-round utility (ability casts are `null` per round), so
-  round coaching leaves utility out; match totals are still used.
+- The live API has no per-round utility (ability casts are `null` per round). With a replay file the coach gets
+  every ability cast (5.32); without one, round coaching leaves utility out and match totals are still used.
 - Without a VOD or a replay file, positions are only known at kills, plants and defuses; the round
   replay estimates everything in between.
 - Replay files exist for Unrated, Competitive, Swiftplay and Premier, only if someone downloaded the replay in the

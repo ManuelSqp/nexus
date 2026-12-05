@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.32.0
+- **Utility in the coaching.** With a replay file, the coach now knows every ability cast of the round, not only
+  yours. Two new findings: someone *died without having used any ability* in a lost round, and *we took the first
+  fight on attack before any of us used an ability* (a dry take). Label them as `utility` in the quality check.
+- **Rounds like this one.** A finding that also happened (same kind, same place) in at least 2 of your last 10
+  matches on the map says so, e.g. *[also in 3 of your last 8 matches on Ascent]*: the coach then treats it as a
+  habit. Kept per player (the last 30 matches).
+
 ## 5.31.0
 - **Compare models on your own matches.** *Coach › Quality › Compare models* (admins): tick up to three models (the
   ones in Ollama and, with the key, Claude's) and *Compare*. In the background each one coaches every labelled match
