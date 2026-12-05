@@ -88,6 +88,8 @@ def wipe(store, runner, uid: int, give: dict[int, int] | None = None) -> dict:
         docstore.delete(f)
     for f in (data / "profiles").glob(f"*/stats/ask-u{int(uid)}.json"):           # the coach chats, on any player
         docstore.delete(f)
+    from ..stats import myspots
+    myspots.unshare(data, uid=uid)                                                  # 5.25: spot codes
     store.delete_user(uid)
     return done
 

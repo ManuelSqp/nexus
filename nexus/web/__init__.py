@@ -861,6 +861,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             return redirect(url_for("profile", pid=pid))
         for j in store.jobs(pid, 100_000):
             runner.delete(j.id)
+        from ..stats import myspots
+        myspots.unshare(store.data_dir, pid=pid)        # 5.25: their spots' codes
         store.delete_profile(pid)
         shutil.rmtree(store.profile_dir(pid), ignore_errors=True)
         docstore.delete_under(store.profile_dir(pid))          # 5.12

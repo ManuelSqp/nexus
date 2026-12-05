@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import re
 import threading
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -813,9 +814,11 @@ def register(app, store, sr, view_profile) -> None:
         p, can_edit = view_profile(pid)
         runs = dr.read_runs(stats_dir(pid))
         xs = ms.read(stats_dir(pid))
+        codes = ms.codes_for(data_dir, pid) if can_edit else {}
         for x in xs:
             x["what"] = ms.summary(x)
             x["best"] = dr.summary(runs.get(ms.drill_id(x["id"]), []), "custom").get("best")
+            x["code"] = ms.show_code(codes.get(x["id"], ""))           # 5.25
         return render_template("aim_create.html", p=p, active_pid=pid, can_edit=can_edit, spots=xs,
                                maps=sorted(lineup_maps()), skills=[[k, v[0]] for k, v in dr.SKILLS.items()],
                                guns=list(dr.GUNS), max_bots=ms.MAX_BOTS, max_boxes=ms.MAX_BOXES)
@@ -860,6 +863,7 @@ def register(app, store, sr, view_profile) -> None:
         sid = str(body.get("id") or "")
         with _lock:
             sid = ms.save(stats_dir(pid), x, sid if ms.ID.match(sid) and ms.get(stats_dir(pid), sid) else "")
+            ms.refresh(data_dir, pid, sid, x)          # 5.25: a shared spot's code gives the new version
         return jsonify(ok=True, id=sid, play=url_for("aim_custom", pid=pid, sid=sid))
 
     @app.post("/profiles/<int:pid>/aim/myspots/<sid>/delete")
@@ -869,8 +873,62 @@ def register(app, store, sr, view_profile) -> None:
             abort(403)
         with _lock:
             gone = ms.delete(stats_dir(pid), sid)
+            ms.unshare(data_dir, pid=pid, sid=sid)          # 5.25: its code goes too
         flash("Spot deleted." if gone else "No such spot.", "ok" if gone else "error")
         return redirect(url_for("aim_create", pid=pid))
+
+    # 5.25: share a spot with a code, add a friend's spot from theirs
+    code_tries: dict[int, list[float]] = {}
+
+    @app.post("/profiles/<int:pid>/aim/myspots/<sid>/share")
+    def aim_myspot_share(pid: int, sid: str):
+        p, can_edit = view_profile(pid)
+        spot = ms.get(stats_dir(pid), sid) if can_edit else None
+        if spot is None:
+            abort(404)
+        with _lock:
+            code = ms.share(data_dir, g.user.id, g.user.label, pid, sid, spot)
+        flash(f"Code for {spot['name']}: {ms.show_code(code)}. Anyone on this server can add it to their spots.", "ok")
+        return redirect(url_for("aim_create", pid=pid) + f"#spot-{sid}")
+
+    @app.post("/profiles/<int:pid>/aim/myspots/<sid>/unshare")
+    def aim_myspot_unshare(pid: int, sid: str):
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        with _lock:
+            ms.unshare(data_dir, pid=pid, sid=sid)
+        flash("That code doesn't work any more. Spots others already added stay theirs.", "ok")
+        return redirect(url_for("aim_create", pid=pid) + f"#spot-{sid}")
+
+    @app.post("/profiles/<int:pid>/aim/myspots/import")
+    def aim_myspot_import(pid: int):
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        now = time.time()
+        tries = [t for t in code_tries.get(g.user.id, []) if now - t < 600]
+        if len(tries) >= 20:                           # wrong codes: 20 per 10 minutes, so codes can't be guessed
+            flash("Too many wrong codes. Try again in a few minutes.", "error")
+            return redirect(url_for("aim_create", pid=pid))
+        code = request.form.get("code", "")
+        rec = ms.by_code(data_dir, code)
+        x = ms.clean(rec.get("spot"), list(lineup_maps())) if rec else None
+        if x is None:
+            code_tries[g.user.id] = tries + [now]
+            flash("No spot has that code (or its map has no 3D view here)." if ms.norm_code(code)
+                  else "A code has 8 letters and numbers, like ABCD-EFGH.", "error")
+            return redirect(url_for("aim_create", pid=pid))
+        by = str(rec.get("by") or "")
+        if by and rec.get("uid") != g.user.id:
+            x["name"] = f"{x['name']} (from {by})"[:60]
+        with _lock:
+            if len(ms.read(stats_dir(pid))) >= ms.MAX:
+                flash(f"You have {ms.MAX} spots already. Delete one first.", "error")
+                return redirect(url_for("aim_create", pid=pid))
+            sid = ms.save(stats_dir(pid), x)
+        flash(f"Added {x['name']}.", "ok")
+        return redirect(url_for("aim_create", pid=pid) + f"#spot-{sid}")
 
     @app.get("/profiles/<int:pid>/aim/custom/<sid>")
     def aim_custom(pid: int, sid: str):
