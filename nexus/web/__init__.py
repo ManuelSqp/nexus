@@ -58,6 +58,7 @@ MAX_TRACKED_LOGINS = 1000              # failed-login records kept for the locko
 
 from .ui import fonts_url, ui_prefs
 from .. import i18n
+from . import riotcheck
 from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
 from .twofactor import begin as two_factor_begin, register as register_two_factor
@@ -786,42 +787,71 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 return "Playbook 'maps' must list each map by name, e.g. Ascent: ..."
         return None
 
+    def _riot_check(v: dict, old=None) -> tuple[str | None, str | None, bool]:
+        """5.24.1 (riotcheck.py): -> (why it can't be saved, a note after saving, offer "Save anyway").
+        Puts the name and tag as Riot writes them and the account's region into v."""
+        if old is not None and (old.name.lower(), old.tag.lower()) == (v["name"].lower(), v["tag"].lower()):
+            return None, None, False                     # the same Riot ID: nothing to check
+        r = riotcheck.check(store, v["name"], v["tag"])
+        if r["state"] == "unknown":
+            return (None, None, False) if request.form.get("anyway") else (r["msg"], None, True)
+        if r["state"] == "no_region":
+            return None, r["msg"], False
+        if r["state"] == "found":
+            v["name"], v["tag"] = r["name"], r["tag"]
+            if r["region"] in REGIONS and r["region"] != v["region"]:
+                v["region"] = r["region"]
+                return None, f"Region set to {r['region'].upper()}: that's where this account plays.", False
+        return None, None, False
+
     @app.route("/profiles/new", methods=["GET", "POST"])
     def profile_new():
         v = {"name": "", "tag": "", "region": "eu", "platform": "pc", "mode": "both",
              "language": "English", "playbook": ""}
+        anyway = False
         if request.method == "POST":
             v = _profile_form_values()
             err = _validate_profile(v)
+            note = None
+            if not err:
+                err, note, anyway = _riot_check(v)
             if not err:
                 try:
                     pid = store.create_profile(g.user.id, **v)
                     flash(f"Added {v['name']}#{v['tag']}.", "ok")
+                    if note:
+                        flash(note, "warn")
                     return redirect(url_for("profile", pid=pid))
                 except sqlite3.IntegrityError:
                     err = "You already have a player with this Riot ID."
             flash(err, "error")
         return render_template("profile_form.html", v=v, profile=None, regions=REGIONS,
-                               platforms=PLATFORMS, example=PLAYBOOK_EXAMPLE)
+                               platforms=PLATFORMS, example=PLAYBOOK_EXAMPLE, anyway=anyway)
 
     @app.route("/profiles/<int:pid>/edit", methods=["GET", "POST"])
     def profile_edit(pid: int):
         p = get_profile(pid)
         v = {k: getattr(p, k) for k in ("name", "tag", "region", "platform", "mode", "language", "playbook")}
+        anyway = False
         if request.method == "POST":
             v = _profile_form_values()
             err = _validate_profile(v)
+            note = None
+            if not err:
+                err, note, anyway = _riot_check(v, old=p)
             if not err:
                 try:
                     store.update_profile(pid, **v)
                     history_cache.clear()
                     flash("Saved.", "ok")
+                    if note:
+                        flash(note, "warn")
                     return redirect(url_for("profile", pid=pid))
                 except sqlite3.IntegrityError:
                     err = "You already have a player with this Riot ID."
             flash(err, "error")
         return render_template("profile_form.html", v=v, profile=p, regions=REGIONS,
-                               platforms=PLATFORMS, example=PLAYBOOK_EXAMPLE, active_pid=pid)
+                               platforms=PLATFORMS, example=PLAYBOOK_EXAMPLE, active_pid=pid, anyway=anyway)
 
     @app.post("/profiles/<int:pid>/delete")
     def profile_delete(pid: int):
@@ -1704,6 +1734,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_discord_login(app, store, log_in)                # 5.14: log in with Discord
     from .accountdelete import register as register_account_delete
     register_account_delete(app, store, runner)               # 5.24: delete your own account
+    riotcheck.register(app, store)                            # 5.24.1: the Riot ID check in the player form
     app.jinja_env.globals["discord_login_on"] = lambda: discord_login_on(store)
     def start_background() -> None:
         """The scheduler: weekly letters, nightly syncs, the ticks (reminders, backups, Discord…). Runs in the web

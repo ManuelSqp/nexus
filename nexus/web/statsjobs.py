@@ -60,6 +60,14 @@ class StatsRunner:
         st = self.status(key)
         return bool(st and st["status"] in ("queued", "running"))
 
+    def busy_for(self, pids=(), tids=()) -> bool:
+        """5.24.1: is anything queued or running for these players or teams (deleting an account waits for it)."""
+        heads = {f"import:{int(p)}" for p in pids} | {f"premier:{int(t)}" for t in tids}
+        pre = tuple(f"{k}:{int(p)}:" for p in pids for k in ("tips", "watch"))
+        with self._lock:
+            return any(st["status"] in ("queued", "running") and (k in heads or k.startswith(pre))
+                       for k, st in self._state.items())
+
     def states(self) -> dict[str, dict]:
         """Every background job this server ran since it started: {key: {status, t, error}}."""
         with self._lock:

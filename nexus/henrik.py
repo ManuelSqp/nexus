@@ -102,6 +102,7 @@ class HenrikClient:
         self.cache = Path(cache_dir)
         (self.cache / "matches").mkdir(parents=True, exist_ok=True)
         self.max_retries = max_retries
+        self.timeout = 60                # seconds per request (5.24.1: the Riot ID check waits less)
         self.s = session or requests.Session()
         self.on_wait = None          # optional callback(str): tells the user why nothing happens
 
@@ -110,7 +111,7 @@ class HenrikClient:
         url = f"{self.base}{path}"
         for attempt in range(self.max_retries + 1):
             try:
-                r = self.s.get(url, params=params, headers={"Authorization": self.api_key}, timeout=60)
+                r = self.s.get(url, params=params, headers={"Authorization": self.api_key}, timeout=self.timeout)
             except (requests.Timeout, requests.ConnectionError) as e:
                 if attempt >= self.max_retries:
                     tech = f"HenrikDev didn't answer for {path} ({e.__class__.__name__}), tried {attempt + 1} times"
@@ -230,6 +231,12 @@ def premier_history(client: "HenrikClient", name: str, tag: str, affinity: str |
             out.append({"id": mid, "started_at": "", "tournament": True})
     out.sort(key=lambda m: m.get("started_at") or "", reverse=True)
     return out
+
+
+def account(client: "HenrikClient", name: str, tag: str) -> dict:
+    """5.24.1: a Riot ID's account: {puuid, region, name, tag (as Riot writes them), account_level, ...}."""
+    from urllib.parse import quote
+    return client._get(f"/valorant/v2/account/{quote(name, safe='')}/{quote(tag, safe='')}").get("data", {}) or {}
 
 
 def account_by_puuid(client: "HenrikClient", puuid: str) -> dict:

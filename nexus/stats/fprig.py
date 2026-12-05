@@ -9,8 +9,9 @@ mirrored back, see agentmesh.py): a joint's matrix · its inverse bind · a vert
 screen. The gun sits on the weapon joint (R_WeaponPoint, in the right hand) by its root joint (agentmesh.py keeps a
 gun's root joint as "root" in its file).
 
-Which idle a gun uses: one named after the gun (FP_Carbine_Idle), else after its kind's folder (FP_Rifle_Idle for
-Guns/Rifles/…), else the rifle idle for every gun but the sidearms (they keep the hand-placed gun of 5.22).
+Which idle a gun uses: one named after the gun (FP_Carbine_Idle, or its name in the game: FP_Sheriff_Idle), else
+after its kind (FP_Rifle_Idle for Guns/Rifles/…; 5.24.1: FP_Pistol_Idle for the sidearms, FP_LMG_Idle for the
+heavies, …, see KIND_WORDS), else the rifle idle for every gun but the sidearms (they keep the hand-placed gun).
 
 Stored in data/agents3d/fp/: arms_<code>.bin.gz (agentmesh.pack()), idle_<name>.bin.gz (pack_idle()) and
 index.json {"idles": {name: {hash, frames, src}}, "guns": {gun code: idle name}, "arms": {code: {hash, tris, src}}}."""
@@ -35,6 +36,10 @@ FPS = 15.0                                  # stored frames a second (the game's
 CAMERA = "Camera"
 WEAPON = ("R_WeaponPoint", "MasterWeapon")  # the joint the gun sits on (the first one there)
 RIFLE = "fp_rifle_idle"
+# 5.24.1: other names the game may give a kind's idle (Guns/<kind folder>/…): FP_Pistol_Idle for the sidearms, …
+KIND_WORDS = {"sidearm": ("pistol", "sidearm", "handgun"), "pistol": ("pistol",), "smg": ("smg", "submachinegun"),
+              "shotgun": ("shotgun",), "sniper": ("sniper",), "heav": ("lmg", "hmg", "heavy", "machinegun"),
+              "machine": ("lmg", "hmg", "heavy", "machinegun"), "lmg": ("lmg", "heavy")}
 # the camera joint's frame (x ahead, y left, z up, like the files) -> the screen's (x right, y up, z back)
 CAM = np.array([[0.0, -1, 0, 0], [0, 0, 1, 0], [-1, 0, 0, 0], [0, 0, 0, 1]])
 FLIP = np.diag([1.0, -1.0, 1.0, 1.0])       # the models' y mirrored back (agentmesh.py)
@@ -145,7 +150,10 @@ def idle_for(gun_path: Path, idles: dict[str, Path]) -> str | None:
         return RIFLE if RIFLE in idles else None
     i = parts.index("Guns")
     kind, code = parts[i + 1].lower(), parts[i + 2].lower()
-    for stem in (f"fp_{code}_idle", f"fp_{kind}_idle", f"fp_{kind.rstrip('s')}_idle"):
+    names = [n.lower() for n, c in am.WEAPONS.items() if c.lower() == code]          # Revolver -> Sheriff
+    words = [w for k, ws in KIND_WORDS.items() if k in kind for w in ws]             # 5.24.1: Sidearms -> pistol, …
+    for stem in (f"fp_{code}_idle", *(f"fp_{n}_idle" for n in names), f"fp_{kind}_idle", f"fp_{kind.rstrip('s')}_idle",
+                 *(f"fp_{w}_idle" for w in words)):
         if stem in idles:
             return stem
     if "sidearm" in kind or "pistol" in kind or code in {s.lower() for s in aa.SIDEARMS}:
