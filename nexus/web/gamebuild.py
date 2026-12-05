@@ -284,4 +284,5 @@ def register(app, store, builder: GameBuilder) -> None:
         return jsonify(available=builder.available(), running=builder.running, maps=builder.status,
                        agents=len(builder.agent_index()), guns=len(builder.gun_index()),
                        animations=len(builder.anims().get("clips", [])),
-                       first_person=len(builder.fp_index().get("arms", {})))
+                       first_person=len(builder.fp_index().get("arms", {})),
+                       first_person_idles=sorted(builder.fp_index().get("idles", {})))

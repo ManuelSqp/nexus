@@ -69,6 +69,10 @@ def cmd_build_game(cfg: Config, args) -> None:
     missing = sorted(k for k, v in b.status.items() if v == "missing")
     if missing:
         print("not in the export: " + ", ".join(missing))
+    if not args.no_agents and not args.map:                 # 5.29: whose first-person arms, which idles
+        from .stats import fprig
+        for line in fprig.summary(b.fp_index()):
+            print(line)
     print(f"done in {time.time() - t0:.0f} s")
 
 

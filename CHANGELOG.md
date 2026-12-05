@@ -4,6 +4,19 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.29.0
+- **First person for every agent.** The drills already use the arms of the agent you play; this makes sure every
+  agent in a full export gets them: the arms are found wherever the export puts `ShooterGame/Content`, Breach's
+  `FP_Breach_New` and the plain one of Pine's three variants included.
+- **Idles under the game's own names.** `FP_Core_<kind>_Idle` counts as that kind's idle (Grenade, Rope, …), and an idle
+  alone in a kind's folder (`…/Anims/Pistol/`) stands for that kind, so a pistol idle for the sidearms is picked up
+  however it's named. Poses and additive layers are skipped.
+- **No broken arms.** Arms on another skeleton (most of their skin on joints the idle doesn't move) are left out and
+  the drill shows Jett's arms for that agent; they aren't read again until their file changes.
+- `nexus build-game` ends with what it built for first person: whose arms, which guns use which idle, and which guns
+  still keep the hand-placed gun because the export has no idle for them. Run it once after updating (the arms are
+  built again once).
+
 ## 5.28.1
 - **Security (CodeQL):** the comms page reads the picked recording's length in the browser; the address it loads is
   now checked first and only the file's own local `blob:` address is ever loaded (CodeQL: *DOM text reinterpreted
