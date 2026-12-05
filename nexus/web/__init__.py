@@ -1725,6 +1725,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_accounts(app, store, admin_required, log_in)
     register_two_factor(app, store, admin_required, log_in)  # 5.6: two-factor login
     register_security(app, store, admin_required)           # 5.8: the security log, two-factor for admins
+    from .security import install_headers
+    install_headers(app)                                     # 5.39: security headers on every answer
     from .quality import register as register_quality       # 5.11: label matches, score the coach
     register_quality(app, store, get_job)
     from .alerts import register as register_alerts          # 5.13: tell the admins when something breaks
