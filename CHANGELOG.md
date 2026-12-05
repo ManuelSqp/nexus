@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.28.1
+- **Security (CodeQL):** the comms page reads the picked recording's length in the browser; the address it loads is
+  now checked first and only the file's own local `blob:` address is ever loaded (CodeQL: *DOM text reinterpreted
+  as HTML*). Nothing changes for you.
+
 ## 5.28.0
 - **Comms review: the right match, faster.** The match list now has everyone's matches in the team, not only the
   first player's: each match once, grouped by day, newest first, with who of you played it and *team* when two or
