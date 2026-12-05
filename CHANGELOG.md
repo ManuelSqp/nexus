@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.35.0
+- **Practice range: more kinds of enemies.** Besides holding, peeking, strafing and rushing they can now jiggle peek,
+  crouch peek, jump peek and swing late (after a wait). Tick them on the range's form.
+- **Strict stopping.** With it on, a hit while you're still moving does nothing: stop (counter-strafe) before you shoot.
+  The results count the hits you lost that way.
+- **Where it happened.** The minimap marks your kills (green) and where you died (red) during the session; the
+  results list the callouts where you got the most kills and died most.
+- **Crosshair placement in the range.** The results say how far your crosshair was off each enemy when he showed up,
+  like the other drills.
+
 ## 5.34.0
 - **Compare models, more ways.** Two switches under *Compare models*: *each with reasoning off and on* and *each with
   and without the playbook* (at most 6 runs at once). The table shows every variant on its own row, with your 👍

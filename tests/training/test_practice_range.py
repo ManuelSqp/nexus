@@ -17,9 +17,11 @@ JS = ROOT / "nexus/web/static/drill.js"
 
 def test_settings():
     o = dr.range_opts({})
-    assert o == {"bots": 3, "roles": ["hold", "peek", "strafe"], "secs": 120, "skill": "gold", "gun": "Vandal", "side": "Classic"}
+    assert o == {"bots": 3, "roles": ["hold", "peek", "strafe"], "secs": 120, "skill": "gold", "gun": "Vandal", "side": "Classic",
+                 "strict": False}
     o = dr.range_opts({"bots": "5", "roles": "rush,nope,peek", "secs": "300", "skill": "", "gun": "Phantom", "side": "Sheriff"})
-    assert o == {"bots": 5, "roles": ["rush", "peek"], "secs": 300, "skill": "", "gun": "Phantom", "side": "Sheriff"}
+    assert o == {"bots": 5, "roles": ["rush", "peek"], "secs": 300, "skill": "", "gun": "Phantom", "side": "Sheriff",
+                 "strict": False}
     o = dr.range_opts({"bots": "99", "roles": "x", "secs": "7", "skill": "god", "gun": "Laser", "side": "Vandal"})
     assert (o["bots"], o["roles"], o["secs"], o["skill"], o["gun"], o["side"]) == (3, ["hold", "peek", "strafe"], 120, "", "Vandal", "Classic")
     assert dr.range_id("Ascent") == dr.range_id("ascent") and dr.range_id("Ascent").startswith("r-") and len(dr.range_id("Ascent")) == 12

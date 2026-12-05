@@ -774,7 +774,7 @@ def token(mode: str, sid: str, map_name: str) -> str:
 
 
 # ------------------------------------------------------------------------------------------------ 5.26: the range
-RANGE_ROLES = ("hold", "peek", "strafe", "rush")
+RANGE_ROLES = ("hold", "peek", "strafe", "rush", "jiggle", "crouch", "jump", "late")   # 5.35: + jiggle … late swing
 RANGE_SECS = (60, 120, 180, 300)
 RANGE_BOTS = (1, 2, 3, 4, 5)
 SIDEARMS = ("Classic", "Shorty", "Frenzy", "Ghost", "Sheriff", "Bandit")
@@ -799,7 +799,7 @@ def range_opts(args) -> dict:
     gun_name = args.get("gun") if args.get("gun") in GUNS else "Vandal"
     side = args.get("side") if args.get("side") in SIDEARMS else "Classic"
     return {"bots": num("bots", RANGE_BOTS, 3), "roles": roles, "secs": num("secs", RANGE_SECS, 120), "skill": skill,
-            "gun": gun_name, "side": side}
+            "gun": gun_name, "side": side, "strict": args.get("strict") == "1"}       # 5.35: strict stopping
 
 
 def walk_id(map_name: str) -> str:
