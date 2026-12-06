@@ -17,7 +17,7 @@
     </div>
     <form class="row" method="get">
       {% if source == 'stored' %}<input type="hidden" name="source" value="stored">{% endif %}
-      <select name="queue" onchange="this.form.submit()" style="width:auto">
+      <select name="queue" onchange="this.form.submit()" style="width:auto" aria-label="Queue">
         {% for val, label in queues %}<option value="{{ val }}" {{ 'selected' if queue == val }}>{{ label }}</option>{% endfor %}
       </select>
       <button class="btn sm" name="refresh" value="1">Refresh</button>
