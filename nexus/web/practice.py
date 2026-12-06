@@ -372,7 +372,44 @@ def register(app, store, sr, get_team) -> None:
             if m and m not in prep and ps:
                 prep[m] = [x["name"] for x in ps(t.id, m)]
         return {"strats": trp.strat_section(week_rounds, rates, strats), "econ": trp.econ_section(econ),
-                "drills": trp.drills_section(drills_of(t)), "next": trp.week_section(days, prep), "days": days}
+                "drills": trp.drills_section(drills_of(t)), "next": trp.week_section(days, prep), "days": days,
+                "playbook": playbook_score(t, matches, start)}
+
+    def playbook_score(t, matches: list[dict], start: datetime) -> list[str]:
+        """5.43: the week's matches against the team playbook's economy_rules (findings, kind "plan"); the share is
+        kept per week, so next week's report can compare."""
+        from ..coach.engine import playbook_rules
+        from ..stats import teamreport as trp
+        rules = playbook_rules(None, store.team_playbook_path(t.id))
+        if not rules or not matches:
+            return []
+        load = app.extensions["nexus"].get("match_and_team")
+        if load is None:
+            return []
+        from .. import timeline
+        from ..analysis import findings as fnd
+        results = []
+        for m in matches:
+            try:
+                match, side = load(t, m["id"])
+                tl = timeline.of(match)
+                broken = [(f.round, f.text) for f in fnd.find(tl, side, rules=rules) if f.kind == "plan"]
+                results.append({"label": m["label"], "rounds": len(tl.rounds), "broken": broken})
+            except Exception:                                  # noqa: BLE001 (a match that won't load: left out)
+                continue
+        key = f"pbscore:{t.id}"
+        try:
+            hist = json.loads(store.get(key) or "{}")
+        except ValueError:
+            hist = {}
+        week = start.strftime("%Y-%m-%d")
+        last = next((v for k, v in sorted(hist.items(), reverse=True) if k < week), None)
+        rounds = sum(r["rounds"] for r in results)
+        if rounds:
+            kept = rounds - len({(r["label"], n) for r in results for n, _ in r["broken"]})
+            hist[week] = round(100 * kept / rounds)
+            store.set(key, json.dumps(dict(sorted(hist.items())[-12:])))
+        return trp.playbook_section(results, last)
 
     def week_of(t, now: datetime | None = None, start: int = 1) -> list[dict]:
         """4.82: the next 7 days (from tomorrow; on Sunday that's Monday to Sunday): [{date, label, weekday, practice:
@@ -486,7 +523,7 @@ def register(app, store, sr, get_team) -> None:
         if not url:
             raise RuntimeError("Add a Discord webhook under Team settings first.")
         r = report_of(t)
-        dpost(url, "", trp.embeds(t.name, week_id(), r["strats"], r["econ"], r["drills"], r["next"]))
+        dpost(url, "", trp.embeds(t.name, week_id(), r["strats"], r["econ"], r["drills"], r["next"], r.get("playbook")))
 
     def tick_report(now: datetime | None = None) -> list[int]:
         """4.80: Sundays from 20:00, once a week: the team report to Discord (if on)."""

@@ -128,9 +128,28 @@ def week_section(days: list[dict], prep: dict[str, list[str]] | None = None) -> 
     return out
 
 
-def embeds(team: str, week: str, strats: list[str], econ: list[str], drills: list[str], nxt: list[str]) -> list[dict]:
+def playbook_section(results: list[dict], last_pct: int | None = None) -> list[str]:
+    """5.43: how the week's matches kept the playbook's economy rules. results: [{label, rounds, broken: [(round,
+    what)]}]; last_pct: last week's share (from the report a week ago)."""
+    rounds = sum(r["rounds"] for r in results)
+    if not rounds:
+        return []
+    broken = [(r["label"], n, what) for r in results for n, what in r["broken"]]
+    kept = rounds - len({(lab, n) for lab, n, _ in broken})
+    pct = round(100 * kept / rounds)
+    out = [f"Economy rules kept in {kept} of {rounds} rounds ({pct} %" + (f", last week {last_pct} %" if last_pct is not None else "") + ")"]
+    for lab, n, what in broken[:4]:
+        out.append(f"{lab} R{n}: {what}")
+    if len(broken) > 4:
+        out.append(f"… and {len(broken) - 4} more")
+    return out
+
+
+def embeds(team: str, week: str, strats: list[str], econ: list[str], drills: list[str], nxt: list[str],
+           playbook: list[str] | None = None) -> list[dict]:
     from ..discord import TEAL, _cut
-    fields = [(n, v) for n, v in (("📒 Strats", strats), ("💰 Economy", econ), ("🎯 Drills", drills), ("🗓️ The week ahead", nxt)) if v]
+    fields = [(n, v) for n, v in (("📒 Strats", strats), ("💰 Economy", econ), ("📘 Playbook", playbook or []),
+                                  ("🎯 Drills", drills), ("🗓️ The week ahead", nxt)) if v]
     if not fields:
         fields = [("📒 This week", ["Nothing to report: no reviewed rounds, matches or drills this week."])]
     return [{"title": _cut(f"{team}: the week", 256), "color": TEAL,

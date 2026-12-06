@@ -58,6 +58,8 @@ def register(app, store, sr, get_team) -> None:
         tmp.write_text(json.dumps(d, ensure_ascii=False))
         tmp.replace(cdir(tid) / f"{d['id']}.json")
 
+    app.extensions["nexus"]["match_and_team"] = lambda t, match_id: match_and_team(t, match_id)   # 5.43: the team report
+
     def match_and_team(t, match_id: str):
         from .. import pipeline
         for m in t.member_list:

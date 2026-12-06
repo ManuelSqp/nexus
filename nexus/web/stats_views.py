@@ -273,7 +273,13 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         all_rows = sr.games(pid).rows()
         goals = sr.goals(pid).refresh(all_rows)
         replay = replaystats.player(store.data_dir / "replays", cache_dir, all_rows, sr.games(pid).load().get("puuid", ""))
+        from ..analysis import findings as fnd                 # 5.43: what keeps coming up in the coach's findings
+        from ..stats.drills import MODE_NAMES
+        recurring = fnd.recurring(store.profile_dir(pid) / "notes" / "findings_history.json")
+        for x in recurring:
+            x["drill_name"] = MODE_NAMES.get(x["drill"], "")
         return render_template("habits.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="habits",
+                               recurring=recurring,
                                can_edit=can_edit, h=h, fmt_date=fmt_date, own=sr.read_own_focus(pid),
                                goals=goals, goal_edit=own_player(pid, can_edit), metrics=[(k, METRICS[k][0], METRICS[k][2]) for k in ORDER],
                                habit_goal=HABIT_GOAL, goal_games=gl.GOAL_GAMES, replay=replay,
