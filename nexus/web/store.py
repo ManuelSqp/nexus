@@ -194,6 +194,26 @@ CREATE TABLE IF NOT EXISTS devices (
   created_at  TEXT NOT NULL,
   last_used   TEXT
 );
+CREATE TABLE IF NOT EXISTS team_log (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  team_id     INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  user_id     INTEGER,
+  kind        TEXT NOT NULL,
+  what        TEXT NOT NULL,
+  detail      TEXT NOT NULL DEFAULT '',
+  n           INTEGER NOT NULL DEFAULT 1,
+  at          TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS team_log_team ON team_log(team_id, id);
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  token_hash  TEXT NOT NULL UNIQUE,
+  session_key TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  last_used   TEXT
+);
 """
 
 DEFAULTS: dict[str, str] = {
@@ -418,6 +438,24 @@ class Team:
     @property
     def map_list(self) -> list[str]:
         return json.loads(self.maps or "[]")
+
+
+def roster_changes(old: list[dict], new: list[dict], profile) -> list[tuple[str, str]]:
+    """5.48: what changed between two member lists: [(what, player name)] (joined, left, now a starter / a sub)."""
+    def by(ms):
+        return {m.get("pid"): m for m in ms if isinstance(m, dict) and m.get("pid") and m.get("kind") != "removed"}
+    a, b = by(old), by(new)
+
+    def name(pid):
+        p = profile(pid)
+        return p.name if p is not None else f"#{pid}"
+    out = [("Joined the roster", name(pid)) for pid in b if pid not in a]
+    out += [("Left the roster", name(pid)) for pid in a if pid not in b]
+    for pid in a.keys() & b.keys():
+        ka, kb = a[pid].get("kind") or "starter", b[pid].get("kind") or "starter"
+        if ka != kb:
+            out.append((f"Now a {'starter' if kb == 'starter' else 'sub'}" if kb in ("starter", "sub") else f"Now: {kb}", name(pid)))
+    return out
 
 
 def _load(cls, row):
@@ -800,6 +838,45 @@ class Store:
     def delete_device(self, uid: int, device_id: int) -> bool:
         return self._exec("DELETE FROM devices WHERE id = ? AND user_id = ?", (device_id, uid)).rowcount > 0
 
+    # 5.48: personal access tokens: read-only keys for your own scripts (Home Assistant, a stream overlay, …)
+    API_TOKENS_MAX = 10
+
+    def add_api_token(self, uid: int, name: str) -> str | None:
+        """A new read-only key ("nx_…", shown once; only its hash is kept), None at API_TOKENS_MAX. Like the app's
+        keys it stops working when the password changes."""
+        u = self.user(uid)
+        if u is None or len(self.api_tokens(uid)) >= self.API_TOKENS_MAX:
+            return None
+        token = "nx_" + secrets.token_urlsafe(32)
+        self._exec("INSERT INTO api_tokens(user_id, name, token_hash, session_key, created_at) VALUES(?, ?, ?, ?, ?)",
+                   (uid, (name or "Script").strip()[:60] or "Script", self._token_hash(token), u.session_key, now()))
+        return token
+
+    def api_token_user(self, token: str) -> User | None:
+        """The account of a personal access token, or None (unknown, deleted, account disabled or password changed)."""
+        if not token or not token.startswith("nx_") or len(token) > 100:
+            return None
+        rows = self._all("SELECT * FROM api_tokens WHERE token_hash = ?", (self._token_hash(token),))
+        if not rows:
+            return None
+        u = self.user(rows[0]["user_id"])
+        if u is None or u.disabled or not hmac.compare_digest(u.session_key, rows[0]["session_key"]):
+            return None
+        last = rows[0]["last_used"]
+        if not last or datetime.now(timezone.utc) - datetime.fromisoformat(last) > timedelta(minutes=5):
+            self._exec("UPDATE api_tokens SET last_used = ? WHERE id = ?", (now(), rows[0]["id"]))
+        return u
+
+    def api_tokens(self, uid: int) -> list[dict]:
+        u = self.user(uid)
+        return [{k: r[k] for k in ("id", "name", "created_at", "last_used")} |
+                {"valid": bool(u) and hmac.compare_digest(u.session_key, r["session_key"])}
+                for r in self._all("SELECT id, name, session_key, created_at, last_used FROM api_tokens WHERE user_id = ? "
+                                   "ORDER BY id DESC", (uid,))]
+
+    def delete_api_token(self, uid: int, token_id: int) -> bool:
+        return self._exec("DELETE FROM api_tokens WHERE id = ? AND user_id = ?", (token_id, uid)).rowcount > 0
+
     def touch_user(self, uid: int) -> None:
         self._exec("UPDATE users SET last_seen = ? WHERE id = ?", (now(), uid))
 
@@ -827,7 +904,7 @@ class Store:
         has no cascade: passkeys, reset and invite links, quality labels, the "seen this version" note. The
         security log keeps its lines (half a year, see EVENTS_KEEP_DAYS)."""
         for sql in ("DELETE FROM passkeys WHERE user_id = ?", "DELETE FROM tokens WHERE user_id = ?",
-                    "DELETE FROM quality_labels WHERE user_id = ?"):
+                    "DELETE FROM quality_labels WHERE user_id = ?", "DELETE FROM api_tokens WHERE user_id = ?"):
             try:
                 self._exec(sql, (uid,))
             except sqlite3.OperationalError:            # a database from before that table
@@ -1080,9 +1157,51 @@ class Store:
         allowed = {"name", "members", "maps", "meta", "queue", "premier", "discord", "sync", "comp_method"}
         sets = {k: (json.dumps(v) if k in ("members", "maps", "premier", "discord", "sync") and not isinstance(v, str) else v)
                 for k, v in fields.items() if k in allowed}
+        before = self.team(tid) if "members" in sets else None
         if sets:
             cols = ", ".join(f"{k} = ?" for k in sets)
             self._exec(f"UPDATE teams SET {cols} WHERE id = ?", (*sets.values(), tid))
+        if before is not None:                         # 5.48: the roster's changes go into the team's history
+            try:
+                for what, detail in roster_changes(before.member_list, json.loads(sets["members"] or "[]"), self.profile):
+                    self.add_team_log(tid, self.actor(), "roster", what, detail)
+            except (ValueError, TypeError, sqlite3.Error):
+                pass
+
+    # 5.48: the team's history: who changed the strats, the playbook, the roster or the settings, and when
+    TEAM_LOG_KEEP = 500
+    TEAM_LOG_MERGE_MIN = 15
+
+    @staticmethod
+    def actor() -> int | None:                         # the web app puts the logged-in user here (web/teamlog.py)
+        return None
+
+    def add_team_log(self, tid: int, uid: int | None, kind: str, what: str, detail: str = "") -> None:
+        """One line; the same change (to the same thing) by the same person within TEAM_LOG_MERGE_MIN minutes (a strat
+        saved again and again while you draw) only moves the line's time and counts it."""
+        what, detail = what[:160], detail[:300]
+        last = self._all("SELECT * FROM team_log WHERE team_id = ? ORDER BY id DESC LIMIT 1", (tid,))
+        if last and (last[0]["user_id"], last[0]["kind"], last[0]["what"], last[0]["detail"]) == (uid, kind, what, detail):
+            try:
+                age = datetime.now(timezone.utc) - datetime.fromisoformat(last[0]["at"])
+            except ValueError:
+                age = timedelta(days=1)
+            if age <= timedelta(minutes=self.TEAM_LOG_MERGE_MIN):
+                self._exec("UPDATE team_log SET at = ?, n = n + 1 WHERE id = ?", (now(), last[0]["id"]))
+                return
+        self._exec("INSERT INTO team_log(team_id, user_id, kind, what, detail, at) VALUES(?, ?, ?, ?, ?, ?)",
+                   (tid, uid, kind, what, detail, now()))
+        self._exec("DELETE FROM team_log WHERE team_id = ? AND id NOT IN (SELECT id FROM team_log WHERE team_id = ? "
+                   "ORDER BY id DESC LIMIT ?)", (tid, tid, self.TEAM_LOG_KEEP))
+
+    def team_log(self, tid: int, kind: str | None = None, limit: int = 200) -> list[dict]:
+        sql = ("SELECT l.*, COALESCE(NULLIF(u.display_name, ''), u.username) AS who FROM team_log l "
+               "LEFT JOIN users u ON u.id = l.user_id WHERE l.team_id = ?")
+        args: tuple = (tid,)
+        if kind:
+            sql += " AND l.kind = ?"
+            args += (kind,)
+        return [dict(r) for r in self._all(sql + " ORDER BY l.id DESC LIMIT ?", (*args, limit))]
 
     def delete_team(self, tid: int) -> None:
         self._exec("DELETE FROM teams WHERE id = ?", (tid,))

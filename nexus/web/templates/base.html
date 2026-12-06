@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Nexus">
-<script>try{const t=localStorage.getItem('vc-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>try{const r=document.documentElement,t=localStorage.getItem('vc-theme'),q=matchMedia('(prefers-color-scheme: light)'),sys=()=>(q.matches?'light':'dark');if(t==='auto'){r.dataset.look='auto';r.dataset.theme=sys();}else if(t)r.dataset.theme=t;q.addEventListener('change',()=>{if(r.dataset.look==='auto')r.dataset.theme=sys();});}catch(e){}</script>
 {% if lang and lang != 'en' %}<script src="{{ url_for('static', filename='i18n.js') }}?v={{ app_version }}" data-catalog="{{ url_for('i18n_catalog', lang=lang) }}?v={{ app_version }}" defer></script>{% endif %}
 {% block head %}{% endblock %}
 {% if ui and ui.style != 'classic' %}<link rel="stylesheet" href="{{ url_for('static', filename='styles/' ~ ui.style ~ '.css') }}?v={{ app_version }}">{% endif %}
@@ -157,7 +157,7 @@
     <div class="me">
       <a class="me-link {{ 'on' if ep == 'account' }}" href="{{ url_for('account') }}" title="Account and look"><span class="avatar" aria-hidden="true">{{ (user.display_name or user.username)[:1]|upper }}</span><span class="me-text"><b>{{ user.username }}</b>
         {% if user.can('overview') %}<span class="uptime" id="uptime" data-start="{{ app_started }}" data-now="{{ server_now }}" {% if host_boot %}data-host="{{ host_boot|int }}"{% endif %}><span class="dot"></span><span class="t">up</span></span>{% endif %}</span></a>
-      <button type="button" class="iconbtn" id="themebtn" title="Light or dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Switch between light and dark</span></button>
+      <button type="button" class="iconbtn" id="themebtn" title="Dark, light or like your system"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Switch between dark, light and like your system</span></button>
       <form method="post" action="{{ url_for('logout') }}"><button class="iconbtn" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span class="sr-only">Log out</span></button></form>
     </div>
   </div>
@@ -220,8 +220,18 @@
   document.addEventListener('click', e => { if (!e.target.closest('details.ctxpick')) closePicks(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closePicks(); });
   const tb = document.getElementById('themebtn');
-  tb && tb.addEventListener('click', () => { const r = document.documentElement, n = r.dataset.theme === 'light' ? 'dark' : 'light';
-    r.dataset.theme = n; try { localStorage.setItem('vc-theme', n); } catch (e) {} });
+  // 5.48: dark → light → like your system (Auto: follows the system's light or dark mode, also when it changes) → dark
+  const TITLES = {dark: 'Dark (click: light)', light: 'Light (click: like your system)', auto: 'Like your system (click: dark)'};
+  const look = () => (document.documentElement.dataset.look === 'auto' ? 'auto' : document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  const showLook = () => { if (tb) { const l = look(); tb.title = TITLES[l]; tb.classList.toggle('auto', l === 'auto'); } };
+  tb && tb.addEventListener('click', () => {
+    const r = document.documentElement, n = {dark: 'light', light: 'auto', auto: 'dark'}[look()];
+    if (n === 'auto') { r.dataset.look = 'auto'; r.dataset.theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
+    else { delete r.dataset.look; r.dataset.theme = n; }
+    try { localStorage.setItem('vc-theme', n); } catch (e) {}
+    showLook();
+  });
+  showLook();
 })();
 </script>
 <div id="toasts" aria-live="polite"></div>

@@ -79,6 +79,7 @@ summary.si::-webkit-details-marker{display:none}
 .uptime .dot{width:6px;height:6px;border-radius:50%;background:var(--win)}
 .iconbtn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:var(--radius-sm);border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0}
 .iconbtn svg{width:19px;height:19px}.iconbtn:hover{color:var(--text);background:var(--panel3)}
+#themebtn{position:relative}#themebtn.auto::after{content:"A";position:absolute;right:3px;bottom:3px;font:700 9px/1 var(--font);color:var(--accent)}
 .me form{margin:0}
 .mobilebar,.scrim{display:none}
 
