@@ -320,7 +320,9 @@ class PremierJobs:
                  for mm in team.member_list}
         ci = ck.match_facts(ck.load(self.sr.team_dir(team.id)).get(str(m.match_id).lower()) or
                             ck.load(self.sr.team_dir(team.id)).get(str(m.match_id)) or {}, names)
-        rv = review(m, side, mi, llm, language, roles_by, check_in=ci)
+        from ..coach.engine import PLAYBOOK_RULE, load_playbook
+        pb = load_playbook(self.store.team_playbook_path(team.id), m.map_name)      # 5.33: the team's playbook
+        rv = review(m, side, mi, llm, language, roles_by, check_in=ci, playbook=pb + PLAYBOOK_RULE if pb else "")
         other = m.other_team(side)
         d = raw.get("data", raw)
         opp = next(((t.get("premier_roster") or {}) for t in d.get("teams") or [] if t.get("team_id") == other), {}) or {}

@@ -12,6 +12,8 @@ Kinds (each with the team it's about):
     post_plant   we planted and lost the round
     retake       they planted, we had the players for a retake and didn't defuse
     buy          we lost a full buy against an eco or a force, or bought split (half the team saved)
+    plan         5.33: against the playbook's economy_rules (forced below its credits, didn't save after a lost
+                 pistol, didn't force the last round of the half)
     utility      5.32 (replay file only): one of ours died in a lost round without having used any ability in it,
                  or we took the round's first fight on attack before any of us used an ability (dry)
 
@@ -38,7 +40,10 @@ KINDS = {
     "retake": "Retake not made",
     "buy": "Buy",
     "utility": "Utility",
+    "plan": "Against the playbook",
 }
+# 5.33: the playbook's machine-checked economy rules (economy_rules: in the YAML)
+RULES = {"min_credits_to_force": int, "save_after_lost_pistol": bool, "force_last_round_of_half": bool}
 FULL = "full buy"
 CHEAP = ("eco", "force/half buy")
 
@@ -99,8 +104,25 @@ def _nearest_teammate_m(r: TRound, team_of: dict[str, str], victim: str, t: floa
     return best
 
 
-def find(tl: Timeline, team: str, map_info=None, focus: str | None = None) -> list[Finding]:
-    """The findings about `team` (and, with `focus`, only those that involve that player or the whole team)."""
+def rules_of(*docs) -> dict:
+    """5.33: economy_rules from parsed playbooks (later ones win), only the known keys with the right type."""
+    out: dict = {}
+    for d in docs:
+        er = d.get("economy_rules") if isinstance(d, dict) else None
+        if not isinstance(er, dict):
+            continue
+        for k, typ in RULES.items():
+            v = er.get(k)
+            if typ is bool and isinstance(v, bool):
+                out[k] = v
+            elif typ is int and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+                out[k] = int(v)
+    return out
+
+
+def find(tl: Timeline, team: str, map_info=None, focus: str | None = None, rules: dict | None = None) -> list[Finding]:
+    """The findings about `team` (and, with `focus`, only those that involve that player or the whole team).
+    rules (5.33): the playbook's economy_rules (rules_of)."""
     out: list[Finding] = []
     opp = next((t for t in tl.teams if t != team), "")
     names = tl.names
@@ -110,9 +132,26 @@ def find(tl: Timeline, team: str, map_info=None, focus: str | None = None) -> li
         out.append(Finding("", r.number, round(t, 1), kind, tags, team, players, where, text, r.winner != team,
                            round(weight + (1.0 if r.winner != team else 0.0), 2), numbers))
 
-    for r in tl.rounds:
+    rules = rules or {}
+    for i_r, r in enumerate(tl.rounds):
         deaths = r.deaths()
         lost = r.winner != team
+        # ---- 5.33: the playbook's economy rules
+        ours = r.buys.get(team, "")
+        prev = tl.rounds[i_r - 1] if i_r > 0 else None
+        nxt = tl.rounds[i_r + 1] if i_r + 1 < len(tl.rounds) else None
+        cr = r.credits.get(team)
+        if rules.get("min_credits_to_force") and ours in ("force/half buy", "light buy") and cr \
+                and prev is not None and prev.buys.get(team) != "pistol" and cr < rules["min_credits_to_force"]:
+            add(r, 0, "plan", ["plan", "force"], [], "", f"forced ({ours}) with about {cr} team credits; the playbook "
+                f"says force only from {rules['min_credits_to_force']}", 0.6, credits=cr)
+        if rules.get("save_after_lost_pistol") and prev is not None and prev.buys.get(team) == "pistol" \
+                and prev.winner != team and ours not in ("eco", ""):
+            add(r, 0, "plan", ["plan", "save"], [], "", f"bought ({ours}) after the lost pistol round; the playbook says "
+                "save", 0.6)
+        if rules.get("force_last_round_of_half") and nxt is not None and nxt.buys.get(team) == "pistol" and ours == "eco":
+            add(r, 0, "plan", ["plan", "last_round"], [], "", "saved on the last round of the half; the playbook says "
+                "force it", 0.6)
         # ---- deaths of ours: opening / untraded / isolated, one finding per death
         for i, e in enumerate(deaths):
             if tl.team_of.get(e.target) != team:
@@ -179,7 +218,7 @@ def find(tl: Timeline, team: str, map_info=None, focus: str | None = None) -> li
                         add(r, e.t, "utility", ["utility", "unused"], [e.target], _where(map_info, e.x, e.y),
                             f"{names.get(e.target, '?')} died without having used any ability this round", 0.5)
         # ---- buys
-        ours, theirs = r.buys.get(team, ""), r.buys.get(opp, "")
+        theirs = r.buys.get(opp, "")
         if lost and ours == FULL and theirs in CHEAP:
             add(r, 0, "buy", ["buy"], [], "", f"lost a full buy against their {theirs}", 0.9)
     if focus:

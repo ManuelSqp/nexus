@@ -22,6 +22,12 @@ economy:
   - "Never force when team credits < 15000 and next round can be a full buy."
   - "Last round of the half: force everything."
 
+# Checked automatically against your buys in every report (all optional):
+economy_rules:
+  min_credits_to_force: 15000      # a force or light buy with less team money shows up as "against the playbook"
+  save_after_lost_pistol: true     # buying in the round after a lost pistol shows up
+  force_last_round_of_half: true   # saving on the last round of a half shows up
+
 maps:
   Ascent:
     attack_defaults:

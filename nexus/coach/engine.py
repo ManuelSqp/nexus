@@ -107,6 +107,35 @@ def load_playbooks(own: Path | None, team: Path | None, map_name: str) -> str:
     return out
 
 
+PLAYBOOK_RULE = ("\nWhere the playbook covers it, advise within it (its defaults, executes, setups, economy) and "
+                 "say when the facts show it wasn't followed; don't contradict it without saying why.\n")
+
+
+def playbook_for(cfg, map_name: str = "", hint: str = "") -> str:
+    """5.33: the player's playbooks (the team's, his own on top) for any prompt. Without a map, the map named in
+    `hint` (a question) picks the map section; with neither, only what's outside `maps`. "" without a playbook."""
+    coach = getattr(cfg, "coach", None)
+    if coach is None:
+        return ""
+    own = Path(cfg.path(coach.playbook)) if getattr(coach, "playbook", "") else None
+    team = Path(cfg.path(coach.team_playbook)) if getattr(coach, "team_playbook", "") else None
+    if not map_name and hint:
+        names = set()
+        for p in (team, own):
+            try:
+                doc = yaml.safe_load(p.read_text()) if p and p.is_file() else None
+            except (OSError, yaml.YAMLError):
+                doc = None
+            if isinstance(doc, dict) and isinstance(doc.get("maps"), dict):
+                names |= {str(k) for k in doc["maps"]}
+        map_name = next((n for n in sorted(names) if n.lower() in hint.lower()), "")
+    try:
+        text = load_playbooks(own, team, map_name or "\0")
+    except (OSError, yaml.YAMLError):
+        return ""
+    return text + PLAYBOOK_RULE if text else ""
+
+
 def load_notes(notes_dir: Path, match_id: str) -> tuple[dict[int, str], list[str]]:
     """Returns (notes for this match by round number, example notes from other matches)."""
     this: dict[int, str] = {}
@@ -203,12 +232,26 @@ def clean_feedback(fb: dict) -> dict:
     return fb
 
 
-def findings_of(an: Analysis, mode: str) -> list[dict]:
-    """5.11: the findings for this report: the team's (team / both), or the player's own and the team-wide ones."""
+def findings_of(an: Analysis, mode: str, rules: dict | None = None) -> list[dict]:
+    """5.11: the findings for this report: the team's (team / both), or the player's own and the team-wide ones.
+    rules (5.33): the playbooks' economy_rules (playbook_rules)."""
     from .. import timeline
     from ..analysis import findings as fnd
     tl = timeline.from_analysis(an)
-    return fnd.as_dicts(fnd.find(tl, an.team, an.map_info, focus=an.focus_puuid if mode == "player" else None))
+    return fnd.as_dicts(fnd.find(tl, an.team, an.map_info, focus=an.focus_puuid if mode == "player" else None,
+                                 rules=rules))
+
+
+def playbook_rules(own: Path | None, team: Path | None) -> dict:
+    """5.33: the economy_rules of the team's playbook, the player's own on top."""
+    from ..analysis import findings as fnd
+    docs = []
+    for p in (team, own):
+        try:
+            docs.append(yaml.safe_load(p.read_text()) if p and Path(p).is_file() else None)
+        except (OSError, yaml.YAMLError):
+            docs.append(None)
+    return fnd.rules_of(*docs)
 
 
 def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: str = "English",
@@ -216,7 +259,7 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
               parallel: int = 4, sync=None, progress=None, engine: str = "rounds",
               team_playbook_path: Path | None = None) -> CoachReport:
     m = an.match
-    found = findings_of(an, mode)
+    found = findings_of(an, mode, playbook_rules(playbook_path, team_playbook_path))
     if notes_dir is not None:                      # 5.32: the same thing in earlier matches on this map
         from ..analysis import findings as fnd
         found = fnd.with_history(Path(notes_dir) / "findings_history.json", m.match_id, m.map_name, found)

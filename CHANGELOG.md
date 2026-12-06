@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.33.0
+- **The team playbook everywhere.** *Ask the coach* (with the section of the map your question names), the weekly
+  letter, the team review after a match and the game plans now work from your team's playbook too: advice within
+  your defaults and executes, and they say when the facts show the plan wasn't followed.
+- **Economy rules checked.** A playbook can have `economy_rules` (in *Insert example*): force only from a number of
+  team credits, save after a lost pistol, force the last round of the half. Every report checks your buys against
+  them: a round that breaks one shows up as a finding, *against the playbook*, with the credits.
+
 ## 5.32.0
 - **Utility in the coaching.** With a replay file, the coach now knows every ability cast of the round, not only
   yours. Two new findings: someone *died without having used any ability* in a lost round, and *we took the first

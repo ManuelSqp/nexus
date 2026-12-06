@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from pathlib import Path
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
@@ -51,7 +52,10 @@ def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None
                 if rep is not None:
                     an.minimap, an.self_paths, an.vod_others = rep["minimap"], rep["self_paths"], rep["others"]
                     an.positions = "replay"
-            found = findings_of(an, p.mode)
+            from ..coach.engine import playbook_rules
+            found = findings_of(an, p.mode, playbook_rules(
+                Path(cfg.coach.playbook) if cfg.coach.playbook else None,
+                Path(cfg.coach.team_playbook) if cfg.coach.team_playbook else None))
             coaching = None
             secs = None
             if use_llm:
