@@ -12,12 +12,17 @@ Kinds (each with the team it's about):
     post_plant   we planted and lost the round
     retake       they planted, we had the players for a retake and didn't defuse
     buy          we lost a full buy against an eco or a force, or bought split (half the team saved)
+    utility      5.32 (replay file only): one of ours died in a lost round without having used any ability in it,
+                 or we took the round's first fight on attack before any of us used an ability (dry)
 
 A death gets one finding with all its tags (opening + untraded + isolated), so one moment is never counted three
 times. Findings read only the timeline (timeline.py), never the raw match data."""
 from __future__ import annotations
 
+import json
+import time
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 from .core import ISOLATION_UNITS, TRADE_WINDOW_MS, UNITS_PER_METER
 from ..timeline import TRound, Timeline
@@ -32,6 +37,7 @@ KINDS = {
     "post_plant": "Post-plant lost",
     "retake": "Retake not made",
     "buy": "Buy",
+    "utility": "Utility",
 }
 FULL = "full buy"
 CHEAP = ("eco", "force/half buy")
@@ -158,6 +164,20 @@ def find(tl: Timeline, team: str, map_info=None, focus: str | None = None) -> li
             elif plant.team == opp and lost and us >= them and us > 0:
                 add(r, plant.t, "retake", ["retake"], [], plant.detail or "",
                     f"they planted {plant.detail or ''}, we were {us}v{them} and didn't defuse", 0.9, alive=[us, them])
+        # ---- 5.32: utility (only when the replay file gave this round's casts)
+        if r.casts:
+            ours_cast = sorted(t for p, ts in r.casts.items() if tl.team_of.get(p) == team for t in ts)
+            if deaths and r.attackers == team and (not ours_cast or ours_cast[0] > deaths[0].t):
+                first = deaths[0]
+                add(r, first.t, "utility", ["utility", "dry"], [], _where(map_info, first.x, first.y),
+                    "took the first fight on attack before any of us used an ability", 0.6, casts_before=0)
+            if lost:
+                for e in deaths:
+                    if tl.team_of.get(e.target) != team:
+                        continue
+                    if not any(t <= e.t for t in r.casts.get(e.target) or []):
+                        add(r, e.t, "utility", ["utility", "unused"], [e.target], _where(map_info, e.x, e.y),
+                            f"{names.get(e.target, '?')} died without having used any ability this round", 0.5)
         # ---- buys
         ours, theirs = r.buys.get(team, ""), r.buys.get(opp, "")
         if lost and ours == FULL and theirs in CHEAP:
@@ -179,3 +199,47 @@ def by_round(fs: list[dict]) -> dict[int, list[dict]]:
     for f in fs:
         out.setdefault(int(f["round"]), []).append(f)
     return out
+
+
+# ---------------------------------------------------------------------------- 5.32: rounds like this one
+HISTORY_MAX = 30                    # matches kept per player
+SIMILAR_MIN = 2                     # shown when the same thing happened in at least this many earlier matches
+
+
+def _key(f: dict) -> str:
+    return f"{f['kind']}|{f.get('where') or ''}"
+
+
+def _read(path: Path) -> list[dict]:
+    try:
+        d = json.loads(Path(path).read_text())
+        return d if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def with_history(path: Path, match_id: str, map_name: str, found: list[dict]) -> list[dict]:
+    """Marks each finding that also happened (same kind, same place) in earlier matches on this map: "also in 3 of
+    your last 8 matches on Ascent" (numbers.similar), then remembers this match's findings (this match again: replaced).
+    path: the player's findings_history.json."""
+    hist = [h for h in _read(path) if h.get("match_id") != match_id]
+    same_map = [h for h in hist if h.get("map") == map_name][-10:]
+    for f in found:
+        k = _key(f)
+        n = sum(1 for h in same_map if k in (h.get("keys") or []))
+        if n >= SIMILAR_MIN:
+            f.setdefault("numbers", {})["similar"] = [n, len(same_map)]
+            note = f" [also in {n} of your last {len(same_map)} matches on {map_name}]"
+            f["text"] = f.get("text", "") + note
+            if "line" in f:
+                f["line"] = f["line"] + note
+    hist.append({"match_id": match_id, "map": map_name, "at": int(time.time()),
+                 "keys": sorted({_key(f) for f in found})})
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(path).with_suffix(".tmp")
+        tmp.write_text(json.dumps(hist[-HISTORY_MAX:]))
+        tmp.replace(path)
+    except OSError:
+        pass
+    return found

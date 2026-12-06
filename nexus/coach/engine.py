@@ -217,6 +217,9 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
               team_playbook_path: Path | None = None) -> CoachReport:
     m = an.match
     found = findings_of(an, mode)
+    if notes_dir is not None:                      # 5.32: the same thing in earlier matches on this map
+        from ..analysis import findings as fnd
+        found = fnd.with_history(Path(notes_dir) / "findings_history.json", m.match_id, m.map_name, found)
     me = m.players[an.focus_puuid]
     team_label = f"team {an.team} on {m.map_name}"
     who = prompts.who(mode, f"{me.riot_id} ({me.agent})", team_label)

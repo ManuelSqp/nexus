@@ -55,6 +55,7 @@ class TRound:
     events: list[Event] = field(default_factory=list)
     buys: dict[str, str] = field(default_factory=dict)                 # team -> eco | force/half buy | … | pistol
     tracks: dict[str, list[Sample]] = field(default_factory=dict)     # puuid -> samples, sorted by time
+    casts: dict[str, list[float]] = field(default_factory=dict)       # 5.32: puuid -> ability cast times (replay file)
 
     def at(self, puuid: str, t: float, max_gap: float = 2.5) -> Sample | None:
         """The sample nearest to `t` (within `max_gap` seconds), or None: the position isn't known then."""
@@ -170,6 +171,9 @@ def from_analysis(an) -> Timeline:
             for k in ("allies", "players"):
                 for puuid, pts in ((o or {}).get(k) or {}).items():
                     paths.setdefault(idx, {})[puuid] = pts
+            if 0 <= idx < len(tl.rounds):                # 5.32: everyone's ability casts (replay file)
+                for c in (o or {}).get("casts") or []:
+                    tl.rounds[idx].casts.setdefault(str(c[1]), []).append(round(c[0] / 1000, 1))
         add_tracks(tl, source, paths)
     return tl
 
