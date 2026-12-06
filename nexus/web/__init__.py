@@ -609,7 +609,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 old_prefs = {}
             if f.get("lang") in i18n.LANGS:
                 prefs["lang"] = f.get("lang")
-            for k in ("home_seen", "home_prev", "notify", "lang", "avail"):     # 4.91: availability's view
+            for k in ("home_seen", "home_prev", "notify", "lang", "avail", "login_mail", "hide_online"):   # 4.91, 5.42
                 if old_prefs.get(k) and k not in prefs:
                     prefs[k] = old_prefs[k]
             from .ui import NAVS, WIDTHS
@@ -638,6 +638,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             except ValueError:
                 prefs = {}
             prefs["login_mail"] = bool(request.form.get("login_mail"))          # 5.9
+            prefs["hide_online"] = not request.form.get("show_online")            # 5.42: who's online
             store.update_user(g.user.id, display_name=request.form["display_name"].strip()[:40], email=email,
                               prefs=json.dumps(prefs))
             flash("Saved.", "ok")
@@ -660,6 +661,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from .push import KINDS, available as push_ok, wants
         return render_template("account.html", navs=NAVS, widths=WIDTHS, push_kinds=KINDS, push_ok=push_ok(),
                                login_mail=wants_login_mail(g.user),
+                               hide_online=__import__("nexus.web.online", fromlist=["hidden"]).hidden(g.user),
                                passkey_n=len(app.extensions["nexus"]["passkeys_of"](g.user.id)),
                                my_profiles=store.profiles(g.user.id),
                                push_on={k: wants(g.user, k) for k in KINDS}, push_devices=len(store.push_subs(g.user.id)), usage=usage, vod_root=vod_root(g.user), styles=STYLES, animations=ANIMATIONS,
@@ -1725,6 +1727,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_accounts(app, store, admin_required, log_in)
     register_two_factor(app, store, admin_required, log_in)  # 5.6: two-factor login
     register_security(app, store, admin_required)           # 5.8: the security log, two-factor for admins
+    from .online import register as register_online
+    register_online(app, store)                              # 5.42: who's online
     from .security import install_headers
     install_headers(app)                                     # 5.39: security headers on every answer
     from .quality import register as register_quality       # 5.11: label matches, score the coach

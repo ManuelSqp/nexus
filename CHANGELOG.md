@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.42.0
+- **Who's online, for everyone.** The menu now shows *● 3 online* under the logo; a click lists who's online, with the
+  teams you share with each. Online means Nexus is open and in front (a page or the app) in the last 5 minutes; a tab in
+  the background doesn't count. Before, only admins saw a number on the overview.
+- *Account › Show others when I'm online* (on by default): untick it and you're left off the others' list; you still
+  see them.
+
 ## 5.41.1
 - **Tests: no more failing date.** One test (the Sunday team report's week ahead) relied on the built-in Premier stage
   V26A6, whose playoffs ended on 6 December 2026, so it failed on every run from that day. It now sets up a stage around

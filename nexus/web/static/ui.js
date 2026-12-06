@@ -273,3 +273,36 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => tieLabels(document));
   else tieLabels(document);
 })();
+
+// 5.42: who's online (web/online.py): the count in the menu, the list on a click. Asks every minute while the page is
+// in front, which also keeps you counted as online; a hidden tab doesn't ask.
+(function () {
+  const btn = document.getElementById('online-btn'), pop = document.getElementById('online-pop'), n = document.getElementById('online-n');
+  if (!btn || !pop || !n) return;
+  let data = null;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  function draw() {
+    if (!data) return;
+    n.textContent = String(data.n);
+    pop.innerHTML = data.people.map(p => `<div class="op"><span class="odot" aria-hidden="true"></span><span><b>${esc(p.name)}</b>${p.you ? ' <span class="muted">(you)</span>' : ''}${p.hidden ? `<small>${esc('Hidden from the others (Account)')}</small>` : (p.teams.length ? `<small>${esc(p.teams.join(', '))}</small>` : '')}</span></div>`).join('')
+      + `<div class="op-note">${esc('Online: Nexus open in the last ' + data.minutes + ' minutes.')}</div>`;
+    pop.querySelectorAll('b, small').forEach(el => el.setAttribute('translate', el.tagName === 'B' ? 'no' : 'yes'));
+  }
+  async function load() {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const r = await fetch('/api/online', {credentials: 'same-origin', headers: {Accept: 'application/json'}});
+      if (r.ok) { data = await r.json(); draw(); }
+    } catch (e) {}
+  }
+  function close() { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (pop.hidden) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); load(); } else close();
+  });
+  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { close(); btn.focus(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+  load();
+  setInterval(load, 60000);
+})();
