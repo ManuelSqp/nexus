@@ -206,9 +206,22 @@ def export_user(store, user, dest: Path) -> dict:
             z.writestr(f"teams/{t.id}-{t.name}/team.json", json.dumps(_redact_team(row), indent=1, ensure_ascii=False))
             counts["files"] += _add_tree(z, store.data_dir / "teams" / str(t.id), f"teams/{t.id}-{t.name}/files")
         z.writestr("notifications.json", json.dumps(store.inbox(user.id, 1000), indent=1, ensure_ascii=False, default=str))
+        from .. import docstore                          # 5.38: your aim routines, keys and sandbox, and what you shared by code
+        for rel in (f"aim/user-{user.id}.json", f"aim/keys-{user.id}.json", f"sandbox/user-{user.id}.json"):
+            doc = docstore.read(store.data_dir / rel, None)
+            if doc is not None:
+                z.writestr(f"practice/{rel.split('/')[-1]}", json.dumps(doc, indent=1, ensure_ascii=False))
+                counts["files"] += 1
+        from ..stats import routinecodes
+        shared = {"routines": {c: r for c, r in routinecodes._codes(store.data_dir).items() if r.get("uid") == user.id}}
+        from ..stats import myspots
+        shared["spots"] = {c: r for c, r in myspots._codes(store.data_dir).items() if r.get("uid") == user.id}
+        if shared["routines"] or shared["spots"]:
+            z.writestr("practice/shared-codes.json", json.dumps(shared, indent=1, ensure_ascii=False))
         z.writestr("README.txt", "Your data from Nexus.\n\naccount.json: your account (no password).\nplayers/: each player, "
                    "the files Nexus keeps for it (games, stats, practice, notes) and the data of its coaching reports.\n"
-                   "teams/: the teams you own and their files (plans, strats, notes, availability). Discord webhook "
+                   "practice/: your aim routines, keys and sandbox, and the routines and spots you shared by code.\n"
+                   "teams/: the teams you own and their files (plans, strats, notes, availability, playbook). Discord webhook "
                    "addresses and bot settings are left out: they're keys to the team's Discord.\n"
                    "Videos and clips are left out (too big); they're on the server or in your Medal folder.\n")
     return counts

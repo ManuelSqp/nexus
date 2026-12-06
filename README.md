@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.37.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.38.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -682,6 +682,9 @@ so coaching them can fail.
 - Forgotten admin password: run
   `python -c "from nexus.web.store import Store; s=Store('data'); s.set_password(s.user_by_name('user').id, 'new-password')"`
   in the project folder.
+
+- **Storage by account and team** (5.38, *Overview › Disk*, admins): who uses the space, the biggest first. *Download
+  my data* (Account) also has your aim routines, keys and sandbox and what you shared by code since 5.38.
 
 Only open the app on your LAN or behind your reverse proxy (with HTTPS). It
 holds your API key(s) and serves the uploaded VODs.
