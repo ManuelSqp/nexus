@@ -4,6 +4,23 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.55.0
+- **Reaction.** *Practice › Game sense › Reaction*: click the moment the box turns green, five tries, the median
+  counts; your best, your last 10 against the 10 before, and your sessions.
+- **High contrast.** *Account › Look & feel › Contrast*: brighter text, stronger lines, no faint grey; or *like your
+  system* (when it asks for more contrast).
+- **Win chance in review evenings.** Every kill of a round shows your chance to win the round after it (from the
+  players alive and the spike), and the round's biggest swing is marked.
+- **Head-to-head.** On *Premier › Division* and an opponent's page: your earlier results against them.
+- **Stand-ins by role.** When a starter can't play, the suggested stand-ins also weigh how well they fit his team role
+  (Entry, Lurker, …), shown next to each one.
+- **Mood and comms against results.** The check-in page shows how often you won when comms and mood were rated 4–5
+  and when not, for the team and for each player's own mood.
+- **Drills for your role.** *Aim on maps* links the drills that fit your team role (set on Roles, or what your games
+  fit best).
+- **Tonight's agenda.** The review evening page lists what the week says is worth a few minutes: each starter's
+  mistake that keeps coming back, roles that may fit better, and the strat book and playbook changes.
+
 ## 5.54.0
 - **Rank goal.** *Progress › Rank over time*: pick a rank (and a day if you like); it shows the points to go and how
   many ranked games that is at your pace (your last 20), and per day until the day.

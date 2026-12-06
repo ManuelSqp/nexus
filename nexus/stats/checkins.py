@@ -159,3 +159,29 @@ def team_facts(data: dict, names: dict[int, str], last: int = 10) -> dict | None
     if c:
         out["caller"] = f"{c['label']} ({c['votes']} of {c['total']} votes)"
     return out
+
+
+def mood_results(data: dict, results: dict[str, float]) -> dict | None:
+    """5.55: do you win more when comms and mood were good? data: the check-ins; results: {match id: won 1 / 0 / 0.5}.
+    -> {"comms": [band], "mood": [band], "players": {pid: {"high": band, "low": band}}} with band = {label, n, won}
+    (4-5 is good, 1-3 the rest), from the team's average per match and each player's own answers."""
+    def band(label, ws):
+        return {"label": label, "n": len(ws), "won": round(100 * sum(ws) / len(ws)) if ws else None}
+    team = {"comms": ([], []), "mood": ([], [])}
+    per: dict[str, tuple[list, list]] = {}
+    for mid, ans in data.items():
+        if mid not in results or not isinstance(ans, dict):
+            continue
+        w = results[mid]
+        for k in ("comms", "mood"):
+            vals = [a.get(k) for a in ans.values() if isinstance(a, dict) and a.get(k)]
+            if vals:
+                team[k][0 if sum(vals) / len(vals) >= 4 else 1].append(w)
+        for pid, a in ans.items():
+            if isinstance(a, dict) and a.get("mood"):
+                per.setdefault(pid, ([], []))[0 if a["mood"] >= 4 else 1].append(w)
+    if not any(team[k][0] or team[k][1] for k in team):
+        return None
+    return {"comms": [band("4–5", team["comms"][0]), band("1–3", team["comms"][1])],
+            "mood": [band("4–5", team["mood"][0]), band("1–3", team["mood"][1])],
+            "players": {int(p): {"high": band("4–5", h), "low": band("1–3", lo)} for p, (h, lo) in per.items() if len(h) + len(lo) >= 3}}

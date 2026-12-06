@@ -7,6 +7,25 @@
   const REPLAY_JS = document.currentScript ? new URL('../replay.js', document.currentScript.src).pathname : '/replay.js';
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  // 5.55: the round's win chance (stats/winchance.py has the same numbers): players alive and the spike
+  const T = s => (window.vcT ? window.vcT(s) : s);
+  function winChance(att, dfn, planted) {
+    if (dfn <= 0) return 1;
+    if (att <= 0) return planted ? 0.55 : 0;
+    const x = 0.62 * (att - dfn) + (planted ? 0.9 : -0.1);
+    return 1 / (1 + Math.exp(-x));
+  }
+  function swings(r) {
+    const ps = r.plant && r.plant.t ? r.plant.t.split(':').reduce((a, b) => a * 60 + (+b || 0), 0) : null;
+    let us = Math.max(1, Object.keys(r.players || {}).length || 5), them = 5;
+    const ours = planted => { const p = r.side === 'attack' ? winChance(us, them, planted) : winChance(them, us, planted); return r.side === 'attack' ? p : 1 - p; };
+    return r.kills.map(k => {
+      const planted = ps !== null && (k.ms || 0) / 1000 >= ps, before = ours(planted);
+      if (k.ours) them = Math.max(0, them - 1); else us = Math.max(0, us - 1);
+      const after = ours(planted);
+      return {before: Math.round(100 * before), after: Math.round(100 * after), change: Math.round(100 * (after - before))};
+    });
+  }
   // a URL of this site only (a path, or the same origin): never javascript: or another host
   const local = u => { try { const x = new URL(String(u || ''), location.href); return x.origin === location.origin ? x.pathname + x.search : ''; } catch (e) { return ''; } };
   const icon = a => local(B.agent_icon).replace('__A__', encodeURIComponent(a));
@@ -117,9 +136,16 @@
     $('#kn').textContent = r.kills.length ? `${r.kills.length} kills` : '';
     // 4.74: where each of them was
     const at = w => (w ? ` <small>${esc(w)}</small>` : '');
-    $('#kills').innerHTML = r.kills.map(k => `<div class="${k.ours ? 'us' : 'them'}"><span class="t">${esc(k.t)}</span>
-        <span class="n">${ai(k.ka)}${esc(k.k)}${at(k.kw)}</span><span class="w">${esc(k.w)}</span><span class="n">${ai(k.va)}${esc(k.v)}${at(k.vw)}</span></div>`).join('')
+    const sw = swings(r);                       // 5.55: our win chance after each kill, the biggest swing marked
+    const big = sw.length ? sw.reduce((b, x, i) => (Math.abs(x.change) > Math.abs(sw[b].change) ? i : b), 0) : -1;
+    $('#kills').innerHTML = r.kills.map((k, i) => `<div class="${k.ours ? 'us' : 'them'}${i === big && Math.abs(sw[i].change) >= 15 ? ' swing' : ''}"><span class="t">${esc(k.t)}</span>
+        <span class="n">${ai(k.ka)}${esc(k.k)}${at(k.kw)}</span><span class="w">${esc(k.w)}</span><span class="n">${ai(k.va)}${esc(k.v)}${at(k.vw)}</span>
+        <span class="wc" title="${esc(T('Your chance to win the round'))}: ${sw[i].before}% → ${sw[i].after}%">${sw[i].after}%</span></div>`).join('')
       || '<p class="muted small" style="margin:0">No kills in this round.</p>';
+    if (big >= 0 && Math.abs(sw[big].change) >= 15) {
+      const k = r.kills[big];
+      $('#kills').insertAdjacentHTML('beforeend', `<p class="small" style="margin:6px 0 0"><b>${esc(T('Biggest swing'))}:</b> ${esc(k.k)} → ${esc(k.v)} (${esc(k.t)}), ${sw[big].before}% → ${sw[big].after}%</p>`);
+    }
     const ps = Object.entries(r.players);
     const U = r.util || null, uc = n => (U && U[n] ? ['C', 'Q', 'E', 'X'].map(k => U[n][k] ? `${k}${U[n][k] > 1 ? '×' + U[n][k] : ''}` : '').filter(Boolean).join(' ') || '–' : '');
     $('#ours').innerHTML = '<tr><th>Player</th><th>Weapon</th><th class="x">Kills</th><th class="x">Damage</th><th class="x">Buy</th>' + (U ? '<th>Utility</th>' : '') + '<th></th></tr>' +

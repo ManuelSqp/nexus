@@ -182,8 +182,8 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
     <div class="pl">{% for p in s.plan %}{% set off = s.missing|selectattr('name', 'equalto', p.name)|list %}<span class="{{ 'off' if off }}">{% if p.agent %}{{ ai(p.agent) }}{% endif %}{{ p.name }}{% if p.agent %} <span class="muted">{{ p.agent }}</span>{% endif %}</span>{% endfor %}</div>{% endif %}
     {% if s.notes %}<div class="small" style="margin-top:6px">{% for n in s.notes %}<span class="muted">{{ n.name }}:</span> {{ n.note }}{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
     {% for slot in s.missing %}
-    <div class="sub"><b>{{ slot.name }}</b> can't play{% if slot.agent %} ({{ slot.agent }}){% endif %}.
-      {% if slot.subs %}Who could: {% for c in slot.subs %}<b>{{ c.name }}</b> <span class="muted">{{ c.why }}{{ ', maybe' if c.state == 'maybe' }}</span>{{ '; ' if not loop.last }}{% endfor %}
+    <div class="sub"><b>{{ slot.name }}</b> can't play{% if slot.agent %} ({{ slot.agent }}){% endif %}{% if slot.team_role %} <span class="muted">· <span>{{ slot.team_role }}</span></span>{% endif %}.
+      {% if slot.subs %}Who could: {% for c in slot.subs %}<b>{{ c.name }}</b> <span class="muted">{{ c.why }}{{ ', maybe' if c.state == 'maybe' }}</span>{% if c.role_fit is not none %} <span class="pill" title="{{ slot.team_role }} fit (Roles)">{{ slot.team_role }} {{ c.role_fit }}</span>{% endif %}{{ '; ' if not loop.last }}{% endfor %}
       {% else %}{% set waiting = s.unknown|rejectattr('name', 'in', s.plan|map(attribute='name')|list)|list %}<span style="color:var(--red)">Nobody else said yes yet{% if waiting %}: {{ waiting|map(attribute='name')|join(', ') }} hasn't answered{% endif %}.</span>{% endif %}</div>
     {% endfor %}
   </section>

@@ -209,7 +209,27 @@ def register(app, store, sr, view_profile) -> None:
                                goals=goals, goal_ideas=goal_ideas, goal_fmt=dg.fmt,
                                match_teams=match_teams(p), prep=prep_maps(p),
                                range_roles=dr.RANGE_ROLES, range_secs=dr.RANGE_SECS, range_bots=dr.RANGE_BOTS,
-                               sidearms=dr.SIDEARMS, daily=daily_board(p))
+                               sidearms=dr.SIDEARMS, daily=daily_board(p), role_drills=role_drills(p))
+
+    def role_drills(p) -> dict | None:
+        """5.55: the drills for the player's team role: the one set on Roles, else the one his games fit best."""
+        role = None
+        for t in store.teams_for_user(g.user.id):
+            m = next((m for m in t.member_list if m.get("pid") == p.id), None)
+            if m:
+                role = next((r for r in m.get("roles") or [] if r in dr.ROLE_DRILLS), None)
+                if role:
+                    break
+        src = "set on Roles"
+        if role is None:
+            from ..stats.teamroles import metrics, scores
+            sc = scores(metrics(app.extensions["nexus"]["stats"].games(p.id).rows()))
+            cand = [r for r in dr.ROLE_DRILLS if r in sc and r != "Operator"]
+            if not cand:
+                return None
+            role = max(cand, key=lambda r: sc[r]["score"])
+            src = "what your games fit best"
+        return {"role": role, "src": src, "drills": [{"tab": a, "name": b, "why": c} for a, b, c in dr.ROLE_DRILLS[role]]}
 
     @app.get("/api/profiles/<int:pid>/aim/drills")
     def aim_drills_api(pid: int):

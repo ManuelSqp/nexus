@@ -211,6 +211,49 @@ def register(app, store, sr, get_team) -> None:
                               "id": e["id"]} for e in evs]}
     app.extensions["nexus"]["attendance"] = attendance
 
+    def agenda(t) -> list[dict]:
+        """5.55: tonight's agenda, from the week: each starter's mistake that keeps coming back, roles that may fit
+        better (day by day), what changed in the strat book and the playbook. -> [{what, items: [str]}]"""
+        from ..analysis import findings as fnd
+        from ..stats import roledays as rd
+        from ..stats.aggregate import filter_rows
+        out = []
+        habits, roles_ = [], []
+        for m in t.member_list:
+            if m.get("kind") != "starter":
+                continue
+            p = store.profile(m.get("pid"))
+            if p is None:
+                continue
+            rec = [x for x in fnd.recurring(store.profile_dir(p.id) / "notes" / "findings_history.json", top=3) if x["trend"] != "better"]
+            if rec:
+                x = rec[0]
+                habits.append(f"{p.name}: {x['label']}" + (f" ({x['where']}, {x['map']})" if x.get("where") else f" ({x['map']})")
+                              + f", {x['recent']} of the last matches")
+            br = rd.by_role({"label": p.name, "pid": p.id, "rows": filter_rows(sr.games(p.id).rows(), t.queue),
+                             "assigned": m.get("roles") or []})
+            if br["verdict"]:
+                v = br["verdict"]
+                roles_.append(f"{p.name}: {v['role']} may fit better than {v['from']} "
+                              f"(KAST {v['better']['kast']:.0%} instead of {v['now']['kast']:.0%})")
+        if habits:
+            out.append({"what": "What keeps coming back", "items": habits})
+        if roles_:
+            out.append({"what": "Roles to talk about", "items": roles_})
+        week = time.time() - 7 * 86400
+        log = [r for r in store.team_log(t.id, limit=200)
+               if datetime.fromisoformat(r["at"]).timestamp() >= week and r["kind"] in ("strats", "playbook")]
+        if log:
+            seen, items = set(), []
+            for r in log:
+                k = (r["what"], r["detail"])
+                if k in seen:
+                    continue
+                seen.add(k)
+                items.append(f"{r['what']}: {r['detail']}" if r["detail"] else r["what"])
+            out.append({"what": "Changed this week: go through it together", "items": items[:6]})
+        return out
+
     def state(t, ev: dict) -> dict:
         attend(t.id, ev)
         return {"current": ev.get("current", 1), "host": ev.get("host"), "finished": bool(ev.get("finished")),
@@ -327,7 +370,7 @@ def register(app, store, sr, get_team) -> None:
             return redirect(url_for("team_evening_session", tid=tid, sid=ev["id"]))
         pre = request.args.get("match", "")
         return render_template("team_evening.html", t=t, tab="evening", premier_status=None, evenings=evenings(tid)[:12],
-                               attendance=attendance(tid),
+                               attendance=attendance(tid), agenda=agenda(t),
                                matches=candidates(t), pre=pre if pipeline.valid_match_id(pre) else "")
 
     @app.get("/teams/<int:tid>/review-evening/<sid>")

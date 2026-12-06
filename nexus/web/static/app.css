@@ -414,3 +414,16 @@ kbd{font:600 12px/1 var(--font);padding:3px 6px;border-radius:5px;border:1px sol
 .team-online .tp .odot{width:7px;height:7px;box-shadow:none}.team-online .tp:not(.on) .odot{background:var(--faint)}
 .team-online .tp-plan{display:inline-flex;align-items:center;gap:6px}.team-online .tp-plan input[type=time]{padding:2px 6px;font-size:12px}
 .good{color:var(--win)}.bad{color:var(--red)}
+/* 5.55: high contrast (Account › Look & feel), and "like your system" when it asks for more contrast */
+body.hc{--muted:#d6dde8;--faint:#b8c2d0;--line:#6b7686;--line2:#8a95a5}
+html[data-theme="light"] body.hc{--muted:#1c2430;--faint:#2e3846;--line:#5d6878;--line2:#3e4858;--text:#000}
+body.hc .card,body.hc .btn{border-width:2px}body.hc a{text-decoration:underline;text-underline-offset:2px}
+body.hc :focus-visible{outline:3px solid #ffd400!important;outline-offset:2px}
+@media (prefers-contrast: more){
+  body.hc-auto{--muted:#d6dde8;--faint:#b8c2d0;--line:#6b7686;--line2:#8a95a5}
+  html[data-theme="light"] body.hc-auto{--muted:#1c2430;--faint:#2e3846;--line:#5d6878;--line2:#3e4858;--text:#000}
+  body.hc-auto .card,body.hc-auto .btn{border-width:2px}body.hc-auto a{text-decoration:underline;text-underline-offset:2px}
+  body.hc-auto :focus-visible{outline:3px solid #ffd400!important;outline-offset:2px}
+}
+/* 5.55: the round's win chance in a review evening */
+#kills .wc{margin-left:auto;font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--muted)}#kills .swing{outline:1px solid var(--amber);border-radius:6px}

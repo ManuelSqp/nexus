@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "_ui.html" as vc %}
+{# 5.55: the reaction-time test (web/reaction.py) #}
+{% block title %}Reaction · {{ p.riot_id }} · Nexus{% endblock %}
+{% block head %}<style>
+.rx-box{height:300px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:800;cursor:pointer;user-select:none;background:var(--panel2);border:1px solid var(--line2)}
+.rx-box.wait{background:#7a1d2a;color:#fff}.rx-box.go{background:#1f8f4e;color:#fff}.rx-box.early{background:var(--amber);color:#111}
+.rx-box small{display:block;font-size:14px;font-weight:500;margin-top:6px;opacity:.85}
+.rx-nums{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}.rx-nums b{font-size:22px;display:block}
+</style>{% endblock %}
+{% block content %}
+{{ vc.pagehead('Reaction', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
+   'Click the moment the box turns green: five tries, the median counts') }}
+<section class="card">
+  <div class="rx-box" id="rx" tabindex="0" role="button" aria-live="assertive">Click to start<small>Then wait for green. Too early costs the try.</small></div>
+  <div class="rx-nums"><div><span class="muted small">This round</span><b id="rx-now">–</b></div>
+    <div><span class="muted small">Tries</span><b id="rx-n">0/{{ tries }}</b></div>
+    {% if s.sessions %}<div><span class="muted small">Your best</span><b>{{ s.best }} ms</b></div>
+    <div><span class="muted small">Your last 10</span><b>{{ s.avg10 }} ms</b>{% if s.before %}<span class="small {{ 'good' if s.avg10 < s.before else 'bad' if s.avg10 > s.before else 'muted' }}">before {{ s.before }} ms</span>{% endif %}</div>{% endif %}</div>
+  <p class="small muted" style="margin:0">Your mouse, monitor and browser add a few milliseconds; compare yourself with yourself. Rested, most people land between 180 and 280 ms.</p>
+</section>
+{% if runs %}<section class="card" style="margin-top:14px">
+  <h2 style="margin-top:0">Your last sessions</h2>
+  <table class="small"><thead><tr><th>When</th><th>Median</th><th>Tries</th></tr></thead>
+    <tbody>{% for r in runs %}<tr><td>{{ r.at|epoch }}</td><td><b>{{ r.median }} ms</b></td><td class="muted">{{ r.ms|join(' · ') }}</td></tr>{% endfor %}</tbody></table>
+</section>{% endif %}
+<script>
+(function () {
+  const box = document.getElementById('rx'), now = document.getElementById('rx-now'), nEl = document.getElementById('rx-n');
+  const TRIES = {{ tries }}, api = {{ url_for('reaction_save', pid=p.id)|tojson }}, canSave = {{ 'true' if can_edit else 'false' }};
+  const T = s => (window.vcT ? vcT(s) : s);
+  let state = 'idle', timer = null, t0 = 0, times = [];
+  const show = (cls, big, small) => { box.className = 'rx-box ' + cls; box.innerHTML = `${big}<small>${small || ''}</small>`; };
+  function arm() {
+    state = 'wait'; show('wait', T('Wait for green…'));
+    timer = setTimeout(() => { state = 'go'; t0 = performance.now(); show('go', T('Click!')); }, 1200 + Math.random() * 2800);
+  }
+  async function finish() {
+    const sorted = times.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1];
+    state = 'done'; show('', `${med} ms`, T('median of your tries · click for another round'));
+    if (!canSave) return;
+    try { await fetch(api, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ms: times})}); } catch (e) {}
+  }
+  function press() {
+    if (state === 'idle' || state === 'done') { times = []; nEl.textContent = `0/${TRIES}`; arm(); return; }
+    if (state === 'wait') { clearTimeout(timer); state = 'early'; show('early', T('Too early'), T('click to try again')); return; }
+    if (state === 'early') { arm(); return; }
+    if (state === 'go') {
+      const ms = Math.round(performance.now() - t0);
+      times.push(ms); now.textContent = `${ms} ms`; nEl.textContent = `${times.length}/${TRIES}`;
+      if (times.length >= TRIES) { finish(); return; }
+      state = 'between'; show('', `${ms} ms`, T('click for the next try'));
+      return;
+    }
+    if (state === 'between') arm();
+  }
+  box.addEventListener('mousedown', e => { if (e.button === 0) press(); });
+  box.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(); } });
+})();
+</script>
+{% endblock %}

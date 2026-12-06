@@ -50,6 +50,12 @@
       </a>
       {% else %}<p class="muted small" style="margin:0">None yet.</p>{% endfor %}
     </section>
+    {% if agenda %}<section class="card" id="agenda">{# 5.55: tonight's agenda #}
+      <h2>Tonight's agenda</h2>
+      <p class="small muted" style="margin:-4px 0 8px">Besides the match: what the week says is worth a few minutes together.</p>
+      {% for a in agenda %}<p style="margin:8px 0 2px"><b>{{ a.what }}</b></p>
+        <ul class="small" style="margin:0">{% for x in a['items'] %}<li>{{ x }}</li>{% endfor %}</ul>{% endfor %}
+    </section>{% endif %}
     {% if attendance %}<section class="card" id="attendance">{# 5.51 #}
       <h2>Who came</h2>
       <p class="small muted" style="margin:-4px 0 8px">The review evenings of the last {{ attendance.weeks }} weeks: everyone who opened one while it ran.</p>
