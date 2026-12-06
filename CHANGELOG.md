@@ -4,6 +4,17 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.37.0
+- **Comms review finds round 1 itself.** Picking the recording and a match in it now fills *Round 1 starts at* with a
+  first guess. After transcribing, the review checks the start against the talk (people speak right after kills); when
+  the lines fit the kills clearly better elsewhere it says so, and *Use it* lines the review up again, without
+  transcribing again. *Round 1 starts somewhere else* does the same with a time you type.
+- **Your comms over time.** With two or more reviews, the comms page shows each one's words per round, quiet rounds and
+  calls before the first kill, and the last 3 against the ones before. For the whole team: the transcript doesn't tell
+  who speaks.
+- **Notifications** when a comms review is done (to whoever uploaded it) and when a model comparison is done (to whoever
+  started it), in the bell and as a push like a finished report.
+
 ## 5.36.0
 - **Share an aim routine with a code.** *Practice › Aim › Library*: *Share* on one of your routines gives it a code like
   `ABCD-EFGH` (with *Copy code*). A friend types it under *A routine from a friend* and gets a copy in their own

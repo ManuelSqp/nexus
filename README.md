@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.36.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.37.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1052,6 +1052,14 @@ Team › *Comms review* transcribes a voice-chat recording of a match on your se
 everyone's consent to the recording. The audio is deleted after transcribing unless you keep it.
 Since 5.28 the match list has everyone's matches in the team, and a recording with a time in its file name (Medal,
 OBS) or a known length finds the matches in it and says where the picked one starts: full-session recordings work.
+
+**Since 5.37:** pick the recording and a match in it, and *Round 1 starts at* is filled with a first guess. After
+transcribing, the review checks it against the talk: people speak right after kills, so if the lines fit the match's
+kills clearly better somewhere else, the review says so (*The talk lines up better with round 1 at 2:09*) and *Use it*
+lines it up again; *Round 1 starts somewhere else* does the same with a time you type. With two or more reviews, *Your
+comms over time* shows words per round, quiet rounds and calls before the first kill per review, and the last 3
+against the ones before (for the whole team: the transcript doesn't tell who speaks). Whoever uploaded it gets a
+notification when it's done; so does whoever started a model comparison (*Coach › Quality*).
 
 ### Findings and the quality check (5.11)
 
