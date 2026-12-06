@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.51.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.52.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1092,6 +1092,9 @@ Team › *Comms review* transcribes a voice-chat recording of a match on your se
 everyone's consent to the recording. The audio is deleted after transcribing unless you keep it.
 Since 5.28 the match list has everyone's matches in the team, and a recording with a time in its file name (Medal,
 OBS) or a known length finds the matches in it and says where the picked one starts: full-session recordings work.
+
+**Callouts and 3D (5.52):** the comms page lists per map the map's callout names you say, names from other maps and
+callouts nobody said; every transcript line and search hit links to that moment in the 3D replay.
 
 **Search (5.45):** *Search the comms* on the comms page finds every line in all the team's transcripts with all your
 words ("in quotes" keeps words together; case and accents don't matter), each with its map, round, time in the round

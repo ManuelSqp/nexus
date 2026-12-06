@@ -128,4 +128,23 @@
   {% else %}<p class="muted">Needs games with round data: press <i>Import</i> on Stats &amp; maps (older games are re-read from the cache automatically).</p>{% endif %}
 </section>
 {% endif %}
+{% if util %}{# 5.52: utility over the weeks #}
+<section class="card" id="utility-weeks" style="margin-top:14px">
+  <h2 style="margin-top:0">Utility over the weeks</h2>
+  <p class="small muted" style="margin:-4px 0 10px;max-width:85ch">Abilities per round and deaths in rounds you used none, from every game; and, from the reports
+    with a replay file, how much of your utility went out before the round's first fight.</p>
+  <div class="tablewrap"><table class="small">
+    <thead><tr><th>Week</th>{% for w in util.rows %}<th>{{ w.week.strftime('%d.%m.') }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><td>Abilities per round {% if util.trend == 'up' %}<span class="up">▲</span>{% elif util.trend == 'down' %}<span class="down">▼</span>{% endif %}</td>{% for w in util.rows %}<td>{{ '%.2f'|format(w.per_round) if w.per_round is not none else '–' }}</td>{% endfor %}</tr>
+      <tr><td>Deaths with no ability used</td>{% for w in util.rows %}<td>{{ w.dry_pct ~ '%' if w.dry_pct is not none else '–' }}</td>{% endfor %}</tr>
+      <tr><td class="muted">Games</td>{% for w in util.rows %}<td class="muted">{{ w.games or '–' }}</td>{% endfor %}</tr>
+    </tbody></table></div>
+  {% if util.reports %}
+  <h3 style="margin:14px 0 6px;font-size:14px">From reports with a replay file {% if util.pre_trend == 'up' %}<span class="up">▲</span>{% elif util.pre_trend == 'down' %}<span class="down">▼</span>{% endif %}</h3>
+  <div class="tablewrap"><table class="small"><thead><tr><th>Week</th><th>Reports</th><th>Abilities per round</th><th>Before the first fight</th><th>Deaths with nothing used, per match</th></tr></thead>
+    <tbody>{% for w in util.reports %}<tr><td>{{ w.week.strftime('%d.%m.') }}</td><td>{{ w.matches }}</td><td>{{ w.avg if w.avg is not none else '–' }}</td><td>{{ w.pre_pct ~ '%' if w.pre_pct is not none else '–' }}</td><td>{{ w.dry_deaths }}</td></tr>{% endfor %}</tbody></table></div>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

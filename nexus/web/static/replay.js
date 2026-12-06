@@ -596,7 +596,7 @@
   window.nexusMap3D.setLayer(layer);
   window.nexusMap3D.setOpt('labels', false);
   if (C.anims && window.nexusMap3D.anims) window.nexusMap3D.anims(C.anims);
-  loadRound(C.start);
+  loadRound(C.start, C.start_t || 0);           // 5.52: ?t= a moment of the round (from a comms line)
   loadComments();
   setMode('free');
   window.nexusReplay = {state: () => ({round: S.round, t: S.t, mode: S.mode, cam: S.mode, follow: S.follow, playing: S.playing, ui: S.ui,

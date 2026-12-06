@@ -7,6 +7,8 @@ the recording round 1 starts. Per round: what was said, how much, and whether a 
 Recording people needs everyone's consent (in Switzerland Art. 179bis StGB): the upload asks for it every time."""
 from __future__ import annotations
 
+import re
+
 QUIET_WORDS = 3          # fewer words than this in a round: a quiet round
 MODEL = "small"
 
@@ -141,8 +143,54 @@ def search(reviews: list[dict], query: str) -> list[dict]:
             for line in r.get("lines") or []:
                 text = line.get("text") or ""
                 if all(t in _norm(text) for t in terms):
-                    out.append({"id": d["id"], "map": d.get("map", ""), "created": d.get("created") or 0,
+                    out.append({"id": d["id"], "map": d.get("map", ""), "created": d.get("created") or 0, "match_id": d.get("match_id", ""),
                                 "round": r.get("number"), "won": r.get("won"), "t": line.get("t"), "text": text.strip()})
                     if len(out) >= SEARCH_MAX:
                         return out
+    return out
+
+# ---------------------------------------------------------------- 5.52: the callouts in your comms
+GENERIC_MAPS = 3          # a name on this many maps or more is generic (main, site, mid, heaven…)
+
+
+def callout_names(maps: dict[str, list[str]]) -> dict[str, set[str]]:
+    """{map: [region names from valorant-api]} -> {map: {lowercase names}} without "spawn"."""
+    return {m: {n.lower() for n in names if n and n.lower() != "spawn"} for m, names in maps.items()}
+
+
+def _words(text: str) -> str:
+    return " " + " ".join(re.findall(r"[a-z0-9]+", _norm(text))) + " "
+
+
+def callout_use(reviews: list[dict], names: dict[str, set[str]]) -> list[dict]:
+    """Per map with a finished review: the callouts said (and how often) and names said that belong to other maps only
+    ("hookah" on Ascent). -> [{map, reviews, used: [(name, n)], foreign: [(name, n, [maps])], unused: [names]}]"""
+    from collections import Counter
+    count = Counter(n for ns in names.values() for n in ns)
+    generic = {n for n, k in count.items() if k >= GENERIC_MAPS}
+    out = []
+    by_map: dict[str, list[dict]] = {}
+    for d in reviews:
+        if d.get("status") == "done" and d.get("map"):
+            by_map.setdefault(d["map"], []).append(d)
+    for mp, ds in sorted(by_map.items()):
+        own = names.get(mp, set())
+        text = "".join(_words(ln.get("text", "")) for d in ds for r in d.get("rounds") or [] for ln in r.get("lines") or [])
+        said = lambda n: len(re.findall(rf"(?<= ){re.escape(n)}(?= )", text))   # noqa: E731
+        used = Counter({n: said(n) for n in own})
+        foreign = []
+        for other, ns in names.items():
+            if other == mp:
+                continue
+            for n in ns - own - generic:
+                k = said(n)
+                if k:
+                    foreign.append((n, k, other))
+        merged: dict[str, list] = {}
+        for n, k, other in foreign:
+            merged.setdefault(n, [k, []])[1].append(other)
+        out.append({"map": mp, "reviews": len(ds),
+                    "used": [(n, k) for n, k in used.most_common() if k],
+                    "foreign": sorted(((n, v[0], sorted(v[1])) for n, v in merged.items()), key=lambda x: -x[1]),
+                    "unused": sorted(n for n in own - generic if not used[n])})
     return out

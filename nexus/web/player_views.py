@@ -85,7 +85,19 @@ def register(app, store, sr, helpers: dict) -> None:
                                postplant=pp, n_full=len(full), n_v3=v3, n=len(rows),
                                rank=rk.summary(pts), rank_chart=rk.chart(pts), rank_src=rank_src,
                                when=__import__("nexus.stats.sessions", fromlist=["analyse"]).analyse(rows),
-                               reports={j.match_id: j.id for j in reversed(store.jobs(pid, 500)) if j.status == "done"} if can_edit else {})
+                               reports={j.match_id: j.id for j in reversed(store.jobs(pid, 500)) if j.status == "done"} if can_edit else {},
+                               util=util_weeks(p, rows))
+
+    def util_weeks(p, rows) -> dict | None:
+        """5.52: utility over the weeks: from every game, and from the reports with a replay file."""
+        from ..stats import utilweek
+        from .utilreports import report_utilities
+        wk = utilweek.from_rows(rows)
+        rp = utilweek.from_reports(report_utilities(store, p.id), p.name)
+        if not any(w["games"] for w in wk) and not rp:
+            return None
+        return {"rows": wk, "reports": rp, "trend": utilweek.trend([w["per_round"] for w in wk]),
+                "pre_trend": utilweek.trend([w["pre_pct"] for w in rp])}
 
     # ------------------------------------------------------------------ quiz
     @app.route("/profiles/<int:pid>/quiz", methods=["GET", "POST"])
