@@ -284,7 +284,7 @@
   function draw() {
     if (!data) return;
     n.textContent = String(data.n);
-    pop.innerHTML = data.people.map(p => `<div class="op"><span class="odot" aria-hidden="true"></span><span><b>${esc(p.name)}</b>${p.you ? ' <span class="muted">(you)</span>' : ''}${p.hidden ? `<small>${esc('Hidden from the others (Account)')}</small>` : (p.teams.length ? `<small>${esc(p.teams.join(', '))}</small>` : '')}</span></div>`).join('')
+    pop.innerHTML = data.people.map(p => `<div class="op"><span class="odot" aria-hidden="true"></span><span><b>${esc(p.name)}</b>${p.you ? ' <span class="muted">(you)</span>' : ''}${p.playing ? ' 🎮' : ''}${p.hidden ? `<small>${esc('Hidden from the others (Account)')}</small>` : (p.teams.length ? `<small>${esc(p.teams.join(', '))}</small>` : '')}</span></div>`).join('')
       + `<div class="op-note">${esc('Online: Nexus open in the last ' + data.minutes + ' minutes.')}</div>`;
     pop.querySelectorAll('b, small').forEach(el => el.setAttribute('translate', el.tagName === 'B' ? 'no' : 'yes'));
   }
@@ -321,7 +321,7 @@
       const d = await r.json();
       const others = d.people.filter(p => p.online && !p.you).length;
       const pl = d.plan;                                   // 5.51: a review planned for later today
-      box.innerHTML = d.people.map(p => `<span class="tp${p.online ? ' on' : ''}" title="${esc(p.online ? 'online' : 'offline')}"><span class="odot" aria-hidden="true"></span><span translate="no">${esc(p.name)}</span>${p.plays && p.plays !== p.name ? ` <span class="muted" translate="no">(${esc(p.plays)})</span>` : ''}${p.you ? ' <span class="muted">(you)</span>' : ''}</span>`).join('')
+      box.innerHTML = d.people.map(p => `<span class="tp${p.online ? ' on' : ''}" title="${esc(p.online ? 'online' : 'offline')}"><span class="odot" aria-hidden="true"></span><span translate="no">${esc(p.name)}</span>${p.plays && p.plays !== p.name ? ` <span class="muted" translate="no">(${esc(p.plays)})</span>` : ''}${p.you ? ' <span class="muted">(you)</span>' : ''}${p.playing ? ` <span class="tp-game" title="${p.match_at ? 'In a match since ' + new Date(p.match_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : 'VALORANT is running'}">🎮${p.match_at ? ' ' + new Date(p.match_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : ''}</span>` : ''}</span>`).join('')
         + (others ? ` <button type="button" class="btn sm ghost" id="review-now">Review now?</button>` : '')
         + (pl ? ` <span class="tp-plan"><b>Review at ${esc(pl.time)}</b> <span class="muted">${pl.yes.length} yes${pl.no.length ? ` · ${pl.no.length} no` : ''}</span>
               <button type="button" class="btn sm ${pl.mine === 'yes' ? 'primary' : 'ghost'}" data-ans="yes">Yes</button><button type="button" class="btn sm ${pl.mine === 'no' ? 'primary' : 'ghost'}" data-ans="no">No</button></span>`

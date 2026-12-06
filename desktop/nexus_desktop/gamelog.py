@@ -71,3 +71,33 @@ def read(base: Path | None = None) -> list[dict]:
     items = [{"id": k, "at": v} for k, v in out.items()]
     items.sort(key=lambda x: x["at"] or "")
     return items[-MAX_IDS:]
+
+
+# 5.56: is VALORANT running right now? Only from when its log file was last written (VALORANT writes it all the time
+# while it runs) and the newest match ID in it: the same file as above, read the same way, nothing else.
+RUNNING_S = 120            # written in the last 2 minutes: the game is running
+MATCH_S = 50 * 60          # a match ID seen in the last 50 minutes, the game still running: probably in that match
+
+
+def state(base: Path | None = None, now: float | None = None) -> dict:
+    """{"running": bool, "match_at": the newest match ID's time (epoch, the log's clock) or None}."""
+    import time
+    from datetime import datetime
+    now = now or time.time()
+    fs = files(base)
+    if not fs:
+        return {"running": False, "match_at": None}
+    try:
+        running = now - fs[0].stat().st_mtime <= RUNNING_S
+    except OSError:
+        running = False
+    match_at = None
+    if running:
+        ids = parse(_tail(fs[0]))
+        if ids and ids[-1]["at"]:
+            try:
+                t = datetime.fromisoformat(ids[-1]["at"]).timestamp()
+                match_at = t if now - t <= MATCH_S else None
+            except ValueError:
+                match_at = None
+    return {"running": running, "match_at": match_at}

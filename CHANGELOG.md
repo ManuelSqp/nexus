@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.56.0
+- **Playing now.** With the Nexus app for Windows (*This PC › Show my team when I'm playing VALORANT*), the team's
+  online list shows 🎮 while VALORANT runs on your PC, and since when your current match runs. The app only looks at
+  when VALORANT's own log file was last written and the newest match ID in it: no game memory, no Riot Client.
+- **Warm-up when VALORANT starts.** *This PC › Open my warm-up when VALORANT starts* (off by default): the app opens
+  your warm-up the moment the game starts.
+- **Sens and crosshair changes.** Nexus keeps each change of your VALORANT sens or crosshair (the app sends them when
+  they change) and *Aim insights* shows your 15 games before and after each: ACS, K/D, KAST and headshots.
+
 ## 5.55.0
 - **Reaction.** *Practice › Game sense › Reaction*: click the moment the box turns green, five tries, the median
   counts; your best, your last 10 against the 10 before, and your sessions.

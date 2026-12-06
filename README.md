@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.55.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.56.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -326,6 +326,9 @@ uploads them, so the recording is picked already on the match's coach page. You 
 website; the app then gets its own key for that PC (*Account › Nexus app for Windows* lists and removes them).
 Install it with `nexus-setup.exe` from the releases; it has the same version as Nexus and updates itself.
 Uploaded clips no report used are deleted after 14 days (`companion_keep_days`).
+Since 5.56 the app can show your team 🎮 while VALORANT runs (from when VALORANT's log file was last written, nothing
+else), open your warm-up when the game starts (off by default), and *Aim insights* shows your games before and after
+each sens or crosshair change.
 
 **Access tokens (5.48):** *Account › Access tokens* makes read-only keys for your own scripts (Home Assistant, a stream
 overlay, …). A script sends `Authorization: Bearer nx_…` and gets JSON from `GET /api/v1/me` (your players and teams),

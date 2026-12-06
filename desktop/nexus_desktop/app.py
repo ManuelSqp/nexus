@@ -31,7 +31,9 @@ OLD_RUN_VALUE = "valcoach companion"          # the autostart entry up to 4.4
 UPDATE_EVERY_S = 24 * 3600
 BG = "#0e131b"
 SWITCHES = ("put_playlists", "send_scores", "upload_matches", "send_replays", "send_game_settings", "send_game_log", "autostart",
-            "check_updates", "notify")
+            "check_updates", "notify", "send_playing", "warmup_on_start")
+GAME_WATCH_S = 30                       # 5.56: how often the app looks at VALORANT's log file's time
+PLAYING_EVERY_S = 120                   # … and tells Nexus while it runs
 NOTIFY_EVERY_S = 60                     # 4.92: how often the app asks the server for new notifications
 
 
@@ -498,6 +500,42 @@ class App:
         except Exception:
             pass
 
+    def game_loop(self) -> None:
+        """5.56: VALORANT starting or stopping (from its log file's time, gamelog.state): tells Nexus ("playing now"
+        for the team) and, when switched on, opens your warm-up when the game starts."""
+        from . import gamelog
+        was, sent_at = False, 0.0
+        while not self.quitting:
+            try:
+                st = gamelog.state()
+            except Exception:
+                st = {"running": False, "match_at": None}
+            now = time.time()
+            if st["running"] and not was:
+                self.on_game_start()
+            if self.logged_in() and self.s.send_playing and (st["running"] != was or (st["running"] and now - sent_at >= PLAYING_EVERY_S)):
+                try:
+                    self.api.send_playing(st["running"], st["match_at"])
+                    sent_at = now
+                except Exception:
+                    pass
+            was = st["running"]
+            time.sleep(GAME_WATCH_S)
+
+    def on_game_start(self) -> None:
+        if not (self.s.warmup_on_start and self.logged_in() and self.s.player_id and self.window):
+            return
+        try:
+            self.window.load_url(f"{self.s.server.rstrip('/')}/profiles/{int(self.s.player_id)}/aim#warmup")
+            self.window.show()
+        except Exception:
+            pass
+        if self.tray and self.s.notify:
+            try:
+                self.tray.notify("VALORANT started: your warm-up is open in Nexus.", TITLE)
+            except Exception:
+                pass
+
     def notify_loop(self) -> None:
         while not self.quitting:
             self.check_inbox()
@@ -551,6 +589,7 @@ class App:
         self.tray = self._tray()
         threading.Thread(target=self.loop, daemon=True).start()
         threading.Thread(target=self.notify_loop, daemon=True, name="notify").start()
+        threading.Thread(target=self.game_loop, daemon=True, name="game").start()
         storage = config.folder() / "webview"
         storage.mkdir(parents=True, exist_ok=True)
         webview.start(private_mode=False, storage_path=str(storage))
