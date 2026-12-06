@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.41.1** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.42.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -683,6 +683,9 @@ so coaching them can fail.
   `python -c "from nexus.web.store import Store; s=Store('data'); s.set_password(s.user_by_name('user').id, 'new-password')"`
   in the project folder.
 
+- **Who's online** (5.42): the menu shows *● 3 online* for everyone; a click lists who, with the teams you share.
+  Online means Nexus is open and in front in the last 5 minutes. *Account › Show others when I'm online* (on by
+  default) hides you from the list; you still see the others.
 - **Storage by account and team** (5.38, *Overview › Disk*, admins): who uses the space, the biggest first. *Download
   my data* (Account) also has your aim routines, keys and sandbox and what you shared by code since 5.38.
 

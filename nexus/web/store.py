@@ -803,6 +803,11 @@ class Store:
     def touch_user(self, uid: int) -> None:
         self._exec("UPDATE users SET last_seen = ? WHERE id = ?", (now(), uid))
 
+    def online_users(self, minutes: int = 5) -> list["User"]:
+        """5.42: the accounts active in the last `minutes` (web/online.py decides who shows)."""
+        cut = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat(timespec="seconds")
+        return [_load(User, r) for r in self._all("SELECT * FROM users WHERE last_seen >= ? AND disabled = 0 ORDER BY id", (cut,))]
+
     def online_count(self, minutes: int = 5) -> int:
         cut = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat(timespec="seconds")
         return int(self._all("SELECT COUNT(*) AS n FROM users WHERE last_seen >= ? AND disabled = 0", (cut,))[0]["n"])
