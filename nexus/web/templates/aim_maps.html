@@ -58,17 +58,28 @@
     <button class="btn primary">Start the range</button>
   </form>
 </section>
-{# 5.47: the daily range challenge: the same map, settings and enemies for everyone today #}
+{# 5.47: the daily range challenge: the same map, settings and enemies for everyone today; 5.50: the gun of the day,
+   your streak, the last days' winners, each run to watch from above, and challenge codes #}
 {% if daily %}
 <section class="card am-warm" id="am-daily">
-  <div><b>Today's range challenge</b> <b class="pill" translate="no">{{ daily.map }}</b> <span class="muted small">Everyone gets the same map and the same enemies today: one minute with the Vandal, three at once, and they shoot back (Gold). Your best session counts.</span></div>
+  <div><b>Today's range challenge</b> <b class="pill" translate="no">{{ daily.map }}</b> <b class="pill" translate="no">{{ daily.gun }}</b>
+    {% if daily.streak %}<span class="pill done" title="Days in a row you played the challenge">🔥 <span>{{ daily.streak }} days in a row</span></span>{% endif %}
+    <span class="muted small">Everyone gets the same map, gun and enemies today: one minute, three enemies at once, and they shoot back (Gold). Your best session counts.</span></div>
   <p class="row" style="gap:8px;margin:8px 0"><a class="btn primary" href="{{ daily.url }}">Play today's challenge</a></p>
   {% if daily.rows %}
   <table class="small" aria-label="Today's challenge: your players and your teams">
-    <thead><tr><th>#</th><th>Player</th><th>Kills</th><th>Deaths</th><th>Median time to kill</th></tr></thead>
-    <tbody>{% for r in daily.rows %}<tr><td>{{ loop.index }}</td><td><span translate="no">{{ r.name }}</span>{% if r.you %} <span class="you">you</span>{% endif %}</td><td>{{ r.kills }}</td><td>{{ r.deaths }}</td><td>{{ '%.2f s'|format(r.ttk) if r.ttk is not none else '–' }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>#</th><th>Player</th><th>Kills</th><th>Deaths</th><th>Median time to kill</th><th></th></tr></thead>
+    <tbody>{% for r in daily.rows %}<tr><td>{{ loop.index }}</td><td><span translate="no">{{ r.name }}</span>{% if r.you %} <span class="you">you</span>{% endif %}</td><td>{{ r.kills }}</td><td>{{ r.deaths }}</td><td>{{ '%.2f s'|format(r.ttk) if r.ttk is not none else '–' }}</td>
+      <td>{% if r.watch and not r.you %}<a class="small" href="{{ r.watch }}">Watch from above</a>{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
   {% else %}<p class="muted small">Nobody from your teams played it yet today.</p>{% endif %}
+  {% if daily.past %}<details style="margin-top:8px"><summary class="small">The last days' winners</summary>
+    <ul class="small" style="margin:6px 0 0">{% for d in daily.past %}<li>{{ d.day.strftime('%d.%m.') }} <span translate="no">{{ d.map }}</span>: <b translate="no">{{ d.winner.name }}</b> <span>{{ d.winner.kills }} kills</span> <span class="muted">(<span>{{ d.players }} played</span>)</span></li>{% endfor %}</ul>
+  </details>{% endif %}
+  <form method="get" action="{{ url_for('aim_challenge_enter', pid=p.id) }}" class="row" style="gap:8px;align-items:end;margin-top:10px">
+    <label class="small" style="display:flex;flex-direction:column;gap:3px">A friend's challenge code<input name="code" maxlength="6" placeholder="K7Q2XM" required pattern="[A-Za-z2-9]{6}" style="text-transform:uppercase;width:9em" translate="no"></label>
+    <button class="btn sm">Play it</button>
+  </form>
 </section>
 {% endif %}
 {% endif %}

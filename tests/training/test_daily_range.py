@@ -51,16 +51,16 @@ def test_daily_page_and_board(app, synthetic):  # noqa: F811
     dy = dr.daily(["Testmap"], datetime.date.today())
     assert b["mode"] == "range" and b["map"] == "Testmap" and b["drill"]["id"] == dr.DAILY_ID
     assert b["opts"]["seed"] == dy["seed"] and b["opts"]["secs"] == 60 and b["opts"]["bots"] == 3 and b["opts"]["skill"] == "gold"
-    assert b["gun"]["name"] == "Vandal" and b["sidearm"]["name"] == "Classic"
+    assert b["gun"]["name"] == dy["gun"] and b["sidearm"]["name"] == "Classic"        # 5.50: the gun of the day
     r = c.post(b["runs_api"], json={"kind": "range", "reps": [0.5, 0.7], "detail": {"kills": 2, "deaths": 1}})
     assert r.status_code == 200
     page = c.get(f"/profiles/{pid}/aim/maps").data.decode()
     sec = page.split('id="am-daily"', 1)[1].split("</section>", 1)[0]
     assert '<span class="you">you</span>' in sec and "<td>2</td><td>1</td><td>0.70 s</td>" in sec
-    # the normal range: no seed, and strict stopping now gets there
+    # the normal range: a seed of its own (5.50: to send as a challenge), and strict stopping now gets there
     b = json.loads(c.get(f"/profiles/{pid}/aim/range/testmap?strict=1").data.decode()
                    .split("window.NEXUS_MAP3D = ", 1)[1].split(";</script>", 1)[0])
-    assert "seed" not in b["opts"] and b["opts"]["strict"] is True
+    assert b["opts"]["seed"] != dy["seed"] and b["opts"]["strict"] is True
 
 
 def test_daily_without_maps(app):
@@ -74,8 +74,8 @@ def test_script():
     js = (ROOT / "nexus/web/static/drill.js").read_text()
     for x in ("let rnd = Math.random;", "const pick = a => a[Math.floor(rnd() * a.length)];",
               "if (O.seed) rnd = seeded((O.seed + S.range.n * 7919) | 0);", "function rangeRecord()",
-              "rec.me.push([S.t, S.me.x, S.me.z, S.yaw, S.me.y]);", "function rangeReplay()",
-              "if (RANGE && S.range && S.range.rec) rangeReplay();", "const to = V().plan(bg.getContext('2d'), box, W, H, y);",
+              "rec.me.push([S.t, S.me.x, S.me.z, S.yaw, S.me.y]);", "function replayView(host, rec, marks, title)",
+              "const to = V().plan(bg.getContext('2d'), box, W, H, y);",
               "at: zoneOf(p[0], p[1], p[2]), t: S.t});"):
         assert x in js, x
     m3 = (ROOT / "nexus/web/static/map3d.js").read_text()

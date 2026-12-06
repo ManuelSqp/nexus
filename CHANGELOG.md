@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.50.0
+- **Daily challenge, more of it.** A gun of the day (Sheriff, Phantom, Vandal, Spectre, Operator, Vandal, Guardian
+  from Monday), your streak of days in a row, the last days' winners, and a link to watch each teammate's best run
+  from above. A push (*Range challenge*) when a teammate beats your score today (once a day), and at 21:30 the day's
+  best of the team on its Discord. The challenge is on the team's aim board and counts in the monthly report.
+- **Watch your range sessions again.** The last 30 range sessions are kept from above; before you start, pick one of
+  your last sessions on the map, or *Where you die on this map* for all their deaths at once.
+- **Challenge a friend.** After a range session, *Make a code*: whoever enters the 6-letter code (Aim on maps) plays
+  exactly that session, the same map, settings and enemies, and everyone who did sees the table.
+
 ## 5.49.0
 - **Roles day by day.** *Team › Roles › Day by day*: for every day the team played, per player the agents, the role
   their games looked like that day (the same fit as on Roles, from that day's games), ACS, K/D, KAST, first kills and

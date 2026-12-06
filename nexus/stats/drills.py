@@ -785,14 +785,126 @@ DAILY = {"bots": 3, "roles": ["hold", "peek", "strafe", "rush", "jiggle", "late"
          "gun": "Vandal", "side": "Classic", "strict": False}
 
 
+# 5.50: the gun of the day (Monday … Sunday)
+DAILY_GUNS = ("Sheriff", "Phantom", "Vandal", "Spectre", "Operator", "Vandal", "Guardian")
+
+
 def daily(maps, day: datetime.date) -> dict | None:
-    """Today's challenge: {"map", "seed", "id", "day"} (None without maps). The map and the seed follow from the date."""
+    """Today's challenge: {"map", "seed", "id", "day", "gun"} (None without maps). The map and the seed follow from
+    the date, the gun from the weekday (5.50)."""
     maps = sorted(set(maps))
     if not maps:
         return None
     h = hashlib.sha1(f"nexus-daily-{day.isoformat()}".encode()).hexdigest()
     return {"map": maps[int(h[:8], 16) % len(maps)], "seed": int(h[8:16], 16) or 1, "day": day.isoformat(),
-            "id": DAILY_ID}
+            "id": DAILY_ID, "gun": DAILY_GUNS[day.weekday()]}
+
+
+def daily_streak(runs: list[dict], today: datetime.date | None = None) -> int:
+    """5.50: days in a row with a daily challenge session, up to today (or yesterday, when today isn't played yet)."""
+    today = today or datetime.date.today()
+    days = {datetime.date.fromtimestamp(r["at"]) for r in runs if isinstance(r.get("at"), (int, float))}
+    d = today if today in days else today - datetime.timedelta(days=1)
+    n = 0
+    while d in days:
+        n += 1
+        d -= datetime.timedelta(days=1)
+    return n
+
+
+# 5.50: range sessions from above, kept to watch again (the newest REPLAY_KEEP of a player)
+REPLAY_KEEP = 30
+REPLAY_POINTS = 2400            # 10 minutes at 4 a second
+
+
+def _f(v, nd=2):
+    return round(float(v), nd) if isinstance(v, (int, float)) and math.isfinite(v) and abs(v) < 1e5 else None
+
+
+def clean_replay(d) -> dict | None:
+    """What the page sends -> what's kept: {map, me: [[t, x, z, yaw, y]], foes: {id: [[t, x, z]]}, marks: [{k, x, z, t}]}."""
+    if not isinstance(d, dict) or not isinstance(d.get("me"), list) or not d["me"]:
+        return None
+    me = []
+    for p in d["me"][:REPLAY_POINTS]:
+        if isinstance(p, list) and len(p) >= 5:
+            q = [_f(p[0]), _f(p[1]), _f(p[2]), _f(p[3], 3), _f(p[4])]
+            if None not in q:
+                me.append(q)
+    foes = {}
+    for k, pts in list((d.get("foes") or {}).items())[:200] if isinstance(d.get("foes"), dict) else []:
+        good = [[_f(p[0]), _f(p[1]), _f(p[2])] for p in (pts or [])[:REPLAY_POINTS] if isinstance(p, list) and len(p) >= 3]
+        good = [p for p in good if None not in p]
+        if good:
+            foes[str(k)[:12]] = good
+    marks = []
+    for m in (d.get("marks") or [])[:300] if isinstance(d.get("marks"), list) else []:
+        if isinstance(m, dict) and m.get("k") in ("kill", "death"):
+            x, z, t = _f(m.get("x")), _f(m.get("z")), _f(m.get("t"))
+            if None not in (x, z):
+                marks.append({"k": m["k"], "x": x, "z": z, "t": t or 0.0})
+    if len(me) < 2:
+        return None
+    mp = d.get("map") if isinstance(d.get("map"), str) else ""
+    return {"map": " ".join(mp.split())[:40], "me": me, "foes": foes, "marks": marks}
+
+
+def _replay_dir(sdir: Path) -> Path:
+    return Path(sdir) / "range_replays"
+
+
+def save_replay(sdir: Path, at: int, rep: dict, did: str, kills: int = 0, deaths: int = 0) -> str:
+    """Keeps a session's replay under its run's time; the oldest go past REPLAY_KEEP. Returns its id."""
+    d = _replay_dir(sdir)
+    d.mkdir(parents=True, exist_ok=True)
+    rid = str(int(at))
+    (d / f"{rid}.json").write_text(json.dumps({**rep, "at": int(at), "drill": did, "kills": int(kills), "deaths": int(deaths)}))
+    files = sorted(d.glob("*.json"), key=lambda f: f.stem)
+    for f in files[:-REPLAY_KEEP]:
+        f.unlink(missing_ok=True)
+    return rid
+
+
+def read_replay(sdir: Path, rid: str) -> dict | None:
+    if not re.fullmatch(r"\d{1,12}", str(rid or "")):
+        return None
+    n = int(rid)                                       # a number: the file name can't point elsewhere
+    try:
+        return json.loads(safe_join(_replay_dir(sdir), f"{n}.json").read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def list_replays(sdir: Path, map_name: str | None = None) -> list[dict]:
+    """Newest first: [{id, at, map, drill, kills, deaths}] (without the paths)."""
+    out = []
+    for f in sorted(_replay_dir(sdir).glob("*.json"), key=lambda f: f.stem, reverse=True) if _replay_dir(sdir).exists() else []:
+        try:
+            r = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if map_name and r.get("map") != map_name:
+            continue
+        out.append({"id": f.stem, "at": r.get("at", 0), "map": r.get("map", ""), "drill": r.get("drill", ""),
+                    "kills": r.get("kills", 0), "deaths": r.get("deaths", 0)})
+    return out
+
+
+def range_marks(sdir: Path, map_name: str) -> list[dict]:
+    """5.50: every kill and death of the kept sessions on a map (where you die on the range)."""
+    out = []
+    for r in list_replays(sdir, map_name):
+        rep = read_replay(sdir, r["id"]) or {}
+        out += [{"k": m["k"], "x": m["x"], "z": m["z"]} for m in rep.get("marks") or []]
+    return out
+
+
+# 5.50: challenge a friend: a code for a session's map, settings and enemies
+CHALLENGE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def challenge_id(code: str) -> str:
+    return range_id(f"challenge {code}")
 
 
 def daily_score(runs: list[dict]) -> dict | None:

@@ -24,7 +24,8 @@ KINDS = {"report": ("Report ready", "When a coaching report you started is done 
          "match": ("Match day", "90 minutes before your match time, with a link to the match screen."),
          "practice": ("Practice", "60 minutes before a practice session, with what's on the plan."),
          "warmup": ("Warm-up", "30 minutes before your match: your aim warm-up."),
-         "reminder": ("Team reminders", "The team's reminders for matches, practice and events (Premier › Availability).")}
+         "reminder": ("Team reminders", "The team's reminders for matches, practice and events (Premier › Availability)."),
+         "challenge": ("Range challenge", "When a teammate beats your score in today's range challenge.")}   # 5.50
 
 
 def available() -> bool:

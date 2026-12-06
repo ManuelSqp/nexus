@@ -13,7 +13,9 @@ import datetime as dt
 from collections import defaultdict
 
 MIN_N = 3                       # a scenario or drill needs this many runs in both months to be compared
-KINDS = {"trainer": "Aim trainer", "drills": "Drills on the maps", "sound": "Sound", "callouts": "Callouts", "ticked": "Ticked"}
+KINDS = {"trainer": "Aim trainer", "drills": "Drills on the maps", "daily": "Daily range challenge", "sound": "Sound",
+         "callouts": "Callouts", "ticked": "Ticked"}
+DAILY_ID = "r-" + __import__("hashlib").sha1(b"daily challenge").hexdigest()[:10]     # 5.50: stats/drills.py DAILY_ID
 
 
 def _day(ts) -> str | None:
@@ -31,11 +33,13 @@ def practice_days(trainer: list[dict], drills: dict, sound: list[dict], callouts
         d = r.get("d") or _day(r.get("t"))
         if d:
             out[d].add("trainer")
-    for runs in (drills or {}).values():
+    for did, runs in (drills or {}).items():
         for r in runs or []:
             d = _day(r.get("at"))
             if d:
                 out[d].add("drills")
+                if did == DAILY_ID:                  # 5.50: the daily range challenge counts on its own too
+                    out[d].add("daily")
     for r in sound or []:
         if r.get("d"):
             out[r["d"]].add("sound")
@@ -207,7 +211,14 @@ def report(month: dt.date, rows: list[dict], trainer: list[dict], drills: dict, 
     worse = [x["name"] for x in aim if x["pct"] <= -3][-3:] + [x["name"] for x in dr if x["trend"] == "worse"]
     better += [x["label"] for x in match_rows if x["trend"] == "better"]
     worse += [x["label"] for x in match_rows if x["trend"] == "worse"]
-    return {"month": month.isoformat()[:7], "label": month.strftime("%B %Y"), "prev": pm.isoformat()[:7],
+    # 5.50: the daily range challenge this month: days played and the best session
+    dl = [r for r in (drills or {}).get(DAILY_ID, []) if _in(_day(r.get("at")) or "", month)]
+    daily = None
+    if dl:
+        best = max(dl, key=lambda r: ((r.get("detail") or {}).get("kills", 0), -(r.get("detail") or {}).get("deaths", 0)))
+        daily = {"days": len({_day(r.get("at")) for r in dl}), "best": int((best.get("detail") or {}).get("kills", 0)),
+                 "deaths": int((best.get("detail") or {}).get("deaths", 0))}
+    return {"month": month.isoformat()[:7], "label": month.strftime("%B %Y"), "prev": pm.isoformat()[:7], "daily": daily,
             "next": next_month(month).isoformat()[:7] if next_month(month) <= today.replace(day=1) else "",
             "before_label": pm.strftime("%B"), "practice": practice, "matches": {"now": mn, "before": mb, "rows": match_rows},
             "aim": {"up": [x for x in aim if x["pct"] > 0][:5], "down": [x for x in aim if x["pct"] < 0][-5:][::-1]},

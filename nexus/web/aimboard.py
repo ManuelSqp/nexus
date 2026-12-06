@@ -81,7 +81,13 @@ def register(app, store, sr, get_team) -> None:
         b, name, week, extra = current(t)
         mine = next((m["pid"] for m in t.member_list if m.get("user_id") == g.user.id), None)
         choices = [(k, v["name"]) for k, v in tr.SCENARIOS.items() if k not in tr.HIDDEN] + [(k, v["name"] + " (sandbox)") for k, v in extra.items()]
-        return render_template("team_aimboard.html", t=t, tab="aimboard", b=b, ch_name=name, week=week,
+        daily = None                                    # 5.50: today's range challenge, the team's table
+        if "daily_rows" in ext():
+            import datetime as _dt
+            pids = {m.get("pid") for m in t.member_list if m.get("pid") and m.get("kind") != "removed"}
+            daily = {"rows": ext()["daily_rows"](pids, _dt.date.today(), mine),
+                     "url": url_for("aim_daily", pid=mine) if mine else None}
+        return render_template("team_aimboard.html", t=t, tab="aimboard", b=b, ch_name=name, week=week, daily=daily,
                                skills=tr.SKILLS, choices=choices, picked=_read(path(tid), {}).get("challenges", {}).get(week, ""),
                                mine=mine, discord=bool(channel(t.discord_info, "focus")), premier_status=None)
 
