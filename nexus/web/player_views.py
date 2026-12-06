@@ -8,12 +8,14 @@ import json
 import time
 from datetime import date, timedelta
 
-from flask import abort, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ..stats import progress as prog
+from ..stats import records as rec
 from ..stats import roles
 from ..stats import training as tr
 from ..stats.aggregate import by_map, filter_rows, local_meta
+
 
 
 def register(app, store, sr, helpers: dict) -> None:
@@ -86,7 +88,31 @@ def register(app, store, sr, helpers: dict) -> None:
                                rank=rk.summary(pts), rank_chart=rk.chart(pts), rank_src=rank_src,
                                when=__import__("nexus.stats.sessions", fromlist=["analyse"]).analyse(rows),
                                reports={j.match_id: j.id for j in reversed(store.jobs(pid, 500)) if j.status == "done"} if can_edit else {},
-                               util=util_weeks(p, rows))
+                               util=util_weeks(p, rows),
+                               goal=rec.goal_progress(rec.read_goal(sr.games(pid).path.parent), pts), tiers=rk.TIERS[3:],  # 5.54
+                               records=player_records(pid), days=my_days(p, rows))
+
+    def player_records(pid: int) -> list[dict]:
+        from ..stats import drills as dr
+        runs = dr.read_runs(sr.games(pid).path.parent)
+        rng = [r for k, v in runs.items() if k.startswith("r-") and k != dr.DAILY_ID for r in v]
+        return rec.player_records(all_rows(pid), runs.get(dr.DAILY_ID, []), rng)
+
+    def my_days(p, rows) -> list[dict]:
+        """5.54: Roles day by day for this one player (his role from his teams)."""
+        from ..stats import roledays as rd
+        assigned = next((m.get("roles", []) for t in teams_of(p.id) for m in t.member_list if m.get("pid") == p.id), [])
+        return rd.days([{"label": p.name, "pid": p.id, "kind": "starter", "rows": rows, "assigned": assigned}], limit=10)
+
+    @app.post("/profiles/<int:pid>/rank-goal")
+    def rank_goal(pid: int):
+        """5.54: the rank you aim for (and by when)."""
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        g_ = rec.save_goal(sr.games(pid).path.parent, request.form.get("tier", ""), request.form.get("by", ""))
+        flash(f"Goal: {g_['tier']}." if g_ else "No rank goal.", "ok")
+        return redirect(url_for("progress", pid=pid) + "#rank-goal")
 
     def util_weeks(p, rows) -> dict | None:
         """5.52: utility over the weeks: from every game, and from the reports with a replay file."""

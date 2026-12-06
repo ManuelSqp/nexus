@@ -376,7 +376,8 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         from .availability import week_kinds
         pts = points_of(t, sched)                                   # 4.97: the points over the stage
         return render_template("premier.html", **ctx(t, "overview", week_map=m, week_src=src, b=b, cfg=brief_cfg(t),
-                                                     pts=pts, pchart=season.chart(pts) if pts and pts["matches"] else None,
+                                                     pts=pts, pchart=season.chart(pts, target=t.premier_info.get("target")) if pts and pts["matches"] else None,
+                                                     pace=season.pace(pts, t.premier_info.get("target"), datetime.now().date().isoformat()) if pts else None,
                                                      pdays=week_kinds(brief_cfg(t)),
                                                       sched=sched, cur=cur, results=results, today=datetime.now().date().isoformat(),
                                                       reviews=pj.reviews(tid)[:8], pool=pool(t), days=DAYS,
@@ -685,6 +686,19 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         f = request.form
         info = t.sync_info
         b = dict(info.get("brief") or {})
+        if "points_target" in f:                              # 5.54: the stage's points target
+            pi = dict(t.premier_info)
+            try:
+                tg = int(f.get("points_target") or 0)
+            except ValueError:
+                tg = 0
+            if 100 <= tg <= 3000:
+                pi["target"] = tg
+            else:
+                pi.pop("target", None)
+            store.update_team(tid, premier=pi)
+            flash(f"Points target: {tg}." if pi.get("target") else "No points target.", "ok")
+            return redirect(url_for("team_premier", tid=tid) + "#points")
         if "follow_pool" in f:                                # team maps follow the stage's map pool
             pi = dict(t.premier_info)
             pi["follow_pool"] = f.get("follow_pool") == "1"

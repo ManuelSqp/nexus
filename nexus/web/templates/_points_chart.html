@@ -3,10 +3,11 @@
 <svg viewBox="0 0 {{ C.w }} {{ C.h }}" class="ptsvg" role="img" aria-label="Points over the stage: {{ pts.total }} from the reviewed matches, {{ pts.need }} needed for the playoffs">
   {% for tk in C.ticks %}<line x1="{{ C.x0 }}" x2="{{ C.x1 }}" y1="{{ tk.y }}" y2="{{ tk.y }}" class="g"/><text x="{{ C.x0 - 6 }}" y="{{ tk.y + 4 }}" text-anchor="end" class="t">{{ tk.v }}</text>{% endfor %}
   <line x1="{{ C.x0 }}" x2="{{ C.x1 }}" y1="{{ C.need_y }}" y2="{{ C.need_y }}" class="need"/><text x="{{ C.x1 }}" y="{{ C.need_y - 5 }}" text-anchor="end" class="t">playoffs {{ pts.need }}</text>
+  {% if C.target_y %}<line x1="{{ C.x0 }}" x2="{{ C.x1 }}" y1="{{ C.target_y }}" y2="{{ C.target_y }}" class="tgt"/><text x="{{ C.x0 + 4 }}" y="{{ C.target_y - 5 }}" class="t">target {{ C.target }}</text>{% endif %}
   <polyline points="{% for p in C.pts %}{{ p.x }},{{ p.y }} {% endfor %}" class="ln"/>
   {% for p in C.pts if not p.start %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="5" class="{{ 'w' if p.won else 'l' }} {{ '' if p.counted else 'nc' }}"><title>Week {{ p.week }} · {{ p.map }} {{ p.score }} vs {{ p.opponent }}: {{ '+' ~ p.delta if p.counted else 'not counted (third match of the week)' }} → {{ p.total }}</title></circle>{% endfor %}
 </svg>
 <style>.ptsvg{width:100%;height:auto;max-width:720px}.ptsvg .g{stroke:var(--line);stroke-width:1}.ptsvg .t{fill:var(--muted);font-size:11px}
-.ptsvg .need{stroke:var(--amber);stroke-width:1.5;stroke-dasharray:5 4}.ptsvg .ln{fill:none;stroke:var(--accent);stroke-width:2}
+.ptsvg .need{stroke:var(--amber);stroke-width:1.5;stroke-dasharray:5 4}.ptsvg .tgt{stroke:var(--win);stroke-width:1.5;stroke-dasharray:2 4}.ptsvg .ln{fill:none;stroke:var(--accent);stroke-width:2}
 .ptsvg circle{stroke:var(--panel);stroke-width:2}.ptsvg .w{fill:var(--win)}.ptsvg .l{fill:var(--red)}.ptsvg .nc{opacity:.4}</style>
 {% endif %}

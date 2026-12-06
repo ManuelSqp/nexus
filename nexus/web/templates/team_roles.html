@@ -132,6 +132,12 @@
       <div class="learn">{{ ai(p.learn.agent, 34) }}<div><b>Agent to learn: {{ p.learn.agent }}</b> <span class="muted">({{ p.learn.agent_role }})</span><br>
         <span class="muted">{{ p.learn.why|join(' · ') }}</span></div></div>
       {% endif %}
+      {% set lp = p.learn_prog %}{% if lp %}{# 5.54: how learning it goes #}
+      <p class="small" style="margin:6px 0 0">{% if lp.games %}<span>{{ lp.games }} games on</span> <span translate="no">{{ lp.agent }}</span>:
+        <span>KAST {{ lp.his.kast|pct }}</span>, <span>{{ lp.his.win|pct }} won</span>, <span>ACS {{ lp.his.acs|num }}</span>
+        <span class="muted">(<span>your mains</span> <span translate="no">{{ lp.mains|join(', ') }}</span>: <span>KAST {{ lp.main.kast|pct }}</span>, <span>{{ lp.main.win|pct }} won</span>)</span>
+        {% if lp.ready %}<b class="good">· ready to play it</b>{% else %}<span class="muted">· {% if lp.left %}<span>{{ lp.left }} more games</span>{% else %}<span>not as steady as your mains yet</span>{% endif %}</span>{% endif %}
+        {% else %}<span class="muted">No game on</span> <span translate="no">{{ lp.agent }}</span> <span class="muted">yet.</span>{% endif %}</p>{% endif %}
     </div>
     {% endfor %}
   </div>

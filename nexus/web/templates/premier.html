@@ -114,6 +114,14 @@
     <a class="btn sm ghost" href="{{ url_for('team_season_review', tid=t.id) }}">Season review</a></div>
   {% if pchart %}<p class="small muted" style="margin:4px 0 6px">From your reviewed Premier matches: a win 100, a loss 25, two counted matches a week (green won, red lost, faded not counted). {{ pts.total }} so far{% if pi.placement and pi.placement.points is not none %}; Riot says {{ pi.placement.points }}{% endif %}.</p>
   {% include "_points_chart.html" %}
+  {% if pace %}<p class="small" style="margin:6px 0 0" id="pace">{# 5.54 #}
+    {% if pace.reached %}<b class="good">Target {{ pace.target }} reached.</b>
+    {% else %}<span>Target {{ pace.target }}: {{ pace.total }} so far</span>{% if pace.per_week is not none %}, <span>{{ pace.per_week }} a week</span>{% endif %};
+      <span>{{ pace.weeks_left }} weeks left</span>{% if pace.need_per_week is not none %}, <span>{{ pace.need_per_week }} a week needed</span>{% endif %}.
+      {% if not pace.possible %}<b class="bad">Out of reach this stage.</b>{% elif pace.on_pace %}<b class="good">On pace (about {{ pace.projected }}).</b>{% else %}<b class="bad">Behind (about {{ pace.projected }} at this pace).</b>{% endif %}{% endif %}</p>{% endif %}
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_premier_settings', tid=t.id) }}" class="row" style="gap:6px;align-items:end;margin-top:8px">
+    <label class="small" style="display:flex;flex-direction:column;gap:3px">Points target<input type="number" name="points_target" min="100" max="3000" step="25" value="{{ pi.target or '' }}" placeholder="{{ pts.need }}" style="width:7em"></label>
+    <button class="btn sm ghost">Set</button></form>{% endif %}
   {% else %}<p class="small muted" style="margin:4px 0 0">No reviewed Premier match in this stage yet: they show here as a line towards the {{ pts.need }} points for the playoffs.</p>{% endif %}
 </section>
 {% endif %}

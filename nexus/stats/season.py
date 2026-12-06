@@ -55,10 +55,27 @@ def points(reviews: list[dict], sched: dict | None, snapshots: list | None = Non
             "weeks": [{"week": w["week"], "map": w.get("map"), "starts": w["starts"]} for w in (sched or {}).get("weeks") or []]}
 
 
-def chart(p: dict, w: int = 640, h: int = 200, pad: int = 34) -> dict:
+def pace(p: dict, target: int | None, today: str) -> dict | None:
+    """5.54: the stage's points target: the weeks left (schedule), the points a week so far (two counted matches),
+    where that ends, and what a week it takes. today: ISO day."""
+    if not target or not p.get("weeks"):
+        return None
+    played = sorted({m["week"] for m in p["matches"]})
+    cur = [w for w in p["weeks"] if w["starts"] <= today]
+    in_cur = sum(1 for m in p["matches"] if cur and m["week"] == cur[-1]["week"] and m["counted"])
+    left = sum(1 for w in p["weeks"] if w["starts"] > today) + (1 if cur and in_cur < COUNTED else 0)
+    per_week = round(p["total"] / len(played)) if played else None
+    projected = p["total"] + (per_week or 0) * left
+    need = max(0, target - p["total"])
+    return {"target": target, "total": p["total"], "weeks_left": left, "per_week": per_week, "projected": projected,
+            "need_per_week": round(need / left) if left else None, "on_pace": projected >= target, "reached": p["total"] >= target,
+            "possible": need <= left * COUNTED * WIN}
+
+
+def chart(p: dict, w: int = 640, h: int = 200, pad: int = 34, target: int | None = None) -> dict:
     """The line's points for an SVG: x by match (equal steps), y by points, the playoff line. -> {pts, need_y, ticks}"""
     xs = p["matches"]
-    top = max([p["need"]] + [m["total"] for m in xs] + [s[1] for s in p["snapshots"]] + [100])
+    top = max([p["need"], target or 0] + [m["total"] for m in xs] + [s[1] for s in p["snapshots"]] + [100])
     top = (top // 100 + 1) * 100
     n = max(1, len(xs))
     X = lambda i: round(pad + (w - pad - 10) * (i + 1) / (n + 1), 1)          # noqa: E731
@@ -66,7 +83,7 @@ def chart(p: dict, w: int = 640, h: int = 200, pad: int = 34) -> dict:
     pts = [{"x": X(i), "y": Y(m["total"]), **m} for i, m in enumerate(xs)]
     return {"w": w, "h": h, "pts": [{"x": pad, "y": Y(0), "total": 0, "start": True}] + pts, "need_y": Y(p["need"]),
             "ticks": [{"v": v, "y": Y(v)} for v in range(0, top + 1, max(100, top // 4 // 100 * 100))], "x0": pad,
-            "x1": w - 10, "base": Y(0)}
+            "x1": w - 10, "base": Y(0), "target_y": Y(target) if target and target != p["need"] else None, "target": target}
 
 
 def review(reviews: list[dict], sched: dict | None, placement: dict | None, strats: list[dict] | None = None,
