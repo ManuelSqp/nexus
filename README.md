@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.46.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.47.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -905,6 +905,9 @@ gun is on 1 and your sidearm on 2. You get kills, time to kill, accuracy, headsh
 map like the other drills. Since 5.35 the enemies can also jiggle, crouch or jump peek and swing late; *Strict
 stopping* makes a hit while you still move do nothing (counter-strafe first); the minimap marks your kills (green) and
 deaths (red), and the results say where (by callout) and how far your crosshair was off each enemy when he showed up.
+Since 5.47 the results replay the session from above (your path, the enemies, your kills and deaths; play or scrub),
+and *Today's range challenge* gives everyone the same map, settings and enemies for the day, with a table of your
+players' and teammates' best session today.
 **Your own spots (5.20)** can be shared with a code since 5.25 (*Creator › Share*), and your aim routines since 5.36
 (*Practice › Aim*: *Share* on one of yours in the library; a friend types the code under *A routine from a friend* and
 gets a copy; *Stop sharing* ends it).

@@ -780,6 +780,36 @@ RANGE_BOTS = (1, 2, 3, 4, 5)
 SIDEARMS = ("Classic", "Shorty", "Frenzy", "Ghost", "Sheriff", "Bandit")
 
 
+# 5.47: the daily range challenge: one map, the same settings and the same random numbers for everyone, each day
+DAILY = {"bots": 3, "roles": ["hold", "peek", "strafe", "rush", "jiggle", "late"], "secs": 60, "skill": "gold",
+         "gun": "Vandal", "side": "Classic", "strict": False}
+
+
+def daily(maps, day: datetime.date) -> dict | None:
+    """Today's challenge: {"map", "seed", "id", "day"} (None without maps). The map and the seed follow from the date."""
+    maps = sorted(set(maps))
+    if not maps:
+        return None
+    h = hashlib.sha1(f"nexus-daily-{day.isoformat()}".encode()).hexdigest()
+    return {"map": maps[int(h[:8], 16) % len(maps)], "seed": int(h[8:16], 16) or 1, "day": day.isoformat(),
+            "id": DAILY_ID}
+
+
+def daily_score(runs: list[dict]) -> dict | None:
+    """The best session of a day's challenge: most kills, then fewest deaths, then the fastest median time to kill."""
+    best = None
+    for r in runs:
+        d = r.get("detail") or {}
+        kills = int(d.get("kills", len([t for t in r.get("reps") or [] if isinstance(t, (int, float))])))
+        deaths = int(d.get("deaths", 0))
+        vals = sorted(t for t in r.get("reps") or [] if isinstance(t, (int, float)))
+        ttk = vals[len(vals) // 2] if vals else None
+        key = (kills, -deaths, -(ttk or 99))
+        if best is None or key > best[0]:
+            best = (key, {"kills": kills, "deaths": deaths, "ttk": ttk, "at": r.get("at", 0)})
+    return best[1] if best else None
+
+
 def range_id(map_name: str) -> str:
     """5.26: the runs of the practice range on one map: "r-" + 10 hex digits of the map's name."""
     return "r-" + hashlib.sha1(map_name.lower().encode()).hexdigest()[:10]
@@ -1019,3 +1049,6 @@ def clashes(keys: dict) -> list[list]:
             else:
                 seen[k] = a
     return out
+
+
+DAILY_ID = range_id("daily challenge")         # 5.47: all days' challenges in one history (a day's runs: by their time)

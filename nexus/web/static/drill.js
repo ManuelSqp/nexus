@@ -152,7 +152,11 @@
   const SLOT_OF = {ab_c: 'C', ab_q: 'Q', ab_e: 'E'};
   const AGENTS = Object.keys(C.agents || {});
   const RIFLES = ['Vandal', 'Phantom', 'Vandal', 'Phantom', 'Spectre', 'Sheriff'];
-  const pick = a => a[Math.floor(Math.random() * a.length)];
+  // 5.47: the daily challenge: each enemy of the day (the first, the second, …) comes from the same random numbers for
+  // everyone (mulberry32, seeded with the day and his number); otherwise Math.random
+  const seeded = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let rnd = Math.random;
+  const pick = a => a[Math.floor(rnd() * a.length)];
   const S = {phase: 'loading', R: null, t: 0, t0: 0, reps: [], foes: [], yaw: 0, pitch: 0, ammo: gun.mag, reload: 0,
              next: 0, firing: false, ads: false, first: null, firsts: {head: 0, body: 0, legs: 0, miss: 0}, offs: [],
              flash: 0, until: 0, msg: '', lastT: 0, paused: false, saved: false, held: new Set(), dead: false,
@@ -402,12 +406,12 @@
     const wait = s => { t += s; push(cur); };
     const past = m => { const x = E[0] + od[0] * m, z = E[2] + od[2] * m, y = floor(x, z, E[1]); return y === null ? E.slice() : [x, y, z]; };
     t = -1; push(Q); t = delay; push(Q);
-    if (style === 'jiggle') { go(past(0.45), RUN); go(Q, RUN); wait(0.3 + Math.random() * 0.4); go(past(2.2), RUN); }
+    if (style === 'jiggle') { go(past(0.45), RUN); go(Q, RUN); wait(0.3 + rnd() * 0.4); go(past(2.2), RUN); }
     else if (style === 'crouch') go(past(0.9), CROUCH, () => -0.45);
     else if (style === 'jump') { go(past(1.3), RUN, k => 1.1 * Math.sin(Math.PI * k)); go(Q, RUN); wait(0.4); go(past(2.2), RUN); }
     else if (style === 'strafe') {                         // 5.19: out, then ADAD at the corner (stopping to shoot)
       go(past(1.2), RUN);
-      for (let i = 0; i < 10; i++) { wait(0.18 + Math.random() * 0.3); go(past(i % 2 ? 1.3 : 0.35), RUN); }
+      for (let i = 0; i < 10; i++) { wait(0.18 + rnd() * 0.3); go(past(i % 2 ? 1.3 : 0.35), RUN); }
     } else if (style === 'rush') {                         // 5.19: out, and straight at you, at a run
       go(past(1.6), RUN);
       const dx2 = H[0] - cur[0], dz2 = H[2] - cur[2], L2 = Math.hypot(dx2, dz2) || 1;
@@ -740,7 +744,7 @@
     if (RANGE) {                              // 5.26: time to kill (from when you could see him); the next one comes
       S.range.ttk.push(Math.max(0, S.t - (f.seen ?? f.born ?? S.t)));
       const p = foeAt(f, S.t);                // 5.35: where (the minimap and the results)
-      S.range.marks.push({k: 'kill', x: p[0], z: p[2], at: zoneOf(p[0], p[1], p[2])});
+      S.range.marks.push({k: 'kill', x: p[0], z: p[2], at: zoneOf(p[0], p[1], p[2]), t: S.t});
       return;
     }
     if (!S.foes.every(x => x.dead)) return;
@@ -768,7 +772,7 @@
   function rangeSpot() {
     const H = eye(), me = S.me;
     for (let k = 0; k < 80; k++) {
-      const a = S.yaw + (Math.random() - 0.5) * (k < 50 ? 1.6 : 3.6), d = 6 + Math.random() * 24;
+      const a = S.yaw + (rnd() - 0.5) * (k < 50 ? 1.6 : 3.6), d = 6 + rnd() * 24;
       const x = me.x + Math.sin(a) * d, z = me.z - Math.cos(a) * d, y = floor(x, z, me.y + 3);
       if (y === null || Math.abs(y - me.y) > 5 || V().blocked(x, z, y) || inBox(x, z, y)) continue;
       if (!seeFrom(H, [x, y + 1.5, z])) continue;
@@ -778,12 +782,13 @@
     return null;
   }
   function rangeFoe() {
+    if (O.seed) rnd = seeded((O.seed + S.range.n * 7919) | 0);    // 5.47: the day's n-th enemy
     const P = rangeSpot();
     if (!P) return null;
-    const R = S.range, role = pick(O.roles && O.roles.length ? O.roles : ['hold']), at = S.t + 0.25 + Math.random() * 0.5;
+    const R = S.range, role = pick(O.roles && O.roles.length ? O.roles : ['hold']), at = S.t + 0.25 + rnd() * 0.5;
     // 5.35: jiggle, crouch and jump peeks; a late swing (a wide swing after a wait)
-    const late = role === 'late' ? 1 + Math.random() * 1.5 : 0;
-    const f = role === 'hold' ? foe(R.n, still(P, yawTo(P, eye()), Math.random() < 0.25), {fov: 60, style: 'hold', appear: at})
+    const late = role === 'late' ? 1 + rnd() * 1.5 : 0;
+    const f = role === 'hold' ? foe(R.n, still(P, yawTo(P, eye()), rnd() < 0.25), {fov: 60, style: 'hold', appear: at})
       : foe(R.n, peekPath(P, role === 'peek' || role === 'late' ? 'wide' : role, at + late), {style: role === 'late' ? 'wide' : role, appear: at + late});
     R.n++;
     f.born = at; f.harmless = !SKILL;
@@ -802,7 +807,20 @@
     if (live < (O.bots || 3) && S.t >= R.next) {
       const f = rangeFoe();
       if (f) S.foes.push(f);
-      R.next = S.t + (f ? 0.35 + Math.random() * 0.6 : 0.4);
+      R.next = S.t + (f ? 0.35 + rnd() * 0.6 : 0.4);
+    }
+    rangeRecord();
+  }
+  // 5.47: the session from above: where you went and where they were, 4 times a second (for the replay after it)
+  function rangeRecord() {
+    const R = S.range, rec = R.rec || (R.rec = {me: [], foes: {}, t: -1});
+    if (S.t - rec.t < 0.25) return;
+    rec.t = S.t;
+    rec.me.push([S.t, S.me.x, S.me.z, S.yaw, S.me.y]);
+    for (const f of S.foes) {
+      if (f.dead || hiding(f)) continue;
+      const p = foeAt(f, S.t), id = f.born.toFixed(2);
+      (rec.foes[id] = rec.foes[id] || []).push([S.t, p[0], p[2]]);
     }
   }
   function zoneOf(x, y, z) { try { return (V().zoneAt && V().zoneAt(x, y, z)) || ''; } catch (e) { return ''; } }
@@ -812,7 +830,7 @@
     return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 3);
   }
   function rangeDown(part) {
-    S.range.marks.push({k: 'death', x: S.me.x, z: S.me.z, at: zoneOf(S.me.x, S.me.y, S.me.z)});     // 5.35
+    S.range.marks.push({k: 'death', x: S.me.x, z: S.me.z, at: zoneOf(S.me.x, S.me.y, S.me.z), t: S.t});     // 5.35
     S.deaths++; S.hp = HP_ME; S.range.safe = S.t + 1.5; S.flash = 0;
     S.msg = `<b class="bad">${esc(T(part === 'head' ? 'Headshot: he got you' : 'He got you'))}</b> · ${esc(T('back up'))}`;
     for (const f of S.foes) { f.sees = null; f.nextShot = null; }
@@ -1914,6 +1932,12 @@
       facts.push(`<div><b>${esc(T('Kills and hits'))}</b><p>${esc(T('kills'))} <b>${S.kills}</b> · ${esc(T('deaths'))} <b class="${S.deaths ? 'bad' : ''}">${S.deaths}</b> · ${esc(T('hit'))} <b>${acc} %</b> ${esc(T('of your shots'))} · ${esc(T('headshots'))} <b>${hs} %</b> ${esc(T('of your hits'))}</p></div>`);
       const pl = k => rangePlaces(k).map(([at, n]) => `<span translate="no">${esc(at)}</span> <b>${n}</b>`).join(' · ') || '–';   // 5.35
       facts.push(`<div><b>${esc(T('Where'))}</b><p>${esc(T('kills'))}: ${pl('kill')}</p><p>${esc(T('deaths'))}: ${pl('death')}</p><p class="muted small">${esc(T('On the minimap: green your kills, red where you died.'))}</p></div>`);
+      if (R.rec && R.rec.me.length > 4) facts.push(`<div class="dr-wide dr-rp"><b>${esc(T('The session from above'))}</b>
+        <canvas id="dr-rp-c" width="640" height="380" aria-label="${esc(T('The session from above'))}"></canvas>
+        <p class="row" style="gap:8px;align-items:center"><button type="button" class="btn small" id="dr-rp-play">${esc(T('Play'))}</button>
+        <input type="range" id="dr-rp-t" min="0" max="${Math.ceil(R.rec.t)}" step="0.25" value="${Math.ceil(R.rec.t)}" style="flex:1" aria-label="${esc(T('Time'))}">
+        <span class="muted small" id="dr-rp-at"></span></p>
+        <p class="muted small">${esc(T('You yellow, your enemies red; green dots your kills, red crosses where you died.'))}</p></div>`);   // 5.47
       if (O.strict) facts.push(`<div><b>${esc(T('Strict stopping'))}</b><p>${R.moving ? `<b class="bad">${R.moving}</b> ${esc(T('hits did nothing: you were still moving'))}` : esc(T('Every hit was from standing still.'))}</p></div>`);
     }
     if (MODE !== 'track' && !WALKS) facts.push(`<div><b>${esc(T('Your first shots'))}</b><p><span class="hd">${esc(T('head'))} ${S.firsts.head}</span> <span>${esc(T('body'))} ${S.firsts.body}</span> <span>${esc(T('legs'))} ${S.firsts.legs}</span> <span class="bad">${esc(T('missed'))} ${S.firsts.miss}</span></p></div>`);
@@ -1990,6 +2014,68 @@
         ${C.watch ? `<a class="btn ghost" href="${esc(C.watch)}">${esc(T('Watch the real death in the replay'))}</a>` : ''}
         <a href="${esc(C.list)}">${esc(T('Back to the list'))}</a></p>
       <p class="muted small" id="dr-saved">${C.can_save ? '' : esc(T('Not saved: this isn\'t your player.'))}</p></div>`;
+    if (RANGE && S.range && S.range.rec) rangeReplay();
+  }
+  // 5.47: the range session from above: your path and theirs, your kills and deaths, played back (4× as fast) or scrubbed
+  function rangeReplay() {
+    const cv = $('dr-rp-c'), R = S.range, rec = R.rec;
+    if (!cv || !rec || !V().plan) return;
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const xs = [], zs = [];
+    for (const p of rec.me) { xs.push(p[1]); zs.push(p[2]); }
+    for (const id in rec.foes) for (const p of rec.foes[id]) { xs.push(p[1]); zs.push(p[2]); }
+    const box = [Math.min(...xs) - 6, Math.min(...zs) - 6, Math.max(...xs) + 6, Math.max(...zs) + 6];
+    const ys = rec.me.map(p => p[4]).sort((a, b) => a - b), y = ys[ys.length >> 1];
+    const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+    const to = V().plan(bg.getContext('2d'), box, W, H, y);
+    if (!to) return;
+    const slider = $('dr-rp-t'), btn = $('dr-rp-play'), at = $('dr-rp-at');
+    const near = (list, t) => { let b = null; for (const p of list) { if (p[0] > t + 0.13) break; if (t - p[0] < 0.3) b = p; } return b; };
+    const draw = t => {
+      g.drawImage(bg, 0, 0);
+      const mine = rec.me.filter(p => p[0] <= t);
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,209,102,.55)'; g.lineWidth = 2; g.beginPath();
+      mine.forEach((p, i) => { const [x, z] = to(p[1], p[2]); if (i) g.lineTo(x, z); else g.moveTo(x, z); });
+      g.stroke();
+      for (const id in rec.foes) {
+        const p = near(rec.foes[id], t);
+        if (!p) continue;
+        const [x, z] = to(p[1], p[2]);
+        g.fillStyle = '#ff3b4e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(x, z, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      for (const m of R.marks) {
+        if ((m.t ?? 0) > t) continue;
+        const [x, z] = to(m.x, m.z);
+        if (m.k === 'kill') { g.fillStyle = 'rgba(70,220,140,.9)'; g.beginPath(); g.arc(x, z, 3.5, 0, Math.PI * 2); g.fill(); }
+        else { g.strokeStyle = '#ff3b4e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 5, z - 5); g.lineTo(x + 5, z + 5); g.moveTo(x + 5, z - 5); g.lineTo(x - 5, z + 5); g.stroke(); }
+      }
+      const me = mine[mine.length - 1];
+      if (me) {
+        const [x, z] = to(me[1], me[2]), a = me[3];
+        g.save(); g.translate(x, z); g.rotate(a);
+        g.fillStyle = 'rgba(255,209,102,.25)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 34, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55); g.fill();
+        g.fillStyle = '#ffd166'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(0, -8); g.lineTo(-6, 6); g.lineTo(6, 6); g.closePath(); g.fill(); g.stroke();
+        g.restore();
+      }
+      at.textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    };
+    let playing = false, last = 0;
+    const loop = now => {
+      if (!playing || !cv.isConnected) return;
+      const t = Math.min(+slider.max, +slider.value + (last ? (now - last) / 1000 * 4 : 0));
+      last = now; slider.value = t; draw(t);
+      if (t >= +slider.max) { playing = false; btn.textContent = T('Play'); return; }
+      requestAnimationFrame(loop);
+    };
+    btn.addEventListener('click', () => {
+      playing = !playing; last = 0; btn.textContent = T(playing ? 'Pause' : 'Play');
+      if (playing) { if (+slider.value >= +slider.max) slider.value = 0; requestAnimationFrame(loop); }
+    });
+    slider.addEventListener('input', () => { playing = false; btn.textContent = T('Play'); draw(+slider.value); });
+    draw(+slider.value);
   }
   async function save() {
     if (!C.can_save || S.saved || !S.reps.length) return;

@@ -1016,6 +1016,25 @@
     radar.hidden = !opt.radar;
     if (opt.radar) drawRadar();
   }
+  // 5.47: the map from above, the part in box [x0, z0, x1, z1] fitted into W × H (each cell: its floor nearest to y);
+  // returns the map → canvas transform
+  function drawPlan(g, box, W, H, y) {
+    if (!M) return null;
+    const k = Math.min(W / Math.max(1, box[2] - box[0]), H / Math.max(1, box[3] - box[1]));
+    const ox = (W - (box[2] - box[0]) * k) / 2, oz = (H - (box[3] - box[1]) * k) / 2;
+    const to = (x, z) => [ox + (x - box[0]) * k, oz + (z - box[1]) * k];
+    g.fillStyle = 'rgba(10,14,20,.9)'; g.fillRect(0, 0, W, H);
+    const [i0, j0] = cellOf(box[0], box[1]), [i1, j1] = cellOf(box[2], box[3]);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const lv = levels(i, j); if (!lv) continue;
+      const near = lv.reduce((a, l) => (Math.abs(l.h - y) < Math.abs(a.h - y) ? l : a));
+      const c = baseColor(near), up = near.h - y, f = up > 1.5 ? 0.55 : up < -1.5 ? 0.45 : 0.85;
+      g.fillStyle = `rgb(${c[0] * 255 * f | 0},${c[1] * 255 * f | 0},${c[2] * 255 * f | 0})`;
+      const [x, z] = to(i * M.cell, j * M.cell);
+      g.fillRect(x, z, M.cell * k + 0.6, M.cell * k + 0.6);
+    }
+    return to;
+  }
   function drawRadar() {
     const g = radar.getContext('2d'), S = radar.width, k = S / 70;          // 35 m around you
     g.clearRect(0, 0, S, S);
@@ -1267,6 +1286,6 @@
     bones: k => { const it = inst.get(k); return it && it.bones ? it.bones : null; },     // 4.51: for the drills' hits
     blocked: (x, z, y) => (M ? blocked(x, z, y) : true),                               // 4.52: walking in the drills
     game: () => (G && G.ready ? {tris: G.n / 3, glass: G.glass ? G.glass.n / 3 : 0, vox: G.vox.shape} : null),
-    view: o => { Object.assign(me, o); }, map: () => M, setOpt: (k, v) => { opt[k] = v; if (OWN) saveOpt(); }, opt: () => opt};
+    view: o => { Object.assign(me, o); }, map: () => M, plan: drawPlan, setOpt: (k, v) => { opt[k] = v; if (OWN) saveOpt(); }, opt: () => opt};
   if (C.map) load(C.map);
 })();
