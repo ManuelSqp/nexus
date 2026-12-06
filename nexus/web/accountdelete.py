@@ -90,6 +90,8 @@ def wipe(store, runner, uid: int, give: dict[int, int] | None = None) -> dict:
         docstore.delete(f)
     from ..stats import myspots
     myspots.unshare(data, uid=uid)                                                  # 5.25: spot codes
+    from ..stats import routinecodes
+    routinecodes.unshare(store.data_dir, uid)              # 5.36: their routines' codes
     store.delete_user(uid)
     return done
 
