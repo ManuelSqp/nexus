@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.44.0
+- **Utility in the report.** Reports of matches with a replay file have a new *Utility* part: for each player of your
+  team, the abilities used per round, the rounds with none, how much came before the round's first fight and the
+  deaths with nothing used. Below it a grid, round by round (won rounds green, lost red), with the deaths without any
+  ability used marked red. Click a round number to open the round.
+
 ## 5.43.0
 - **Habits from the coach's findings.** *Practice › Habits* now starts with *What keeps happening in your reports*: the
   same kind of mistake at the same place on the same map (e.g. *Died untraded · Ascent · B Main, 6 of 10 matches*),

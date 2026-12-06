@@ -205,6 +205,7 @@ class CoachReport:
     team_review: dict | None = None   # whole-team review (coach/teamreview.py)
     findings: list | None = None      # 5.11: what code found cost rounds (analysis/findings.py), F1, F2, …
     coaching: dict | None = None      # 5.11: "Findings first": the model's issues, each checked against the findings
+    utility: dict | None = None       # 5.44: every ability use of our team per round (replay file; utility_table)
 
     def save(self, path: Path) -> None:
         path.write_text(json.dumps(asdict(self), indent=2, default=str))
@@ -407,4 +408,40 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         sync=asdict(sync) if sync is not None else None,
         findings=found,
         coaching=coaching,
+        utility=utility_table(an),
     )
+
+
+def utility_table(an) -> dict | None:
+    """5.44: our team's ability use per round, from the replay file's casts (None without them): per player the
+    abilities a round, rounds with none, the share used before the round's first fight and the deaths with none used.
+    -> {"rounds": [n], "won": [bool], "players": [{name, agent, per: [[uses, before first fight, died with none] |
+    None], total, avg, none, pre_pct, dry_deaths}]}"""
+    from .. import timeline
+    try:
+        tl = timeline.from_analysis(an)
+    except Exception:                                  # noqa: BLE001 (no timeline: no table)
+        return None
+    if not any(r.casts for r in tl.rounds):
+        return None
+    team = an.team
+    out = []
+    for p in sorted((p for p in an.match.players.values() if p.team == team), key=lambda p: p.name.lower()):
+        per = []
+        for r in tl.rounds:
+            if not r.casts:
+                per.append(None)
+                continue
+            ts = r.casts.get(p.puuid) or []
+            deaths = r.deaths()
+            first = deaths[0].t if deaths else None
+            died = next((e.t for e in deaths if e.target == p.puuid), None)
+            per.append([len(ts), sum(1 for t in ts if first is None or t <= first),
+                        died is not None and not any(t <= died for t in ts)])
+        known = [x for x in per if x is not None]
+        total = sum(x[0] for x in known)
+        out.append({"name": p.name, "agent": p.agent, "per": per, "total": total,
+                    "avg": round(total / len(known), 1) if known else 0, "none": sum(1 for x in known if not x[0]),
+                    "pre_pct": round(100 * sum(x[1] for x in known) / total) if total else 0,
+                    "dry_deaths": sum(1 for x in known if x[2]), "rounds": len(known)})
+    return {"rounds": [r.number for r in tl.rounds], "won": [r.winner == team for r in tl.rounds], "players": out}

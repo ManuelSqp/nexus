@@ -123,6 +123,26 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 <p class="ev">Findings are checked by code against the match data{% if meta.positions %} and the {{ 'replay file' if meta.positions == 'replay' else 'recording' }}{% endif %}.</p>
 </section>{% endif %}
 
+{% if utility and utility.players %}<section class="card" id="utility">{# 5.44: our abilities per round (replay file) #}
+<h2>Utility</h2>
+<p class="ev" style="margin-top:0">From the replay file: how many abilities each of you used per round, the rounds with none, how much of it came before the round's first fight, and the deaths with nothing used.</p>
+<div style="overflow-x:auto"><table class="ut">
+<tr><th>Player</th><th>A round</th><th>Rounds with none</th><th>Before the first fight</th><th>Died with none used</th></tr>
+{% for p in utility.players %}<tr><td><b>{{ p.name }}</b> <span class="ev">{{ p.agent }}</span></td><td>{{ p.avg }}</td>
+<td class="{{ 'bad' if p.rounds and p.none / p.rounds > 0.25 }}">{{ p.none }} of {{ p.rounds }}</td><td>{{ p.pre_pct }} %</td>
+<td class="{{ 'bad' if p.dry_deaths >= 3 }}">{{ p.dry_deaths }}</td></tr>{% endfor %}
+</table></div>
+<div style="overflow-x:auto;margin-top:10px"><table class="ut ut-r">
+<tr><th></th>{% for n in utility.rounds %}<th class="{{ 'w' if utility.won[loop.index0] else 'l' }}"><a class="rref" href="#r{{ n }}" onclick="openRound({{ n }});return false">{{ n }}</a></th>{% endfor %}</tr>
+{% for p in utility.players %}<tr><td>{{ p.name }}</td>{% for x in p.per %}<td class="{{ 'dry' if x and x[2] else ('z' if x and not x[0] else '') }}" title="{{ ('%d used, %d before the first fight' % (x[0], x[1]) ~ (', died with none' if x[2] else '')) if x else 'no data' }}">{{ x[0] if x else '·' }}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+<p class="ev">Rounds: green won, red lost. A red cell: died without having used any ability.</p>
+<style>.ut{border-collapse:collapse;font-size:13px}.ut th,.ut td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}
+.ut td.bad{color:var(--red,#ff5468);font-weight:650}.ut-r th,.ut-r td{text-align:center;padding:3px 5px;min-width:22px}
+.ut-r th.w a{color:var(--win,#3ecf8e)}.ut-r th.l a{color:var(--red,#ff5468)}.ut-r td.z{color:var(--muted,#8d99ab)}
+.ut-r td.dry{background:rgba(255,84,104,.18);color:var(--red,#ff5468);font-weight:650}</style>
+</section>{% endif %}
+
 {% if review %}<section class="card review"><h2>Match review</h2>
 {% if review.error %}<p class="err">Match review failed: {{ review.error }}</p>{% endif %}
 {% if review.headline %}<p class="headline">{{ review.headline }}</p>{% endif %}
@@ -362,7 +382,7 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
         meta=report["meta"], ts=report["team_stats"], ps=report["player_stats"],
         rounds=[_defaults(r) for r in report["rounds"]], review=report.get("match_review") or {},
         team_review=report.get("team_review"),
-        findings=report.get("findings") or [], coaching=report.get("coaching"),
+        findings=report.get("findings") or [], coaching=report.get("coaching"), utility=report.get("utility"),
         fmap={f["id"]: f for f in report.get("findings") or []},
         fround=_by_round(report.get("findings") or []),
         vod=vod_rel, sync=report.get("sync") or {}, halves=halves, starts=json.dumps(starts),
