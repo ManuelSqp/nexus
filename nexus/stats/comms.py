@@ -114,3 +114,35 @@ def summary(aligned: list[dict]) -> dict:
     return {"rounds": len(aligned), "quiet": quiet, "lost_quiet": lost_quiet,
             "words_per_round": round(sum(r["words"] for r in aligned) / n, 1),
             "called_first_pct": round(100 * sum(1 for r in first if r["called_first"]) / len(first)) if first else None}
+
+
+# ---------------------------------------------------------------------------- 5.45: search the comms
+SEARCH_MAX = 200
+
+
+def _norm(s: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))
+
+
+def search(reviews: list[dict], query: str) -> list[dict]:
+    """Every line of every finished review with all the words of `query` ("in quotes" = together), newest review
+    first: [{id, map, created, round, won, t, text}]. Case and accents don't matter (über = uber)."""
+    import re
+    q = _norm(query.strip())
+    terms = [a or b for a, b in re.findall(r'"([^"]+)"|(\S+)', q)]
+    if not terms:
+        return []
+    out = []
+    for d in sorted(reviews, key=lambda d: -(d.get("created") or 0)):
+        if d.get("status") != "done":
+            continue
+        for r in d.get("rounds") or []:
+            for line in r.get("lines") or []:
+                text = line.get("text") or ""
+                if all(t in _norm(text) for t in terms):
+                    out.append({"id": d["id"], "map": d.get("map", ""), "created": d.get("created") or 0,
+                                "round": r.get("number"), "won": r.get("won"), "t": line.get("t"), "text": text.strip()})
+                    if len(out) >= SEARCH_MAX:
+                        return out
+    return out
