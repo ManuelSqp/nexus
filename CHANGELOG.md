@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.49.0
+- **Roles day by day.** *Team › Roles › Day by day*: for every day the team played, per player the agents, the role
+  their games looked like that day (the same fit as on Roles, from that day's games), ACS, K/D, KAST, first kills and
+  deaths and wins against their own usual, and the one or two things they did clearly differently (first in more,
+  far from the team, more trades, …); the day's comms, mood and caller from the check-ins.
+- **Which role suits whom.** Per player: the days they played like each role and how those went (KAST, wins, ACS),
+  and "may fit better" when they're clearly better in another role than their own (3+ days in each).
+- **Role switches** between two players whose roles fit better the other way round, with the numbers behind it,
+  and each player's role fit now against 30 days ago.
+
 ## 5.48.0
 - **Like your system.** The moon button now switches between dark, light and *like your system*, which follows your
   computer's or phone's light or dark mode (also when it changes in the evening). Each device keeps its own choice.

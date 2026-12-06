@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.48.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.49.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -408,6 +408,10 @@ IGL can't be seen in data (no comms): its number is a guess from traits that mak
 player actually has: the **suggested lineup** keeps them and fills the rest with the best fits, a role that doesn't
 show in someone's data gets a gentle "worth talking about", and each player gets an **agent to learn** (an agent
 role that suits their team role and that the team is thin on, picked from what's played at your level).
+**Day by day (5.49):** per day, what everyone played, which role their games looked like that day, their numbers
+against their own usual and what they did clearly differently (plus the check-ins' comms and mood); over the days,
+how each player does on the days he plays each role ("Lurker may fit better than Entry"), role switches between two
+players that fit better, and each role's fit now against 30 days ago.
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can
