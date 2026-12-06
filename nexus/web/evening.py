@@ -17,6 +17,7 @@ import re
 import secrets
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
@@ -178,7 +179,40 @@ def register(app, store, sr, get_team) -> None:
             return "unknown round"
         return pn.apply(ev.setdefault("pins", {}), b, act, n, g.user.display_name or g.user.username, g.user.id, host)
 
+    def attend(tid: int, ev: dict) -> None:
+        """5.51: whoever opens an evening while it runs counts as there (kept with the evening, for the attendance)."""
+        if ev.get("finished") or str(g.user.id) in (ev.get("attended") or {}):
+            return
+        with _lock:
+            path = edir(tid) / f"{ev['id']}.json"
+            fresh = _read(path)
+            if not fresh:
+                return
+            fresh.setdefault("attended", {})[str(g.user.id)] = g.user.display_name or g.user.username
+            _write(path, fresh)
+            ev["attended"] = fresh["attended"]
+
+    def attendance(tid: int, weeks: int = 8) -> dict | None:
+        """5.51: who came to the team's review evenings of the last `weeks` weeks: {evenings: [...], people: [...]}."""
+        since = time.time() - weeks * 7 * 86400
+        evs = sorted((e for e in evenings(tid) if e.get("created", 0) >= since), key=lambda e: e.get("created", 0))
+        if not evs:
+            return None
+        names: dict[str, str] = {}
+        for e in evs:
+            names.update(e.get("attended") or {})
+        people = []
+        for uid, name in names.items():
+            marks = [uid in (e.get("attended") or {}) for e in evs]
+            people.append({"name": name, "marks": marks, "n": sum(marks)})
+        people.sort(key=lambda p: (-p["n"], p["name"].lower()))
+        return {"weeks": weeks, "people": people,
+                "evenings": [{"day": datetime.fromtimestamp(e.get("created", 0)).strftime("%d.%m."), "map": e.get("map", ""),
+                              "id": e["id"]} for e in evs]}
+    app.extensions["nexus"]["attendance"] = attendance
+
     def state(t, ev: dict) -> dict:
+        attend(t.id, ev)
         return {"current": ev.get("current", 1), "host": ev.get("host"), "finished": bool(ev.get("finished")),
                 "marks": ev.get("marks") or {}, "here": here(t.id, ev["id"]), "updated": ev.get("updated", 0),
                 "planned": ev.get("planned") or "", "pins": ev.get("pins") or {}, "strats": ev.get("strats") or {}}
@@ -293,6 +327,7 @@ def register(app, store, sr, get_team) -> None:
             return redirect(url_for("team_evening_session", tid=tid, sid=ev["id"]))
         pre = request.args.get("match", "")
         return render_template("team_evening.html", t=t, tab="evening", premier_status=None, evenings=evenings(tid)[:12],
+                               attendance=attendance(tid),
                                matches=candidates(t), pre=pre if pipeline.valid_match_id(pre) else "")
 
     @app.get("/teams/<int:tid>/review-evening/<sid>")

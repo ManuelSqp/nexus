@@ -41,6 +41,17 @@
     <p class="small muted" style="margin:10px 0 0">Teammates with their own account who linked themselves to a player here get the team's playbook for their own player with that Riot ID too.</p>
   </section>
 </div>
+<section class="card" id="versions">{# 5.51: the playbook as it was before each save #}
+  <h2 style="margin-top:0">Earlier versions</h2>
+  {% if versions %}
+  {% for v in versions %}<details style="border-bottom:1px solid var(--line);padding:6px 0">
+    <summary class="row between" style="gap:8px;cursor:pointer"><span>{{ v.at|localtime }} {% if v.by %}<span class="muted small">· <span>before</span> <span translate="no">{{ v.by }}</span><span>'s save</span></span>{% endif %}</span>
+      {% if g.team_owner %}<form method="post" action="{{ url_for('team_playbook_restore', tid=t.id, vid=v.id) }}" data-confirm="Restore this version? The playbook as it is now is kept here too.">
+        <button class="btn sm ghost">Restore</button></form>{% endif %}</summary>
+    <pre class="small" style="max-height:320px;overflow:auto;white-space:pre-wrap" translate="no">{{ v.text }}</pre>
+  </details>{% endfor %}
+  {% else %}<p class="muted small" style="margin:0">None yet: every save keeps the playbook as it was before it (the last {{ keep }}).</p>{% endif %}
+</section>
 <textarea id="example" hidden>{{ example }}</textarea>
 <script>
 (function () {

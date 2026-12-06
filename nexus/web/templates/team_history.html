@@ -13,7 +13,8 @@
   {% if rows %}
   <div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th></th></tr></thead><tbody>
   {% for r in rows %}<tr><td>{{ r.at|localtime }}</td><td>{% if r.who %}<span translate="no">{{ r.who }}</span>{% else %}<span class="muted">automatic</span>{% endif %}</td>
-    <td>{{ r.what }}{% if r.n > 1 %} <span class="muted small">({{ r.n }}×)</span>{% endif %}</td><td><span translate="no">{{ r.detail }}</span></td></tr>{% endfor %}
+    <td>{{ r.what }}{% if r.n > 1 %} <span class="muted small">({{ r.n }}×)</span>{% endif %}</td><td><span translate="no">{{ r.detail }}</span>
+      {% if r.url %} <a class="small" href="{{ r.url }}">{{ 'Earlier versions' if r.kind in ('strats', 'playbook') else 'Open' }}</a>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div>
   {% else %}<p class="muted small">No changes yet since this was added.</p>{% endif %}
 </section>

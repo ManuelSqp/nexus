@@ -145,11 +145,51 @@ def playbook_section(results: list[dict], last_pct: int | None = None) -> list[s
     return out
 
 
+KIND_NAMES = {"strats": "Strat book", "playbook": "Playbook", "roster": "Roster and roles", "settings": "Settings and access"}
+
+
+def changes_section(rows: list[dict]) -> list[str]:
+    """5.51: the week's lines of Team › History: per kind how many changes and by whom; roster changes by name."""
+    from collections import Counter, defaultdict
+    by = defaultdict(Counter)
+    roster = []
+    for r in rows:
+        if r["kind"] == "roster" and r["what"] in ("Joined the roster", "Left the roster", "Now a starter", "Now a sub"):
+            roster.append(f"{r['detail']}: {r['what'].lower()}")
+            continue
+        by[r["kind"]][r.get("who") or "automatic"] += int(r.get("n") or 1)
+    out = []
+    for kind in KIND_NAMES:
+        if by.get(kind):
+            c = by[kind]
+            out.append(f"{KIND_NAMES[kind]}: {sum(c.values())} changes ({', '.join(f'{w} {n}' for w, n in c.most_common(3))})")
+    return out + roster[:5]
+
+
+def daily_section(days: list[list[dict]]) -> list[str]:
+    """5.51: the week's daily range challenges: days won per player (best first), and the best session."""
+    from collections import Counter
+    wins = Counter(d[0]["name"] for d in days if d)
+    if not wins:
+        return []
+    best = max((r for d in days for r in d), key=lambda r: (r["kills"], -r["deaths"]))
+    return [", ".join(f"{n} won {k} day{'s' if k != 1 else ''}" for n, k in wins.most_common(5)),
+            f"best session: {best['name']}, {best['kills']} kills"]
+
+
+def fit_section(moves: list[dict]) -> list[str]:
+    """5.51: role fits that moved a lot this week: [{name, role, before, now}]."""
+    return [f"{m['name']}: {m['role']} {m['before']} → {m['now']}" for m in sorted(moves, key=lambda m: -abs(m["now"] - m["before"]))[:5]]
+
+
 def embeds(team: str, week: str, strats: list[str], econ: list[str], drills: list[str], nxt: list[str],
-           playbook: list[str] | None = None) -> list[dict]:
+           playbook: list[str] | None = None, changes: list[str] | None = None, daily: list[str] | None = None,
+           fit: list[str] | None = None) -> list[dict]:
     from ..discord import TEAL, _cut
     fields = [(n, v) for n, v in (("📒 Strats", strats), ("💰 Economy", econ), ("📘 Playbook", playbook or []),
-                                  ("🎯 Drills", drills), ("🗓️ The week ahead", nxt)) if v]
+                                  ("🎯 Drills", drills), ("🏹 Daily range challenge", daily or []),
+                                  ("📈 Role fit moved", fit or []), ("📝 Changes", changes or []),
+                                  ("🗓️ The week ahead", nxt)) if v]
     if not fields:
         fields = [("📒 This week", ["Nothing to report: no reviewed rounds, matches or drills this week."])]
     return [{"title": _cut(f"{team}: the week", 256), "color": TEAL,

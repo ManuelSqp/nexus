@@ -27,6 +27,7 @@ FIT_WINDOW = 10          # games with round data for "fit now" and "fit 30 days 
 VERDICT_MIN_DAYS = 3     # days in each of two roles before comparing them
 SWAP_MIN_GAIN = 15       # fit points two players gain together by swapping roles
 LIKE_MIN = 35            # a day's best role below this: no clear role that day
+FIT_MOVED = 15           # 5.51: a role fit that moved this much in a week goes into the weekly team report
 
 # (metric, more, less, the difference that counts, kind)
 TENDENCIES = [

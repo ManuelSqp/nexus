@@ -50,6 +50,12 @@
       </a>
       {% else %}<p class="muted small" style="margin:0">None yet.</p>{% endfor %}
     </section>
+    {% if attendance %}<section class="card" id="attendance">{# 5.51 #}
+      <h2>Who came</h2>
+      <p class="small muted" style="margin:-4px 0 8px">The review evenings of the last {{ attendance.weeks }} weeks: everyone who opened one while it ran.</p>
+      <div class="tablewrap"><table class="small"><thead><tr><th>Player</th>{% for e in attendance.evenings %}<th title="{{ e.map }}">{{ e.day }}</th>{% endfor %}<th>Total</th></tr></thead>
+        <tbody>{% for p in attendance.people %}<tr><td translate="no">{{ p.name }}</td>{% for m in p.marks %}<td style="text-align:center">{{ '✓' if m else '·' }}</td>{% endfor %}<td><b>{{ p.n }}</b>/{{ p.marks|length }}</td></tr>{% endfor %}</tbody></table></div>
+    </section>{% endif %}
     <section class="card">
       <h2>How it works</h2>
       <ol class="how">

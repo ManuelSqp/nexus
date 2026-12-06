@@ -4,6 +4,19 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.51.0
+- **What changed.** Strat and playbook lines in *Team › History* link to the earlier versions (the strat opens with
+  its versions shown).
+- **Playbook versions.** Each save keeps the team playbook as it was before (the last 30), with who saved over it;
+  look at any of them and restore one (*Team playbook › Earlier versions*).
+- **Strat change notices.** When a teammate changes a strat for this week's map, the team gets a push (*Strat
+  changes*), at most every 30 minutes per strat.
+- **Who came.** The review evening page shows who opened each evening of the last 8 weeks.
+- **Review at 21:00?** Next to who's online: plan a review for later today; the team gets a push, answers yes or
+  no, and the yes get a reminder 10 minutes before (*Review plans*).
+- **Weekly team report.** The Discord report gets the week's changes from the history, the daily range challenge's
+  winners and role fits that moved by 15 or more.
+
 ## 5.50.0
 - **Daily challenge, more of it.** A gun of the day (Sheriff, Phantom, Vandal, Spectre, Operator, Vandal, Guardian
   from Monday), your streak of days in a row, the last days' winners, and a link to watch each teammate's best run

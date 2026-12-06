@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.50.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.51.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -332,7 +332,12 @@ overlay, …). A script sends `Authorization: Bearer nx_…` and gets JSON from 
 `/api/v1/teams/<id>/next-match` (map, time, who's in), `/api/v1/players/<id>/report` (the newest report) and
 `/api/v1/players/<id>/aim` (your drills this week). A token can't change anything, is shown once, and stops working
 when you change your password. **Team history (5.48):** *Team › History* lists who changed the strat book, the
-playbook, the roster and roles, or the team's settings, and when (roster changes by the nightly Premier sync too).
+playbook, the roster and roles, or the team's settings, and when (roster changes by the nightly Premier sync too);
+since 5.51 strat and playbook lines link to their earlier versions, and the team playbook keeps its last 30 versions
+to look at or restore. A strat of this week's map that changes sends the team a push (*Strat changes*); the review
+evening page shows *Who came* over the last 8 weeks; next to who's online you can plan *Review at 21:00?* (answers
+yes or no, a reminder 10 minutes before); the weekly Discord report adds the week's changes, the daily challenge's
+winners and role fits that moved.
 
 ### What's in a report
 
