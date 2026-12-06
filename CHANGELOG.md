@@ -4,6 +4,20 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.53.0
+- **Answer from the notification.** Availability reminders on your phone or PC have *Yes*, *Maybe* and *No*
+  buttons: the answer is saved without opening Nexus.
+- **Quiet hours.** *Account › Notifications*: from when until when nothing goes to your devices (it still lands in
+  the bell).
+- **Log out everywhere.** *Account*: every other session, the Nexus app's keys and your access tokens stop; you stay
+  logged in.
+- **Access tokens:** for one player or one team only, at most 60 requests a minute each, and more to read:
+  `/api/v1/teams/<id>/online`, `/api/v1/teams/<id>/today` and `/api/v1/daily`. The README has a Home Assistant
+  example.
+- **Export:** your teams' history, your access tokens' names and your players' range challenges are in it too.
+- **HenrikDev key check.** The health page shows whether HenrikDev took the key lately (a rejected key is red), and
+  *Test the key* asks HenrikDev once.
+
 ## 5.52.0
 - **Utility over the weeks.** *Progress* shows abilities per round and deaths with no ability used week by week
   (also as a *Progress* card), and from the reports with a replay file how much utility went out before the round's

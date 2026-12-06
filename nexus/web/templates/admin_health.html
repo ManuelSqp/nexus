@@ -15,7 +15,8 @@
   <header class="row between"><h2 style="margin:0">Checks</h2>
     <span class="st {{ state }}">{{ {'ok': 'All fine', 'warn': 'Check this', 'bad': 'Something is broken'}[state] }}</span></header>
   <ul>{% for i in items %}<li class="{{ i.state }}"><span class="ic" aria-hidden="true">{{ {'ok': '✓', 'warn': '!', 'bad': '✗'}[i.state] }}</span>
-    <span>{{ i.title }}</span>{% if i.detail %}<span class="dt">{{ i.detail }}</span>{% endif %}</li>{% endfor %}</ul>
+    <span>{{ i.title }}</span>{% if i.detail %}<span class="dt">{{ i.detail }}</span>{% endif %}
+    {% if i.key == 'henrik' %}<form method="post" action="{{ url_for('admin_henrik_test') }}" style="display:inline"><button class="btn sm ghost">Test the key</button></form>{% endif %}</li>{% endfor %}</ul>
 </section>
 <form method="post" action="{{ url_for('health_alerts') }}" class="card" style="margin-bottom:14px">{# 5.13 #}
   <label class="choice"><input type="checkbox" name="on" value="1" {{ 'checked' if alerts_on }} onchange="this.form.submit()">

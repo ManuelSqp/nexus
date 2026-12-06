@@ -120,6 +120,10 @@
       <form method="post" style="margin-top:12px"><input type="hidden" name="notify" value="1">
         {% for k, (label, desc) in push_kinds.items() %}<label class="switch" style="margin-bottom:6px"><input type="checkbox" name="n_{{ k }}" value="1" {{ 'checked' if push_on[k] }}><span class="tr" aria-hidden="true"></span>
           <span><b>{{ label }}</b><span class="small muted">{{ desc }}</span></span></label>{% endfor %}
+        <div class="row" style="gap:8px;align-items:end;margin:8px 0">{# 5.53 #}
+          <label class="small" style="display:flex;flex-direction:column;gap:3px">Quiet from<input type="time" name="quiet_from" value="{{ quiet[0] if quiet else '' }}"></label>
+          <label class="small" style="display:flex;flex-direction:column;gap:3px">until<input type="time" name="quiet_to" value="{{ quiet[1] if quiet else '' }}"></label>
+          <span class="small muted" style="max-width:40ch">In these hours nothing goes to your devices; it still lands in the bell. Leave empty for no quiet hours.</span></div>
         <button class="btn sm">Save</button></form>
       {% endif %}
     </div>
@@ -239,6 +243,13 @@
   {% else %}<p class="muted small">No device is logged in.</p>{% endif %}
 </section>
 
+<section class="card" id="sessions">{# 5.53 #}
+  <h2>Log out everywhere</h2>
+  <p class="small muted" style="max-width:80ch;margin:-4px 0 10px">Every other browser and phone is logged out, the Nexus app for Windows needs a new login,
+    and your access tokens stop. You stay logged in here. Your password stays the same.</p>
+  <form method="post" action="{{ url_for('logout_everywhere') }}" data-q="Log out everywhere else? The Nexus app and your access tokens stop too." onsubmit="return confirm(this.dataset.q)"><button class="btn sm">Log out everywhere else</button></form>
+</section>
+
 <section class="card" id="tokens">{# 5.48 #}
   <h2>Access tokens</h2>
   <p class="small muted" style="max-width:80ch;margin:-4px 0 12px">A key for your own scripts, like Home Assistant or a stream overlay: it can
@@ -246,7 +257,7 @@
     token is shown once; changing your password stops every token.</p>
   {% if api_tokens %}
   <div class="tablewrap"><table><thead><tr><th>Name</th><th>Made</th><th>Last used</th><th></th></tr></thead><tbody>
-  {% for t in api_tokens %}<tr><td translate="no">{{ t.name }}{% if not t.valid %} <span class="small" style="color:var(--amber)">stopped (password changed)</span>{% endif %}</td>
+  {% for t in api_tokens %}<tr><td translate="no">{{ t.name }}{% if t.scope %} <span class="muted small">({{ scope_names.get(t.scope, t.scope) }})</span>{% endif %}{% if not t.valid %} <span class="small" style="color:var(--amber)">stopped (password changed)</span>{% endif %}</td>
     <td>{{ t.created_at|localtime }}</td><td>{{ t.last_used|localtime if t.last_used else '–' }}</td>
     <td style="text-align:right"><form method="post" action="{{ url_for('api_token_delete', token_id=t.id) }}" data-q="Delete this access token? Scripts using it stop working." onsubmit="return confirm(this.dataset.q)"><button class="btn sm ghost">Delete</button></form></td></tr>{% endfor %}
   </tbody></table></div>
@@ -254,6 +265,10 @@
   {% if api_tokens|length < api_max %}
   <form method="post" action="{{ url_for('api_token_add') }}" class="row" style="gap:8px;align-items:end;margin-top:10px">
     <label class="small" style="display:flex;flex-direction:column;gap:3px">Name<input name="name" maxlength="60" placeholder="Home Assistant" required></label>
+    <label class="small" style="display:flex;flex-direction:column;gap:3px">Can read{# 5.53 #}<select name="scope">
+      <option value="">everything of yours</option>
+      {% for p in my_profiles %}<option value="p:{{ p.id }}">only the player {{ p.name }}</option>{% endfor %}
+      {% for t in my_teams %}<option value="t:{{ t.id }}">only the team {{ t.name }}</option>{% endfor %}</select></label>
     <button class="btn sm primary">Make a token</button>
   </form>{% endif %}
 </section>

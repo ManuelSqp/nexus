@@ -892,7 +892,7 @@ def register(app, store, sr, view_profile) -> None:
             if not store.get(f"rchal:{code}"):
                 break
         store.set(f"rchal:{code}", json.dumps({"map": name, "seed": seed, "opts": {k: o[k] for k in ("bots", "roles", "secs", "skill", "gun", "side", "strict")},
-                                               "by": p.name, "at": int(time.time()), "scores": []}))
+                                               "by": p.name, "by_pid": p.id, "at": int(time.time()), "scores": []}))
         return jsonify(code=code, url=url_for("aim_challenge", pid=pid, code=code, _external=True))
 
     @app.get("/profiles/<int:pid>/aim/challenge")
@@ -993,6 +993,7 @@ def register(app, store, sr, view_profile) -> None:
         return done
     app.extensions["nexus"].setdefault("ticks", []).append(daily_tick)
     app.extensions["nexus"]["daily_rows"] = daily_rows
+    app.extensions["nexus"]["map_matches"] = map_matches          # 5.53: for the API
     app.extensions["nexus"]["daily_tick"] = daily_tick
 
     @app.get("/profiles/<int:pid>/aim/prep")

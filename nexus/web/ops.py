@@ -32,6 +32,29 @@ def _age(s: float) -> str:
     return f"{s // 86400} days ago"
 
 
+def henrik_check(store, now: float) -> tuple:
+    """5.53: the key against what HenrikDev answered lately (every request is counted, henrik.USAGE) and the last
+    "Test the key": rejected (401/403) since the last good answer is bad; no answer for a day is a warning."""
+    from .. import henrik
+    last = list(henrik.USAGE)[-200:]
+    test = {}
+    try:
+        test = json.loads(store.get("henrik_test") or "{}")
+    except ValueError:
+        pass
+    seen = [(t, s) for t, s, _k in last] + ([(test["at"], 200 if test.get("ok") else test.get("status") or 0)] if test.get("at") else [])
+    seen.sort()
+    if seen:
+        t, s = seen[-1]
+        if s in (401, 403):
+            return ("henrik", "bad", "HenrikDev rejects the API key",
+                    "Settings › Match data: check the key, or get a new one in the HenrikDev Discord. Matches don't load until then.")
+        if s == 200:
+            return ("henrik", "ok", f"HenrikDev API key works (last answer {_age(now - t)})")
+    return ("henrik", "warn" if not seen else "ok", "HenrikDev API key is set",
+            "Not used yet since the start: press Test the key on this page to check it.")
+
+
 def checks(app, store, now: float | None = None) -> list[dict]:
     """[{key, state: ok|warn|bad, title, detail}] for the health page and /healthz."""
     from .overview import disk
@@ -66,7 +89,7 @@ def checks(app, store, now: float | None = None) -> list[dict]:
     else:
         add("ticks", "ok", "Background work is running")
     if store.get("henrik_api_key"):
-        add("henrik", "ok", "HenrikDev API key is set")
+        add(*henrik_check(store, now))                 # 5.53: does HenrikDev take the key?
     else:
         add("henrik", "bad", "No HenrikDev API key", "Settings › Match data: without it no matches load.")
     d = disk(store.data_dir)
@@ -205,7 +228,21 @@ def export_user(store, user, dest: Path) -> dict:
             row = {k: getattr(t, k) for k in t.__dataclass_fields__}
             z.writestr(f"teams/{t.id}-{t.name}/team.json", json.dumps(_redact_team(row), indent=1, ensure_ascii=False))
             counts["files"] += _add_tree(z, store.data_dir / "teams" / str(t.id), f"teams/{t.id}-{t.name}/files")
+            z.writestr(f"teams/{t.id}-{t.name}/history.json",                 # 5.53: Team › History
+                       json.dumps(store.team_log(t.id, limit=10000), indent=1, ensure_ascii=False, default=str))
         z.writestr("notifications.json", json.dumps(store.inbox(user.id, 1000), indent=1, ensure_ascii=False, default=str))
+        z.writestr("access-tokens.json", json.dumps(store.api_tokens(user.id), indent=1, ensure_ascii=False, default=str))   # 5.53: names only
+        mine = {p.id for p in profiles}                  # 5.53: the range challenges your players made
+        chal = {}
+        for k, v in store.kv_like("rchal:"):
+            try:
+                c = json.loads(v)
+            except ValueError:
+                continue
+            if any(s.get("pid") in mine for s in c.get("scores", [])) or c.get("by_pid") in mine:
+                chal[k.split(":", 1)[1]] = c
+        if chal:
+            z.writestr("practice/range-challenges.json", json.dumps(chal, indent=1, ensure_ascii=False))
         from .. import docstore                          # 5.38: your aim routines, keys and sandbox, and what you shared by code
         for rel in (f"aim/user-{user.id}.json", f"aim/keys-{user.id}.json", f"sandbox/user-{user.id}.json"):
             doc = docstore.read(store.data_dir / rel, None)
@@ -220,7 +257,9 @@ def export_user(store, user, dest: Path) -> dict:
             z.writestr("practice/shared-codes.json", json.dumps(shared, indent=1, ensure_ascii=False))
         z.writestr("README.txt", "Your data from Nexus.\n\naccount.json: your account (no password).\nplayers/: each player, "
                    "the files Nexus keeps for it (games, stats, practice, notes) and the data of its coaching reports.\n"
-                   "practice/: your aim routines, keys and sandbox, and the routines and spots you shared by code.\n"
+                   "practice/: your aim routines, keys and sandbox, the routines and spots you shared by code, and range "
+                   "challenges your players made or played.\n"
+                   "access-tokens.json: the names and dates of your access tokens (never the tokens).\n"
                    "teams/: the teams you own and their files (plans, strats, notes, availability, playbook). Discord webhook "
                    "addresses and bot settings are left out: they're keys to the team's Discord.\n"
                    "Videos and clips are left out (too big); they're on the server or in your Medal folder.\n")
@@ -241,6 +280,25 @@ def register(app, store, admin_required) -> None:
         items = checks(app, store)
         return render_template("admin_health.html", items=items, state=summary(items), version=__version__,
                                verify=bk.last_verify(store), alerts_on=store.get("alerts_on") != "0")
+
+    @app.post("/admin/health/henrik-test")
+    def admin_henrik_test():
+        """5.53: one request to HenrikDev with the key (their status page for EU): does it take the key?"""
+        can_overview()
+        from ..henrik import HenrikClient, HenrikError
+        key = store.get("henrik_api_key")
+        res = {"at": time.time(), "ok": False, "status": 0}
+        try:
+            c = HenrikClient(key, store.data_dir / "cache", max_retries=0)
+            c.timeout = 15
+            c._get("/valorant/v1/status/eu")
+            res["ok"] = True
+            flash("HenrikDev took the key.", "ok")
+        except HenrikError as e:
+            res["status"] = getattr(e, "status", 0) or 0
+            flash(f"HenrikDev: {e}", "error")
+        store.set("henrik_test", json.dumps(res))
+        return redirect(url_for("admin_health"))
 
     @app.get("/healthz")
     def healthz():

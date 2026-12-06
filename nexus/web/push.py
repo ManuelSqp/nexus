@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import threading
-from datetime import date
+from datetime import date, datetime
 
 KINDS = {"report": ("Report ready", "When a coaching report you started is done or failed."),
          "match": ("Match day", "90 minutes before your match time, with a link to the match screen."),
@@ -81,10 +81,33 @@ def _send_one(store, sub: dict, payload: dict, priv: str, claim: str) -> bool:
         return False
 
 
+def quiet_hours(user) -> tuple[str, str] | None:
+    """5.53: ("23:00", "08:00") when the user set quiet hours (Account › Notifications), else None."""
+    try:
+        q = (json.loads(user.prefs or "{}") or {}).get("quiet") or {}
+    except ValueError:
+        return None
+    a, b = q.get("from"), q.get("to")
+    ok = lambda x: isinstance(x, str) and len(x) == 5 and x[2] == ":" and x[:2].isdigit() and x[3:].isdigit()   # noqa: E731
+    return (a, b) if ok(a) and ok(b) and a != b else None
+
+
+def is_quiet(user, now: datetime | None = None) -> bool:
+    """In the user's quiet hours now (they may run past midnight)."""
+    q = quiet_hours(user)
+    if q is None:
+        return False
+    t = (now or datetime.now()).strftime("%H:%M")
+    a, b = q
+    return a <= t < b if a < b else (t >= a or t < b)
+
+
 def send(store, user_id: int, title: str, body: str, url: str = "/", tag: str = "", kind: str | None = None,
-         wait: bool = False) -> int:
+         wait: bool = False, actions: list[dict] | None = None, act: dict | None = None) -> int:
     """Put it in the user's bell, then send it to every device of theirs with push on. Returns the number of
-    devices (sending runs in the background)."""
+    devices (sending runs in the background). 5.53: actions ([{action, title}]) are buttons on the notification;
+    act ({url, …}) is where the service worker sends the button pressed. In the user's quiet hours it only goes to
+    the bell."""
     u = store.user(user_id)
     if u is None or (kind and not wants(u, kind)):
         return 0
@@ -95,7 +118,7 @@ def send(store, user_id: int, title: str, body: str, url: str = "/", tag: str = 
         store.add_inbox(user_id, title, body, url, kind or tag or "")
     except Exception:
         pass
-    if not available():
+    if not available() or (is_quiet(u) and tag != "test"):
         return 0
     subs = store.push_subs(user_id)
     if not subs:
@@ -103,6 +126,13 @@ def send(store, user_id: int, title: str, body: str, url: str = "/", tag: str = 
     _, priv = keys(store)
     claim = store.get("push_claim") or "mailto:Nexus@localhost"
     payload = {"title": title, "body": body, "url": url, "tag": tag or kind or "Nexus"}
+    if actions:
+        lang = u.ui.get("lang", "en")
+        if lang != "en":
+            from ..i18n import tr
+            actions = [{**a, "title": tr(a["title"], lang)} for a in actions]
+            act = {**(act or {}), **{k: tr(v, lang) for k, v in (act or {}).items() if k in ("ok", "fail")}}
+        payload["actions"], payload["act"] = actions[:3], act or {}
 
     def run():
         for s in subs:

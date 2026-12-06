@@ -718,6 +718,7 @@ def register(app, store, get_team, h: dict):
         return lambda day: map_on(sched, day.isoformat())
 
     app.extensions["nexus"]["match_map"] = map_fn
+    app.extensions["nexus"]["days_of"] = days_of                  # 5.53: today for the API
     app.extensions["nexus"]["avail_cols"] = columns
     app.extensions["nexus"]["avail_ping"] = ping_of
     app.extensions["nexus"]["avail_days"] = days_of
