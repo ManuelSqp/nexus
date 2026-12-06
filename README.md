@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.34.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.35.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -887,7 +887,10 @@ defuse baits them out.
 **Practice range (5.26).** *Aim on maps › Practice range* lets you walk a real map for 1 to 5 minutes while enemies
 keep coming in front of you, 1 to 5 at a time (holding, peeking, strafing or rushing, shooting back if you like). Your
 gun is on 1 and your sidearm on 2. You get kills, time to kill, accuracy, headshots and deaths; the runs are kept per
-map like the other drills. **Your own spots (5.20)** can be shared with a code since 5.25 (*Creator › Share*).
+map like the other drills. Since 5.35 the enemies can also jiggle, crouch or jump peek and swing late; *Strict
+stopping* makes a hit while you still move do nothing (counter-strafe first); the minimap marks your kills (green) and
+deaths (red), and the results say where (by callout) and how far your crosshair was off each enemy when he showed up.
+**Your own spots (5.20)** can be shared with a code since 5.25 (*Creator › Share*).
 
 **Sessions as a chart (4.73).** A drill's card (and its result screen) draws your sessions: the median of each
 as a dot on a line (hover one for its day, the median and the reps won), your best session marked, and your goal on

@@ -678,6 +678,7 @@
       const bx = hit && BOXES.length ? GF.boxRay(BOXES, o, d, hit[2]) : null;   // 5.20: a box of your spot in the way
       if (bx && bx[0] < hit[2] - 0.02) hit = null;
     }
+    if (hit && RANGE && O.strict && sp > ACCURATE) { hit = null; S.range.moving = (S.range.moving || 0) + 1; }   // 5.35
     const part = hit ? hit[1] : 'miss';
     if (RANGE && S.range) { S.range.shots++; if (hit) { S.range.hits++; if (part === 'head') S.range.heads++; } }   // 5.26
     if (!S.first) { S.first = part; S.firsts[part]++; }
@@ -738,6 +739,8 @@
     S.kills++;
     if (RANGE) {                              // 5.26: time to kill (from when you could see him); the next one comes
       S.range.ttk.push(Math.max(0, S.t - (f.seen ?? f.born ?? S.t)));
+      const p = foeAt(f, S.t);                // 5.35: where (the minimap and the results)
+      S.range.marks.push({k: 'kill', x: p[0], z: p[2], at: zoneOf(p[0], p[1], p[2])});
       return;
     }
     if (!S.foes.every(x => x.dead)) return;
@@ -778,8 +781,10 @@
     const P = rangeSpot();
     if (!P) return null;
     const R = S.range, role = pick(O.roles && O.roles.length ? O.roles : ['hold']), at = S.t + 0.25 + Math.random() * 0.5;
+    // 5.35: jiggle, crouch and jump peeks; a late swing (a wide swing after a wait)
+    const late = role === 'late' ? 1 + Math.random() * 1.5 : 0;
     const f = role === 'hold' ? foe(R.n, still(P, yawTo(P, eye()), Math.random() < 0.25), {fov: 60, style: 'hold', appear: at})
-      : foe(R.n, peekPath(P, role === 'peek' ? 'wide' : role, at), {style: role, appear: at});
+      : foe(R.n, peekPath(P, role === 'peek' || role === 'late' ? 'wide' : role, at + late), {style: role === 'late' ? 'wide' : role, appear: at + late});
     R.n++;
     f.born = at; f.harmless = !SKILL;
     return f;
@@ -800,7 +805,14 @@
       R.next = S.t + (f ? 0.35 + Math.random() * 0.6 : 0.4);
     }
   }
+  function zoneOf(x, y, z) { try { return (V().zoneAt && V().zoneAt(x, y, z)) || ''; } catch (e) { return ''; } }
+  function rangePlaces(k) {                 // 5.35: the places with the most kills / deaths
+    const n = {};
+    for (const m of S.range.marks) if (m.k === k && m.at) n[m.at] = (n[m.at] || 0) + 1;
+    return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  }
   function rangeDown(part) {
+    S.range.marks.push({k: 'death', x: S.me.x, z: S.me.z, at: zoneOf(S.me.x, S.me.y, S.me.z)});     // 5.35
     S.deaths++; S.hp = HP_ME; S.range.safe = S.t + 1.5; S.flash = 0;
     S.msg = `<b class="bad">${esc(T(part === 'head' ? 'Headshot: he got you' : 'He got you'))}</b> · ${esc(T('back up'))}`;
     for (const f of S.foes) { f.sees = null; f.nextShot = null; }
@@ -886,7 +898,7 @@
       });
     } else if (RANGE) {                       // 5.26: enemies keep coming, in front of you
       gun = PRIMARY; S.mags = {}; S.ammo = gun.mag;
-      S.range = {ttk: [], shots: 0, hits: 0, heads: 0, n: 0, next: 0.6, safe: 0};
+      S.range = {ttk: [], shots: 0, hits: 0, heads: 0, n: 0, next: 0.6, safe: 0, marks: [], moving: 0};
       S.msg = `${esc(T('Enemies keep coming in front of you'))}${SIDE ? ` · <b>${esc(keyName('primary'))}</b> ${esc(T('your gun'))} · <b>${esc(keyName('sidearm'))}</b> ${esc(T('your sidearm'))}` : ''}`;
     } else if (CREATE) {                      // 5.20: building: nobody here
       S.msg = toolBar();
@@ -1623,6 +1635,14 @@
       g.strokeStyle = '#ff4f8b'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.stroke();
       g.fillStyle = '#ff4f8b'; g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
     }
+    if (RANGE && S.range) {                   // 5.35: your kills (green) and deaths (red) on the minimap
+      for (const m of S.range.marks) {
+        const [x, y] = toR(m.x, m.z);
+        g.lineWidth = 2;
+        if (m.k === 'kill') { g.fillStyle = 'rgba(70,220,140,.85)'; g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); }
+        else { g.strokeStyle = '#ff3b4e'; g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke(); }
+      }
+    }
     if (!SP) return;
     if (ROUTE) routeOnRadar(g, toR, SP.route.slice(SP._from || 0));
     if (MODE === 'retake') routeOnRadar(g, toR, myRoute());
@@ -1793,7 +1813,7 @@
     retake: 'The spike is down. Come back in on the defenders\' way, kill the attackers where they played the spike, and defuse before it goes off (hold your defuse key; half a defuse stays). They hold a crossfire and shift; when they hear the defuse, they peek the spike: tap it to bait them.',
     postplant: 'You play the spike after the plant. The retakers come in on their real routes at their real speed. Kill each before he has you, and before anyone defuses.',
     custom: 'Your own spot: the enemies come as you placed them (one holds, the others peek, strafe or rush, one after another). Kill them all.',
-    range: 'The practice range: walk the map as you like. Enemies keep coming in front of you, a few at a time: they hold, peek, strafe or rush. Kill as many as you can before the time is up; 1 is your gun, 2 your sidearm.',
+    range: 'The practice range: walk the map as you like. Enemies keep coming in front of you, a few at a time: they hold, peek, strafe, rush, jiggle, crouch, jump or swing late. Kill as many as you can before the time is up; 1 is your gun, 2 your sidearm. The minimap marks your kills and where you died.',
     create: 'Walk the map and build your spot. Aim and click to put the tool there, right click takes away what you aim at. 1 box, 2 tall box, 3 wall, 4 an enemy who holds, 5 one who peeks, 6 one who strafes, 7 one who rushes, 8 where you stand (and look). The mouse wheel goes through them too.'};
   function panel(err) {
     const el = $('dr-panel');
@@ -1892,9 +1912,12 @@
     if (RANGE && S.range) {                          // 5.26: the range's session
       const R = S.range, acc = R.shots ? Math.round(R.hits / R.shots * 100) : 0, hs = R.hits ? Math.round(R.heads / R.hits * 100) : 0;
       facts.push(`<div><b>${esc(T('Kills and hits'))}</b><p>${esc(T('kills'))} <b>${S.kills}</b> · ${esc(T('deaths'))} <b class="${S.deaths ? 'bad' : ''}">${S.deaths}</b> · ${esc(T('hit'))} <b>${acc} %</b> ${esc(T('of your shots'))} · ${esc(T('headshots'))} <b>${hs} %</b> ${esc(T('of your hits'))}</p></div>`);
+      const pl = k => rangePlaces(k).map(([at, n]) => `<span translate="no">${esc(at)}</span> <b>${n}</b>`).join(' · ') || '–';   // 5.35
+      facts.push(`<div><b>${esc(T('Where'))}</b><p>${esc(T('kills'))}: ${pl('kill')}</p><p>${esc(T('deaths'))}: ${pl('death')}</p><p class="muted small">${esc(T('On the minimap: green your kills, red where you died.'))}</p></div>`);
+      if (O.strict) facts.push(`<div><b>${esc(T('Strict stopping'))}</b><p>${R.moving ? `<b class="bad">${R.moving}</b> ${esc(T('hits did nothing: you were still moving'))}` : esc(T('Every hit was from standing still.'))}</p></div>`);
     }
     if (MODE !== 'track' && !WALKS) facts.push(`<div><b>${esc(T('Your first shots'))}</b><p><span class="hd">${esc(T('head'))} ${S.firsts.head}</span> <span>${esc(T('body'))} ${S.firsts.body}</span> <span>${esc(T('legs'))} ${S.firsts.legs}</span> <span class="bad">${esc(T('missed'))} ${S.firsts.miss}</span></p></div>`);
-    if (['death', 'hold', 'attack', 'entry', 'retake', 'postplant'].includes(MODE))
+    if (['death', 'hold', 'attack', 'entry', 'retake', 'postplant', 'range'].includes(MODE))
       facts.push(`<div><b>${esc(T('Your crosshair when he appeared'))}</b><p>${off !== null ? `${esc(T('On average'))} ${Math.round(off)}° ${esc(T('off him'))}.` : '–'}${mo !== null ? ` ${esc(T('In the match:'))} ${Math.round(mo)}°.` : ''}</p></div>`);
     if (MODE === 'hold') {
       const rows = Object.entries(S.styles).map(([k, v]) => `<span>${esc(T(STYLE[k] || k))} <b>${median(v).toFixed(2)} s</b></span>`).join(' ');
