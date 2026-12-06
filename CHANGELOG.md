@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.41.1
+- **Tests: no more failing date.** One test (the Sunday team report's week ahead) relied on the built-in Premier stage
+  V26A6, whose playoffs ended on 6 December 2026, so it failed on every run from that day. It now sets up a stage around
+  today like the other date-dependent tests. Nothing changes in the app: once the stage is over, the week ahead and the
+  match days follow the Premier API's next season when HenrikDev lists it.
+
 ## 5.41.0
 - **A faster test suite.** Tests that ended up asking the real HenrikDev (with the tests' fake key) waited out its
   retry pauses: 50 s and more each without network. The pauses don't sleep in tests any more (the messages still go

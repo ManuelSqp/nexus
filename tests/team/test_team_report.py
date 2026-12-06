@@ -48,6 +48,11 @@ def test_sections():
 
 
 def test_post_and_tick(app, monkeypatch):  # noqa: F811 (fixture)
+    from nexus.stats import premier_schedule as ps   # 5.41.1: a stage around today (the built-in one ended 6.12.2026)
+    today = datetime.date.today()
+    d = lambda k: (today + datetime.timedelta(days=k)).isoformat()              # noqa: E731
+    monkeypatch.setattr(ps, "BUILTIN", {"id": "T", "source": "t", "playoffs": {"starts": d(31), "ends": d(32), "maps": []},
+                                        "weeks": [{"week": 1, "map": "Lotus", "starts": d(-10), "ends": d(30)}]})
     c = setup_admin(app)
     store = app.extensions["nexus"]["store"]
     m = parse_match(json.loads((store.data_dir / "cache" / "matches" / f"{MATCH_ID}.json").read_text()))
