@@ -22,17 +22,43 @@ from ..coach import quality as q
 
 
 COMPARE_MAX = 3                     # 5.31: models per comparison
+RUNS_MAX = 6                        # 5.34: runs per comparison (models × variants)
+VARIANTS = {"think": (("think=off", "reasoning off"), ("think=on", "reasoning on")),
+            "playbook": (("", ""), ("pb=0", "no playbook"))}
+
+
+def variant_label(var: str) -> str:
+    """5.34: "think=on,pb=0" -> "reasoning on · no playbook"."""
+    names = {v: label for opts in VARIANTS.values() for v, label in opts if v}
+    return " · ".join(names[x] for x in var.split(",") if x in names)
+
+
+def runs_of(choices: list[str], variants: list[str]) -> list[str]:
+    """5.34: every picked model with every picked variant ("ollama:x|think=on,pb=0"); Claude has no reasoning switch."""
+    out = []
+    for ch in choices:
+        combos = [[]]
+        for v in variants:
+            opts = [o for o, _ in VARIANTS.get(v, ())]
+            if v == "think" and ch.startswith("claude:"):
+                continue
+            combos = [c + ([o] if o else []) for c in combos for o in opts] if opts else combos
+        out += [ch + ("|" + ",".join(c) if c else "") for c in combos]
+    return out
 COMPARE_KEY = "quality_models"      # their latest results: {model name: {...}}
 
 
 def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None) -> dict:
     """Run the findings (and with use_llm the coaching) on every labelled match -> {rows, total, at, model, secs}.
-    model: an Ollama model's name, or the model picker's "ollama:<name>" / "claude:<name>" (5.31); "" the default.
+    model: an Ollama model's name, or the model picker's "ollama:<name>" / "claude:<name>" (5.31); "" the default;
+    5.34: "|think=on|off" sets the reasoning, "|pb=0" leaves the playbook out (else the coach gets it, 5.33).
     stop (5.31): checked before each match; True ends the run there."""
     from .. import pipeline
     from ..coach.engine import analyse, findings_of
     rows = []
     llm_used = ""
+    model, _, var = (model or "").partition("|")
+    opts = dict(x.split("=", 1) for x in var.split(",") if "=" in x)
     for s in store.quality_labels():
         if stop is not None and stop():
             log("· stopped")
@@ -59,8 +85,11 @@ def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None
             coaching = None
             secs = None
             if use_llm:
+                from ..coach.engine import playbook_for
                 from ..coach.findings_coach import coach
                 from ..coach.llm import make_llm
+                if opts.get("think") in ("on", "off"):
+                    cfg.ollama.think = opts["think"]
                 if model.startswith(("ollama:", "claude:")):
                     llm = make_llm(cfg, choice=model)
                 else:
@@ -73,7 +102,8 @@ def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None
                 team = match.team_of(puuid)
                 score = f"{match.team_rounds_won.get(team, 0)}-{match.team_rounds_won.get(match.other_team(team), 0)}"
                 t0 = time.time()
-                coaching = coach(llm, found, f"{me.riot_id} ({me.agent})", cfg.coach.language, score)
+                coaching = coach(llm, found, f"{me.riot_id} ({me.agent})", cfg.coach.language, score,
+                                 "" if opts.get("pb") == "0" else playbook_for(cfg, match.map_name))
                 secs = round(time.time() - t0, 1)
             sc = q.score(s["labels"], found, coaching)
             sc.update(match_id=s["match_id"], map=match.map_name, player=match.players[puuid].riot_id,
@@ -85,7 +115,8 @@ def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None
             log(f"! {s['match_id'][:8]}: {e}")
     timed = [r["secs"] for r in rows if r.get("secs") is not None]
     res = {"rows": rows, "total": q.total(rows), "at": time.strftime("%Y-%m-%d %H:%M"), "model": llm_used,
-           "with_model": use_llm, "secs": round(sum(timed) / len(timed), 1) if timed else None}
+           "with_model": use_llm, "secs": round(sum(timed) / len(timed), 1) if timed else None,
+           "variant": variant_label(var)}
     store.set("quality_last" + ("_llm" if use_llm else ""), json.dumps(res))
     return res
 
@@ -102,10 +133,11 @@ def compared(store) -> dict:
 
 def compare(store, choices: list[str], log=print, stop=None) -> dict:
     """Coach every labelled match with each model (one after the other), keeping each one's result -> compared()."""
-    for ch in choices[:COMPARE_MAX]:
+    for ch in choices[:RUNS_MAX]:
         if stop is not None and stop():
             break
-        log(f"· {ch.split(':', 1)[-1] or 'the default model'}:")
+        base, _, var = ch.partition("|")
+        log(f"· {base.split(':', 1)[-1] or 'the default model'}" + (f" ({variant_label(var)})" if var else "") + ":")
         try:
             res = evaluate(store, use_llm=True, model=ch, log=log, stop=stop)
         except Exception as e:                               # noqa: BLE001 (a model that won't load: the next one)
@@ -116,11 +148,12 @@ def compare(store, choices: list[str], log=print, stop=None) -> dict:
             continue
         keep = ("match_id", "map", "labels", "found_by_coaching", "claims", "made_up", "secs", "error")
         out = compared(store)
-        out[res["model"]] = {"choice": ch, "total": res["total"], "secs": res["secs"], "at": res["at"],
-                             "rows": [{k: r.get(k) for k in keep} for r in res["rows"]]}
+        name = res["model"] + (f" · {res['variant']}" if res.get("variant") else "")
+        out[name] = {"choice": ch, "base": res["model"], "variant": res.get("variant", ""), "total": res["total"],
+                     "secs": res["secs"], "at": res["at"], "rows": [{k: r.get(k) for k in keep} for r in res["rows"]]}
         store.set(COMPARE_KEY, json.dumps(out))
         t = res["total"]
-        log(f"✓ {res['model']}: {t['found_by_coaching']}/{t['labels']} found, {t['made_up']} of {t['claims']} made up"
+        log(f"✓ {name}: {t['found_by_coaching']}/{t['labels']} found, {t['made_up']} of {t['claims']} made up"
             + (f", {res['secs']} s a match" if res["secs"] is not None else ""))
     return compared(store)
 
@@ -131,11 +164,13 @@ def table(results: dict, ratings: dict | None = None) -> list[dict]:
     rows = []
     for name, r in results.items():
         t = r.get("total") or {}
-        rows.append({"name": name, "choice": r.get("choice", ""), "found": t.get("coaching_pct"),
+        base = r.get("base") or name
+        rows.append({"name": name, "base": base, "variant": r.get("variant", ""), "choice": r.get("choice", ""),
+                     "found": t.get("coaching_pct"),
                      "found_n": t.get("found_by_coaching", 0), "labels": t.get("labels", 0),
                      "made_up": t.get("made_up_pct"), "made_up_n": t.get("made_up", 0), "claims": t.get("claims", 0),
                      "matches": t.get("matches", 0), "secs": r.get("secs"), "at": r.get("at", ""),
-                     "liked": liked.get(name, {}).get("pct"), "liked_n": liked.get(name, {}).get("n", 0),
+                     "liked": liked.get(base, {}).get("pct"), "liked_n": liked.get(base, {}).get("n", 0),
                      "local": not str(r.get("choice", "")).startswith("claude:")})
     rows.sort(key=lambda x: (-(x["found"] or 0), x["made_up"] if x["made_up"] is not None else 101,
                              x["secs"] if x["secs"] is not None else 1e9))
@@ -182,7 +217,7 @@ class Comparison:
         with self.lock:
             if self.state["status"] == "running":
                 return False
-            self.state = {"status": "running", "log": [], "models": choices[:COMPARE_MAX], "t": time.time()}
+            self.state = {"status": "running", "log": [], "models": choices[:RUNS_MAX], "t": time.time()}
             self.stopping = False
 
         def run():
@@ -272,7 +307,10 @@ def register(app, store, get_job) -> None:
                                kinds=q.LABEL_KINDS, ratings=ratings, cmp=table(results, ratings), cmp_names=names,
                                cmp_matches=matches, cmp_state=cmp_run.status(), cmp_max=COMPARE_MAX,
                                cmp_choices=choices(store, g.user) if g.user.is_admin else [],
-                               default_model=store.get("ollama_model"), labelled=len(sets))
+                               default_model=store.get("ollama_model"), labelled=len(sets), runs_max=RUNS_MAX,
+                               cmp_runs=[(c.partition("|")[0].split(":", 1)[-1] or store.get("ollama_model"))
+                                         + (f" ({variant_label(c.partition('|')[2])})" if "|" in c else "")
+                                         for c in cmp_run.status()["models"]])
 
     @app.post("/quality/compare")
     def quality_compare():
@@ -289,21 +327,29 @@ def register(app, store, get_job) -> None:
             flash("Comparison results removed.", "ok")
         elif what == "default":
             name = request.form.get("model", "")
-            if name not in compared(store) or name not in local_models(store.get("ollama_url")):
+            r = compared(store).get(name)
+            base = (r or {}).get("base") or name
+            if r is None or base not in local_models(store.get("ollama_url")):
                 flash("Only a compared model that's installed in Ollama can be the default.", "error")
             else:
-                store.set("ollama_model", name)
+                store.set("ollama_model", base)
+                think = dict(x.split("=", 1) for x in str(r.get("choice", "")).partition("|")[2].split(",") if "=" in x)
+                if think.get("think") in ("on", "off"):          # 5.34: with the reasoning it was compared with
+                    store.set("ollama_think", think["think"])
                 flash(f"{name} is now the coaching model (Settings › Ollama › Model).", "ok")
         else:
             allowed = {c["value"] for c in choices(store, g.user)}
             picked = [c for c in request.form.getlist("model") if c in allowed]
+            runs = runs_of(picked, [v for v in request.form.getlist("variant") if v in VARIANTS])
             if not store.quality_labels():
                 flash("Label some matches first: open a finished report's job page and click Label this match.", "error")
             elif not picked:
                 flash("Pick one to three models to compare.", "error")
             elif len(picked) > COMPARE_MAX:
                 flash(f"At most {COMPARE_MAX} models at once.", "error")
-            elif not cmp_run.start(picked):
+            elif len(runs) > RUNS_MAX:
+                flash(f"At most {RUNS_MAX} runs at once: fewer models, or one switch less.", "error")
+            elif not cmp_run.start(runs):
                 flash("A comparison is already running.", "error")
             else:
                 flash("Comparison started: each model coaches every labelled match, one after the other.", "ok")

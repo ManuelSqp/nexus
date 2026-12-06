@@ -83,7 +83,7 @@
   {% elif cmp_state.status != 'running' %}<p class="small muted" style="margin:0">No comparison yet.</p>{% endif %}
 
   {% if cmp_state.status == 'running' %}
-  <div id="cmp-run" style="margin-top:12px"><span class="pill running">comparing</span> <span class="small" translate="no">{{ cmp_state.models|map('replace', 'ollama:', '')|map('replace', 'claude:', '')|join(', ') }}</span>
+  <div id="cmp-run" style="margin-top:12px"><span class="pill running">comparing</span> <span class="small" translate="no">{{ cmp_runs|join(', ') }}</span>
     <pre class="log" id="cmp-log" style="margin-top:8px">{{ cmp_state.log|join('\n') }}</pre>
     {% if user.is_admin %}<form method="post" action="{{ url_for('quality_compare') }}"><input type="hidden" name="what" value="stop"><button class="btn sm ghost">Stop</button></form>{% endif %}</div>
   <script>
@@ -107,6 +107,11 @@
     <b class="small">Models to compare (up to {{ cmp_max }})</b>
     <div class="row" style="gap:6px 14px;flex-wrap:wrap;margin:6px 0 8px">{% for c in cmp_choices %}
       <label class="choice" style="margin:0"><input type="checkbox" name="model" value="{{ c.value }}"><span translate="no">{{ c.label }}</span></label>{% endfor %}</div>
+    {# 5.34: the same model in more ways #}
+    <div class="row" style="gap:6px 14px;flex-wrap:wrap;margin:0 0 8px">
+      <label class="choice" style="margin:0"><input type="checkbox" name="variant" value="think"><span>Each with reasoning off and on</span></label>
+      <label class="choice" style="margin:0"><input type="checkbox" name="variant" value="playbook"><span>Each with and without the playbook</span></label></div>
+    <p class="hint" style="margin:0 0 8px">At most {{ runs_max }} runs (models × switches). This scores the <i>Findings first</i> way of coaching: the round-by-round coaching doesn't cite findings, so it can't be scored like this.</p>
     <div class="row between" style="gap:8px;flex-wrap:wrap"><span class="hint">{% if labelled %}Labelled matches: {{ labelled }}. Each model coaches all of them, one model after the other. A new model: pull it in Ollama first (ollama pull NAME), then it shows here. Reports being made at the same time are slower meanwhile.{% else %}Label some matches first (below): 15 to 20 give a reliable number.{% endif %}</span>
       <button class="btn primary" {{ 'disabled' if not labelled }}>Compare</button></div>
   </form>
