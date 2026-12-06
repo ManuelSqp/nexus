@@ -306,3 +306,35 @@
   load();
   setInterval(load, 60000);
 })();
+
+// 5.46: on team pages, who of the team is online (green) and "Review now?" for the ones who are
+(function () {
+  const box = document.getElementById('team-online');
+  if (!box) return;
+  const tid = box.dataset.tid;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  async function load() {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const r = await fetch(`/api/teams/${tid}/online`, {credentials: 'same-origin'});
+      if (!r.ok) return;
+      const d = await r.json();
+      const others = d.people.filter(p => p.online && !p.you).length;
+      box.innerHTML = d.people.map(p => `<span class="tp${p.online ? ' on' : ''}" title="${esc(p.online ? 'online' : 'offline')}"><span class="odot" aria-hidden="true"></span><span translate="no">${esc(p.name)}</span>${p.plays && p.plays !== p.name ? ` <span class="muted" translate="no">(${esc(p.plays)})</span>` : ''}${p.you ? ' <span class="muted">(you)</span>' : ''}</span>`).join('')
+        + (others ? ` <button type="button" class="btn sm ghost" id="review-now">Review now?</button>` : '');
+      box.hidden = d.people.length < 2;
+      const b = document.getElementById('review-now');
+      if (b) b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          const r2 = await fetch(`/api/teams/${tid}/review-now`, {method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json'}, body: '{}'});
+          const x = await r2.json();
+          window.nexusToast && window.nexusToast(r2.ok ? `Asked ${x.sent} online` + (x.discord ? ' and Discord' : '') : (x.error || 'Not sent'), r2.ok ? '' : 'error');
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+  load();
+  setInterval(load, 60000);
+})();
