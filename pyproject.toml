@@ -4,20 +4,20 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexus"
-version = "5.38.0"
+version = "5.39.0"
 description = "Local Valorant coach: HenrikDev match data + replay files + VOD sync + minimap parsing + Ollama coaching, with a web app"
 requires-python = ">=3.11"
 dependencies = [
-  "requests>=2.31",
+  "requests>=2.32.4",               # 5.39: past the known fixed issues
   "numpy>=1.26",
   "scipy>=1.11",
   "opencv-python-headless>=4.9",   # no GUI parts: works on servers without libGL
   "pyyaml>=6.0",
-  "jinja2>=3.1",
-  "flask>=3.1",
-  "werkzeug>=3.1",                 # imported directly (also comes with Flask)
+  "jinja2>=3.1.6",
+  "flask>=3.1.1",
+  "werkzeug>=3.1.4",                 # imported directly (also comes with Flask)
   "markupsafe>=2.1",               # imported directly (also comes with Flask)
-  "urllib3>=1.26",                 # web search reads pages over the checked address (also comes with requests)
+  "urllib3>=2.5",                 # web search reads pages over the checked address (also comes with requests)
   "waitress>=3.0",
   "pywebpush>=2.0",                # push notifications for the installed app
   "pyarrow>=15",                   # reads the tables vrfkit makes from the game's replay files (4.9)

@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.39.0
+- **Security headers.** Every page now carries a content policy: only Nexus's own scripts and styles run, pictures and
+  media can come from anywhere (agent icons, thumbnails), no plugins, and no other site can put a Nexus page in a frame.
+  Every answer also sends `nosniff`, a referrer policy, a permissions policy (no camera, microphone or location) and
+  keeps other windows out. `NEXUS_CSP=off` turns the content policy off if your setup needs that.
+- **Dependencies.** The minimum versions of requests, urllib3, Jinja2, Flask and Werkzeug are now past their known fixed
+  security issues; `pip install -e .` upgrades an older install. A dependency audit (pip-audit) found nothing open in
+  Nexus's own dependencies.
+
 ## 5.38.0
 - **Who uses the space.** *Overview › Disk* (admins) now lists the space per account (its players' files and reports,
   its uploads, the Nexus app's clips) and per team, the biggest first.

@@ -200,3 +200,29 @@ def register(app, store, admin_required) -> None:
                                day_ips=sorted(ips.items(), key=lambda x: -x[1])[:5],
                                day_logins=len(store.events(5000, ["login"], since=day)),
                                required=required(store), admins=admins)
+
+
+# ---------------------------------------------------------------------------- 5.39: security headers
+# Every page may only run its own scripts (inline ones included: the pages have them), load its own styles, fonts,
+# workers and frames, and show pictures and media from anywhere (agent icons, video thumbnails). No plugins, no other
+# site may frame a page, no other base address. NEXUS_CSP=off turns the content policy off (other headers stay).
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; "
+       "connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; "
+       "object-src 'none'; base-uri 'self'")
+HEADERS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN",
+           "Referrer-Policy": "strict-origin-when-cross-origin",
+           "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+           "Cross-Origin-Opener-Policy": "same-origin"}
+
+
+def install_headers(app) -> None:
+    import os
+
+    @app.after_request
+    def security_headers(resp):
+        for k, v in HEADERS.items():
+            resp.headers.setdefault(k, v)          # a page that set its own (e.g. no-referrer) keeps it
+        if resp.mimetype == "text/html" and os.environ.get("NEXUS_CSP", "").lower() != "off":
+            resp.headers.setdefault("Content-Security-Policy", CSP)
+        return resp

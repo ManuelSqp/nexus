@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.38.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.39.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -685,6 +685,12 @@ so coaching them can fail.
 
 - **Storage by account and team** (5.38, *Overview › Disk*, admins): who uses the space, the biggest first. *Download
   my data* (Account) also has your aim routines, keys and sandbox and what you shared by code since 5.38.
+
+- **Security headers** (5.39): every page only runs Nexus's own scripts, can't be framed by another site, loads no
+  plugins and sends `nosniff`, a referrer policy and a permissions policy (no camera, microphone or location). If a
+  reverse proxy or an add-on of yours needs something else, `Environment=NEXUS_CSP=off` turns the content policy off
+  (the other headers stay). The dependency minimums are past the known fixed issues of requests, urllib3, Jinja2,
+  Flask and Werkzeug: `pip install -e .` upgrades them.
 
 Only open the app on your LAN or behind your reverse proxy (with HTTPS). It
 holds your API key(s) and serves the uploaded VODs.
