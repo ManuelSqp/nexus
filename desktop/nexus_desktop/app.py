@@ -515,7 +515,7 @@ class App:
                 self.on_game_start()
             if self.logged_in() and self.s.send_playing and (st["running"] != was or (st["running"] and now - sent_at >= PLAYING_EVERY_S)):
                 try:
-                    self.api.send_playing(st["running"], st["match_at"])
+                    self.api.send_playing(st["running"], st["match_at"], self.s.player_id or None)
                     sent_at = now
                 except Exception:
                     pass

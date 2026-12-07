@@ -232,12 +232,79 @@ def run(store, verify_after: bool = False) -> dict:
     store.set("backup_last", json.dumps(res))
     if res["ok"] and verify_after:
         verify_newest(store)
+    if res["ok"] and (store.get("backup_remote") or "").strip():        # 5.57: the off-site copy
+        res["remote"] = copy_remote(store, backup_dir(store) / res["file"])
     return res
 
 
 def last(store) -> dict:
     try:
         return json.loads(store.get("backup_last") or "{}")
+    except ValueError:
+        return {}
+
+
+# ---------------------------------------------------------------- 5.57: an off-site copy
+# After each backup, a copy of the archive goes to another machine, so a dead server disk (or a stolen box) can't take
+# the backups with it. Two ways, both run as programs without a shell:
+#   rclone:  a remote set up with `rclone config` as the user Nexus runs as, e.g.  nas:nexus-backups
+#   scp:     an SSH target with a key (no password prompt) for that user, e.g.  backup@192.168.1.20:/srv/nexus
+REMOTE_RCLONE = r"[A-Za-z0-9_.-]{1,40}:[A-Za-z0-9_./ -]{0,200}"
+REMOTE_SCP = r"[A-Za-z0-9_.-]{1,32}@[A-Za-z0-9_.-]{1,253}:/[A-Za-z0-9_./ -]{0,200}"
+REMOTE_TIMEOUT = 1800
+
+
+def remote_kind(remote: str) -> str | None:
+    """"scp", "rclone" or None (not a target Nexus takes)."""
+    import re
+    r = (remote or "").strip()
+    if ".." in r or r.startswith("-"):
+        return None
+    if re.fullmatch(REMOTE_SCP, r):
+        return "scp"
+    if re.fullmatch(REMOTE_RCLONE, r):
+        return "rclone"
+    return None
+
+
+def remote_command(remote: str, archive: Path) -> list[str] | None:
+    k = remote_kind(remote)
+    if k == "scp":
+        return ["scp", "-B", "-q", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "--", str(archive), remote.strip().rstrip("/") + "/"]
+    if k == "rclone":
+        return ["rclone", "copy", "--", str(archive), remote.strip()]
+    return None
+
+
+def copy_remote(store, archive: Path, runner=None) -> dict:
+    """Copies the archive to Settings › Backups › Off-site copy; remembered for Settings and the health page."""
+    import shutil
+    import subprocess
+    remote = (store.get("backup_remote") or "").strip()
+    res: dict = {"at": time.time(), "ok": False, "file": archive.name, "remote": remote}
+    cmd = remote_command(remote, archive)
+    if cmd is None:
+        res["error"] = "No off-site target, or not one Nexus takes (rclone remote:folder or user@host:/folder)."
+    elif runner is None and shutil.which(cmd[0]) is None:
+        res["error"] = f"{cmd[0]} isn't installed on the server (sudo apt install {'openssh-client' if cmd[0] == 'scp' else 'rclone'})."
+    else:
+        t0 = time.time()
+        try:
+            run_ = runner or (lambda c: subprocess.run(c, capture_output=True, text=True, timeout=REMOTE_TIMEOUT))
+            p = run_(cmd)
+            if p.returncode == 0:
+                res.update(ok=True, secs=round(time.time() - t0, 1))
+            else:
+                res["error"] = (p.stderr or p.stdout or f"{cmd[0]} ended with {p.returncode}").strip()[-400:]
+        except (OSError, subprocess.SubprocessError) as e:
+            res["error"] = f"{e.__class__.__name__}: {str(e)[:300]}"
+    store.set("backup_remote_last", json.dumps(res))
+    return res
+
+
+def last_remote(store) -> dict:
+    try:
+        return json.loads(store.get("backup_remote_last") or "{}")
     except ValueError:
         return {}
 

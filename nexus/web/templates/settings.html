@@ -206,6 +206,10 @@ section.card[id]{scroll-margin-top:60px}
     <div class="field"><label>Backups to keep</label><input type="number" name="backup_keep" value="{{ s.backup_keep }}" min="1" max="365">
       <div class="hint">The newest ones stay, older ones are deleted.</div></div>
   </div>
+  <div class="field">{# 5.57 #}<label>Off-site copy</label><input type="text" name="backup_remote" value="{{ s.backup_remote or '' }}" placeholder="nas:nexus-backups  or  backup@192.168.1.20:/srv/nexus">
+    <div class="hint">After each backup, a copy goes to another machine: an rclone remote (set up with <code>rclone config</code> as the user Nexus runs as) or an SSH target with a key that needs no password. Empty = no copy.</div>
+    {% if backup_remote_last.at %}<div class="small" style="margin-top:4px">Last copy: {{ backup_remote_last.at|epoch }} ·
+      {% if backup_remote_last.ok %}<span style="color:var(--win)">✓ {{ backup_remote_last.file }} ({{ backup_remote_last.secs }} s)</span>{% else %}<span style="color:var(--red)">✗ {{ backup_remote_last.error }}</span>{% endif %}</div>{% endif %}</div>
   <p class="small" style="margin:6px 0 0">{% if backup_last.at %}Last backup: {{ backup_last.at|epoch }} ·
     {% if backup_last.ok %}<span style="color:var(--win)">✓ {{ backup_last.file }} ({{ '%.1f'|format(backup_last.size / 1048576) }} MB, {{ backup_last.secs }} s)</span>
     {% else %}<span style="color:var(--red)">✗ {{ backup_last.error }}</span>{% endif %}{% else %}No backup yet.{% endif %}

@@ -105,9 +105,25 @@ class _FakeModel:
         raise AssertionError(list(props))
 
 
+def live_stage(monkeypatch, weeks=4):
+    """5.57: a Premier stage around today (Wed-Sun weeks from this week on, then a playoff weekend), so tests that
+    ask for the coming match days don't depend on the built-in stage still running."""
+    from datetime import date, timedelta
+
+    from nexus.stats import premier_schedule as ps
+    mon = date.today() - timedelta(days=date.today().weekday())
+    ws = [{"week": i + 1, "map": m, "starts": (mon + timedelta(days=7 * i + 2)).isoformat(),
+           "ends": (mon + timedelta(days=7 * i + 6)).isoformat()} for i, m in zip(range(weeks), ("Bind", "Ascent", "Haven", "Lotus", "Sunset"))]
+    end = mon + timedelta(days=7 * weeks)
+    monkeypatch.setattr(ps, "BUILTIN", {"id": "TEST", "source": "test", "weeks": ws,
+                                        "playoffs": {"starts": (end + timedelta(days=5)).isoformat(),
+                                                     "ends": (end + timedelta(days=6)).isoformat(), "maps": []}})
+
+
 def _premier_team(app, c, monkeypatch):
     import synth_history as sh
     from nexus import pipeline
+    live_stage(monkeypatch)
     history = sh.build_history(30)
     monkeypatch.setattr(pipeline, "get_client", lambda cfg: sh.FakeHenrikPremier(history, full_depth=10, roster_in_match=True))
     store = app.extensions["nexus"]["store"]

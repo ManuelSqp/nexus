@@ -104,8 +104,25 @@ def register(app, store) -> None:
         b = request.get_json(silent=True) or {}
         ma = b.get("match_at")
         ma = float(ma) if isinstance(ma, (int, float)) and abs(time.time() - ma) < 86400 else None
+        try:
+            before = json.loads(store.get(f"playing:{g.user.id}") or "{}") or {}
+        except ValueError:
+            before = {}
         store.set(f"playing:{g.user.id}", json.dumps({"running": bool(b.get("running")), "match_at": ma, "at": time.time()}))
-        return jsonify(ok=True)
+        # 5.57: a match just ended (a newer one started, or VALORANT closed): load your games now, so "take a break?"
+        # and your stats don't wait for the night
+        ended = before.get("match_at") and (ma != before.get("match_at") or not b.get("running"))
+        pid = b.get("pid")
+        queued = False
+        if ended and isinstance(pid, int):
+            p = store.profile(pid)
+            sr = app.extensions["nexus"].get("stats")
+            if p is not None and p.owner_id == g.user.id and sr is not None and not sr.busy(f"import:{pid}") \
+                    and time.time() - float(store.get(f"autoimport:{pid}") or 0) > 600:
+                store.set(f"autoimport:{pid}", str(time.time()))
+                sr.submit_import(pid)
+                queued = True
+        return jsonify(ok=True, import_queued=queued)
 
     @app.get("/api/teams/<int:tid>/online")
     def api_team_online(tid: int):

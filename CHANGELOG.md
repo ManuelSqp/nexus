@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.57.0
+- **Take a break?** When tonight's games end on 2 losses or more in a row, a push says so, with your win rate after 2
+  losses in a row against your usual one (*Account › Notifications › Take a break?*). With the Nexus app, your games
+  load as soon as a match ends, so it comes in time.
+- **Off-site backup copy.** *Settings › Backups › Off-site copy*: after each backup, a copy goes to another machine
+  with rclone (`name:folder`) or scp (`user@host:/folder`). Settings and the health page show the last copy.
+- **More health checks.** Server errors (5 or more in an hour is red), failed reports (3 in 6 hours) and the off-site
+  copy are on the health page, so the alerts to admins cover them too. Each admin can switch the alerts' bell and
+  push off for himself (*Account › Notifications › Server problems*).
+- **Faster team pages.** *Day by day*, *Records* and *Roles* keep their numbers until a member's games, the roster
+  or the day change.
+
 ## 5.56.0
 - **Playing now.** With the Nexus app for Windows (*This PC › Show my team when I'm playing VALORANT*), the team's
   online list shows 🎮 while VALORANT runs on your PC, and since when your current match runs. The app only looks at
