@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.59.2
+- **A guard for database updates.** A new test starts from the database 5.12 made and opens it with today's code: a
+  table, column or index that a new database has and an updated one doesn't fails the tests, so a change like the one
+  behind 5.59.1 can't reach a server again.
+
 ## 5.59.1
 - **Fix: Account on databases from before 5.48.** The access tokens and the team history tables were only made for new
   databases, so *Account* failed ("no such table: api_tokens") and the team history wasn't kept. Migration 5 adds
