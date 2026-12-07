@@ -119,10 +119,40 @@ class StatsRunner:
                 except Exception as e:
                     self._log(key, f"  ! {label}: {e}")
             self._set(key, status="done")
+            if res.get("full") or res.get("stored"):
+                try:
+                    self.break_check(pid)                    # 5.57: "take a break?" after losses tonight
+                except Exception as e:                       # noqa: BLE001
+                    self._log(key, f"  ! break check: {e}")
         except Exception as e:
             self._log(key, "✗ " + str(e))
             self._log(key, traceback.format_exc(limit=3))
             self._set(key, status="error", error=str(e) or e.__class__.__name__)
+
+    def break_check(self, pid: int, now=None) -> list[int]:
+        """5.57: after new games: when tonight's session ends on 2+ losses in a row, a push ("Take a break?") to the
+        player's own account (linked on a team, or the owner of the profile), once per session and length."""
+        from datetime import date
+
+        from ..stats.sessions import break_nudge
+        from . import push
+        p = self.store.profile(pid)
+        if p is None:
+            return []
+        nb = break_nudge(self.games(pid).rows(), now)
+        if nb is None:
+            return []
+        uids = {m.get("user_id") for t in self.store.all_teams() for m in t.member_list if m.get("pid") == pid and m.get("user_id")}
+        uids = uids or {p.owner_id}
+        sent = []
+        for uid in uids:
+            key = f"breaknudge:{pid}:{uid}:{date.today().isoformat()}"
+            if int(self.store.get(key) or 0) >= nb["losses"]:
+                continue
+            self.store.set(key, str(nb["losses"]))
+            push.send(self.store, uid, "Take a break?", nb["text"], url=f"/profiles/{pid}/progress#when", tag=f"break-{pid}", kind="break")
+            sent.append(uid)
+        return sent
 
     def follow_rename(self, p, client, log=lambda m: None):
         """4.57: a player who changed their Riot ID keeps their profile. The account id (puuid) from their games

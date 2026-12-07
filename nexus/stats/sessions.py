@@ -129,3 +129,39 @@ def facts(rows: list[dict]) -> dict | None:
             "win_rate_after_losses": {b["label"]: f"{pct(b['wr'])} of {b['games']}" for b in a["after_losses"]},
             "win_rate_by_time_of_day": {b["label"]: f"{pct(b['wr'])} of {b['games']}" for b in a["by_time"]},
             "hints": a["hints"]}
+
+
+# ---------------------------------------------------------------- 5.57: "take a break?" during a session
+BREAK_AFTER = 2                  # losses in a row in tonight's session before the nudge
+BREAK_FRESH_MIN = 90             # the last game ended at most this long ago (you're probably still playing)
+
+
+def break_nudge(rows: list[dict], now: datetime | None = None) -> dict | None:
+    """When the current session ends on BREAK_AFTER or more losses in a row: {"losses", "games", "after" (your win
+    rate after 2+ losses in a row), "overall", "text"} for a push; None otherwise."""
+    now = now or datetime.now().astimezone()
+    ss = sessions(rows)
+    if not ss:
+        return None
+    cur = ss[-1]
+    last = _local(cur[-1])
+    if last is None or now - last > timedelta(minutes=BREAK_FRESH_MIN + MATCH_MIN):
+        return None
+    losses = 0
+    for r in reversed(cur):
+        if r.get("won"):
+            break
+        losses += 1
+    if losses < BREAK_AFTER:
+        return None
+    a = analyse(rows) or {}
+    after = next((b for b in a.get("after_losses", []) if b["key"] == 2), None)
+    overall = (a.get("overall") or {}).get("wr")
+    out = {"losses": losses, "games": len(cur), "after": None, "overall": overall}
+    if after and after["games"] >= MIN_BUCKET and overall is not None and after["wr"] is not None:
+        out["after"] = after["wr"]
+        out["text"] = (f"{losses} losses in a row tonight. After 2 losses in a row you win {after['wr']:.0%} of the next "
+                       f"games (usually {overall:.0%}). A short break?")
+    else:
+        out["text"] = f"{losses} losses in a row tonight ({len(cur)} games). A short break before the next one?"
+    return out

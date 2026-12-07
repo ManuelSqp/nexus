@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.56.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.57.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1220,6 +1220,11 @@ The service may only write to `data/`; if a recordings folder lives somewhere
 else, it still works (read-only is enough). Backups to another folder (Settings › Backups) need that folder
 added to the service as `ReadWritePaths=/path/to/backups`; it must be inside `/mnt`, `/media`, `/srv`, `/home`,
 `/backup(s)` or `/var/backups`, or listed in `Environment=NEXUS_BACKUP_ROOTS=/your/folder` (`:`-separated).
+A copy of each backup on another machine (Settings › Backups › Off-site copy) takes an rclone remote
+(`name:folder`, set up with `rclone config` as the service user) or an SSH target (`user@host:/folder`, with a key
+that needs no password, also as the service user). The alerts to admins (a check red twice in a row) cover server
+errors, failed reports and the off-site copy too; each admin can switch their bell and push off (*Account ›
+Notifications › Server problems*).
 
 **Coming from valcoach (4.4 or older)?** Nexus was called valcoach before 4.5. Once, after `git pull`:
 

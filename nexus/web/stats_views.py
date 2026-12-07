@@ -452,6 +452,27 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         return render_template("teams.html", teams=store.teams_for_user(g.user.id),
                                profiles={p.id: p for p in store.profiles(g.user.id)})
 
+    _page_cache: dict = {}
+    _page_lock = __import__("threading").Lock()
+
+    def team_cached(name: str, t, extra, fn):
+        """5.57: a team page's numbers, kept until a member's games, the roster or the day change (Day by day,
+        Records and Roles recompute everything from every game otherwise)."""
+        import datetime as _dt
+        import json as _json
+        sig = (name, t.id, _dt.date.today().isoformat(), _json.dumps(t.member_list, sort_keys=True, default=str), t.queue,
+               tuple(sr.games(m["pid"]).signature() for m in t.member_list if m.get("pid")), _json.dumps(extra, default=str))
+        hit = _page_cache.get((name, t.id))
+        if hit and hit[0] == sig:
+            return hit[1]
+        val = fn()
+        with _page_lock:
+            if len(_page_cache) > 300:
+                _page_cache.clear()
+            _page_cache[(name, t.id)] = (sig, val)
+        return val
+    app.extensions["nexus"]["team_cached"] = team_cached
+
     def team_context(t) -> dict:
         own = store.profiles(t.owner_id)
         own_ids = {p.id for p in own}
@@ -881,12 +902,17 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                             "pick": {x: ("main" if x in (m.get("classes") or []) else ("also" if x in (m.get("also") or []) else ""))
                                      for x in AGENT_CLASSES},
                             "main": main, "also": [x for x in allowed if x not in main], "from": src, "roles": m.get("roles") or []})
-        maps = t.map_list or [m["map"] for m in by_map([r for rs in c["rows_by"].values() for r in rs])][:7]
-        res = checkin_igl(t, team_roles(members, local_meta(filter_rows(owner_rows(t.owner_id), t.queue)), maps)) if members else None
-        from ..stats import records as rec
-        for p in (res or {}).get("players", []):                 # 5.54: how learning the suggested agent goes
-            first = (p.get("learn_list") or [None])[0] or p.get("learn")
-            p["learn_prog"] = rec.learn_progress((first or {}).get("agent"), p["rows"])
+        def compute():
+            maps = t.map_list or [m["map"] for m in by_map([r for rs in c["rows_by"].values() for r in rs])][:7]
+            res = checkin_igl(t, team_roles(members, local_meta(filter_rows(owner_rows(t.owner_id), t.queue)), maps)) if members else None
+            from ..stats import records as rec
+            for p in (res or {}).get("players", []):                 # 5.54: how learning the suggested agent goes
+                first = (p.get("learn_list") or [None])[0] or p.get("learn")
+                p["learn_prog"] = rec.learn_progress((first or {}).get("agent"), p["rows"])
+            return res
+        from ..stats import checkins as ck
+        owner_sig = [sr.games(p.id).signature() for p in c["own"]]
+        res = team_cached("roles", t, [t.map_list, owner_sig, ck.load(sr.team_dir(t.id))], compute)     # 5.57
         return render_template("team_roles.html", t=t, tab="roles", res=res, team_roles=TEAM_ROLES, is_owner=g.team_owner,
                                desc=DESCRIPTION, queues=QUEUE_TABS, premier_status=sr.status(f"premier:{tid}"),
                                classes=classes, agent_classes=AGENT_CLASSES)
@@ -894,8 +920,12 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     @app.get("/teams/<int:tid>/records")
     def team_records(tid: int):
         """5.54: the team's record book (games of two or more of you) and each player's."""
-        from ..stats import records as rec
         t = get_team(tid)
+        team, players = team_cached("records", t, None, lambda: records_of(t))          # 5.57
+        return render_template("team_records.html", t=t, tab="records", team=team, players=players, page_title="Records")
+
+    def records_of(t):
+        from ..stats import records as rec
         c = team_context(t)
         matches: dict[str, dict] = {}
         for pid, rows in c["rows_by"].items():
@@ -906,8 +936,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         together = {k: m for k, m in matches.items() if k and len(m["by"]) >= 2}
         names = {pid: c["byid"][pid].name for pid in c["rows_by"]}
         players = [{"name": names[pid], "records": rec.player_records(rows)} for pid, rows in c["rows_by"].items() if rows]
-        return render_template("team_records.html", t=t, tab="records", team=rec.team_records(together, names), players=players,
-                               page_title="Records")
+        return rec.team_records(together, names), players
 
     @app.get("/teams/<int:tid>/roles/days")
     def team_roles_days(tid: int):
@@ -918,22 +947,26 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         from ..stats.teamroles import metrics, scores
         t = get_team(tid)
         roles.load(cache_dir)
-        c = team_context(t)
-        members = [{"label": c["byid"][m["pid"]].name, "pid": m["pid"], "kind": m["kind"],
-                    "rows": c["rows_by"][m["pid"]], "assigned": m.get("roles", [])} for m in c["members"]]
         try:
             limit = max(7, min(60, int(request.args.get("days", rd.DAYS_SHOWN))))
         except ValueError:
             limit = rd.DAYS_SHOWN
-        names = {m["pid"]: m["label"] for m in members}
-        days = rd.days(members, ci.load(sr.team_dir(t.id)), names, limit=limit)
-        overall = []
-        for m in members:
-            br = rd.by_role(m)
-            sc = scores(metrics(m["rows"]))
-            overall.append({"label": m["label"], "pid": m["pid"], "kind": m["kind"], "by_role": br, "scores": sc,
-                            "role": br["main"], "assigned": rd._assigned_primary(m), "trend": rd.fit_trend(m["rows"])})
-        switch = rd.swaps([p for p in overall if p["kind"] == "starter"])
+        checkins = ci.load(sr.team_dir(t.id))
+
+        def compute():
+            c = team_context(t)
+            members = [{"label": c["byid"][m["pid"]].name, "pid": m["pid"], "kind": m["kind"],
+                        "rows": c["rows_by"][m["pid"]], "assigned": m.get("roles", [])} for m in c["members"]]
+            names = {m["pid"]: m["label"] for m in members}
+            days = rd.days(members, checkins, names, limit=limit)
+            overall = []
+            for m in members:
+                br = rd.by_role(m)
+                sc = scores(metrics(m["rows"]))
+                overall.append({"label": m["label"], "pid": m["pid"], "kind": m["kind"], "by_role": br, "scores": sc,
+                                "role": br["main"], "assigned": rd._assigned_primary(m), "trend": rd.fit_trend(m["rows"])})
+            return days, overall, rd.swaps([p for p in overall if p["kind"] == "starter"])
+        days, overall, switch = team_cached("days", t, [limit, checkins], compute)       # 5.57
         return render_template("team_roles_days.html", t=t, tab="roles", days=days, overall=overall, swaps=switch,
                                limit=limit, rd=rd, page_title="Roles day by day")
 

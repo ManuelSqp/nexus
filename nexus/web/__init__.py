@@ -683,7 +683,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         usage = store.usage_by_user().get(g.user.id, {"profiles": 0, "jobs": 0})
         from .ui import ANIMATIONS, NAVS, STYLES, WIDTHS
         from .push import KINDS, available as push_ok, wants
-        return render_template("account.html", navs=NAVS, widths=WIDTHS, push_kinds=KINDS, push_ok=push_ok(),
+        return render_template("account.html", navs=NAVS, widths=WIDTHS, push_kinds={k: v for k, v in KINDS.items() if k != "admin" or g.user.is_admin}, push_ok=push_ok(),
                                login_mail=wants_login_mail(g.user),
                                hide_online=__import__("nexus.web.online", fromlist=["hidden"]).hidden(g.user),
                                passkey_n=len(app.extensions["nexus"]["passkeys_of"](g.user.id)),
@@ -1528,6 +1528,11 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     store.set("backup_keep", str(max(1, min(365, int(f.get("backup_keep") or 14)))))
                 except ValueError:
                     errors.append("Backups to keep: a number")
+                rm = f.get("backup_remote", "").strip()                    # 5.57: the off-site copy
+                if rm and _backups.remote_kind(rm) is None:
+                    errors.append("Off-site copy: an rclone remote (name:folder) or an SSH target (user@host:/folder).")
+                else:
+                    store.set("backup_remote", rm)
             # Claude (optional)
             if f.get("claude_api_key", "").strip():
                 store.set("claude_api_key", f["claude_api_key"].strip())
@@ -1629,7 +1634,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                                claude_hint=("…" + s["claude_api_key"][-4:]) if s["claude_api_key"] else "",
                                claude_month=claude_month_cost(), auto_choices=model_choices(store, g.user),
                                backups=_backups.list_backups(store)[:5], backup_last=_backups.last(store),
-                               backup_verify=_backups.last_verify(store),
+                               backup_verify=_backups.last_verify(store), backup_remote_last=_backups.last_remote(store),
                                mailcfg={k: store.get(k) or "" for k in ("smtp_host", "smtp_port", "smtp_user", "smtp_password",
                                                                         "smtp_from", "smtp_security")},
                                backup_folder=str(_backups.backup_dir(store)))
@@ -1761,6 +1766,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     @app.errorhandler(500)
     def server_error(_):
         # the details are in the server log (journalctl -u nexus / docker compose logs)
+        from .ops import note_error
+        note_error(store)                                     # 5.57: counted for the health checks and the alerts
         return render_template("error.html", error_page=True, code=500,
                                msg="Something went wrong on the server. Try again; if it keeps happening, check the server log."), 500
 

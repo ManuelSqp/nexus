@@ -32,6 +32,34 @@ def _age(s: float) -> str:
     return f"{s // 86400} days ago"
 
 
+ERRORS_BAD = 5            # 5.57: server errors in an hour before the admins hear about it
+REPORTS_BAD = 3           # failed reports in 6 hours
+ERRORS_KEEP = 200
+
+
+def _ts(iso: str | None) -> float:
+    try:
+        return datetime.fromisoformat(str(iso).replace("Z", "+00:00")).timestamp()
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def note_error(store, now: float | None = None) -> None:
+    """5.57: one more server error (500) for the health checks: kept for a day, at most ERRORS_KEEP."""
+    now = now or time.time()
+    try:
+        store.set("server_errors", json.dumps([t for t in recent_errors(store, now)][-(ERRORS_KEEP - 1):] + [now]))
+    except Exception:                                    # noqa: BLE001 (never another error while handling one)
+        pass
+
+
+def recent_errors(store, now: float) -> list[float]:
+    try:
+        return [t for t in json.loads(store.get("server_errors") or "[]") if now - t < 86400]
+    except (ValueError, TypeError):
+        return []
+
+
 def henrik_check(store, now: float) -> tuple:
     """5.53: the key against what HenrikDev answered lately (every request is counted, henrik.USAGE) and the last
     "Test the key": rejected (401/403) since the last good answer is bad; no answer for a day is a warning."""
@@ -145,6 +173,28 @@ def checks(app, store, now: float | None = None) -> list[dict]:
             "" if available() else "pip install -e . on the server and restart Nexus.")
     except Exception:
         pass
+    # 5.57: server errors, failed reports and the off-site copy count as broken too (alerts.py tells the admins)
+    errs = recent_errors(store, now)
+    hour = sum(1 for t in errs if now - t < 3600)
+    if hour >= ERRORS_BAD:
+        add("errors", "bad", f"{hour} server errors in the last hour", "The server log has the details (journalctl -u nexus).")
+    elif errs:
+        add("errors", "warn", f"{len(errs)} server error{'s' if len(errs) != 1 else ''} today", "The server log has the details.")
+    else:
+        add("errors", "ok", "No server errors today")
+    failed = [j for j in store.jobs_with_status("error") if _ts(j.finished_at or j.created_at) > now - 6 * 3600]
+    if len(failed) >= REPORTS_BAD:
+        add("report_errors", "bad", f"{len(failed)} reports failed in the last 6 hours",
+            "Reports › the failed ones say why; often the match data or the model.")
+    elif failed:
+        add("report_errors", "warn", f"{len(failed)} report{'s' if len(failed) != 1 else ''} failed lately", "")
+    from . import backup as _bk
+    if store.get("backup_remote"):
+        rl = _bk.last_remote(store)
+        if rl.get("at") and not rl.get("ok"):
+            add("backup_remote", "bad", "The off-site copy of the backup failed", str(rl.get("error") or "")[:240])
+        elif rl.get("ok"):
+            add("backup_remote", "ok", f"Off-site copy {_age(now - float(rl['at']))}", str(store.get("backup_remote")))
     llm = (store.get("ollama_url") or "").strip()
     if llm:
         from .overview import model_usage

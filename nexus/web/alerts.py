@@ -5,7 +5,8 @@ backups, the worker, match data, mail…). A check that's red twice in a row (so
 admin a notification (bell and push) and, when the mail server is set up and the admin has an email, an email. When it
 turns green again, one more: "fixed". Never more than one message per check and problem.
 
-On by default; Server › Health has the switch (Tell the admins when something breaks)."""
+On by default; Server › Health has the switch (Tell the admins when something breaks). 5.57: each admin can turn the
+bell and push off for himself (Account › Notifications › Server problems); the email still goes out."""
 from __future__ import annotations
 
 import json
@@ -58,7 +59,7 @@ def _send(app, store, title: str, body: str) -> None:
         if not u.is_admin or u.disabled:
             continue
         try:
-            push.send(store, u.id, title, body[:200], url="/admin/health", tag="health")
+            push.send(store, u.id, title, body[:200], url="/admin/health", tag="health", kind="admin")   # 5.57: switchable
         except Exception:                                   # noqa: BLE001
             app.logger.exception("alert push")
         if u.email and mail.configured(store):
