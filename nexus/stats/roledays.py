@@ -213,3 +213,33 @@ def fit_trend(rows: list[dict], today: date | None = None, ago: int = 30) -> dic
         return None
     a, b = scores(metrics(now), min_games=1), scores(metrics(then), min_games=1)
     return {r: (a[r]["score"], b[r]["score"]) for r in PRIMARY + ["Operator"]}
+
+
+# ---------------------------------------------------------------- 5.66: roles over the season
+SEASON_WEEKS = 12
+
+
+def season(members: list[dict], today: date | None = None, weeks: int = SEASON_WEEKS) -> dict:
+    """Per player and week (the last `weeks`, oldest first): the role he played like that week, his games and wins.
+    {"weeks": [Monday ISO], "rows": [{label, kind, assigned, cells: [{role, games, wins} | None]}]}"""
+    today = today or date.today()
+    monday = today - timedelta(days=today.weekday())
+    starts = [monday - timedelta(weeks=w) for w in range(weeks - 1, -1, -1)]
+    rows = []
+    for m in members:
+        by_week: dict[date, list[dict]] = defaultdict(list)
+        for r in m["rows"]:
+            d = day_of(r)
+            if d is not None and d >= starts[0]:
+                by_week[d - timedelta(days=d.weekday())].append(r)
+        cells = []
+        for s in starts:
+            rs = by_week.get(s) or []
+            if not rs:
+                cells.append(None)
+                continue
+            like = played_like(rs)
+            cells.append({"role": like["role"] if like else "", "games": len(rs), "wins": sum(1 for r in rs if r.get("won"))})
+        if any(cells):
+            rows.append({"label": m["label"], "kind": m.get("kind"), "assigned": _assigned_primary(m), "cells": cells})
+    return {"weeks": [s.isoformat() for s in starts], "rows": rows}

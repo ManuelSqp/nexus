@@ -34,6 +34,31 @@
 {% if not res %}
 <section class="card"><p class="muted">No members yet: add players under <a href="{{ url_for('team_settings', tid=t.id) }}">Members &amp; maps</a>.</p></section>
 {% else %}
+{# 5.66: a role swap week #}
+<section class="card" id="trial" style="margin-bottom:14px">
+  {% if trial %}{% set tv = trial.verdict %}
+  <h2 style="margin-top:0">Role swap week <span class="muted small">{{ trial.start }} to {{ trial.end }}{% if not trial.over %} · {{ trial.days_left }} days left{% endif %}</span></h2>
+  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Role</th><th>Games</th><th>Win</th><th>ACS</th><th>KAST</th><th>Fit for the new role</th></tr>
+  {% for p in (trial.a, trial.b) %}{% for w, x in (('before', p.before), ('this week', p.during)) %}
+  <tr><td>{% if loop.first %}<b translate="no">{{ p.name }}</b>{% endif %}</td><td>{% if loop.first %}{{ p['from'] }} → <b>{{ p.to }}</b>{% else %}<span class="muted">{{ w }}</span>{% endif %}{% if loop.first %} <span class="muted">· {{ w }}</span>{% endif %}</td>
+    <td style="text-align:center">{{ x.games }}</td><td style="text-align:center">{{ (x.win * 100)|round|int if x.games else '–' }}{{ '%' if x.games }}</td>
+    <td style="text-align:center">{{ x.acs|round|int if x.games else '–' }}</td><td style="text-align:center">{{ ((x.kast or 0) * 100)|round|int if x.kast is not none else '–' }}{{ '%' if x.kast is not none }}</td>
+    <td style="text-align:center">{{ (p.fit_new_before if loop.first else p.fit_new_during) if (p.fit_new_before if loop.first else p.fit_new_during) is not none else '–' }}</td></tr>{% endfor %}{% endfor %}</table>
+  <p class="small" style="margin:8px 0 0"><b>{{ {'keep': 'Looks worth keeping', 'back': 'Looks better the old way', 'wait': 'Not clear yet'}[tv.call] }}</b>{% if tv.why %}: {{ tv.why|join('; ') }}{% endif %}</p>
+  <p class="small muted" style="margin:4px 0 0">The team: {{ trial.team_during.games or 0 }} games this week{% if trial.team_during.games %} ({{ (trial.team_during.win * 100)|round|int }}% won){% endif %}, {{ (trial.team_before.win * 100)|round|int if trial.team_before.games else '–' }}% in the 30 days before.</p>
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_role_trial', tid=t.id) }}" class="row" style="gap:6px;margin-top:8px">
+    <button class="btn sm primary" name="act" value="keep">Keep the swap</button><button class="btn sm ghost" name="act" value="back">Back to the old roles</button></form>{% endif %}
+  {% else %}
+  <h2 style="margin-top:0">Role swap week</h2>
+  <p class="small muted" style="margin:-4px 0 8px">Two players take each other's role for 7 days (comps, drills for the role and strat jobs follow). Then Nexus puts their week next to the 30 days before, with the fit for the new role and the team's results, and says whether to keep it.</p>
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_role_trial', tid=t.id) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+    <input type="hidden" name="act" value="start">
+    <select name="a" aria-label="First player">{% for pid, name, role in starters %}<option value="{{ pid }}" translate="no">{{ name }}{{ ' (' ~ role ~ ')' if role }}</option>{% endfor %}</select>
+    <span class="small">swaps with</span>
+    <select name="b" aria-label="Second player">{% for pid, name, role in starters %}<option value="{{ pid }}" {{ 'selected' if loop.index == 2 }} translate="no">{{ name }}{{ ' (' ~ role ~ ')' if role }}</option>{% endfor %}</select>
+    <button class="btn sm">Start the swap week</button></form>{% endif %}
+  {% endif %}
+</section>
 {% set lu = res.lineup %}
 <section class="card">
   <div class="row between"><h2 style="margin:0">Suggested lineup</h2><span class="row" style="gap:10px;align-items:center"><span class="muted small">roles you assign below are kept; the rest is filled by the best fit</span>
