@@ -166,6 +166,7 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
     if (r.ok) location.reload();
   });
   document.addEventListener('click', () => { box.hidden = true; });
+  if (new URLSearchParams(location.search).get('hist') === '1') setTimeout(() => btn.click(), 300);   // 5.51: from Team › History
   document.querySelectorAll('form[data-save-first]').forEach(f => f.addEventListener('submit', async e => {   // 4.96
     e.preventDefault();
     try { if (window.nexusStrat) await window.nexusStrat.save(); } catch (err) {}

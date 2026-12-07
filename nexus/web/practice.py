@@ -373,7 +373,35 @@ def register(app, store, sr, get_team) -> None:
                 prep[m] = [x["name"] for x in ps(t.id, m)]
         return {"strats": trp.strat_section(week_rounds, rates, strats), "econ": trp.econ_section(econ),
                 "drills": trp.drills_section(drills_of(t)), "next": trp.week_section(days, prep), "days": days,
-                "playbook": playbook_score(t, matches, start)}
+                "playbook": playbook_score(t, matches, start), **week_extras(t, now, start)}
+
+    def week_extras(t, now: datetime, start: datetime) -> dict:
+        """5.51: the week's changes (Team › History), the daily range challenge's winners and role fits that moved."""
+        from datetime import timedelta
+
+        from ..stats import roledays as rd
+        from ..stats import teamreport as trp
+        from ..stats.aggregate import filter_rows
+        ext = app.extensions["nexus"]
+        log = [r for r in store.team_log(t.id, limit=500)
+               if datetime.fromisoformat(r["at"]).astimezone().replace(tzinfo=None) >= start]
+        pids = {m.get("pid") for m in t.member_list if m.get("pid") and m.get("kind") != "removed"}
+        days = []
+        if ext.get("daily_rows"):
+            d = start.date()
+            while d <= now.date():
+                days.append(ext["daily_rows"](pids, d))
+                d += timedelta(days=1)
+        moves = []
+        for m in t.member_list:
+            if m.get("kind") != "starter":
+                continue
+            p = store.profile(m.get("pid"))
+            tr = rd.fit_trend(filter_rows(sr.games(p.id).rows(), t.queue), now.date(), ago=7) if p else None
+            for role, (a, b) in (tr or {}).items():
+                if abs(a - b) >= rd.FIT_MOVED:
+                    moves.append({"name": p.name, "role": role, "before": b, "now": a})
+        return {"changes": trp.changes_section(log), "daily": trp.daily_section(days), "fit": trp.fit_section(moves)}
 
     def playbook_score(t, matches: list[dict], start: datetime) -> list[str]:
         """5.43: the week's matches against the team playbook's economy_rules (findings, kind "plan"); the share is
@@ -523,7 +551,8 @@ def register(app, store, sr, get_team) -> None:
         if not url:
             raise RuntimeError("Add a Discord webhook under Team settings first.")
         r = report_of(t)
-        dpost(url, "", trp.embeds(t.name, week_id(), r["strats"], r["econ"], r["drills"], r["next"], r.get("playbook")))
+        dpost(url, "", trp.embeds(t.name, week_id(), r["strats"], r["econ"], r["drills"], r["next"], r.get("playbook"),
+                                  r.get("changes"), r.get("daily"), r.get("fit")))
 
     def tick_report(now: datetime | None = None) -> list[int]:
         """4.80: Sundays from 20:00, once a week: the team report to Discord (if on)."""

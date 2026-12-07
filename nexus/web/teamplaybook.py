@@ -85,4 +85,20 @@ def register(app, store, get_team, example: str) -> None:
                   else "Team playbook removed: each player's own playbook counts again.", "ok")
             return redirect(url_for("team_playbook", tid=tid))
         return render_template("team_playbook.html", t=t, tab="playbook", text=store.team_playbook(tid),
-                               players=players(t), example=example)
+                               players=players(t), example=example, versions=versions(tid), keep=store.PLAYBOOK_VERSIONS_KEPT)
+
+    def versions(tid: int) -> list[dict]:
+        return [{**v, "text": store.playbook_version(tid, v["id"]) or ""} for v in store.playbook_versions(tid)]
+
+    @app.post("/teams/<int:tid>/playbook/versions/<vid>/restore")
+    def team_playbook_restore(tid: int, vid: str):
+        """5.51: back to an earlier version (the one it replaces is kept as a version too)."""
+        get_team(tid)
+        if not g.team_owner:
+            abort(403)
+        text = store.playbook_version(tid, vid)
+        if text is None:
+            abort(404)
+        store.set_team_playbook(tid, text)
+        flash("The earlier version is the team's playbook again.", "ok")
+        return redirect(url_for("team_playbook", tid=tid))

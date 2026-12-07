@@ -320,8 +320,23 @@
       if (!r.ok) return;
       const d = await r.json();
       const others = d.people.filter(p => p.online && !p.you).length;
+      const pl = d.plan;                                   // 5.51: a review planned for later today
       box.innerHTML = d.people.map(p => `<span class="tp${p.online ? ' on' : ''}" title="${esc(p.online ? 'online' : 'offline')}"><span class="odot" aria-hidden="true"></span><span translate="no">${esc(p.name)}</span>${p.plays && p.plays !== p.name ? ` <span class="muted" translate="no">(${esc(p.plays)})</span>` : ''}${p.you ? ' <span class="muted">(you)</span>' : ''}</span>`).join('')
-        + (others ? ` <button type="button" class="btn sm ghost" id="review-now">Review now?</button>` : '');
+        + (others ? ` <button type="button" class="btn sm ghost" id="review-now">Review now?</button>` : '')
+        + (pl ? ` <span class="tp-plan"><b>Review at ${esc(pl.time)}</b> <span class="muted">${pl.yes.length} yes${pl.no.length ? ` · ${pl.no.length} no` : ''}</span>
+              <button type="button" class="btn sm ${pl.mine === 'yes' ? 'primary' : 'ghost'}" data-ans="yes">Yes</button><button type="button" class="btn sm ${pl.mine === 'no' ? 'primary' : 'ghost'}" data-ans="no">No</button></span>`
+              : ` <span class="tp-plan"><input type="time" id="review-at-t" value="21:00" aria-label="Review at"><button type="button" class="btn sm ghost" id="review-at">Plan a review</button></span>`);
+      const post = async (url, body) => {
+        try {
+          const r = await fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+          const x = await r.json();
+          if (!r.ok) window.nexusToast && window.nexusToast(x.error || 'Not sent', 'error');
+        } catch (e) {}
+        load();
+      };
+      box.querySelectorAll('[data-ans]').forEach(b => b.addEventListener('click', () => post(`/api/teams/${tid}/review-at/answer`, {answer: b.dataset.ans})));
+      const ra = document.getElementById('review-at');
+      if (ra) ra.addEventListener('click', () => post(`/api/teams/${tid}/review-at`, {time: document.getElementById('review-at-t').value}));
       box.hidden = d.people.length < 2;
       const b = document.getElementById('review-now');
       if (b) b.addEventListener('click', async () => {

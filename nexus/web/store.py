@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sqlite3
 import threading
@@ -202,7 +203,8 @@ CREATE TABLE IF NOT EXISTS team_log (
   what        TEXT NOT NULL,
   detail      TEXT NOT NULL DEFAULT '',
   n           INTEGER NOT NULL DEFAULT 1,
-  at          TEXT NOT NULL
+  at          TEXT NOT NULL,
+  url         TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS team_log_team ON team_log(team_id, id);
 CREATE TABLE IF NOT EXISTS api_tokens (
@@ -576,6 +578,10 @@ class Store:
         if "perms" not in ucols:
             # v2.21 database: rights an admin can give without making someone admin
             c.execute("ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT ''")
+        lcols = [r[1] for r in c.execute("PRAGMA table_info(team_log)")]
+        if lcols and "url" not in lcols:
+            # 5.51 database: a team history line links to what changed (the strat's versions, the playbook's)
+            c.execute("ALTER TABLE team_log ADD COLUMN url TEXT NOT NULL DEFAULT ''")
         acols = [r[1] for r in c.execute("PRAGMA table_info(team_access)")]
         if "role" not in acols:
             # 5.2 database: people added to a team can view (member) or manage it like its owner (manager)
@@ -1176,7 +1182,7 @@ class Store:
     def actor() -> int | None:                         # the web app puts the logged-in user here (web/teamlog.py)
         return None
 
-    def add_team_log(self, tid: int, uid: int | None, kind: str, what: str, detail: str = "") -> None:
+    def add_team_log(self, tid: int, uid: int | None, kind: str, what: str, detail: str = "", url: str = "") -> None:
         """One line; the same change (to the same thing) by the same person within TEAM_LOG_MERGE_MIN minutes (a strat
         saved again and again while you draw) only moves the line's time and counts it."""
         what, detail = what[:160], detail[:300]
@@ -1189,8 +1195,8 @@ class Store:
             if age <= timedelta(minutes=self.TEAM_LOG_MERGE_MIN):
                 self._exec("UPDATE team_log SET at = ?, n = n + 1 WHERE id = ?", (now(), last[0]["id"]))
                 return
-        self._exec("INSERT INTO team_log(team_id, user_id, kind, what, detail, at) VALUES(?, ?, ?, ?, ?, ?)",
-                   (tid, uid, kind, what, detail, now()))
+        self._exec("INSERT INTO team_log(team_id, user_id, kind, what, detail, at, url) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                   (tid, uid, kind, what, detail, now(), url[:300]))
         self._exec("DELETE FROM team_log WHERE team_id = ? AND id NOT IN (SELECT id FROM team_log WHERE team_id = ? "
                    "ORDER BY id DESC LIMIT ?)", (tid, tid, self.TEAM_LOG_KEEP))
 
@@ -1252,8 +1258,44 @@ class Store:
         except OSError:
             return ""
 
+    PLAYBOOK_VERSIONS_KEPT = 30
+
+    def _playbook_versions_dir(self, tid: int) -> Path:
+        return self.team_playbook_path(tid).parent / "playbook_versions"
+
+    def playbook_versions(self, tid: int) -> list[dict]:
+        """5.51: the team playbook as it was before each save, newest first: [{id, at (ISO), by (name), size}]."""
+        d = self._playbook_versions_dir(tid)
+        out = []
+        for f in sorted(d.glob("*.yaml"), reverse=True) if d.exists() else []:
+            m = re.fullmatch(r"(\d{13})-(\d+)", f.stem)
+            if not m:
+                continue
+            u = self.user(int(m.group(2))) if int(m.group(2)) else None
+            out.append({"id": f.stem, "at": datetime.fromtimestamp(int(m.group(1)) / 1000, timezone.utc).isoformat(timespec="seconds"),
+                        "by": (u.display_name or u.username) if u else "", "size": f.stat().st_size})
+        return out
+
+    def playbook_version(self, tid: int, vid: str) -> str | None:
+        if not re.fullmatch(r"\d{13}-\d+", vid or ""):
+            return None
+        try:
+            return (self._playbook_versions_dir(tid) / f"{vid}.yaml").read_text()
+        except OSError:
+            return None
+
     def set_team_playbook(self, tid: int, text: str) -> None:
         p = self.team_playbook_path(tid)
+        old = self.team_playbook(tid)
+        if old.strip() and old.strip() != text.strip():          # 5.51: keep what it was
+            d = self._playbook_versions_dir(tid)
+            d.mkdir(parents=True, exist_ok=True)
+            ms = int(time.time() * 1000)
+            while list(d.glob(f"{ms}-*.yaml")):                  # two saves in the same millisecond
+                ms += 1
+            (d / f"{ms}-{self.actor() or 0}.yaml").write_text(old)
+            for f in sorted(d.glob("*.yaml"))[:-self.PLAYBOOK_VERSIONS_KEPT]:
+                f.unlink(missing_ok=True)
         if text.strip():
             p.parent.mkdir(parents=True, exist_ok=True)
             tmp = p.with_suffix(".tmp")

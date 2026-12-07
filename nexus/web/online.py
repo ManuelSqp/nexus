@@ -77,7 +77,107 @@ def register(app, store) -> None:
     @app.get("/api/teams/<int:tid>/online")
     def api_team_online(tid: int):
         t = _team(tid)
-        return jsonify(people=team_online(store, t, g.user), minutes=ONLINE_MIN)
+        return jsonify(people=team_online(store, t, g.user), minutes=ONLINE_MIN, plan=plan_view(t))
+
+    # ---------------------------------------------------------------- 5.51: "Review at 21:00?"
+    def plan_key(tid: int, day=None) -> str:
+        from datetime import date
+        return f"reviewat:{tid}:{(day or date.today()).isoformat()}"
+
+    def plan_of(tid: int, day=None) -> dict | None:
+        import json
+        try:
+            p = json.loads(store.get(plan_key(tid, day)) or "null")
+        except ValueError:
+            return None
+        return p if isinstance(p, dict) else None
+
+    def plan_view(t) -> dict | None:
+        p = plan_of(t.id)
+        if p is None:
+            return None
+        names = {x["uid"]: x["name"] for x in team_online(store, t, g.user)}
+        ans = p.get("answers") or {}
+        return {"time": p["time"], "by": p.get("by", ""), "yes": [names.get(int(u), "?") for u, a in ans.items() if a == "yes"],
+                "no": [names.get(int(u), "?") for u, a in ans.items() if a == "no"], "mine": ans.get(str(g.user.id))}
+
+    def team_uids(t) -> list[int]:
+        return [t.owner_id] + [u for u in store.team_roles(t.id) if u != t.owner_id]
+
+    @app.post("/api/teams/<int:tid>/review-at")
+    def api_review_at(tid: int):
+        """A review later today: everyone of the team gets it (push), answers yes or no, and the yes get a reminder
+        10 minutes before. One plan per team and day (a new one replaces it)."""
+        import json
+        import re as _re
+        from flask import request, url_for
+
+        from . import push
+        t = _team(tid)
+        tm = str((request.get_json(silent=True) or {}).get("time") or "")
+        if not _re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", tm):
+            return jsonify(error="A time like 21:00, please."), 400
+        store.set(plan_key(tid), json.dumps({"time": tm, "by": g.user.label, "by_uid": g.user.id,
+                                             "answers": {str(g.user.id): "yes"}, "reminded": False}))
+        url = url_for("team_evening", tid=tid)
+        sent = 0
+        for uid in team_uids(t):
+            if uid != g.user.id:
+                try:
+                    push.send(store, uid, f"Review at {tm}?", f"{g.user.label} plans a review today: {t.name}. Yes or no on the team page.",
+                              url=f"/teams/{tid}", tag=f"review-at-{tid}", kind="review")
+                    sent += 1
+                except Exception:                            # noqa: BLE001
+                    pass
+        try:
+            from ..discord import channel, post as dpost
+            hook = channel(t.discord_info, "focus")
+            if hook:
+                base = (store.get("site_url") or request.host_url).rstrip("/")
+                dpost(hook, f"🗓️ **{g.user.label}** plans a review today at **{tm}**: yes or no on {base}/teams/{tid}")
+        except Exception:                                    # noqa: BLE001
+            pass
+        return jsonify(ok=True, plan=plan_view(t), url=url, sent=sent)
+
+    @app.post("/api/teams/<int:tid>/review-at/answer")
+    def api_review_at_answer(tid: int):
+        import json
+        from flask import request
+        t = _team(tid)
+        a = (request.get_json(silent=True) or {}).get("answer")
+        p = plan_of(tid)
+        if p is None or a not in ("yes", "no"):
+            return jsonify(error="No review planned today."), 400
+        p.setdefault("answers", {})[str(g.user.id)] = a
+        store.set(plan_key(tid), json.dumps(p))
+        return jsonify(ok=True, plan=plan_view(t))
+
+    def review_at_tick(now=None) -> list[int]:
+        """10 minutes before a planned review: a reminder to everyone who said yes."""
+        import json
+        from datetime import datetime as _dt
+
+        from . import push
+        now = now or _dt.now()
+        done = []
+        for t in store.all_teams():
+            p = plan_of(t.id, now.date())
+            if not p or p.get("reminded"):
+                continue
+            h, m = map(int, p["time"].split(":"))
+            mins = (h * 60 + m) - (now.hour * 60 + now.minute)
+            if not 0 <= mins <= 10:
+                continue
+            p["reminded"] = True
+            store.set(plan_key(t.id, now.date()), json.dumps(p))
+            for uid, a in (p.get("answers") or {}).items():
+                if a == "yes":
+                    push.send(store, int(uid), f"Review at {p['time']}", f"{t.name}: the review starts in {max(1, mins)} minutes.",
+                              url=f"/teams/{t.id}/review-evening", tag=f"review-at-{t.id}", kind="review")
+            done.append(t.id)
+        return done
+    app.extensions["nexus"].setdefault("ticks", []).append(review_at_tick)
+    app.extensions["nexus"]["review_at_tick"] = review_at_tick
 
     @app.post("/api/teams/<int:tid>/review-now")
     def api_review_now(tid: int):
