@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.64.0
+- **Team › Rounds.** From your matches together: **retakes** per site and by who was alive at the plant (2v3, 3v3…);
+  **after your plants**, the callouts your players stood on in won and lost rounds; **how fast you trade** (the
+  seconds until a teammate killed your killer, or never); **overtime** (record, rounds, attack and defense); and
+  **leads you threw** (led by 3 or more and lost): the score at the lead, and before against after (rounds won, who
+  died first, plants, ecos and forces), plus your comebacks. (Ecos and how attack rounds start were there already:
+  Team economy, Replay scouting.)
+
 ## 5.63.0
 - **Map pool changes.** Nexus reads the pool from the Premier stage and notices when maps leave or join it (a new
   act): the team's maps follow, everyone gets a push (*Map pool*), and the strat book shows what's on the maps that

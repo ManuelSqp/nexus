@@ -917,6 +917,30 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                                desc=DESCRIPTION, queues=QUEUE_TABS, premier_status=sr.status(f"premier:{tid}"),
                                classes=classes, agent_classes=AGENT_CLASSES)
 
+    @app.get("/teams/<int:tid>/rounds")
+    def team_rounds(tid: int):
+        """5.64: retakes by who's alive, post-plant spots, how fast you trade, overtime, leads you threw."""
+        from ..maps import MapRegistry
+        from ..stats import teamrounds as trd
+        t = get_team(tid)
+
+        def compute():
+            items = team_data(t)["matches"]
+            reg, infos = MapRegistry(cache_dir), {}
+
+            def area_of(m, x, y):
+                if m.map_id not in infos:
+                    try:
+                        infos[m.map_id] = reg.get(m.map_id, m.map_name)
+                    except Exception:                    # noqa: BLE001
+                        infos[m.map_id] = None
+                mi = infos[m.map_id]
+                return mi.area(x, y) if mi else ""
+            return {"matches": len(items), "retakes": trd.retakes(items), "postplants": trd.postplants(items, area_of),
+                    "trades": trd.trades(items), "overtime": trd.overtime(items), "leads": trd.leads(items)}
+        r = team_cached("rounds", t, None, compute)
+        return render_template("team_rounds.html", t=t, tab="records", r=r, lead=trd.LEAD, page_title="Rounds")
+
     @app.get("/teams/<int:tid>/records")
     def team_records(tid: int):
         """5.54: the team's record book (games of two or more of you) and each player's."""
