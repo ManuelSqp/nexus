@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.52.0
+- **Utility over the weeks.** *Progress* shows abilities per round and deaths with no ability used week by week
+  (also as a *Progress* card), and from the reports with a replay file how much utility went out before the round's
+  first fight. *Ask the coach* knows these numbers and their trend.
+- **Callouts in your comms.** The comms page lists, per map, the map's callout names you say (and how often), names
+  that only exist on other maps, and the map's callouts nobody said.
+- **Comms line → 3D.** Every line of a comms review and every search hit links to that moment of the round in the 3D
+  replay (`?round=…&t=…`).
+- **Ctrl+K finds more:** your newest reports, the teams' scrims, lineups and comms reviews, and the comms search.
+
 ## 5.51.0
 - **What changed.** Strat and playbook lines in *Team › History* link to the earlier versions (the strat opens with
   its versions shown).

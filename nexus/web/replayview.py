@@ -128,10 +128,11 @@ def register(app, store, view_profile) -> None:
         start = request.args.get("round", type=int)
         if start is None or not any(r["i"] == start and r["has"] for r in rounds):
             start = next((r["i"] for r in rounds if r["has"]), 0)
+        start_t = request.args.get("t", type=float) or 0.0                # 5.52: a moment of the round (s)
         boot = {"mid": c.match.match_id.lower(), "pid": pid, "map": c.match.map_name, "api": "/api/maps3d/",
                 "round_api": f"/api/replay/{c.match.match_id.lower()}/round/", "comments_api":
                 f"/api/replay/{c.match.match_id.lower()}/comments?pid={pid}", "rounds": rounds,
-                "players": c.players(me), "start": start, "replay": True, "user": g.user.username,
+                "players": c.players(me), "start": start, "start_t": max(0.0, min(start_t, 200.0)), "replay": True, "user": g.user.username,
                 "sens": 0.4, "util_col": UTIL_COL,
                 "agents": app.extensions["nexus"].get("agents_boot", dict)(), "game_map": c.game is not None,
                 **app.extensions["nexus"].get("motion_boot", lambda: {"anims": None, "guns": {}})()}

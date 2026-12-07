@@ -73,6 +73,17 @@
   sel.addEventListener('change', show);
 })();
 </script>
+{# 5.52: the callouts in your comms #}
+{% if callouts %}<section class="card" style="margin-top:14px" id="comms-callouts">
+  <h2 style="margin-top:0">Callouts in your comms</h2>
+  <p class="small muted" style="margin:-4px 0 8px;max-width:85ch">Per map: the map's callout names (valorant-api.com's) you say, how often, and names that only exist on other maps (a callout from the wrong map, or your own name for a spot).</p>
+  {% for c in callouts %}<div style="padding:8px 0;border-top:1px solid var(--line)">
+    <b translate="no">{{ c.map }}</b> <span class="muted small">({{ c.reviews }} reviews)</span>
+    <div class="small" style="margin-top:4px">{% if c.used %}{% for n, k in c.used[:14] %}<span class="pill" translate="no">{{ n }} ×{{ k }}</span> {% endfor %}{% else %}<span class="muted">None of the map's callout names yet.</span>{% endif %}</div>
+    {% if c.foreign %}<div class="small" style="margin-top:4px;color:var(--amber)">From other maps: {% for n, k, ms in c.foreign[:8] %}<span translate="no">{{ n }}</span> ×{{ k }} <span class="muted">(<span translate="no">{{ ms|join(', ') }}</span>)</span>{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
+    {% if c.unused %}<div class="small muted" style="margin-top:4px">Never said: <span translate="no">{{ c.unused[:12]|join(', ') }}</span></div>{% endif %}
+  </div>{% endfor %}
+</section>{% endif %}
 {# 5.45: search every transcript #}
 {% if items %}<section class="card" style="margin-top:14px" id="comms-search">
   <h2 style="margin-top:0">Search the comms</h2>
@@ -85,7 +96,8 @@
       <td style="white-space:nowrap"><a href="{{ url_for('team_comms_view', tid=t.id, cid=h.id) }}#r{{ h.round }}"><span translate="no">{{ h.map }}</span> R{{ h.round }}</a> <span class="{{ 'good' if h.won else 'bad' }}">{{ 'won' if h.won else 'lost' }}</span></td>
       <td class="muted" style="white-space:nowrap">{{ h.created|epoch }}</td>
       <td style="white-space:nowrap">{% if h.t is not none %}{{ '%d:%02d' % ((h.t // 60)|int, (h.t % 60)|int) if h.t >= 0 else 'buy phase' }}{% endif %}</td>
-      <td translate="no">{{ h.text }}</td></tr>{% endfor %}</table></div>
+      <td translate="no">{{ h.text }}</td>
+      <td>{% set w = watch.get(h.match_id) %}{% if w %}<a class="small" href="{{ w }}?round={{ h.round - 1 }}&amp;t={{ [h.t or 0, 0]|max }}">3D</a>{% endif %}</td></tr>{% endfor %}</table></div>
     {% else %}<p class="small muted" style="margin:8px 0 0">Nothing found.</p>{% endif %}
   {% endif %}
   <p class="hint" style="margin-top:6px">Every word must be in the line; "in quotes" keeps words together. Upper and lower case and accents don't matter.</p>

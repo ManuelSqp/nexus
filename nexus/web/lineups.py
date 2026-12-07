@@ -60,6 +60,12 @@ def register(app, store, get_team, known_maps: list[str]) -> None:
     def maps_for(t) -> list[str]:
         return list(t.map_list) or sorted(known_maps)
 
+    def search_items(t):
+        """5.52: Ctrl+K finds the team's lineups."""
+        return [("lineup", x["title"], url_for("team_lineups", tid=t.id, map=x["map"]),
+                 f"{x['agent']} · {x['map']} · {t.name}") for x in store.lineups(t.id)[:80]]
+    app.extensions["nexus"].setdefault("search_extra", []).append(search_items)
+
     @app.route("/teams/<int:tid>/lineups", methods=["GET", "POST"])
     def team_lineups(tid: int):
         t = get_team(tid)

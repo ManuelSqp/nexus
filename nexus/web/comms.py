@@ -179,9 +179,43 @@ def register(app, store, sr, get_team) -> None:
         for r in recent:
             days.setdefault(r["day"], []).append(r)
         return render_template("team_comms.html", t=t, tab="comms", items=items, recent=recent, days=days,
-                               trend=cm.trend(items), q=request.args.get("q", "")[:120],
+                               trend=cm.trend(items), q=request.args.get("q", "")[:120], callouts=callouts_of(items),
                                hits=cm.search(items, request.args.get("q", "")[:120]) if request.args.get("q") else None,
-                               hit_max=cm.SEARCH_MAX)
+                               hit_max=cm.SEARCH_MAX, watch=watch_of(t, {d.get("match_id") for d in items}))
+
+    def search_items(t):
+        """5.52: Ctrl+K finds the comms reviews, and the comms search."""
+        out = [("page", f"{t.name} · search the comms", url_for("team_comms", tid=t.id) + "#comms-search", "comms")]
+        for p in sorted(cdir(t.id).glob("*.json"), reverse=True)[:30] if cdir(t.id).exists() else []:
+            d = load(t.id, p.stem)
+            if d and d.get("status") == "done":
+                out.append(("comms", f"{d.get('map', '?')} comms", url_for("team_comms_view", tid=t.id, cid=d["id"]),
+                            f"{d.get('by', '')} · {t.name}"))
+        return out
+    app.extensions["nexus"].setdefault("search_extra", []).append(search_items)
+
+    def watch_of(t, mids) -> dict[str, str]:
+        """5.52: match id -> the 3D replay of a team member who played it (comms line -> that moment in 3D)."""
+        out = {}
+        want = {m for m in mids if m}
+        for m in t.member_list:
+            if not want - set(out):
+                break
+            games = (sr.games(m["pid"]).load() or {}).get("games") or {}
+            for mid in want - set(out):
+                if mid in games:
+                    out[mid] = url_for("replay_view", pid=m["pid"], match_id=mid)
+        return out
+
+    def callouts_of(items: list[dict]) -> list[dict]:
+        """5.52: the callouts said per map, and names of other maps (valorant-api.com's regions, maps.py)."""
+        from ..maps import MapRegistry
+        try:
+            maps = MapRegistry(store.data_dir / "cache").load()
+        except Exception:                                    # noqa: BLE001 (no map list: no callouts part)
+            return []
+        names = cm.callout_names({m.name: [c.region for c in m.callouts] for m in maps if m.callouts})
+        return cm.callout_use(items, names)
 
     @app.get("/teams/<int:tid>/comms/<cid>")
     def team_comms_view(tid: int, cid: str):
@@ -189,7 +223,8 @@ def register(app, store, sr, get_team) -> None:
         d = load(tid, cid)
         if d is None:
             abort(404)
-        return render_template("team_comms_view.html", t=t, tab="comms", d=d, quiet=cm.QUIET_WORDS)
+        return render_template("team_comms_view.html", t=t, tab="comms", d=d, quiet=cm.QUIET_WORDS,
+                               watch=watch_of(t, {d.get("match_id")}).get(d.get("match_id")))
 
     @app.post("/teams/<int:tid>/comms/<cid>/offset")
     def team_comms_offset(tid: int, cid: str):

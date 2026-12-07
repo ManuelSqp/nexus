@@ -61,6 +61,12 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
         f = request.form
         return {**{k: f.get(k, "") for k in f}, "good": f.getlist("good"), "bad": f.getlist("bad")}
 
+    def search_items(t):
+        """5.52: Ctrl+K finds the team's scrims (opponent, map, date)."""
+        return [("scrim", f"vs {s['opponent']}", url_for("team_scrims", tid=t.id, opp=s["opponent"]),
+                 f"{s['map']} {s.get('us', '')}–{s.get('them', '')} · {s['date']} · {t.name}") for s in reversed(read(t.id).get("scrims", [])[-40:])]
+    app.extensions["nexus"].setdefault("search_extra", []).append(search_items)
+
     @app.route("/teams/<int:tid>/scrims", methods=["GET", "POST"])
     def team_scrims(tid: int):
         t = get_team(tid)

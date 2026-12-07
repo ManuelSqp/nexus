@@ -91,6 +91,11 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 rows = filter_rows(sr.games(pid).rows(), "everything")
                 data = ac.facts(p.riot_id, rows, player_runs(sr, pid) if kv.WEB else [], trainer_data(sr, pid))
                 data.update(sr.coach_extras(pid, rows, store.data_dir / "cache"))     # 4.15
+                from ..stats import utilweek
+                from .utilreports import report_utilities
+                ut = utilweek.coach_facts(rows, report_utilities(store, pid), p.name)  # 5.52: utility by week
+                if ut:
+                    data["utility"] = ut
                 f = path(pid, uid)
                 hist = _read(f).get("items", [])
                 from ..coach.engine import playbook_for

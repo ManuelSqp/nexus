@@ -721,12 +721,23 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 add("draft", d["name"], url_for("team_drafts", tid=t.id, map=d["map"], d=d["id"]), f"{d['map']} · {t.name}")
             for s in store.strats(t.id):
                 add("strat", s["name"], url_for("strat_edit", tid=t.id, sid=s["id"]), f"{s['map']} {s['side']} · {t.name}")
+            for f in app.extensions["nexus"].get("search_extra", []):         # 5.52: scrims, lineups, comms
+                try:
+                    for kind, label, url, sub in f(t):
+                        add(kind, label, url, sub)
+                except Exception:                                            # noqa: BLE001
+                    pass
             for pid in {m["pid"] for m in t.member_list} - seen:
                 p = store.profile(pid)
                 if p:
                     seen.add(pid)
                     add("player", p.riot_id, url_for("stats", pid=pid), f"{t.name} · stats")
                     add("player", f"{p.name} · progress", url_for("progress", pid=pid), t.name)
+        for p in store.profiles(g.user.id):                               # 5.52: your newest reports
+            for j in store.jobs(p.id, limit=25):
+                if j.status == "done":
+                    add("report", f"{j.map or '?'} {j.score or ''}".strip(), url_for("job", jid=j.id),
+                        f"{p.name} · report {(j.started_at_match or j.created_at or '')[:10]}")
         add("page", "Account & look", url_for("account"))
         add("page", "What's new", url_for("changelog"))
         add("page", "Add a player", url_for("profile_new"))

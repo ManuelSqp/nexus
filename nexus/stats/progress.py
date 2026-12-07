@@ -60,6 +60,9 @@ METRICS = {
     "survival": ("Rounds survived", lambda rs: _ratio(sum(sum((r.get("survived") or {}).values()) for r in _full(rs)), _sum(_full(rs), "rounds")), "pct", True, True, 2),
     "hs": ("Headshots", lambda rs: (lambda h, b, l: _ratio(h, h + b + l))(*_shots(rs)), "pct", True, True, 2),
     "clutch": ("Clutches won", lambda rs: (lambda a, w: _ratio(w, a) if a >= 2 else None)(*_clutch(rs)), "pct", True, True, 2),
+    "util_pr": ("Abilities per round", lambda rs: (lambda c, n: _ratio(c, n) if n >= 20 else None)(          # 5.52
+        sum(sum(int(v or 0) for v in (r.get("casts") or {}).values()) for r in rs if isinstance(r.get("casts"), dict)),
+        sum(r.get("rounds") or 0 for r in rs if isinstance(r.get("casts"), dict))), "dec", True, False, 2),
     "no_util": ("Deaths without using utility", lambda rs: (lambda a, b: _ratio(a, b) if b >= 5 else None)(
         *[sum((r.get("no_util") or [0, 0])[i] for r in _full(rs)) for i in (0, 1)]), "pct", False, True, 2),
     # 4.19: per round, for goals from "You vs your rank" (not on the Progress page)
@@ -69,7 +72,7 @@ METRICS = {
     "retake": ("Retakes won", lambda rs: (lambda n, w: _ratio(w, n) if n >= 3 else None)(*_pair(rs, "retake")), "pct", True, True, 2),
 }
 ORDER = ["win_rate", "acs", "kd", "kast", "first_duels", "traded", "alone", "survival", "hs", "clutch", "retake", "adr",
-         "no_util"]
+         "util_pr", "no_util"]
 
 # words in a weekly focus' "number to watch" -> metric
 ALIASES = [
