@@ -1846,7 +1846,7 @@
         (MODE === 'death' ? `<p class="dr-his">${esc(T('His time'))}: <b>${D.his !== null && D.his !== undefined ? D.his.toFixed(2) + ' s' : '–'}</b></p>` : '') +
         `<p class="muted small">${esc(keyName('shoot'))} ${esc(T('shoot'))} · ${esc(keyName('reload'))} ${esc(T('reload'))}${moveKeys}${MODE === 'retake' ? ` · ${esc(keyName('defuse'))} ${esc(T('defuse (hold)'))}` : ''} · ${esc(keyName('restart'))} ${esc(T('again'))}${MODE === 'death' ? ` · ${esc(keyName('watch'))} ${esc(T('watch how he did it'))}` : ''} · Esc ${esc(T('stop'))}</p>` +
         `<p><button type="button" class="btn primary" data-a="go">${esc(S.paused ? T('Go on') : T('Start · click'))}</button> ` +
-        `<button type="button" class="btn ghost" data-a="opts">${esc(T('Options & keys'))}</button></p>`;
+        `<button type="button" class="btn ghost" data-a="opts">${esc(T('Options & keys'))}</button></p>` + (S.paused ? '' : rangeExtras());
       return;
     }
     if (S.phase === 'done') { result(); return; }
@@ -1932,12 +1932,11 @@
       facts.push(`<div><b>${esc(T('Kills and hits'))}</b><p>${esc(T('kills'))} <b>${S.kills}</b> · ${esc(T('deaths'))} <b class="${S.deaths ? 'bad' : ''}">${S.deaths}</b> · ${esc(T('hit'))} <b>${acc} %</b> ${esc(T('of your shots'))} · ${esc(T('headshots'))} <b>${hs} %</b> ${esc(T('of your hits'))}</p></div>`);
       const pl = k => rangePlaces(k).map(([at, n]) => `<span translate="no">${esc(at)}</span> <b>${n}</b>`).join(' · ') || '–';   // 5.35
       facts.push(`<div><b>${esc(T('Where'))}</b><p>${esc(T('kills'))}: ${pl('kill')}</p><p>${esc(T('deaths'))}: ${pl('death')}</p><p class="muted small">${esc(T('On the minimap: green your kills, red where you died.'))}</p></div>`);
-      if (R.rec && R.rec.me.length > 4) facts.push(`<div class="dr-wide dr-rp"><b>${esc(T('The session from above'))}</b>
-        <canvas id="dr-rp-c" width="640" height="380" aria-label="${esc(T('The session from above'))}"></canvas>
-        <p class="row" style="gap:8px;align-items:center"><button type="button" class="btn small" id="dr-rp-play">${esc(T('Play'))}</button>
-        <input type="range" id="dr-rp-t" min="0" max="${Math.ceil(R.rec.t)}" step="0.25" value="${Math.ceil(R.rec.t)}" style="flex:1" aria-label="${esc(T('Time'))}">
-        <span class="muted small" id="dr-rp-at"></span></p>
-        <p class="muted small">${esc(T('You yellow, your enemies red; green dots your kills, red crosses where you died.'))}</p></div>`);   // 5.47
+      if (R.rec && R.rec.me.length > 4) facts.push(`<div class="dr-wide dr-rp" id="dr-rp-host"></div>`);   // 5.47
+      if (C.challenge_api && O.seed) facts.push(`<div class="dr-wide"><b>${esc(T('Challenge a friend'))}</b>
+        <p class="small">${esc(T('A code for exactly this session: the same map, settings and enemies. Whoever enters it plays the same, and you both see the scores.'))}</p>
+        <p id="dr-chal"><button type="button" class="btn small" data-a="challenge">${esc(T('Make a code'))}</button></p></div>`);   // 5.50
+      if (C.challenge) facts.push(challengeBoard());
       if (O.strict) facts.push(`<div><b>${esc(T('Strict stopping'))}</b><p>${R.moving ? `<b class="bad">${R.moving}</b> ${esc(T('hits did nothing: you were still moving'))}` : esc(T('Every hit was from standing still.'))}</p></div>`);
     }
     if (MODE !== 'track' && !WALKS) facts.push(`<div><b>${esc(T('Your first shots'))}</b><p><span class="hd">${esc(T('head'))} ${S.firsts.head}</span> <span>${esc(T('body'))} ${S.firsts.body}</span> <span>${esc(T('legs'))} ${S.firsts.legs}</span> <span class="bad">${esc(T('missed'))} ${S.firsts.miss}</span></p></div>`);
@@ -2014,11 +2013,73 @@
         ${C.watch ? `<a class="btn ghost" href="${esc(C.watch)}">${esc(T('Watch the real death in the replay'))}</a>` : ''}
         <a href="${esc(C.list)}">${esc(T('Back to the list'))}</a></p>
       <p class="muted small" id="dr-saved">${C.can_save ? '' : esc(T('Not saved: this isn\'t your player.'))}</p></div>`;
-    if (RANGE && S.range && S.range.rec) rangeReplay();
+    if (RANGE && S.range && S.range.rec && $('dr-rp-host')) replayView($('dr-rp-host'), S.range.rec, S.range.marks, T('The session from above'));
   }
-  // 5.47: the range session from above: your path and theirs, your kills and deaths, played back (4× as fast) or scrubbed
-  function rangeReplay() {
-    const cv = $('dr-rp-c'), R = S.range, rec = R.rec;
+  // 5.50: a challenge's scores (who entered the code, best session each)
+  function challengeBoard() {
+    const c = C.challenge, rows = (c.scores || []).map((x, i) => `<tr><td>${i + 1}</td><td translate="no">${esc(x.name)}</td><td>${x.kills}</td><td>${x.deaths}</td></tr>`).join('');
+    return `<div class="dr-wide"><b>${esc(T('Challenge'))} <span translate="no">${esc(c.code)}</span></b> <span class="muted small">${esc(T('from'))} <span translate="no">${esc(c.by)}</span></span>` +
+      (rows ? `<table class="small"><thead><tr><th>#</th><th>${esc(T('Player'))}</th><th>${esc(T('Kills'))}</th><th>${esc(T('Deaths'))}</th></tr></thead><tbody>${rows}</tbody></table>`
+            : `<p class="muted small">${esc(T('Nobody has a score yet.'))}</p>`) + '</div>';
+  }
+  async function makeChallenge() {
+    const el = $('dr-chal');
+    try {
+      const r = await fetch(C.challenge_api, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({map: C.map, seed: O.seed, opts: C.range_opts || {}})});
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'no');
+      el.innerHTML = `${esc(T('Code'))}: <b translate="no" style="font-size:18px;letter-spacing:2px">${esc(d.code)}</b> · <a href="${esc(d.url)}" translate="no">${esc(d.url)}</a>`;
+    } catch (e) { el.textContent = T('That didn\'t work. Try again.'); }
+  }
+  // 5.50: earlier sessions, a teammate's run and where you die on this map, from above (before you start)
+  function rangeExtras() {
+    if (!RANGE) return '';
+    const parts = [];
+    if (C.watch_run) parts.push(`<p><button type="button" class="btn small" data-a="rp-load" data-src="${esc(C.watch_run.url)}">${esc(T('Watch'))} <span translate="no">${esc(C.watch_run.name)}</span>${esc(T('\'s run from above'))}</button></p>`);
+    if ((C.replays || []).length) parts.push(`<p class="small"><b>${esc(T('Your last sessions here'))}</b> ` + C.replays.map(r =>
+      `<button type="button" class="btn sm ghost" data-a="rp-load" data-src="${esc(r.url)}">${esc(new Date(r.at * 1000).toLocaleDateString())} · ${r.kills} ${esc(T('kills'))}</button>`).join(' ') + '</p>');
+    if ((C.deaths_all || []).filter(m => m.k === 'death').length >= 3) parts.push(`<p><button type="button" class="btn sm ghost" data-a="rp-deaths">${esc(T('Where you die on this map'))}</button></p>`);
+    if (C.challenge) parts.push(challengeBoard());
+    return parts.length ? parts.join('') + '<div class="dr-rp" id="dr-rp-pre"></div>' : '';
+  }
+  async function loadReplay(url) {
+    const host = $('dr-rp-pre');
+    if (!host) return;
+    try {
+      const r = await fetch(url, {credentials: 'same-origin'});
+      const d = await r.json();
+      if (!r.ok) throw new Error('no');
+      const rec = {me: d.me, foes: d.foes || {}, t: d.me.length ? d.me[d.me.length - 1][0] : 0};
+      replayView(host, rec, d.marks || [], T('The session from above'));
+    } catch (e) { host.textContent = T('That replay is gone.'); }
+  }
+  function deathsView(host, marks) {
+    host.innerHTML = `<b>${esc(T('Where you die on this map'))}</b><canvas width="640" height="380" aria-label="${esc(T('Where you die on this map'))}"></canvas>
+      <p class="muted small">${esc(T('Red crosses: where you died; green dots: your kills (your kept sessions here).'))}</p>`;
+    const cv = host.querySelector('canvas'), g = cv.getContext('2d');
+    const xs = marks.map(m => m.x), zs = marks.map(m => m.z);
+    const box = [Math.min(...xs) - 8, Math.min(...zs) - 8, Math.max(...xs) + 8, Math.max(...zs) + 8];
+    const to = V().plan && V().plan(g, box, cv.width, cv.height, S.me ? S.me.y : 0);
+    if (!to) { host.textContent = T('The map isn\'t loaded yet.'); return; }
+    for (const m of marks) drawMark(g, to, m);
+  }
+  function drawMark(g, to, m) {
+    const [x, z] = to(m.x, m.z);
+    if (m.k === 'kill') { g.fillStyle = 'rgba(70,220,140,.9)'; g.beginPath(); g.arc(x, z, 3.5, 0, Math.PI * 2); g.fill(); }
+    else { g.strokeStyle = '#ff3b4e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 5, z - 5); g.lineTo(x + 5, z + 5); g.moveTo(x + 5, z - 5); g.lineTo(x - 5, z + 5); g.stroke(); }
+  }
+  // 5.47: the range session from above: your path and theirs, your kills and deaths, played back (4× as fast) or scrubbed;
+  // 5.50: into any host (after a session, or an earlier one / a teammate's before you start)
+  function replayView(host, rec, marks, title) {
+    const end = Math.ceil(rec.t || 0);
+    host.innerHTML = `<b>${esc(title)}</b>
+        <canvas width="640" height="380" aria-label="${esc(title)}"></canvas>
+        <p class="row" style="gap:8px;align-items:center"><button type="button" class="btn small" data-rp="play">${esc(T('Play'))}</button>
+        <input type="range" min="0" max="${end}" step="0.25" value="${end}" style="flex:1" aria-label="${esc(T('Time'))}">
+        <span class="muted small" data-rp="at"></span></p>
+        <p class="muted small">${esc(T('You yellow, your enemies red; green dots your kills, red crosses where you died.'))}</p>`;
+    const cv = host.querySelector('canvas'), R = {marks: marks || []};
     if (!cv || !rec || !V().plan) return;
     const g = cv.getContext('2d'), W = cv.width, H = cv.height;
     const xs = [], zs = [];
@@ -2029,7 +2090,7 @@
     const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
     const to = V().plan(bg.getContext('2d'), box, W, H, y);
     if (!to) return;
-    const slider = $('dr-rp-t'), btn = $('dr-rp-play'), at = $('dr-rp-at');
+    const slider = host.querySelector('input[type=range]'), btn = host.querySelector('[data-rp=play]'), at = host.querySelector('[data-rp=at]');
     const near = (list, t) => { let b = null; for (const p of list) { if (p[0] > t + 0.13) break; if (t - p[0] < 0.3) b = p; } return b; };
     const draw = t => {
       g.drawImage(bg, 0, 0);
@@ -2045,12 +2106,7 @@
         g.fillStyle = '#ff3b4e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
         g.beginPath(); g.arc(x, z, 5, 0, Math.PI * 2); g.fill(); g.stroke();
       }
-      for (const m of R.marks) {
-        if ((m.t ?? 0) > t) continue;
-        const [x, z] = to(m.x, m.z);
-        if (m.k === 'kill') { g.fillStyle = 'rgba(70,220,140,.9)'; g.beginPath(); g.arc(x, z, 3.5, 0, Math.PI * 2); g.fill(); }
-        else { g.strokeStyle = '#ff3b4e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 5, z - 5); g.lineTo(x + 5, z + 5); g.moveTo(x + 5, z - 5); g.lineTo(x - 5, z + 5); g.stroke(); }
-      }
+      for (const m of R.marks) if ((m.t ?? 0) <= t) drawMark(g, to, m);
       const me = mine[mine.length - 1];
       if (me) {
         const [x, z] = to(me[1], me[2]), a = me[3];
@@ -2085,7 +2141,10 @@
         body: JSON.stringify({kind: MODE, reps: S.reps, his: MODE === 'death' ? D.his ?? null : MODE === 'hold' || MODE === 'postplant' ? react : null,
                               first: S.firsts, off: avg(S.offs), detail: details(),
                               // 4.65: what the weekly view calls it
-                              map: C.map || D.map || '', where: MODE === 'death' ? [D.where, D.killer_agent].filter(Boolean).join(' vs ') : (C.title || '')})});
+                              map: C.map || D.map || '', where: MODE === 'death' ? [D.where, D.killer_agent].filter(Boolean).join(' vs ') : (C.title || ''),
+                              // 5.50: the range session from above (to watch again) and the challenge it belongs to
+                              ...(RANGE && S.range && S.range.rec ? {replay: {map: C.map, me: S.range.rec.me, foes: S.range.rec.foes, marks: S.range.marks}} : {}),
+                              ...(C.challenge ? {challenge: C.challenge.code} : {})})});
       const d = await r.json();
       if (r.ok && d.history) { C.history = d.history; S.histHasMe = true; }
       if (r.ok && d.chart !== undefined) { C.chart = d.chart; if (S.phase === 'done') result(); }   // 4.73: with this session
@@ -2177,6 +2236,9 @@
     else if (b.dataset.a === 'again') { lock(); restart(); }
     else if (b.dataset.a === 'opts') openOpts();
     else if (b.dataset.a === 'save') saveSpot();                        // 5.20
+    else if (b.dataset.a === 'challenge') makeChallenge();              // 5.50
+    else if (b.dataset.a === 'rp-load') loadReplay(b.dataset.src);
+    else if (b.dataset.a === 'rp-deaths' && $('dr-rp-pre')) deathsView($('dr-rp-pre'), C.deaths_all || []);
   });
 
   // ------------------------------------------------------------------------------------------ options and keys

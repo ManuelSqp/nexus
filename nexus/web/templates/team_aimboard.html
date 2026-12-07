@@ -52,6 +52,15 @@
   </div>
 </section>
 
+{% if daily %}{# 5.50: today's range challenge on the aim board #}
+<section class="card" id="ab-daily">
+  <div class="row between"><h2 style="margin:0">Today's range challenge</h2>{% if daily.url %}<a class="btn sm primary" href="{{ daily.url }}">Play today's challenge</a>{% endif %}</div>
+  {% if daily.rows %}<table class="small" style="margin-top:8px" aria-label="Today's range challenge"><thead><tr><th>#</th><th>Player</th><th>Kills</th><th>Deaths</th><th>Median time to kill</th></tr></thead>
+    <tbody>{% for r in daily.rows %}<tr class="{{ 'ab-me' if r.pid == mine }}"><td>{{ loop.index }}</td><td translate="no">{{ r.name }}</td><td>{{ r.kills }}</td><td>{{ r.deaths }}</td><td>{{ '%.2f s'|format(r.ttk) if r.ttk is not none else '–' }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted small" style="margin:8px 0 0">Nobody from the team played it yet today.</p>{% endif %}
+</section>
+{% endif %}
+
 <section class="card">
   <h2>Skills</h2>
   <p class="small muted" style="margin:-4px 0 10px;max-width:80ch">Each player's skill ratings from the aim trainer (their last 12 runs of each skill;

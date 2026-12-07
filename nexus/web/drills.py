@@ -15,8 +15,10 @@ you stand), played as drills (/profiles/<pid>/aim/custom/<id>); stats/myspots.py
 from __future__ import annotations
 
 import datetime
+import json
 import logging
 import re
+import secrets
 import threading
 import time
 from collections import Counter
@@ -288,6 +290,19 @@ def register(app, store, sr, view_profile) -> None:
             run["kind"] = g_id.group(1)
         with _lock:
             data = dr.add_run(stats_dir(pid), drill_id, run)
+        if r_id:                                              # 5.50: the session from above, challenges, the daily
+            rep = dr.clean_replay(body.get("replay"))
+            if rep is not None:
+                det = run.get("detail") or {}
+                dr.save_replay(stats_dir(pid), run["at"], rep, drill_id, int(det.get("kills", 0)), int(det.get("deaths", 0)))
+            code = str(body.get("challenge") or "")
+            if code and dr.challenge_id(code.upper()) == drill_id:
+                challenge_score(code, p, run)
+            if drill_id == dr.DAILY_ID:
+                try:
+                    daily_beaten(p, run)
+                except Exception:                              # noqa: BLE001 (a push never stops a save)
+                    pass
         return jsonify(ok=True, history=dr.summary(data.get(drill_id, []), run["kind"]),
                        chart=dch.chart(data.get(drill_id, []), run["kind"], goal_of(dg.read(stats_dir(pid)), drill_id)))
 
@@ -751,47 +766,234 @@ def register(app, store, sr, view_profile) -> None:
 
     @app.get("/profiles/<int:pid>/aim/daily")
     def aim_daily(pid: int):
-        """5.47: today's range challenge: the day's map, the same settings and random numbers for everyone."""
+        """5.47: today's range challenge: the day's map, the same settings and random numbers for everyone; 5.50: the
+        gun of the day, and ?watch=<pid>-<replay> shows a teammate's run from above before you start."""
         p, can_edit = view_profile(pid)
         dy = dr.daily(map_matches(), datetime.date.today())
         if dy is None:
             flash("No map with a 3D view yet: the daily challenge needs replay files of a map first.", "error")
             return redirect(url_for("aim_maps", pid=pid) + "#am-range")
-        return range_page(p, can_edit, dy["map"], dict(dr.DAILY), dy["id"], "Today's range challenge", seed=dy["seed"])
+        extra = {}
+        w = re.fullmatch(r"(\d{1,9})-(\d{1,12})", request.args.get("watch") or "")
+        if w and int(w.group(1)) in team_pids():
+            q = store.profile(int(w.group(1)))
+            if q is not None and dr.read_replay(stats_dir(q.id), w.group(2)):
+                extra["watch_run"] = {"name": q.name, "url": url_for("aim_range_replay", pid=q.id, rid=w.group(2))}
+        return range_page(p, can_edit, dy["map"], {**dr.DAILY, "gun": dy["gun"]}, dy["id"], "Today's range challenge",
+                          seed=dy["seed"], extra=extra)
 
-    def daily_board(p) -> dict | None:
-        """5.47: today's challenge and the best session of each of your players and your teams' players today."""
-        dy = dr.daily(map_matches(), datetime.date.today())
-        if dy is None:
-            return None
+    def team_pids() -> set[int]:
+        """Your players and every player of your teams."""
         pids = {x.id for x in store.profiles(g.user.id)}
         for t in store.teams_for_user(g.user.id):
             pids |= {m.get("pid") for m in t.member_list if m.get("pid") and m.get("kind") != "removed"}
-        start = datetime.datetime.combine(datetime.date.today(), datetime.time()).timestamp()
+        return pids
+
+    def day_start(day: datetime.date) -> float:
+        return datetime.datetime.combine(day, datetime.time()).timestamp()
+
+    def daily_rows(pids, day: datetime.date, me: int | None = None) -> list[dict]:
+        """The best session of each player on a day's challenge (with its replay, when kept), best first."""
+        a, b = day_start(day), day_start(day + datetime.timedelta(days=1))
         rows = []
         for q in pids:
             pr = store.profile(q)
             if pr is None:
                 continue
-            runs = [r for r in dr.read_runs(stats_dir(q)).get(dy["id"], []) if r.get("at", 0) >= start]
+            runs = [r for r in dr.read_runs(stats_dir(q)).get(dr.DAILY_ID, []) if a <= r.get("at", 0) < b]
             sc = dr.daily_score(runs)
             if sc:
-                rows.append({**sc, "name": pr.name, "you": q == p.id})
+                rid = str(sc["at"]) if dr.read_replay(stats_dir(q), str(sc["at"])) else None
+                rows.append({**sc, "name": pr.name, "pid": q, "you": q == me, "replay": rid})
         rows.sort(key=lambda x: (-x["kills"], x["deaths"], x["ttk"] or 99))
-        return {**dy, "rows": rows, "url": url_for("aim_daily", pid=p.id)}
+        return rows
 
-    def range_page(p, can_edit: bool, name: str, o: dict, did: str, title: str, seed: int | None = None):
+    def daily_board(p) -> dict | None:
+        """5.47: today's challenge and the best session of each of your players and your teams' players today;
+        5.50: your streak, the winners of the last days, and a link to watch each run from above."""
+        today = datetime.date.today()
+        dy = dr.daily(map_matches(), today)
+        if dy is None:
+            return None
+        pids = team_pids()
+        rows = daily_rows(pids, today, p.id)
+        for r in rows:
+            if r["replay"]:
+                r["watch"] = url_for("aim_daily", pid=p.id, watch=f"{r['pid']}-{r['replay']}")
+        past = []
+        for i in range(1, 8):
+            d = today - datetime.timedelta(days=i)
+            top = daily_rows(pids, d, p.id)
+            if top:
+                past.append({"day": d, "map": (dr.daily(map_matches(), d) or {}).get("map", ""), "winner": top[0], "players": len(top)})
+        streak = dr.daily_streak(dr.read_runs(stats_dir(p.id)).get(dr.DAILY_ID, []), today)
+        return {**dy, "rows": rows, "url": url_for("aim_daily", pid=p.id), "past": past, "streak": streak}
+
+    def range_page(p, can_edit: bool, name: str, o: dict, did: str, title: str, seed: int | None = None,
+                   extra: dict | None = None):
         pid = p.id
         runs = dr.read_runs(stats_dir(pid)).get(did, [])
         sk = o["skill"]
+        seed = seed or (secrets.randbelow(2 ** 31 - 2) + 1)    # 5.50: every session can be sent as a challenge
         opts = {"reps": 1, "bots": o["bots"], "roles": o["roles"], "secs": o["secs"], "foes": o["bots"], "skill": sk,
                 "skill_name": dr.SKILLS[sk][0] if sk else "", "react": dr.SKILLS[sk][1] if sk else 0.3, "diff": "medium",
-                "strict": o.get("strict", False), **({"seed": seed} if seed else {})}
+                "strict": o.get("strict", False), "seed": seed}
+        mine = [r for r in dr.list_replays(stats_dir(pid), name)][:6] if can_edit else []
         boot = drill_boot(pid, name, "range", did, title, opts, o["gun"], can_edit, runs,
                           {"sidearm": dr.gun(o["side"]), "start": None, "list": url_for("aim_maps", pid=pid) + "#am-range",
                            "history": dr.summary(runs, "range"),
-                           "chart": dch.chart(runs, "range", goal_of(dg.read(stats_dir(pid)), did))})
+                           "chart": dch.chart(runs, "range", goal_of(dg.read(stats_dir(pid)), did)),
+                           # 5.50: earlier sessions to watch again, where you die on this map, challenge a friend
+                           "replays": [{**r, "url": url_for("aim_range_replay", pid=pid, rid=r["id"])} for r in mine],
+                           "deaths_all": dr.range_marks(stats_dir(pid), name) if can_edit else [],
+                           "challenge_api": url_for("aim_challenge_new", pid=pid) if can_edit else "",
+                           "range_opts": {"bots": o["bots"], "roles": o["roles"], "secs": o["secs"], "skill": sk,
+                                          "gun": o["gun"], "side": o["side"], "strict": bool(o.get("strict"))},
+                           **(extra or {})})
         return render_template("drill_view.html", p=p, active_pid=pid, d={"map": name, "where": title}, boot=boot)
+
+    @app.get("/api/profiles/<int:pid>/aim/range-replays/<rid>")
+    def aim_range_replay(pid: int, rid: str):
+        """5.50: a kept range session from above (yours, or a teammate's)."""
+        if pid not in team_pids():
+            view_profile(pid)
+        rep = dr.read_replay(stats_dir(pid), rid)
+        if rep is None:
+            abort(404)
+        return jsonify(rep)
+
+    # ---------------------------------------------------------------- 5.50: challenge a friend
+    def challenge(code: str) -> dict | None:
+        code = (code or "").strip().upper()
+        if not re.fullmatch(r"[A-Z2-9]{6}", code):
+            return None
+        try:
+            c = json.loads(store.get(f"rchal:{code}") or "null")
+        except ValueError:
+            return None
+        return {**c, "code": code} if isinstance(c, dict) else None
+
+    @app.post("/api/profiles/<int:pid>/aim/challenge")
+    def aim_challenge_new(pid: int):
+        """A code for the session you just played: the same map, settings and enemies (seed) for whoever enters it."""
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        b = request.get_json(silent=True) or {}
+        name = real_map(str(b.get("map") or ""))
+        seed = b.get("seed")
+        if name is None or not isinstance(seed, int) or not 0 < seed < 2 ** 31:
+            return jsonify(error="That's no range session."), 400
+        raw = b.get("opts") if isinstance(b.get("opts"), dict) else {}
+        o = dr.range_opts({k: ("1" if v is True else "" if v is False else ",".join(map(str, v)) if isinstance(v, list) else str(v))
+                           for k, v in raw.items() if k in ("bots", "roles", "secs", "skill", "gun", "side", "strict")})
+        for _i in range(20):
+            code = "".join(secrets.choice(dr.CHALLENGE_ALPHABET) for _ in range(6))
+            if not store.get(f"rchal:{code}"):
+                break
+        store.set(f"rchal:{code}", json.dumps({"map": name, "seed": seed, "opts": {k: o[k] for k in ("bots", "roles", "secs", "skill", "gun", "side", "strict")},
+                                               "by": p.name, "at": int(time.time()), "scores": []}))
+        return jsonify(code=code, url=url_for("aim_challenge", pid=pid, code=code, _external=True))
+
+    @app.get("/profiles/<int:pid>/aim/challenge")
+    def aim_challenge_enter(pid: int):
+        view_profile(pid)
+        c = challenge(request.args.get("code") or "")
+        if c is None:
+            flash("No challenge with that code.", "error")
+            return redirect(url_for("aim_maps", pid=pid) + "#am-range")
+        return redirect(url_for("aim_challenge", pid=pid, code=c["code"]))
+
+    @app.get("/profiles/<int:pid>/aim/challenge/<code>")
+    def aim_challenge(pid: int, code: str):
+        p, can_edit = view_profile(pid)
+        c = challenge(code)
+        if c is None or real_map(c["map"]) is None:
+            abort(404)
+        o = {**dr.DAILY, **c["opts"]}
+        return range_page(p, can_edit, c["map"], o, dr.challenge_id(c["code"]), f"Challenge {c['code']}", seed=c["seed"],
+                          extra={"challenge": {"code": c["code"], "by": c["by"], "scores": c.get("scores", [])}})
+
+    def challenge_score(code: str, p, run: dict) -> None:
+        """Keeps a player's best session of a challenge (most kills, then fewest deaths)."""
+        c = challenge(code)
+        if c is None:
+            return
+        sc = dr.daily_score([run])
+        if not sc:
+            return
+        scores = [x for x in c.get("scores", []) if x.get("pid") != p.id]
+        old = next((x for x in c.get("scores", []) if x.get("pid") == p.id), None)
+        new = {"pid": p.id, "name": p.name, "kills": sc["kills"], "deaths": sc["deaths"], "ttk": sc["ttk"], "at": sc["at"]}
+        if old and (old["kills"], -old["deaths"]) >= (new["kills"], -new["deaths"]):
+            new = old
+        scores.append(new)
+        scores.sort(key=lambda x: (-x["kills"], x["deaths"], x["ttk"] or 99))
+        store.set(f"rchal:{c['code']}", json.dumps({k: v for k, v in c.items() if k != "code"} | {"scores": scores[:50]}))
+
+    def daily_beaten(p, run: dict) -> int:
+        """5.50: a push to each teammate whose best today this session just beat (once a day per teammate)."""
+        from . import push
+        sc = dr.daily_score([run])
+        if not sc:
+            return 0
+        today = datetime.date.today()
+        sent = 0
+        for t in store.teams_for_user(g.user.id):
+            for m in t.member_list:
+                uid, q = m.get("user_id"), m.get("pid")
+                if not uid or uid == g.user.id or not q or q == p.id or m.get("kind") == "removed":
+                    continue
+                theirs = daily_rows([q], today)
+                if not theirs:
+                    continue
+                a = theirs[0]
+                if (sc["kills"], -sc["deaths"]) <= (a["kills"], -a["deaths"]):
+                    continue
+                key = f"dailybeat:{today.isoformat()}:{uid}"
+                if store.get(key):
+                    continue
+                store.set(key, "1")
+                push.send(store, uid, f"{p.name} beat your score today",
+                          f"Today's range challenge: {sc['kills']} kills against your {a['kills']}.",
+                          url=f"/profiles/{q}/aim/daily", tag="daily-challenge", kind="challenge")
+                sent += 1
+        return sent
+
+    # ---------------------------------------------------------------- 5.50: the day's winner on Discord
+    def daily_tick(now: datetime.datetime | None = None) -> list[int]:
+        """From 21:30: the day's best of each team in the challenge, posted once to the team's Discord."""
+        from ..discord import DiscordError, channel, post
+        now = now or datetime.datetime.now()
+        if (now.hour, now.minute) < (21, 30):
+            return []
+        today = now.date()
+        dy = dr.daily(map_matches(), today)
+        if dy is None:
+            return []
+        done = []
+        for t in store.all_teams():
+            url = channel(t.discord_info, "focus")
+            key = f"dailypost:{t.id}:{today.isoformat()}"
+            if not url or store.get(key):
+                continue
+            pids = {m.get("pid") for m in t.member_list if m.get("pid") and m.get("kind") != "removed"}
+            rows = daily_rows(pids, today)
+            if not rows:
+                continue
+            store.set(key, "1")
+            medals = ["🥇", "🥈", "🥉"]
+            lines = [f"{medals[i] if i < 3 else f'{i + 1}.'} **{r['name']}**: {r['kills']} kills, {r['deaths']} deaths"
+                     + (f", {r['ttk']:.2f} s to kill" if r.get("ttk") is not None else "") for i, r in enumerate(rows[:8])]
+            try:
+                post(url, content=f"🎯 **Today's range challenge** ({dy['map']}, {dy['gun']}):\n" + "\n".join(lines))
+                done.append(t.id)
+            except DiscordError:
+                pass
+        return done
+    app.extensions["nexus"].setdefault("ticks", []).append(daily_tick)
+    app.extensions["nexus"]["daily_rows"] = daily_rows
+    app.extensions["nexus"]["daily_tick"] = daily_tick
 
     @app.get("/profiles/<int:pid>/aim/prep")
     def aim_prep(pid: int):

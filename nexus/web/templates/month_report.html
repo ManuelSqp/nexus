@@ -42,6 +42,7 @@
       {% for d in r.practice.cal %}<i class="{{ 'l' ~ [d.what|length, 3]|min if d.what }} {{ 'fut' if d.future }}" title="{{ d.n }}.{{ r.month[5:7] }}.{% if d.what %}: {{ d.what|join(', ') }}{% endif %}">{{ d.n }}</i>{% endfor %}
     </div>
     {% if r.practice.kinds %}<p class="small" style="margin:10px 0 0">{% for k in r.practice.kinds %}{{ k.name }} <b>{{ k.days }}</b> {{ 'day' if k.days == 1 else 'days' }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+    {% if r.daily %}<p class="small" style="margin:6px 0 0">Daily range challenge: <span>{{ r.daily.days }} days played</span>, <span>best {{ r.daily.best }} kills</span> <span class="muted">(<span>{{ r.daily.deaths }} deaths</span>)</span></p>{% endif %}{# 5.50 #}
   </section>
 
   <section class="card">

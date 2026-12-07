@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.49.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.50.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -919,7 +919,12 @@ stopping* makes a hit while you still move do nothing (counter-strafe first); th
 deaths (red), and the results say where (by callout) and how far your crosshair was off each enemy when he showed up.
 Since 5.47 the results replay the session from above (your path, the enemies, your kills and deaths; play or scrub),
 and *Today's range challenge* gives everyone the same map, settings and enemies for the day, with a table of your
-players' and teammates' best session today.
+players' and teammates' best session today. Since 5.50 the challenge has a gun of the day (Sheriff on Monday … Guardian
+on Sunday), your streak, the last days' winners, a link to watch each teammate's run from above, a push when someone
+beats your score (*Range challenge* under notifications) and a post of the day's best on the team's Discord at 21:30;
+it's on the team's aim board and in the monthly report too. Every range session is kept to watch again (the last 30),
+*Where you die on this map* puts all their deaths on one picture, and *Challenge a friend* makes a 6-letter code for
+exactly the session you played (same map, settings and enemies) with a table of everyone who entered it.
 **Your own spots (5.20)** can be shared with a code since 5.25 (*Creator › Share*), and your aim routines since 5.36
 (*Practice › Aim*: *Share* on one of yours in the library; a friend types the code under *A routine from a friend* and
 gets a copy; *Stop sharing* ends it).
