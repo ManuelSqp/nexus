@@ -728,7 +728,8 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         return render_template("premier_team.html", **ctx(t, "division", s=s, v=v, votes=votes, pool_maps=mp, lines=general_lines(s), mlines=mlines, wm=wm, boards=boards,
                                                            h2h=h2h(tid, team_id, s.get("name", "")),
                                                            counters=counters, setup_text=setup_text, style_names=compstyle.STYLES, team_id=team_id,
-                                                           status=sr.status(f"scout:{tid}"), replays=replays_of(t, s, wm)))
+                                                           status=sr.status(f"scout:{tid}"), replays=replays_of(t, s, wm),
+                                                           onotes=app.extensions["nexus"]["opp_notes"](tid, team_id) if "opp_notes" in app.extensions["nexus"] else []))
 
     @app.get("/teams/<int:tid>/premier/review/<match_id>")
     def team_review_page(tid: int, match_id: str):

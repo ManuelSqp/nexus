@@ -204,7 +204,7 @@ def test_week_mail(app, monkeypatch):
     store.set("smtp_from", "nexus@example.com")
     monday = dt.datetime(2026, 12, 7, 9, 0).astimezone()
     tick = app.extensions["nexus"]["week_mail_tick"]
-    monkeypatch.setattr(weekmail.wm, "week_text", lambda user, players, now, site="": ("Your week in Nexus", f"Hi {user}"))
+    monkeypatch.setattr(weekmail.wm, "week_text", lambda user, players, now, site="", teams=None: ("Your week in Nexus", f"Hi {user}"))
     assert tick(monday) == [me.id] and sent[0][0] == "me@example.com"
     assert tick(monday + dt.timedelta(hours=2)) == []                    # once a week
     assert tick(monday + dt.timedelta(days=1)) == []                     # Mondays only

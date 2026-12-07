@@ -50,8 +50,34 @@ def register(app, store, sr) -> None:
             out.append({"name": p.name, "pid": p.id, "rows": rows, "days": days, "streak": streak, "letter": letter})
         return out
 
+    def teams_of(uid: int, now: dt.datetime) -> list[str]:
+        """5.68: the captain's weekly email: a part per team this account owns."""
+        out = []
+        for t in store.teams_for_user(uid):
+            if t.owner_id != uid:
+                continue
+            members = []
+            for m in t.member_list:
+                p = store.profile(m["pid"])
+                if p is None:
+                    continue
+                try:
+                    rows = sr.games(p.id).rows()
+                except Exception:                           # noqa: BLE001
+                    rows = []
+                days = ext["practice_days"](p.id) if ext.get("practice_days") else {}
+                members.append({"name": p.name, "rows": rows, "days": days})
+            try:
+                goals = len(json.loads((sr.team_dir(t.id) / "goals.json").read_text()))
+            except (OSError, ValueError):
+                goals = 0
+            txt = wm.team_text({"name": t.name, "tid": t.id, "members": members, "goals": goals}, now, store.get("site_url") or "")
+            if txt:
+                out.append(txt)
+        return out
+
     def mail_for(u, now: dt.datetime) -> tuple[str, str] | None:
-        m = wm.week_text(u.label, players_of(u.id, now), now, store.get("site_url") or "")
+        m = wm.week_text(u.label, players_of(u.id, now), now, store.get("site_url") or "", teams_of(u.id, now))
         lang = u.ui.get("lang", "en") if m else "en"
         if m and lang != "en":                              # in the account's language, line by line
             from ..i18n import tr
