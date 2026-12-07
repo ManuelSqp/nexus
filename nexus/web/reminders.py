@@ -91,7 +91,10 @@ def register(app, store, get_team) -> None:
             for m in people:
                 uid = ids.get(m["pid"])
                 if uid is not None:
-                    push.send(store, uid, title, body, url=path, tag=f"rem-{rem['id']}", kind="reminder")
+                    push.send(store, uid, title, body, url=path, tag=f"rem-{rem['id']}", kind="reminder",
+                              actions=[{"action": "yes", "title": "Yes"}, {"action": "maybe", "title": "Maybe"},
+                                       {"action": "no", "title": "No"}],             # 5.53: answer from the notification
+                              act={"url": f"/api/teams/{t.id}/availability", "day": col["day"], "ok": "Saved"})
                     out["app"] += 1
         return out
 

@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.52.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.53.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -331,7 +331,48 @@ Uploaded clips no report used are deleted after 14 days (`companion_keep_days`).
 overlay, …). A script sends `Authorization: Bearer nx_…` and gets JSON from `GET /api/v1/me` (your players and teams),
 `/api/v1/teams/<id>/next-match` (map, time, who's in), `/api/v1/players/<id>/report` (the newest report) and
 `/api/v1/players/<id>/aim` (your drills this week). A token can't change anything, is shown once, and stops working
-when you change your password. **Team history (5.48):** *Team › History* lists who changed the strat book, the
+when you change your password. Since 5.53 a token can be for one player or one team only, there are
+`/api/v1/teams/<id>/online` (who's online, a review planned today), `/api/v1/teams/<id>/today` (today's match,
+practice and events with who's in) and `/api/v1/daily` (today's range challenge and your teams' table), and a token
+gets at most 60 requests a minute.
+
+<details><summary>Home Assistant example (5.53)</summary>
+
+In `configuration.yaml` (the token in `secrets.yaml` as `nexus_token: "Bearer nx_…"`; team 1 and player 3 are
+examples, `/api/v1/me` lists yours):
+
+```yaml
+rest:
+  - resource: https://nexus.example.com/api/v1/teams/1/next-match
+    headers:
+      Authorization: !secret nexus_token
+    scan_interval: 900
+    sensor:
+      - name: Nexus next match
+        value_template: "{{ value_json.next.day if value_json.next else 'none' }}"
+        json_attributes_path: "$.next"
+        json_attributes: [time, map, confirmed, maybe, out, no_answer]
+  - resource: https://nexus.example.com/api/v1/players/3/report
+    headers:
+      Authorization: !secret nexus_token
+    scan_interval: 1800
+    sensor:
+      - name: Nexus newest report
+        value_template: "{{ value_json.report.map ~ ' ' ~ value_json.report.score if value_json.report else 'none' }}"
+        json_attributes_path: "$.report"
+        json_attributes: [url, finished]
+
+automation:
+  - alias: Match day light
+    trigger:
+      - platform: template
+        value_template: "{{ states('sensor.nexus_next_match') == now().date() | string }}"
+    action:
+      - service: light.turn_on
+        target: {entity_id: light.desk}
+        data: {color_name: red}
+```
+</details> **Team history (5.48):** *Team › History* lists who changed the strat book, the
 playbook, the roster and roles, or the team's settings, and when (roster changes by the nightly Premier sync too);
 since 5.51 strat and playbook lines link to their earlier versions, and the team playbook keeps its last 30 versions
 to look at or restore. A strat of this week's map that changes sends the team a push (*Strat changes*); the review

@@ -214,7 +214,8 @@ CREATE TABLE IF NOT EXISTS api_tokens (
   token_hash  TEXT NOT NULL UNIQUE,
   session_key TEXT NOT NULL,
   created_at  TEXT NOT NULL,
-  last_used   TEXT
+  last_used   TEXT,
+  scope       TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -578,6 +579,10 @@ class Store:
         if "perms" not in ucols:
             # v2.21 database: rights an admin can give without making someone admin
             c.execute("ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT ''")
+        tcols2 = [r[1] for r in c.execute("PRAGMA table_info(api_tokens)")]
+        if tcols2 and "scope" not in tcols2:
+            # 5.53 database: an access token for one player ("p:<id>") or one team ("t:<id>"), "" = everything
+            c.execute("ALTER TABLE api_tokens ADD COLUMN scope TEXT NOT NULL DEFAULT ''")
         lcols = [r[1] for r in c.execute("PRAGMA table_info(team_log)")]
         if lcols and "url" not in lcols:
             # 5.51 database: a team history line links to what changed (the strat's versions, the playbook's)
@@ -619,6 +624,11 @@ class Store:
     def get(self, key: str) -> str:
         rows = self._all("SELECT value FROM settings WHERE key = ?", (key,))
         return rows[0]["value"] if rows else DEFAULTS.get(key, "")
+
+    def kv_like(self, prefix: str) -> list[tuple[str, str]]:
+        """5.53: every setting whose key starts with prefix (e.g. "rchal:")."""
+        esc = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        return [(r["key"], r["value"]) for r in self._all("SELECT key, value FROM settings WHERE key LIKE ? ESCAPE '\\'", (esc + "%",))]
 
     def set(self, key: str, value: str) -> None:
         self._exec("INSERT INTO settings(key, value) VALUES(?, ?) "
@@ -847,16 +857,31 @@ class Store:
     # 5.48: personal access tokens: read-only keys for your own scripts (Home Assistant, a stream overlay, …)
     API_TOKENS_MAX = 10
 
-    def add_api_token(self, uid: int, name: str) -> str | None:
+    def add_api_token(self, uid: int, name: str, scope: str = "") -> str | None:
         """A new read-only key ("nx_…", shown once; only its hash is kept), None at API_TOKENS_MAX. Like the app's
         keys it stops working when the password changes."""
         u = self.user(uid)
         if u is None or len(self.api_tokens(uid)) >= self.API_TOKENS_MAX:
             return None
         token = "nx_" + secrets.token_urlsafe(32)
-        self._exec("INSERT INTO api_tokens(user_id, name, token_hash, session_key, created_at) VALUES(?, ?, ?, ?, ?)",
-                   (uid, (name or "Script").strip()[:60] or "Script", self._token_hash(token), u.session_key, now()))
+        scope = scope if re.fullmatch(r"(p|t):\d{1,9}", scope or "") else ""
+        self._exec("INSERT INTO api_tokens(user_id, name, token_hash, session_key, created_at, scope) VALUES(?, ?, ?, ?, ?, ?)",
+                   (uid, (name or "Script").strip()[:60] or "Script", self._token_hash(token), u.session_key, now(), scope))
         return token
+
+    def api_token_info(self, token: str) -> tuple[User, str] | None:
+        """5.53: (the account, the token's scope: "" everything, "p:<pid>" one player, "t:<tid>" one team) or None."""
+        u = self.api_token_user(token)
+        if u is None:
+            return None
+        rows = self._all("SELECT scope FROM api_tokens WHERE token_hash = ?", (self._token_hash(token),))
+        return u, (rows[0]["scope"] if rows else "")
+
+    def rotate_session_key(self, uid: int) -> str:
+        """5.53: log out everywhere: every session, the Windows app's keys and the access tokens stop."""
+        key = secrets.token_hex(16)
+        self._exec("UPDATE users SET session_key = ? WHERE id = ?", (key, uid))
+        return key
 
     def api_token_user(self, token: str) -> User | None:
         """The account of a personal access token, or None (unknown, deleted, account disabled or password changed)."""
@@ -875,9 +900,9 @@ class Store:
 
     def api_tokens(self, uid: int) -> list[dict]:
         u = self.user(uid)
-        return [{k: r[k] for k in ("id", "name", "created_at", "last_used")} |
+        return [{k: r[k] for k in ("id", "name", "created_at", "last_used", "scope")} |
                 {"valid": bool(u) and hmac.compare_digest(u.session_key, r["session_key"])}
-                for r in self._all("SELECT id, name, session_key, created_at, last_used FROM api_tokens WHERE user_id = ? "
+                for r in self._all("SELECT id, name, session_key, created_at, last_used, scope FROM api_tokens WHERE user_id = ? "
                                    "ORDER BY id DESC", (uid,))]
 
     def delete_api_token(self, uid: int, token_id: int) -> bool:

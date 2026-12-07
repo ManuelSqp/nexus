@@ -54,6 +54,9 @@ MAX_LOGIN_FAILS = 5
 LOCKOUT_S = 600
 MAX_CACHE_ENTRIES = 200                # match-list cache (one entry per player / queue / page)
 MAX_TRACKED_LOGINS = 1000              # failed-login records kept for the lockout
+API_RATE = 60                          # 5.53: access token requests a minute
+_api_rate: dict[str, tuple[int, int]] = {}
+_api_rate_lock = threading.Lock()
 
 
 from .ui import fonts_url, ui_prefs
@@ -419,10 +422,13 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             if request.method not in ("GET", "HEAD"):
                 return jsonify(error="Access tokens can only read."), 405
             auth = request.headers.get("Authorization", "")
-            u = store.api_token_user(auth[7:].strip()) if auth.startswith("Bearer ") else None
-            if u is None:
+            info = store.api_token_info(auth[7:].strip()) if auth.startswith("Bearer ") else None
+            if info is None:
                 return jsonify(error="A valid access token is needed (Account › Access tokens)."), 401
-            g.user, g.api_token = u, True
+            u, scope = info
+            if not api_rate_ok(auth[7:].strip()):                         # 5.53: a script in a loop can't flood it
+                return jsonify(error=f"Too many requests: at most {API_RATE} a minute per token."), 429
+            g.user, g.api_token, g.api_scope = u, True, scope
             g.lang = u.ui["lang"]
             return None
         uid = session.get("uid")
@@ -620,7 +626,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 old_prefs = {}
             if f.get("lang") in i18n.LANGS:
                 prefs["lang"] = f.get("lang")
-            for k in ("home_seen", "home_prev", "notify", "lang", "avail", "login_mail", "hide_online"):   # 4.91, 5.42
+            for k in ("home_seen", "home_prev", "notify", "lang", "avail", "login_mail", "hide_online", "quiet"):   # 4.91, 5.42, 5.53
                 if old_prefs.get(k) and k not in prefs:
                     prefs[k] = old_prefs[k]
             from .ui import NAVS, WIDTHS
@@ -636,6 +642,11 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             except ValueError:
                 prefs = {}
             prefs["notify"] = {k: bool(request.form.get(f"n_{k}")) for k in KINDS}
+            qa, qb = request.form.get("quiet_from", ""), request.form.get("quiet_to", "")      # 5.53: quiet hours
+            if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", qa) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", qb) and qa != qb:
+                prefs["quiet"] = {"from": qa, "to": qb}
+            else:
+                prefs.pop("quiet", None)
             store.update_user(g.user.id, prefs=json.dumps(prefs))
             flash("Notification settings saved.", "ok")
             return redirect(url_for("account") + "#app")
@@ -677,6 +688,10 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                                my_profiles=store.profiles(g.user.id),
                                push_on={k: wants(g.user, k) for k in KINDS}, push_devices=len(store.push_subs(g.user.id)), usage=usage, vod_root=vod_root(g.user), styles=STYLES, animations=ANIMATIONS,
                                devices=store.devices(g.user.id), api_tokens=store.api_tokens(g.user.id),   # 5.48
+                               quiet=__import__("nexus.web.push", fromlist=["quiet_hours"]).quiet_hours(g.user),    # 5.53
+                               my_teams=store.teams_for_user(g.user.id),
+                               scope_names={**{f"p:{p.id}": p.name for p in store.profiles(g.user.id)},
+                                            **{f"t:{t.id}": t.name for t in store.teams_for_user(g.user.id)}},
                                api_max=store.API_TOKENS_MAX)
 
     @app.post("/account/devices/<int:device_id>/delete")
@@ -1717,6 +1732,23 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     @app.errorhandler(413)
     def too_large(_):
         return render_template("error.html", error_page=True, code=413, msg="This request is too big."), 413
+
+    def api_rate_ok(token: str) -> bool:
+        """5.53: at most API_RATE requests a minute per access token (kept in memory, per worker)."""
+        import hashlib
+        import time as _t
+        k = hashlib.sha256(token.encode()).hexdigest()[:16]
+        now = int(_t.time() // 60)
+        with _api_rate_lock:
+            w, n = _api_rate.get(k, (now, 0))
+            if w != now:
+                w, n = now, 0
+            if n >= API_RATE:
+                return False
+            _api_rate[k] = (w, n + 1)
+            if len(_api_rate) > 5000:
+                _api_rate.clear()
+        return True
 
     @app.errorhandler(404)
     def not_found(_):

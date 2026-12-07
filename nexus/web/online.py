@@ -178,6 +178,7 @@ def register(app, store) -> None:
         return done
     app.extensions["nexus"].setdefault("ticks", []).append(review_at_tick)
     app.extensions["nexus"]["review_at_tick"] = review_at_tick
+    app.extensions["nexus"]["review_plan"] = plan_view
 
     @app.post("/api/teams/<int:tid>/review-now")
     def api_review_now(tid: int):
