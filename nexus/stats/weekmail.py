@@ -86,6 +86,26 @@ def team_text(team: dict, now: dt.datetime, site: str = "") -> str | None:
     return "\n".join(lines)
 
 
+def admin_text(checks: list[dict], counts: dict, site: str = "") -> str:
+    """5.77: the server's week for an admin: the health checks (what's red or yellow), accounts, teams, players, and
+    what was used most (Settings › Usage)."""
+    bad = [c for c in checks if c.get("state") == "bad"]
+    warn = [c for c in checks if c.get("state") == "warn"]
+    lines = ["Your Nexus server (you're an admin)"]
+    if not bad and not warn:
+        lines.append(f"  All {len(checks)} health checks are fine.")
+    for c in bad:
+        lines.append(f"  ✗ {c.get('title')}: {c.get('detail') or ''}".rstrip(": "))
+    for c in warn:
+        lines.append(f"  ! {c.get('title')}: {c.get('detail') or ''}".rstrip(": "))
+    lines.append(f"  {counts.get('users', 0)} accounts, {counts.get('teams', 0)} teams, {counts.get('players', 0)} players.")
+    if counts.get("top"):
+        lines.append("  Used most this week: " + ", ".join(counts["top"]))
+    if site:
+        lines.append(f"  {site.rstrip('/')}/settings")
+    return "\n".join(lines)
+
+
 def week_text(user: str, players: list[dict], now: dt.datetime, site: str = "",
               teams: list[str] | None = None) -> tuple[str, str] | None:
     """user: the account (for the log; the email goes to its own inbox). players: [{name, rows, days: {ISO day: [...]}, streak: {now, best}, letter: str, pid}]. None when there's

@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.76.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.77.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -512,6 +512,9 @@ speed table, and a utility timing drill in the 3D strat.
 
 **Team life (5.76):** the month in one grid, weekly rotating duties, win and loss runs and milestones in Discord,
 and birthdays.
+
+**For the admin (5.77):** search finds every newer page and the notes on opponents, the Monday email has the
+server's week, and Settings › Usage shows which pages your team really opens.
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can

@@ -50,6 +50,23 @@ def register(app, store, sr) -> None:
             out.append({"name": p.name, "pid": p.id, "rows": rows, "days": days, "streak": streak, "letter": letter})
         return out
 
+    def admin_of(now: dt.datetime) -> list[str]:
+        from ..stats import usage as us
+        try:
+            checks = ext["health_checks"]() if ext.get("health_checks") else []
+        except Exception:                                   # noqa: BLE001
+            checks = []
+        try:
+            data = json.loads(store.get("usage_counts") or "{}")
+            days = [(now.date() - dt.timedelta(days=i)).isoformat() for i in range(7)]
+            top = [r["feature"] for r in us.table(data, days)[:5]]
+        except (ValueError, KeyError):
+            top = []
+        users = [u for u in store.users() if not u.disabled]
+        counts = {"users": len(users), "teams": len(store.all_teams()),
+                  "players": sum(len(store.profiles(u.id)) for u in users), "top": top}
+        return [wm.admin_text(checks, counts, store.get("site_url") or "")]
+
     def teams_of(uid: int, now: dt.datetime) -> list[str]:
         """5.68: the captain's weekly email: a part per team this account owns."""
         out = []
@@ -77,7 +94,8 @@ def register(app, store, sr) -> None:
         return out
 
     def mail_for(u, now: dt.datetime) -> tuple[str, str] | None:
-        m = wm.week_text(u.label, players_of(u.id, now), now, store.get("site_url") or "", teams_of(u.id, now))
+        extra = teams_of(u.id, now) + (admin_of(now) if u.is_admin else [])          # 5.77: the server's week for admins
+        m = wm.week_text(u.label, players_of(u.id, now), now, store.get("site_url") or "", extra)
         lang = u.ui.get("lang", "en") if m else "en"
         if m and lang != "en":                              # in the account's language, line by line
             from ..i18n import tr

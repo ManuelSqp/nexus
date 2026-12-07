@@ -81,7 +81,7 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 {% for x in td.teams %}{% set a = x.avail %}{% set f = x.own or x.focus %}
 <section class="wk" aria-label="{{ x.t.name }} this week">
   <div class="wk-grid"></div>
-  {% if x.map %}<div class="wk-map"><img src="{{ url_for('map_image', name=x.map) }}" alt="" onerror="this.parentNode.remove()"></div>{% endif %}
+  {% if x.map %}<div class="wk-map"><img loading="lazy" src="{{ url_for('map_image', name=x.map) }}" alt="" onerror="this.parentNode.remove()"></div>{% endif %}
   <div class="wk-in">
     <div>
       <div class="wk-team"><span class="avatar sm">{{ x.t.name[:1]|upper }}</span><a href="{{ url_for('team_premier', tid=x.t.id) }}">{{ x.t.name }}</a><span>· {{ 'Match time' if x.live else 'Premier this week' }}</span>{% if x.live %}<span class="livedot" aria-hidden="true"></span>{% endif %}</div>

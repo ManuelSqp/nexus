@@ -405,6 +405,15 @@ def register(app, store, sr, get_team) -> None:
         return _read(notes_file(tid), {}).get(team_id) or []
     ext["opp_notes"] = opp_notes
 
+    def search_notes(t):
+        """5.77: the notes on opponents in Ctrl+K."""
+        names = {k: v.get("name", k) for k, v in ((ext["premier"].scout_index(t.id).get("teams") or {}) if ext.get("premier") else {}).items()}
+        for team_id, notes in _read(notes_file(t.id), {}).items():
+            for n in notes[:30]:
+                yield ("note", n["text"][:80], url_for("team_scouted", tid=t.id, team_id=team_id) + "#opp-notes",
+                       f"{names.get(team_id, 'opponent')} · {t.name}")
+    ext.setdefault("search_extra", []).append(lambda t: list(search_notes(t)))
+
     @app.post("/teams/<int:tid>/premier/team/<team_id>/notes")
     def team_opp_notes(tid: int, team_id: str):
         get_team(tid)
