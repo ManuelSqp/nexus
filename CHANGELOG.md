@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.66.0
+
+- **Role swap week** (Team › Roles): pick two players and they take each other's role for 7 days; comps, drills for the role and strat jobs follow the swapped roles. Each one's week is shown next to his 30 days before (games, win rate, ACS, KAST, fit for the new role), with the team's results, and Nexus says whether the swap looks worth keeping. Keep makes it permanent, Back puts the old roles back.
+- **Roles over the season** (Roles › Day by day): a grid of the last 12 weeks with the role each player played like that week, marking weeks off his assigned role.
+
 ## 5.65.0
 - **Caught looking away** (*Team › Rounds*): per player, how often he wasn't looking at his killer when he died
   (more than 30° off, from the match data's view angles), and the callouts where it happens most. (Crosshair height

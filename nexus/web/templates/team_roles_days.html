@@ -117,4 +117,16 @@
   </div>
   {% else %}<p class="muted">No games yet. Press <i>Update everyone's stats</i> on the team page.</p>{% endfor %}
 </section>
+{# 5.66: roles over the season #}
+{% if season and season.rows %}
+<section class="card" id="season" style="margin-top:14px">
+  <h2 style="margin-top:0">Roles over the season <span class="muted small">last {{ season.weeks|length }} weeks, the role each one played like that week</span></h2>
+  <div style="overflow-x:auto"><table class="small" style="width:100%">
+    <tr class="muted"><th style="text-align:left">Player</th>{% for w in season.weeks %}<th>{{ w[5:] }}</th>{% endfor %}</tr>
+    {% for r in season.rows %}<tr><td><b translate="no">{{ r.label }}</b>{% if r.assigned %} <span class="muted">· {{ r.assigned }}</span>{% endif %}</td>
+      {% for c in r.cells %}<td style="text-align:center" {% if c %}title="{{ c.games }} games, {{ c.wins }} won"{% endif %}>{% if c %}{{ c.role or '–' }}{% if c.role and r.assigned and c.role != r.assigned %}*{% endif %}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  <p class="small muted" style="margin:6px 0 0">* not the role assigned now. Empty: no games that week.</p>
+</section>
+{% endif %}
 {% endblock %}

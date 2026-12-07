@@ -868,6 +868,74 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             comp_methods=COMP_METHODS, follow_pools=pools_followed(t),
             queues=QUEUE_TABS, tab="settings")
 
+    # ------------------------------------------------------------------ 5.66: a role swap week (stats/roletrial.py)
+    def trial_view(t) -> dict | None:
+        import datetime as _dt
+        from ..stats import roletrial as rtl
+        tr = t.sync_info.get("role_trial")
+        if not tr:
+            return None
+        try:
+            start, end = _dt.date.fromisoformat(tr["start"]), _dt.date.fromisoformat(tr["end"])
+        except (KeyError, ValueError):
+            return None
+        c = team_context(t)
+        names = {pid: p.name for pid, p in c["byid"].items()}
+        rows = {m["pid"]: c["rows_by"].get(m["pid"], []) for m in c["members"]}
+        a, b = tr["a"], tr["b"]
+        ra, rb = tr["a_roles"][0], tr["b_roles"][0]
+        pa = rtl.player(rows.get(a, []), start, end, rb, ra)
+        pb = rtl.player(rows.get(b, []), start, end, ra, rb)
+        tb = rtl.team_games(rows, start - _dt.timedelta(days=rtl.BEFORE_DAYS), start - _dt.timedelta(days=1))
+        td = rtl.team_games(rows, start, end)
+        v = rtl.verdict(pa, pb, tb, td)
+        v["why"] = [w.replace("a:", names.get(a, "?") + ":", 1).replace("b:", names.get(b, "?") + ":", 1) for w in v["why"]]
+        today = _dt.date.today()
+        return {"a": {"name": names.get(a, "?"), "from": ra, "to": rb, **pa}, "b": {"name": names.get(b, "?"), "from": rb, "to": ra, **pb},
+                "start": tr["start"], "end": tr["end"], "over": today > end, "days_left": max(0, (end - today).days + 1),
+                "team_before": tb, "team_during": td, "verdict": v}
+
+    @app.post("/teams/<int:tid>/roles/trial")
+    def team_role_trial(tid: int):
+        """Start a role swap week (two players swap their first role), or end it: keep the swap or go back."""
+        import datetime as _dt
+        from ..stats import roletrial as rtl
+        t = get_team(tid, manage=True)
+        info = t.sync_info
+        act = request.form.get("act")
+        members = list(t.member_list)
+        by = {m["pid"]: m for m in members}
+        if act == "start":
+            try:
+                a, b = int(request.form.get("a", "")), int(request.form.get("b", ""))
+            except ValueError:
+                abort(400)
+            if a == b or a not in by or b not in by or info.get("role_trial"):
+                flash("Pick two different players (and end the running swap week first).", "error")
+                return redirect(url_for("team_roles_page", tid=tid) + "#trial")
+            ra, rb = list(by[a].get("roles") or []), list(by[b].get("roles") or [])
+            if not ra or not rb:
+                flash("Both need a team role first (assign it below).", "error")
+                return redirect(url_for("team_roles_page", tid=tid) + "#trial")
+            start = _dt.date.today()
+            info["role_trial"] = {"a": a, "b": b, "a_roles": ra, "b_roles": rb, "start": start.isoformat(),
+                                  "end": (start + _dt.timedelta(days=rtl.TRIAL_DAYS - 1)).isoformat()}
+            members = [dict(m, roles=[rb[0]] + [x for x in ra[1:] if x != rb[0]][:2]) if m["pid"] == a else
+                       dict(m, roles=[ra[0]] + [x for x in rb[1:] if x != ra[0]][:2]) if m["pid"] == b else m for m in members]
+            store.update_team(tid, sync=info, members=members)
+            flash("Swap week started: their roles are swapped for 7 days.", "ok")
+        elif act in ("keep", "back") and info.get("role_trial"):
+            tr = info.pop("role_trial")
+            if act == "back":
+                members = [dict(m, roles=tr["a_roles"]) if m["pid"] == tr["a"] else dict(m, roles=tr["b_roles"]) if m["pid"] == tr["b"] else m
+                           for m in members]
+            info.setdefault("role_trials", []).append({**tr, "result": act, "ended": _dt.date.today().isoformat()})
+            store.update_team(tid, sync=info, members=members)
+            flash("Kept: the new roles stay." if act == "keep" else "Back to the old roles.", "ok")
+        else:
+            abort(400)
+        return redirect(url_for("team_roles_page", tid=tid) + "#trial")
+
     @app.route("/teams/<int:tid>/roles", methods=["GET", "POST"])
     def team_roles_page(tid: int):
         from ..stats.teamroles import DESCRIPTION, TEAM_ROLES, team_roles
@@ -915,7 +983,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         res = team_cached("roles", t, [t.map_list, owner_sig, ck.load(sr.team_dir(t.id))], compute)     # 5.57
         return render_template("team_roles.html", t=t, tab="roles", res=res, team_roles=TEAM_ROLES, is_owner=g.team_owner,
                                desc=DESCRIPTION, queues=QUEUE_TABS, premier_status=sr.status(f"premier:{tid}"),
-                               classes=classes, agent_classes=AGENT_CLASSES)
+                               classes=classes, agent_classes=AGENT_CLASSES, trial=trial_view(t),
+                               starters=[(m["pid"], c["byid"][m["pid"]].name, (m.get("roles") or [""])[0]) for m in c["members"]])
 
     @app.get("/teams/<int:tid>/rounds")
     def team_rounds(tid: int):
@@ -1009,9 +1078,9 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                 sc = scores(metrics(m["rows"]))
                 overall.append({"label": m["label"], "pid": m["pid"], "kind": m["kind"], "by_role": br, "scores": sc,
                                 "role": br["main"], "assigned": rd._assigned_primary(m), "trend": rd.fit_trend(m["rows"])})
-            return days, overall, rd.swaps([p for p in overall if p["kind"] == "starter"])
-        days, overall, switch = team_cached("days", t, [limit, checkins], compute)       # 5.57
-        return render_template("team_roles_days.html", t=t, tab="roles", days=days, overall=overall, swaps=switch,
+            return days, overall, rd.swaps([p for p in overall if p["kind"] == "starter"]), rd.season(members)
+        days, overall, switch, season = team_cached("days", t, [limit, checkins], compute)       # 5.57; 5.66: the season
+        return render_template("team_roles_days.html", t=t, tab="roles", days=days, overall=overall, swaps=switch, season=season,
                                limit=limit, rd=rd, page_title="Roles day by day")
 
     @app.get("/teams/<int:tid>/overview")

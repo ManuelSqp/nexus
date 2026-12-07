@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.65.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.66.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -470,6 +470,10 @@ role that suits their team role and that the team is thin on, picked from what's
 against their own usual and what they did clearly differently (plus the check-ins' comms and mood); over the days,
 how each player does on the days he plays each role ("Lurker may fit better than Entry"), role switches between two
 players that fit better, and each role's fit now against 30 days ago.
+A grid of the last 12 weeks shows the role each player played like each week (5.66).
+
+**Role swap week (5.66):** two players take each other's role for 7 days. Their week is put next to the 30 days
+before (numbers, fit for the new role, the team's results) and Nexus says whether to keep the swap or go back.
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can
