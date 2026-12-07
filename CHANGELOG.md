@@ -4,6 +4,17 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.62.0
+- **When the weekly focus can't be written.** The team owner gets a push with the reason the first time (the model
+  isn't reachable, say), and after 3 tries an hour apart the week's focus is written from the numbers alone (each
+  player's weakest number with a goal), marked so on the focus page. A player the model fails on gets one from the
+  numbers instead of an empty card.
+- **Share replay clips with the team.** After *● Clip*, *Share with the team* keeps the clip with the match: everyone
+  who can open the match sees it under the replay (*Go there* jumps to its moment), and *and Discord* posts it to the
+  team's #clips channel. Clips are smaller now (about 4 MB for 12 s), under Discord's 10 MB.
+- **Walk it: the team's best.** Each walk of a strat's route is saved: the strat's 3D page shows everyone's best walk
+  per agent (time, and how far off the route, which counts double).
+
 ## 5.61.0
 - **Link previews.** Nexus links pasted into Discord (or WhatsApp, Teams) show a title, a line and the Nexus icon: a
   public player card with the main agent, K/D, ACS and record, shared strats with their names and maps, a shared

@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.61.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.62.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -276,7 +276,8 @@ everyone who can open the match sees. The timeline shows the rounds (won, lost, 
 kills, deaths, ultimates and the spike; a click on one jumps 3 s before it. *Watch together* (5.60) makes a link: whoever opens it follows you (round, time, play / pause, speed and your
 camera); untick *Follow the host* to look around alone, and anyone takes over with *Host from here* when the host is
 gone. *● Clip* records the view as a video
-(WebM, from 8 s before the moment you're at to 4 s after) to save and share.
+(WebM, from 8 s before the moment you're at to 4 s after) to save and share. *Share with the team* (5.62) keeps it with the match
+(listed under the replay for everyone who can open it) and, if ticked, posts it to the team's #clips channel.
 
 **3D maps from the game's files (4.48):** with VALORANT's own map and agent files on the server (see *3D maps from the
 game's files* below) the 3D maps and the replay viewer use the real maps: every wall, floor, ramp and box at its real
@@ -586,7 +587,7 @@ it to #match-prep. Shortcuts: `V` select, `A` arrow, `P` path, `W` wall, `T` tex
 to the next at running speed (so you see how long an execute takes), smokes, mollies and walls stand where you drew
 them; free camera or behind one agent. *Walk it* (5.61) lets you walk one agent's route yourself while the others run
 theirs: the route is drawn on the floor, and at the end you see your time against the route at rifle speed and how
-far off the route you were.
+far off the route you were. Since 5.62 the best walks are kept: the page shows the team's best per agent.
 
 **Discord.** Paste a webhook URL per channel (channel settings → Integrations → Webhooks → New Webhook):
 #match-prep gets the top 3 comps per map and the game plans (*Post to Discord* on the Game plans tab),

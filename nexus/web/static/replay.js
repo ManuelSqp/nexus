@@ -629,7 +629,7 @@
     clip.from = t0;
     S.t = t0; S.speed = 1; $('rv-speed').value = '1'; S.playing = true; syncPlay(); ui(true);
     try {
-      clip.rec = new MediaRecorder(clip.canvas.captureStream(30), {mimeType: type, videoBitsPerSecond: 6e6});
+      clip.rec = new MediaRecorder(clip.canvas.captureStream(30), {mimeType: type, videoBitsPerSecond: 3e6});
     } catch (e) { clip.rec = null; $('rv-clip-msg').textContent = e.message; return; }
     clip.rec.ondataavailable = e => { if (e.data && e.data.size) clip.chunks.push(e.data); };
     clip.rec.onstop = () => {
@@ -641,6 +641,8 @@
       a.hidden = false;
       $('rv-clip-msg').textContent = `${(blob.size / 1048576).toFixed(1)} MB`;
       $('rv-clip').disabled = false;
+      clip.blob = blob; clip.round = S.round; clip.t = clip.from;
+      if ($('rv-clip-share')) { $('rv-clip-share').hidden = false; $('rv-clip-dcl').hidden = false; }
     };
     clip.rec.start(250);
     $('rv-clip').disabled = true; $('rv-clip-dl').hidden = true;
@@ -747,6 +749,41 @@
     $('rv-watch').addEventListener('click', startWatch);
     if (W.code) { $('rv-watch').hidden = true; W.timer = setInterval(watchTick, 400); }
   }
+
+  // 5.62: share the clip with the team (kept with the match; to Discord's #clips if ticked)
+  async function shareClip() {
+    if (!clip.blob) return;
+    const b = $('rv-clip-share'); b.disabled = true; $('rv-clip-msg').textContent = T('Sending…');
+    try {
+      const q = `pid=${C.pid}&round=${clip.round}&t=${clip.t.toFixed(1)}&discord=${$('rv-clip-dc').checked ? 1 : 0}`;
+      const r = await fetch(`/api/replay/${C.mid}/clips?${q}`, {method: 'POST', credentials: 'same-origin', body: clip.blob,
+                                                               headers: {'Content-Type': clip.blob.type || 'video/webm'}});
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      $('rv-clip-msg').textContent = T('Shared with the team.') + (d.discord === 'ok' ? ' ' + T('Posted to Discord.') : d.discord ? ' Discord: ' + T(d.discord) : '');
+      b.hidden = true; $('rv-clip-dcl').hidden = true; clip.blob = null;
+      loadClips();
+    } catch (e) { $('rv-clip-msg').textContent = e.message; b.disabled = false; }
+  }
+  async function loadClips() {
+    const box = $('rv-clips'); if (!box) return;
+    try {
+      const d = await fetch(`/api/replay/${C.mid}/clips?pid=${C.pid}`, {credentials: 'same-origin'}).then(r => r.json());
+      const cs = d.clips || [];
+      box.innerHTML = cs.length ? cs.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(T('Round'))} ${esc(c.round + 1)} · ${esc(fmt(c.t))}</a>` +
+        ` <span class="muted">${esc(c.by)} · ${esc(c.mb)} MB</span> <button type="button" class="btn sm ghost" data-t="${esc(c.t)}" data-cr="${esc(c.round)}">${esc(T('Go there'))}</button>` +
+        (c.mine ? ` <button type="button" class="rv-del" data-clipdel="${esc(c.id)}" aria-label="${esc(T('Delete'))}">✕</button>` : '') + '</li>').join('')
+        : `<li class="muted">${esc(T('No clips shared yet: ● Clip, then Share with the team.'))}</li>`;
+    } catch (e) { /* the list stays as it was */ }
+  }
+  document.addEventListener('click', async e => {
+    const go = e.target.closest('[data-cr]');
+    if (go) { const r = +go.dataset.cr, t = +go.dataset.t; if (r === S.round) seek(t); else loadRound(r, t); return; }
+    const del = e.target.closest('[data-clipdel]');
+    if (del) { await fetch(`/api/replay/${C.mid}/clips/${encodeURIComponent(del.dataset.clipdel)}?pid=${C.pid}`, {method: 'DELETE', credentials: 'same-origin'}); loadClips(); }
+  });
+  if ($('rv-clip-share')) $('rv-clip-share').addEventListener('click', shareClip);
+  loadClips();
 
   if ($('rv-clip')) {
     if (!clipType()) { $('rv-clip').disabled = true; $('rv-clip').title = T('This browser can\'t record video (MediaRecorder).'); }

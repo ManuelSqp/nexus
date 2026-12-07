@@ -733,22 +733,31 @@ class StatsRunner:
         return key
 
     def _focus(self, key, tid, week, items, language, post, llm_choice: str = "") -> None:
-        from ..stats.weekly import write_focus
+        from ..stats.weekly import FALLBACK_AFTER, fallback_focus, write_focus
         self._set(key, status="running")
+        fails_key = f"focusfail:{tid}:{week}"
         try:
             team = self.store.team(tid)
             prof = self.store.profile(items[0]["pid"]) if items else None
             if team is None or prof is None:
                 raise RuntimeError("Team has no players")
-            llm, cfg = self._llm(prof, llm_choice)
-            out = {"week": week, "created": time.time(), "model": llm.model, "players": {}}
+            try:
+                llm, cfg = self._llm(prof, llm_choice)
+            except Exception as e:                      # 5.62: no model: tell the owner, after a few tries do without it
+                n = int(self.store.get(fails_key) or 0) + 1
+                self.store.set(fails_key, str(n))
+                self._focus_failed(team, week, e, n, FALLBACK_AFTER)
+                if n < FALLBACK_AFTER:
+                    raise
+                llm = None
+            out = {"week": week, "created": time.time(), "model": llm.model if llm else "", "players": {}}
             for i, it in enumerate(items, 1):
                 self._log(key, f"· {it['name']} ({i}/{len(items)}) ...")
                 try:
-                    f = write_focus(llm, it["facts"], language)
+                    f = write_focus(llm, it["facts"], language) if llm else fallback_focus(it["facts"])
                 except Exception as e:
-                    self._log(key, f"  ! {it['name']}: {e}")
-                    f = {"error": str(e)}
+                    self._log(key, f"  ! {it['name']}: {e}: written from the numbers instead")
+                    f = fallback_focus(it["facts"])      # 5.62: not an empty card
                 out["players"][str(it["pid"])] = {"name": it["name"], "roles": it["roles"], **f}
                 self._focus_goal(it["pid"], f)
             d = self.team_dir(tid) / "focus"
@@ -760,6 +769,20 @@ class StatsRunner:
         except Exception as e:
             self._log(key, "✗ " + str(e))
             self._set(key, status="error", error=str(e) or e.__class__.__name__)
+
+    def _focus_failed(self, team, week: str, e: Exception, n: int, limit: int) -> None:
+        """5.62: the weekly focus couldn't be written (the model isn't reachable): the owner hears it the first time,
+        and when it's written from the numbers instead."""
+        from . import push
+        if n != 1 and n != limit:
+            return
+        what = (f"The weekly focus couldn't be written: {str(e)[:140]}. Nexus tries again every hour; after {limit} tries "
+                "it writes it from the numbers alone.") if n == 1 else "The model still can't be reached: this week's focus is written from the numbers alone."
+        try:
+            push.send(self.store, team.owner_id, f"{team.name}: weekly focus", what, url=f"/teams/{team.id}/focus",
+                      tag=f"focus-{team.id}", kind="report")
+        except Exception:                                  # noqa: BLE001 (never stops the job)
+            pass
 
     def coach_extras(self, pid: int, rows: list[dict], cache_dir) -> dict:
         """4.15: what makes the coach's picture of a player more reliable: weighted / buy / opponent numbers,

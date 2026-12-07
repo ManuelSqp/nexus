@@ -37,7 +37,7 @@
     <div class="who"><b style="color:var(--text)">{{ p.name }}</b>{% if p.pid == mine %} <span class="rolechip">you</span>{% endif %}{% for r in p.roles %}<span class="rolechip">{{ r }}</span>{% endfor %}</div>
     {% if p.error %}<p class="muted">Couldn't write a focus: {{ p.error }}</p>{% else %}
     <h3>{{ p.focus }}</h3>
-    <p class="small" style="margin:0">{{ p.why }}</p>
+    <p class="small" style="margin:0">{{ p.why }}</p>{% if p.fallback %}<p class="small muted" style="margin:2px 0 0">Written from the numbers (the model couldn't be reached).</p>{% endif %}
     <ul>{% for x in p.in_game %}<li>{{ x }}</li>{% endfor %}</ul>
     {% if p.number_to_watch %}<div class="watch">📈 <b>{{ p.number_to_watch.metric }}</b>: {{ p.number_to_watch.now }} → {{ p.number_to_watch.goal }}</div>{% endif %}
     {% endif %}

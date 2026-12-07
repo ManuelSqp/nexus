@@ -28,6 +28,8 @@ MAX_COMMENT = 600
 KEEP = 3                                   # matches kept lined up in memory (a replay is a few MB)
 _lock = threading.Lock()
 WATCH_KEEP_S = 3 * 3600                    # 5.60: a watch-together room ends this long after its last change
+CLIP_MAX_BYTES = 25 * 1024 ** 2             # 5.62: a shared clip (Discord's free limit is 10 MB: clips are made smaller)
+CLIP_KEEP = 40                             # clips kept per match
 WATCH_IDLE_S = 20                          # a host silent this long can be replaced; a viewer this long is gone
 
 
@@ -292,6 +294,99 @@ def register(app, store, view_profile) -> None:
                 r["seq"] += 1
             r["host_at"] = r["at"] = now
             return jsonify(room_view(r, now))
+
+    # ------------------------------------------------------------------ 5.62: clips shared with the team
+    # A clip from the 3D replay (● Clip, a WebM made in the browser) kept on the server with the match: everyone who
+    # can open the match sees it under the replay, and it can go to the team's #clips channel on Discord.
+    def clip_dir(mid: str) -> Path:
+        if not valid_match_id(mid):
+            abort(404)
+        return safe_join(Path(store.data_dir) / "clips3d", mid.lower())
+
+    def clip_index(mid: str) -> list[dict]:
+        try:
+            return json.loads((clip_dir(mid) / "index.json").read_text())
+        except (OSError, ValueError):
+            return []
+
+    def clip_public(mid: str, pid: int, items: list[dict]) -> list[dict]:
+        return [{k: x[k] for k in ("id", "round", "t", "note", "by", "at", "mb")} |
+                {"url": url_for("replay_clip_file", match_id=mid.lower(), cid=x["id"], pid=pid), "mine": x.get("uid") == g.user.id}
+                for x in sorted(items, key=lambda x: -x["at"])]
+
+    @app.route("/api/replay/<match_id>/clips", methods=["GET", "POST"])
+    def replay_clips(match_id: str):
+        pid = request.args.get("pid", type=int) or abort(400)
+        p, _e, c = allowed(pid, match_id)
+        mid = c.match.match_id.lower()
+        if request.method == "GET":
+            return jsonify(clips=clip_public(mid, pid, clip_index(mid)))
+        data = request.get_data(cache=False)
+        if not data or len(data) > CLIP_MAX_BYTES:
+            return jsonify(error=f"A clip can be up to {CLIP_MAX_BYTES // 1024 ** 2} MB."), 400
+        if data[:4] != b"\x1a\x45\xdf\xa3" and data[4:8] != b"ftyp":
+            return jsonify(error="That's no video (WebM or MP4)."), 400
+        try:
+            rnd = max(0, min(len(c.match.rounds) - 1, int(request.args.get("round", 0))))
+            t = round(max(0.0, min(300.0, float(request.args.get("t", 0)))), 1)
+        except ValueError:
+            return jsonify(error="Round and time are missing."), 400
+        ext = "mp4" if data[4:8] == b"ftyp" else "webm"
+        cid = uuid.uuid4().hex[:12]
+        d = clip_dir(mid)
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{cid}.{ext}").write_bytes(data)
+        item = {"id": cid, "ext": ext, "round": rnd, "t": t, "note": " ".join(request.args.get("note", "").split())[:200],
+                "uid": g.user.id, "by": g.user.label, "at": int(time.time()), "mb": round(len(data) / 1024 ** 2, 1)}
+        with _lock:
+            items = clip_index(mid)
+            items.append(item)
+            (d / "index.json").write_text(json.dumps(items[-CLIP_KEEP:]))
+            for old in items[:-CLIP_KEEP]:
+                (d / f"{old['id']}.{old.get('ext', 'webm')}").unlink(missing_ok=True)
+        posted = ""
+        if request.args.get("discord") == "1":
+            from ..discord import DiscordError, channel, post_file
+            team = next((t for t in store.teams_for_user(g.user.id)
+                         if any(m.get("pid") == pid for m in t.member_list) and channel(t.discord_info, "clip")), None)
+            if team is None:
+                posted = "No team of this player has a Discord channel for clips."
+            else:
+                text = f"🎬 **{c.match.map_name}**, round {rnd + 1} · {g.user.label}" + (f": {item['note']}" if item["note"] else "")
+                try:
+                    post_file(channel(team.discord_info, "clip"), text, f"nexus-r{rnd + 1}.{ext}", data,
+                              content_type=f"video/{ext}")
+                    posted = "ok"
+                except (DiscordError, OSError):
+                    app.logger.exception("clip to Discord")
+                    posted = "Discord didn't take the clip (the server log has why)."
+        return jsonify(ok=True, clip=clip_public(mid, pid, [item])[0], discord=posted)
+
+    @app.get("/api/replay/<match_id>/clips/<cid>")
+    def replay_clip_file(match_id: str, cid: str):
+        pid = request.args.get("pid", type=int) or abort(400)
+        allowed(pid, match_id)
+        it = next((x for x in clip_index(match_id) if x["id"] == cid), None)
+        if it is None:
+            abort(404)
+        from flask import send_file
+        return send_file(safe_join(clip_dir(match_id), f"{it['id']}.{it.get('ext', 'webm')}"), mimetype=f"video/{it.get('ext', 'webm')}",
+                         conditional=True)
+
+    @app.delete("/api/replay/<match_id>/clips/<cid>")
+    def replay_clip_delete(match_id: str, cid: str):
+        pid = request.args.get("pid", type=int) or abort(400)
+        allowed(pid, match_id)
+        with _lock:
+            items = clip_index(match_id)
+            it = next((x for x in items if x["id"] == cid), None)
+            if it is None:
+                return jsonify(error="That clip doesn't exist."), 404
+            if it.get("uid") != g.user.id and not getattr(g.user, "is_admin", False):
+                return jsonify(error="Only the person who shared it can delete it."), 403
+            (clip_dir(match_id) / f"{it['id']}.{it.get('ext', 'webm')}").unlink(missing_ok=True)
+            (clip_dir(match_id) / "index.json").write_text(json.dumps([x for x in items if x["id"] != cid]))
+        return jsonify(ok=True)
 
     app.extensions["nexus"]["replay_rooms"] = rooms
     app.extensions["nexus"]["replay_ctx"] = ctx              # for tests

@@ -76,3 +76,47 @@ def write_focus(llm, facts: dict, language: str = "English") -> dict:
     out = llm.chat_json(SYSTEM.format(language=language) + field_guide(schema()), user, schema())
     out["_model"] = getattr(llm, "model", "")
     return out
+
+
+# ---------------------------------------------------------------- 5.62: a focus without the model
+FALLBACK_AFTER = 3            # failed tries (an hour apart) before the week's focus is written from the numbers alone
+
+
+def _pct(v) -> float | None:
+    try:
+        return float(str(v).rstrip("%")) / 100
+    except (TypeError, ValueError):
+        return None
+
+
+def fallback_focus(facts: dict) -> dict:
+    """The weekest number of the last two weeks as the focus, with a goal, when the model can't be reached. Same
+    fields as write_focus; "fallback": True."""
+    b = facts.get("last_2_weeks") or facts.get("before") or {}
+    checks = [  # (metric_key, name, value, below this it's the focus, goal, title, why, in game)
+        ("kast", "KAST", _pct(b.get("kast")), 0.70, "72%", "Be useful every round",
+         "a kill, an assist, surviving or being traded", ["Don't take the first duel alone: wait for a teammate to trade you",
+                                                          "When you're the last one, play for time and information"]),
+        ("traded", "Deaths traded", _pct(b.get("deaths_traded")), 0.35, "40%", "Die where you can be traded",
+         "of your deaths a teammate pays back", ["Stay within a few metres of a teammate when you take space",
+                                                 "Call where you die and who killed you, right away"]),
+        ("first_duels", "Opening duels won", _pct(b.get("opening_duels_won")), 0.45, "50%", "Pick your first fights",
+         "of the round's first duels", ["Take the first duel only with utility or a teammate ready to trade",
+                                        "Otherwise hold an angle and let them come"]),
+        ("kd", "K/D", b.get("kd"), 0.95, "1.0", "Trade better than you are traded",
+         "kills per death", ["Pre-aim the common spots instead of running into them", "Reset after a kill instead of chasing"]),
+    ]
+    for key, name, v, low, goal, title, what, tips in checks:
+        if isinstance(v, (int, float)) and v < low:
+            now = f"{v:.0%}" if key != "kd" else f"{v:.2f}"
+            return {"focus": title, "why": f"{name}: {now} in the last two weeks ({what}); aim for {goal}.",
+                    "in_game": tips, "number_to_watch": {"metric": name, "metric_key": key, "now": now, "goal": goal},
+                    "fallback": True}
+    f = (facts.get("findings") or [None])[0]
+    if f:
+        return {"focus": f.split(": ", 1)[-1][:80], "why": f, "in_game": ["Talk it through before the first match", "Watch for it in your next review"],
+                "number_to_watch": {"metric": "Win rate", "metric_key": "win_rate", "now": str(b.get("win_rate") or "–"), "goal": "+5 points"},
+                "fallback": True}
+    return {"focus": "Keep your form", "why": "Nothing stands out in the last two weeks.", "in_game": ["Same routine as last week", "Warm up before you play"],
+            "number_to_watch": {"metric": "ACS", "metric_key": "acs", "now": str(b.get("acs") or "–"), "goal": str(b.get("acs") or "–")},
+            "fallback": True}

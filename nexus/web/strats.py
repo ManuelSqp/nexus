@@ -563,10 +563,42 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
         data = clean_board(s["data"] if isinstance(s.get("data"), dict) else {})
         boot = {"map": s["map"], "api": "/api/maps3d/", "replay": True, "strat3d": True, "sens": 0.4,
                 "strat": {"name": s["name"], "side": s["side"], "steps": data["steps"]},
+                "walks_url": url_for("strat_walks", tid=tid, sid=sid),
                 "assets": assets(s["map"]), "edit_url": url_for("strat_edit", tid=tid, sid=sid),
                 "agents": ext.get("agents_boot", dict)(),
                 **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
         return render_template("strat_3d.html", t=t, s=s, tab="strats", boot=boot, premier_status=None)
+
+    # 5.62: the team's table for "Walk it": each person's best walk of each agent's route
+    def walks_path(tid: int):
+        return sr.team_dir(tid) / "strat_walks.json"
+
+    @app.route("/api/teams/<int:tid>/strats/<int:sid>/walks", methods=["GET", "POST"])
+    def strat_walks(tid: int, sid: int):
+        from .. import docstore
+        get_strat(tid, sid)
+        data = docstore.read(walks_path(tid), {}) or {}
+        mine = data.setdefault(str(sid), {})
+        if request.method == "POST":
+            b = request.get_json(silent=True) or {}
+            agent = str(b.get("agent") or "")[:40]
+            try:
+                t, ideal, avg, mx = (round(float(b[k]), 1) for k in ("t", "ideal", "avg", "max"))
+            except (KeyError, TypeError, ValueError):
+                return jsonify(error="That's no walk."), 400
+            if not agent or not (0 < t < 600) or not (0 <= avg < 200) or not (0 <= mx < 500) or not (0 < ideal < 600):
+                return jsonify(error="That's no walk."), 400
+            row = mine.setdefault(agent, {}).get(str(g.user.id))
+            new = {"who": g.user.label, "t": t, "ideal": ideal, "avg": avg, "max": mx, "at": int(time.time()),
+                   "tries": (row or {}).get("tries", 0) + 1}
+            if row is None or (t + 2 * avg) < (row["t"] + 2 * row["avg"]):     # best: time, with being off the route counting
+                mine[agent][str(g.user.id)] = new
+            else:
+                row["tries"] = new["tries"]
+            docstore.write(walks_path(tid), data)
+        table = [{"agent": a, "rows": sorted(({**r, "me": uid == str(g.user.id)} for uid, r in rows.items()),
+                                             key=lambda r: r["t"] + 2 * r["avg"])} for a, rows in sorted(mine.items())]
+        return jsonify(table=table)
 
     @app.post("/api/teams/<int:tid>/strats/<int:sid>")
     def strat_save(tid: int, sid: int):
