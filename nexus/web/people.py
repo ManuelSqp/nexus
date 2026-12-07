@@ -54,7 +54,9 @@ def register(app, store, sr, get_team, view_profile) -> None:
         p = store.profile(int(pid)) if pid and pid.isdigit() else None
         if p is None:
             abort(404)
-        return render_template("player_card_public.html", p=p, s=recap.player(sr.games(p.id).rows()[:60]))
+        from .linkpreview import card_text
+        s = recap.player(sr.games(p.id).rows()[:60])
+        return render_template("player_card_public.html", p=p, s=s, og_text=card_text(p, s))
 
     # ------------------------------------------------------------------ tryouts
     def tpath(tid: int):

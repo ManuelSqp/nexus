@@ -41,12 +41,16 @@
     <label><input type="checkbox" id="m3-radar-t"> Minimap</label>
     <label title="Show the roofs (from above they hide the floors)"><input type="checkbox" id="m3-roofs"> Roofs</label>
     <label title="Floor colours">Floor <select id="m3-colors" aria-label="Floor colours"><option value="one">One colour</option><option value="height">Height</option><option value="known">Measured · guessed</option><option value="areas">Map areas</option></select></label>
+    <label title="Walk this agent's route yourself">Walk it as <select id="s3-walk" aria-label="Walk it as"></select></label>
+    <button type="button" class="btn sm" id="s3-walk-go">Walk it</button>
+    <span class="small" id="s3-walk-res" aria-live="polite"></span>
     <button type="button" class="btn sm ghost" id="m3-full">Fullscreen</button>
     <span class="muted small" id="m3-info"></span>
   </div>
   <p class="small muted" style="margin:8px 0 0;max-width:95ch"><span>Each step of the board on the 3D map.</span> <span>Between two steps the agents run from one spot to the next in a straight line at running speed (5.4 m/s): the time shows how long the step takes in the game.</span>
     <span>Smokes, mollies and walls from the board are placed on the floor.</span> <span>Free camera: WASD, Space / Ctrl up and down, drag to look, Shift faster.</span>
-    <span>Pick an agent under Camera to watch from behind him.</span></p>
+    <span>Pick an agent under Camera to watch from behind him.</span>
+    <span>Walk it: walk an agent's route yourself while the others run theirs (WASD, Shift walks, the mouse looks, Esc stops); at the end your time against the route at rifle speed and how far you were off it.</span></p>
 </div>
 <script>window.NEXUS_MAP3D = {{ boot|tojson }};</script>
 <script src="{{ url_for('static', filename='map3d.js') }}?v={{ app_version }}"></script>

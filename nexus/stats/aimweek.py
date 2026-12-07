@@ -99,7 +99,9 @@ def discord_embeds(team_name: str, b: dict, challenge_name: str, url: str = "") 
     """The aim board as one Discord embed: the challenge's top five, then who trained how much and what moved."""
     medals = ["🥇", "🥈", "🥉", "4.", "5."]
     lines = [f"{medals[i]} **{x['name']}** {int(x['best'])} ({x['tries']}×)" for i, x in enumerate(b["leaderboard"][:5])]
-    desc = f"**Challenge: {challenge_name}**\n" + ("\n".join(lines) if lines else "Nobody has played it yet this week.")
+    past = b.get("week") and b["week"] != week_label()            # 5.61: the weekly post is about the week just ended
+    desc = f"**Challenge: {challenge_name}**\n" + ("\n".join(lines) if lines else
+                                                   "Nobody played it that week." if past else "Nobody has played it yet this week.")
     rows = []
     for r in sorted(b["rows"], key=lambda x: -x["minutes"]):
         moved = [(s["name"], s["change"]) for s in r["skills"].values() if s["change"]]
@@ -107,7 +109,7 @@ def discord_embeds(team_name: str, b: dict, challenge_name: str, url: str = "") 
         tail = ", ".join(f"{n} {c:+d}" for n, c in moved[:2])
         rows.append(f"**{r['name']}** {r['minutes']} min" + (f" · {tail}" if tail else ""))
     if rows:
-        desc += "\n\n**Trained this week**\n" + "\n".join(rows)
+        desc += ("\n\n**Trained that week**\n" if past else "\n\n**Trained this week**\n") + "\n".join(rows)
     e = {"title": f"Aim board · {b['week']}", "description": desc[:4000], "color": 0x2DD4BF,
          "footer": {"text": f"{team_name} · Nexus"}}
     if url:

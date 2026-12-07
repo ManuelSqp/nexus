@@ -4,6 +4,20 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.61.0
+- **Link previews.** Nexus links pasted into Discord (or WhatsApp, Teams) show a title, a line and the Nexus icon: a
+  public player card with the main agent, K/D, ACS and record, shared strats with their names and maps, a shared
+  report with its title.
+- **Opponent roster changes.** When a team you scouted is scouted again and has a new player in its newest match, or
+  one of its regulars wasn't in any of its newest 3 matches, its page lists it under *Roster changes* and the team
+  gets a push (*Account › Notifications › Opponent rosters*).
+- **Walk a strat's route.** *Walk it* on a strat's 3D page: you walk one agent's route yourself (WASD, the mouse looks)
+  while the others run theirs; each step's spot is a ring on the floor. At the end: your time against the route at
+  rifle speed and how far off the route you were.
+- **Fix: the aim board posted every hour.** When the weekly focus can't be written it's tried again every hour on that
+  day, and the aim board went out with every try. It now goes out once a week, shows the week that just ended (not the
+  new one where nobody has trained yet), and doesn't go out when nobody trained.
+
 ## 5.60.0
 - **Watch a replay together.** *Watch together* in the 3D replay makes a link for your team: whoever opens it follows
   you (round, time, play and pause, speed, your camera). *Follow the host* off lets you look around alone; when the

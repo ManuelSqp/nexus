@@ -29,6 +29,7 @@ KINDS = {"report": ("Report ready", "When a coaching report you started is done 
          "strats": ("Strat changes", "When a teammate changes a strat for this week's map."),               # 5.51
          "review": ("Review plans", "When someone plans a review for later today, and 10 minutes before it."),   # 5.51
          "break": ("Take a break?", "When tonight's games end on 2 losses or more in a row (after your games load)."),  # 5.57
+         "roster": ("Opponent rosters", "When a team you scouted has a new player or lost one (after scouting them again)."),
          "admin": ("Server problems", "Admins: when a health check turns red (server errors, failed reports, backups, the API key).")}
 
 

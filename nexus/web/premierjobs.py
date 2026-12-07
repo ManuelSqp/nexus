@@ -164,8 +164,32 @@ class PremierJobs:
         s = summarize(items, self.cache_dir)
         s.update({k: t.get(k) for k in ("id", "name", "tag", "wins", "losses", "points", "place")})
         s["scouted_at"] = time.time()
+        # 5.61: who joined or left since the last time they were scouted (a push to the team)
+        from ..stats.scouting import roster, roster_changes
+        old = self.scouted(tid, t["id"]) or {}
+        s["roster"] = roster(items)
+        new = roster_changes(old.get("roster"), s["roster"], time.strftime("%Y-%m-%d"))
+        s["roster_changes"] = (new + list(old.get("roster_changes") or []))[:12]
+        if new:
+            self.roster_alert(tid, s, new)
         _write(self.scout_dir(tid) / f"{slug(t['id'])}.json", s)
         return s
+
+    def roster_alert(self, tid: int, s: dict, changes: list[dict]) -> list[int]:
+        """5.61: tell the team (owner, managers and linked members) that a scouted team changed its roster."""
+        from . import push
+        team = self.store.team(tid)
+        if team is None:
+            return []
+        uids = {team.owner_id} | {m.get("user_id") for m in team.member_list if m.get("user_id")}
+        uids |= {u.id for u in self.store.team_access(tid)}
+        text = "; ".join(f"{c['name']} {'joined' if c['kind'] == 'joined' else 'left'}" for c in changes[:4])
+        sent = []
+        for uid in sorted(u for u in uids if u):
+            push.send(self.store, uid, f"{s.get('name', 'A team')}: roster change", text,
+                      url=f"/teams/{tid}/premier/team/{slug(s.get('id', ''))}", tag=f"roster-{s.get('id', '')}", kind="roster")
+            sent.append(uid)
+        return sent
 
     def _scout(self, key: str, tid: int, target: dict) -> None:
         from ..henrik import premier_leaderboard, premier_team

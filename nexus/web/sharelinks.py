@@ -74,4 +74,7 @@ def register(app, store, get_team) -> None:
         store._exec("UPDATE share_links SET views = views + 1 WHERE token = ?", (token,))
         cards = [dict(stratbook.card(s), map=s["map"]) for s in strats]
         title = {"strat": cards[0]["name"], "map": f"{link['ref']}: the strats", "prep": f"Prep vs {link['ref']}"}[link["kind"]]
-        return render_template("shared_strats.html", team=t, cards=cards, title=title)
+        maps = sorted({c["map"] for c in cards})
+        og_text = (f"{len(cards)} strat{'s' if len(cards) != 1 else ''} on {', '.join(maps)} from {t.name}, read only."
+                   if len(cards) != 1 else f"{cards[0]['map']} · {cards[0].get('side', '')} · from {t.name}, read only.")
+        return render_template("shared_strats.html", team=t, cards=cards, title=title, og_text=og_text)

@@ -1344,6 +1344,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 'padding:7px 14px;text-align:center">Shared from nexus: read only.</div>')
         i = html.find("<body>")
         html = html[:i + 6] + note + html[i + 6:] if i >= 0 else note + html
+        from .linkpreview import into_html                   # 5.61: the preview in Discord
+        m = re.search(r"<title>([^<]{1,200})</title>", html)
+        html = into_html(html, (m.group(1) if m else "Coaching report").strip(), "A coaching report shared from Nexus, read only.")
         r = app.response_class(html, mimetype="text/html")
         r.headers["Cache-Control"] = "no-store"
         r.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -1818,7 +1821,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_discord_login(app, store, log_in)                # 5.14: log in with Discord
     from .accountdelete import register as register_account_delete
     register_account_delete(app, store, runner)               # 5.24: delete your own account
-    riotcheck.register(app, store)                            # 5.24.1: the Riot ID check in the player form
+    riotcheck.register(app, store)
+    from .linkpreview import register as register_linkpreview
+    register_linkpreview(app)                                # 5.61: link previews                            # 5.24.1: the Riot ID check in the player form
     app.jinja_env.globals["discord_login_on"] = lambda: discord_login_on(store)
     def start_background() -> None:
         """The scheduler: weekly letters, nightly syncs, the ticks (reminders, backups, Discord…). Runs in the web

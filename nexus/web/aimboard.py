@@ -37,21 +37,28 @@ def register(app, store, sr, get_team) -> None:
                             "runs": _read(sr.games(p.id).path.parent / "trainer.json", {}).get("runs", [])})
         return out
 
-    def current(t) -> tuple[dict, str, str, dict]:
+    def current(t, day=None) -> tuple[dict, str, str, dict]:
+        """The board of the week `day` is in (this week by default). 5.61: for an earlier week only the runs up to
+        its end count."""
+        import datetime as _dt
         saved = _read(path(t.id), {})
-        week = aw.week_label()
+        week = aw.week_label(day)
         extra = team_sandbox(t.id)
         ch = aw.challenge_of(saved.get("challenges", {}), week)
         if ch not in tr.SCENARIOS and ch not in extra:
             ch = aw.challenge_of({}, week)
         name = (tr.SCENARIOS.get(ch) or extra.get(ch) or {}).get("name", ch)
-        return aw.board(members_of(t), ch), name, week, extra
+        members = members_of(t)
+        if day is not None:
+            end = (aw.week_start(day) + _dt.timedelta(days=7)).isoformat()
+            members = [{**m, "runs": [r for r in m["runs"] if (r.get("d") or "") < end]} for m in members]
+        return aw.board(members, ch, day), name, week, extra
 
-    def post_board(t) -> None:
+    def post_board(t, day=None) -> None:
         url = channel(t.discord_info, "focus")
         if not url:
             raise DiscordError("No Discord channel set (Team settings › Discord).")
-        b, name, _, _ = current(t)
+        b, name, _, _ = current(t, day)
         post(url, embeds=aw.discord_embeds(t.name, b, name))
 
     @app.route("/teams/<int:tid>/aimboard", methods=["GET", "POST"])
@@ -92,12 +99,26 @@ def register(app, store, sr, get_team) -> None:
                                mine=mine, discord=bool(channel(t.discord_info, "focus")), premier_status=None)
 
     # the weekly Discord post goes out with the weekly focus (same day and hour, Team settings › Discord)
+    # 5.61: once a week (the weekly focus is tried again every hour when it fails, the board isn't), and the week that
+    # just ended, not the new one where nobody has trained yet; nothing when nobody trained that week
     def wrap(job):
         def weekly(t):
-            job(t)
             try:
-                if any(_read(sr.games(m["pid"]).path.parent / "trainer.json", {}).get("runs") for m in t.member_list):
-                    post_board(t)
+                job(t)
+            finally:
+                board_once(t)
+
+        def board_once(t):
+            try:
+                import datetime as _dt
+                last = _dt.date.today() - _dt.timedelta(days=7)
+                key = f"aimboard_posted:{t.id}"
+                if store.get(key) == aw.week_label(last):
+                    return
+                b, _n, _w, _e = current(t, last)
+                store.set(key, aw.week_label(last))
+                if any(r["minutes"] for r in b["rows"]) or b["leaderboard"]:
+                    post_board(t, last)
             except Exception:
                 pass
         return weekly
