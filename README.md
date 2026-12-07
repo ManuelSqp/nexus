@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.71.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.72.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -497,6 +497,9 @@ start time for those who aren't there yet.
 **More to look at and practise (5.71):** where you die this month against last, the spike on the team's attack
 rounds, a scrim finder between the teams on your server, a counter-strafe drill, a lineup quiz from your own clips,
 and an opt-in sleep log next to the time-of-day numbers.
+
+**Teams on one server (5.72):** "check my lineup" requests, a substitute pool, the mood by week with a gentle note
+when it falls, moving a team to another Nexus server with one file, and a demo team with sample data.
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can

@@ -2,7 +2,7 @@
 {# 5.71: the scrim finder on this server (web/scrimboard.py) #}
 {% block title %}Find a scrim · Nexus{% endblock %}
 {% block content %}
-<div class="pagehead"><div><div class="crumbs">Teams</div><h1>Find a scrim</h1><div class="ctx">Teams on this Nexus server who want a scrim. Ask for one, or post when you want one.</div></div></div>
+<div class="pagehead"><div><div class="crumbs">Teams</div><h1>Find a scrim</h1><div class="ctx">Teams on this Nexus server who want a scrim. Ask for one, or post when you want one. Need a player? <a href="{{ url_for('sub_pool') }}">Find a sub</a>.</div></div></div>
 <section class="card" style="max-width:900px">
   <h2 style="margin-top:0">Open</h2>
   {% for p in open %}<div class="row between" style="padding:6px 0;border-top:1px solid var(--line);gap:10px;flex-wrap:wrap">

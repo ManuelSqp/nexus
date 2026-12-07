@@ -32,5 +32,11 @@
       <button class="btn">Create</button>
     </form>
   </section>
+  <section class="card">{# 5.72 #}
+    <h2>Or from another Nexus</h2>
+    <p class="small muted" style="margin-top:-4px">A team file from Team settings › Export on another Nexus server: players, strats, lineups, scrims, check-ins and notes.</p>
+    <form method="post" action="{{ url_for('team_import_file') }}" enctype="multipart/form-data" class="row" style="align-items:flex-end">
+      <input type="file" name="file" accept=".json,application/json" required aria-label="Team file"><button class="btn">Import</button></form>
+  </section>
 </div>
 {% endblock %}

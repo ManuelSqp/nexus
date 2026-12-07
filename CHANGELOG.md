@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.72.0
+
+- **Check my lineup** (Lineups): ask a teammate to try a lineup in a custom game; he answers "it works" or "it doesn't" with a line, and you both get a notification.
+- **Find a sub** (Teams, linked from Find a scrim): players on this server put themselves in the pool (days, a line); team owners see the roles they fit and their agents, and ask them.
+- **Mood by week** (Check-in): the team's mood and comms per week; when the mood falls two weeks in a row, the owner gets a gentle note.
+- **Move a team to another Nexus**: Team settings › Export makes one file (players by Riot ID, strats, lineups, scrims, check-ins, notes per opponent); Teams › Import on the other server. Discord and Google are left out.
+- **Demo mode** (Settings › Demo): a made-up team with sample data to show Nexus, and Remove the demo.
+- Already there and left as it was: the match cache is shared by every team on the server (each match is downloaded once).
+
 ## 5.71.0
 
 - **Where you die, this month against last** (Stats › a map): both maps next to each other and the callouts where you die more or less often per game.
