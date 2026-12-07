@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.60.0
+- **Watch a replay together.** *Watch together* in the 3D replay makes a link for your team: whoever opens it follows
+  you (round, time, play and pause, speed, your camera). *Follow the host* off lets you look around alone; when the
+  host is gone, *Host from here* takes over.
+- **Buy call on the match screen.** Tap *Won* or *Lost* after each round (anyone of you; everyone's screen follows).
+  It keeps the score, the side and the loss streak, shows what a win and a loss pay next round, and with the team's
+  lowest credits it says full buy, force or save (and whether you can buy again after losing a full buy).
+
 ## 5.59.2
 - **A guard for database updates.** A new test starts from the database 5.12 made and opens it with today's code: a
   table, column or index that a new database has and an updated one doesn't fails the tests, so a change like the one

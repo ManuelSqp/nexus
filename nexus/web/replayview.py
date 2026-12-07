@@ -20,12 +20,15 @@ from flask import abort, g, jsonify, render_template, request, url_for
 from .. import replayfile
 from ..maps import AgentRegistry, MapRegistry
 from ..parse import parse_match
+from ..safepath import UnsafePath, safe_join, valid_match_id
 from ..stats import replayview as rv
 from .replays import fetch_match
 
 MAX_COMMENT = 600
 KEEP = 3                                   # matches kept lined up in memory (a replay is a few MB)
 _lock = threading.Lock()
+WATCH_KEEP_S = 3 * 3600                    # 5.60: a watch-together room ends this long after its last change
+WATCH_IDLE_S = 20                          # a host silent this long can be replaced; a viewer this long is gone
 
 
 def reviews_dir(store) -> Path:
@@ -53,8 +56,13 @@ def register(app, store, view_profile) -> None:
     ctxs: OrderedDict[str, rv.Ctx] = OrderedDict()
 
     def match_of(mid: str):
+        if not valid_match_id(mid):                         # 5.60: only a match id, never a path (CodeQL)
+            return None
         for name in (mid, mid.lower(), mid.upper()):
-            f = cache / "matches" / f"{name}.json"
+            try:
+                f = safe_join(cache / "matches", f"{name}.json")
+            except UnsafePath:
+                return None
             if f.is_file():
                 try:
                     return parse_match(json.loads(f.read_text()))
@@ -198,6 +206,94 @@ def register(app, store, view_profile) -> None:
             _write_comments(store, match_id.lower(), [x for x in items if x.get("id") != cid])
         return jsonify(ok=True)
 
+    # ------------------------------------------------------------------ 5.60: watch together
+    # One person hosts, everyone with the link follows: the round, the time, play / pause, the speed and the camera.
+    # Kept in memory (rooms last WATCH_KEEP_S after the last change); anyone in the room may take over when the host
+    # has been silent for WATCH_IDLE_S. Joining needs the link's code and being allowed to open the match.
+    rooms: dict[str, dict] = {}
+
+    def room_of(mid: str, code: str) -> dict | None:
+        now = time.time()
+        with _lock:
+            for k in [k for k, r in rooms.items() if now - r["at"] > WATCH_KEEP_S]:
+                rooms.pop(k)
+            r = rooms.get(f"{mid.lower()}:{code}")
+        return r
+
+    def clean_state(b: dict, c: rv.Ctx) -> dict | None:
+        try:
+            rnd, t = int(b.get("round")), max(0.0, min(300.0, float(b.get("t") or 0)))
+            speed = float(b.get("speed") or 1)
+        except (TypeError, ValueError):
+            return None
+        if not 0 <= rnd < len(c.match.rounds) or speed not in (0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0):
+            return None
+        cam = b.get("cam") if isinstance(b.get("cam"), dict) else {}
+        out_cam = {}
+        for k in ("x", "y", "z", "yaw", "pitch"):
+            v = cam.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e5:
+                out_cam[k] = round(float(v), 3)
+        follow = b.get("follow")
+        return {"round": rnd, "t": round(t, 2), "playing": bool(b.get("playing")), "speed": speed,
+                "mode": "player" if b.get("mode") == "player" else "free",
+                "follow": follow if isinstance(follow, int) and 0 <= follow < 20 else None, "cam": out_cam}
+
+    def room_view(r: dict, now: float) -> dict:
+        viewers = [v for v in r["viewers"].values() if now - v["at"] < WATCH_IDLE_S]
+        return {"code": r["code"], "host": r["host"], "host_id": r["host_id"], "state": r["state"], "seq": r["seq"],
+                "viewers": len(viewers), "names": sorted(v["name"] for v in viewers),
+                "host_idle": now - r["host_at"] > WATCH_IDLE_S, "you_host": r["host_id"] == g.user.id}
+
+    @app.post("/api/replay/<match_id>/watch")
+    def replay_watch_start(match_id: str):
+        """Start watching together: you host. -> {code, url}"""
+        pid = request.args.get("pid", type=int) or abort(400)
+        _p, _e, c = allowed(pid, match_id)
+        st = clean_state(request.get_json(silent=True) or {}, c) or {"round": 0, "t": 0.0, "playing": False, "speed": 1.0,
+                                                                     "mode": "free", "follow": None, "cam": {}}
+        code = uuid.uuid4().hex[:8]
+        now = time.time()
+        with _lock:
+            rooms[f"{match_id.lower()}:{code}"] = {"code": code, "host": g.user.label, "host_id": g.user.id, "state": st,
+                                                   "seq": 1, "at": now, "host_at": now, "viewers": {}}
+        return jsonify(code=code, url=url_for("replay_view", pid=pid, match_id=match_id.lower(), watch=code))
+
+    @app.route("/api/replay/<match_id>/watch/<code>", methods=["GET", "POST"])
+    def replay_watch(match_id: str, code: str):
+        """GET: where the host is (and you're counted as watching). POST (the host): the new state; with
+        {"take": true} anyone takes over once the host has been silent for a while."""
+        pid = request.args.get("pid", type=int) or abort(400)
+        _p, _e, c = allowed(pid, match_id)
+        if not code.isalnum() or len(code) != 8:
+            abort(404)
+        r = room_of(match_id, code)
+        if r is None:
+            return jsonify(error="This watch link has ended."), 404
+        now = time.time()
+        with _lock:
+            if request.method == "GET":
+                if g.user.id != r["host_id"]:
+                    r["viewers"][g.user.id] = {"name": g.user.label, "at": now}
+                return jsonify(room_view(r, now))
+            b = request.get_json(silent=True) or {}
+            if b.get("take"):
+                if r["host_id"] != g.user.id and not now - r["host_at"] > WATCH_IDLE_S:
+                    return jsonify(error="The host is still here."), 409
+                r["viewers"].pop(g.user.id, None)
+                r["host"], r["host_id"], r["host_at"] = g.user.label, g.user.id, now
+            elif r["host_id"] != g.user.id:
+                return jsonify(error="Only the host moves everyone."), 403
+            st = clean_state(b.get("state") or {}, c) if b.get("state") is not None else None
+            if b.get("state") is not None and st is None:
+                return jsonify(error="That's no replay position."), 400
+            if st is not None and st != r["state"]:
+                r["state"] = st
+                r["seq"] += 1
+            r["host_at"] = r["at"] = now
+            return jsonify(room_view(r, now))
+
+    app.extensions["nexus"]["replay_rooms"] = rooms
     app.extensions["nexus"]["replay_ctx"] = ctx              # for tests
     app.extensions["nexus"]["replay_me"] = me_in             # 5.58: clutch drills
 

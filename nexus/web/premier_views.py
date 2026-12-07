@@ -693,6 +693,47 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
             v["missing"] = sl.missing(v["steps"])
         return out
 
+    # ------------------------------------------------------------------ 5.60: the buy helper (stats/buycalc.py)
+    def buy_track(t) -> dict:
+        today = datetime.now().date().isoformat()
+        bt = t.sync_info.get("buy") or {}
+        if bt.get("day") != today:                     # a new day, a new match
+            bt = {"day": today, "start": bt.get("start") or "attack", "rounds": []}
+        return bt
+
+    def buy_view(bt: dict, lowest) -> dict:
+        from ..stats import buycalc as bc
+        st = bc.state(bt["rounds"], bt["start"])
+        return {"start": bt["start"], "rounds": bt["rounds"], "state": st, "call": bc.call(st, lowest)}
+
+    @app.route("/api/teams/<int:tid>/buy", methods=["GET", "POST"])
+    def team_buy(tid: int):
+        """GET ?lowest=: where the match is and the buy call. POST {act: won | lost | undo | reset | start, plant,
+        start}: someone of the team taps the round's result; everyone's match screen shows it."""
+        t = get_team(tid)
+        try:
+            lowest = int(request.args.get("lowest", "")) if request.args.get("lowest", "").strip() else None
+        except ValueError:
+            lowest = None
+        bt = buy_track(t)
+        if request.method == "POST":
+            b = request.get_json(silent=True) or {}
+            act = b.get("act")
+            if act in ("won", "lost") and len(bt["rounds"]) < 40:
+                bt["rounds"].append({"won": act == "won", "plant": bool(b.get("plant"))})
+            elif act == "undo" and bt["rounds"]:
+                bt["rounds"].pop()
+            elif act == "reset":
+                bt["rounds"] = []
+            elif act == "start" and b.get("start") in ("attack", "defense"):
+                bt["start"] = b["start"]
+            else:
+                return jsonify(error="That's no round result."), 400
+            info = t.sync_info
+            info["buy"] = bt
+            store.update_team(tid, sync=info)
+        return jsonify(buy_view(bt, lowest))
+
     @app.get("/teams/<int:tid>/match")
     def team_match(tid: int):
         """Everything for the match you're playing, on one screen: comp, plans, strats, lineups, the opponent."""
