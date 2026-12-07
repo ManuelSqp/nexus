@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.59.1
+- **Fix: Account on databases from before 5.48.** The access tokens and the team history tables were only made for new
+  databases, so *Account* failed ("no such table: api_tokens") and the team history wasn't kept. Migration 5 adds
+  them when Nexus starts.
+
 ## 5.59.0
 - **Comms per speaker.** *Comms review* takes a zip with one track per person (Craig's multi-track download): every
   line says who said it, and *Who said what* shows each one's talk share, words per round, first calls (the first line
