@@ -887,6 +887,34 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                                desc=DESCRIPTION, queues=QUEUE_TABS, premier_status=sr.status(f"premier:{tid}"),
                                classes=classes, agent_classes=AGENT_CLASSES)
 
+    @app.get("/teams/<int:tid>/roles/days")
+    def team_roles_days(tid: int):
+        """5.49: Roles day by day: who played what and like which role each day, his numbers against his usual,
+        the roles he does best in over the days, role switches and the fit now against 30 days ago."""
+        from ..stats import checkins as ci
+        from ..stats import roledays as rd
+        from ..stats.teamroles import metrics, scores
+        t = get_team(tid)
+        roles.load(cache_dir)
+        c = team_context(t)
+        members = [{"label": c["byid"][m["pid"]].name, "pid": m["pid"], "kind": m["kind"],
+                    "rows": c["rows_by"][m["pid"]], "assigned": m.get("roles", [])} for m in c["members"]]
+        try:
+            limit = max(7, min(60, int(request.args.get("days", rd.DAYS_SHOWN))))
+        except ValueError:
+            limit = rd.DAYS_SHOWN
+        names = {m["pid"]: m["label"] for m in members}
+        days = rd.days(members, ci.load(sr.team_dir(t.id)), names, limit=limit)
+        overall = []
+        for m in members:
+            br = rd.by_role(m)
+            sc = scores(metrics(m["rows"]))
+            overall.append({"label": m["label"], "pid": m["pid"], "kind": m["kind"], "by_role": br, "scores": sc,
+                            "role": br["main"], "assigned": rd._assigned_primary(m), "trend": rd.fit_trend(m["rows"])})
+        switch = rd.swaps([p for p in overall if p["kind"] == "starter"])
+        return render_template("team_roles_days.html", t=t, tab="roles", days=days, overall=overall, swaps=switch,
+                               limit=limit, rd=rd, page_title="Roles day by day")
+
     @app.get("/teams/<int:tid>/overview")
     def team_overview(tid: int):
         """Player overview (4.11): agents, agent roles, team role, playstyle and maps per player.

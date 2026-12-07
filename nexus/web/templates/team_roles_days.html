@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{# 5.49: Roles day by day (stats/roledays.py) #}
+{% block title %}Roles day by day · {{ t.name }} · Nexus{% endblock %}
+{% macro ai(agent, size=20) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
+{% macro vs(now, usual, digits=0, pct=False) -%}
+  {%- if now is none -%}–{%- else -%}
+  {{ (now * 100)|round|int ~ '%' if pct else ('%.*f'|format(digits, now)) }}
+  {%- if usual is not none and usual -%}
+    {%- set d = now - usual -%}
+    {%- if (pct and d >= 0.05) or (not pct and d >= 0.1 * usual) %} <span class="up" title="usually {{ (usual * 100)|round|int ~ '%' if pct else ('%.*f'|format(digits, usual)) }}">▲</span>
+    {%- elif (pct and d <= -0.05) or (not pct and d <= -0.1 * usual) %} <span class="down" title="usually {{ (usual * 100)|round|int ~ '%' if pct else ('%.*f'|format(digits, usual)) }}">▼</span>{% endif -%}
+  {%- endif -%}{%- endif -%}
+{%- endmacro %}
+{% block head %}
+<style>
+.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
+.rd-day{margin-top:14px}
+.rd-day h3{margin:0 0 8px;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.rd-day h3 .muted{font-weight:400;font-size:13px}
+.rd-t{width:100%}.rd-t td,.rd-t th{padding:6px 6px;vertical-align:top}
+.rd-t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd-t th.n{text-align:right}
+.rd-ag{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.rd-like{font-weight:700}.rd-like.off{color:var(--amber)}
+.rd-ten{margin:0;padding-left:16px;font-size:12.5px;color:var(--muted)}
+.up{color:var(--win);font-size:10px}.down{color:var(--red);font-size:10px}
+.rd-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-top:8px}
+.rd-sw > div,.rd-p{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.rd-sw b.g{color:var(--win)}
+.rd-ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin-top:8px}
+.rd-p h4{margin:0 0 6px;font-size:15px}
+.rd-p table{width:100%;font-size:13px}.rd-p td,.rd-p th{padding:3px 4px}
+.rd-v{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--win-soft);font-size:13px}
+.rd-tr{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:8px;color:var(--muted)}
+.rd-tr b{color:var(--text);font-variant-numeric:tabular-nums}
+</style>
+{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+{% set wd = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
+<section class="card" id="roles-days">
+  <div class="row between" style="flex-wrap:wrap;gap:8px">
+    <h2 style="margin:0">Roles day by day</h2>
+    <nav class="row" style="gap:6px" aria-label="Days">
+      <a class="btn sm ghost" href="{{ url_for('team_roles_page', tid=t.id) }}">Back to roles</a>
+      {% for n in (14, 30, 60) %}<a class="btn sm {{ 'primary' if limit == n else 'ghost' }}" href="{{ url_for('team_roles_days', tid=t.id, days=n) }}">{{ n }} days</a>{% endfor %}
+    </nav>
+  </div>
+  <p class="small muted" style="max-width:85ch;margin:8px 0 0">Each day: what everyone played, which role their games looked like (the same fit as on Roles, from that
+    day's games only), their numbers against their own usual (▲ ▼) and what they did clearly differently. Below: how everyone does on
+    the days they play each role, role switches that fit better, and the fit now against 30 days ago.</p>
+</section>
+
+{% if swaps %}
+<section class="card" id="role-switches">
+  <h2 style="margin:0">Role switches worth trying</h2>
+  <p class="small muted" style="margin:4px 0 0">Two players whose roles fit better the other way round (fit over all their games).</p>
+  <div class="rd-sw">
+    {% for s in swaps %}<div>
+      <div><b translate="no">{{ s.a }}</b> → <b>{{ s.a_to }}</b> · <b translate="no">{{ s.b }}</b> → <b>{{ s.b_to }}</b> <b class="g">+{{ s.gain }}</b> <span class="muted small">fit</span></div>
+      <div class="small muted" style="margin-top:4px"><span translate="no">{{ s.a }}</span>: <span>{{ s.b_to }}</span> {{ s.a_fit[0] }} → <span>{{ s.a_to }}</span> {{ s.a_fit[1] }} · <span translate="no">{{ s.b }}</span>: <span>{{ s.a_to }}</span> {{ s.b_fit[0] }} → <span>{{ s.b_to }}</span> {{ s.b_fit[1] }}</div>
+      <ul class="rd-ten" style="margin-top:6px">{% for who, ev in s.why %}<li><span translate="no">{{ who }}</span>: {% for e in ev %}<span>{{ e }}</span>{{ '; ' if not loop.last }}{% endfor %}</li>{% endfor %}</ul>
+    </div>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card" id="over-the-days">
+  <h2 style="margin:0">Over the days</h2>
+  <p class="small muted" style="margin:4px 0 0">Per player: the days their games looked like each role, and how those days went.</p>
+  <div class="rd-ps">
+    {% for p in overall if p.by_role.roles or p.trend %}<div class="rd-p">
+      <h4><span translate="no">{{ p.label }}</span> {% if p.kind != 'starter' %}<span class="muted small">{{ p.kind }}</span>{% endif %}
+        {% if p.assigned %}<span class="muted small">· role: <span>{{ p.assigned }}</span></span>{% endif %}</h4>
+      {% if p.by_role.roles %}
+      <table><thead><tr><th>Played like</th><th class="n">Days</th><th class="n">KAST</th><th class="n">Won</th><th class="n">ACS</th></tr></thead><tbody>
+      {% for role, s in p.by_role.roles.items() %}<tr><td>{{ role }}{% if role == p.by_role.main %} <span class="muted small">(main)</span>{% endif %}</td>
+        <td class="n">{{ s.days }}</td><td class="n">{{ s.kast|pct }}</td><td class="n">{{ s.win|pct }}</td><td class="n">{{ s.acs|num }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% endif %}
+      {% set v = p.by_role.verdict %}
+      {% if v %}<p class="rd-v"><b>{{ v.role }}</b> <span>may fit better than</span> <b>{{ v.from }}</b>: <span>KAST {{ v.better.kast|pct }} instead of {{ v.now.kast|pct }}</span>, <span>{{ v.better.win|pct }} won instead of {{ v.now.win|pct }}</span> <span class="muted">({{ v.better.days }} vs {{ v.now.days }} days)</span></p>
+      {% elif p.by_role.roles %}<p class="small muted" style="margin:8px 0 0">No role stands out yet ({{ rd.VERDICT_MIN_DAYS }} days in two roles needed).</p>{% endif %}
+      {% if p.trend %}<div class="rd-tr"><span>Fit now (30 days ago):</span>
+        {% for role, ft in p.trend.items()|sort(attribute='1.0', reverse=True) %}{% if loop.index <= 4 or (ft[0] - ft[1])|abs >= 10 %}<span>{{ role }} <b>{{ ft[0] }}</b> ({{ ft[1] }}){% if ft[0] - ft[1] >= 10 %} <span class="up">▲</span>{% elif ft[1] - ft[0] >= 10 %} <span class="down">▼</span>{% endif %}</span>{% endif %}{% endfor %}
+      </div>{% endif %}
+    </div>{% else %}<p class="muted small">Not enough games with round data yet. Press <i>Update everyone's stats</i> on the team page.</p>{% endfor %}
+  </div>
+</section>
+
+<section class="card" id="day-by-day">
+  <h2 style="margin:0">Day by day</h2>
+  {% for d in days %}
+  <div class="rd-day">
+    <h3><span><span>{{ wd[d.day.weekday()] }}</span> {{ d.day.strftime('%d.%m.%Y') }}</span>
+      {% if d.together.games %}<span class="muted"><span>{{ d.together.games }} games together</span>, {{ d.together.wins }}–{{ d.together.losses }}</span>{% endif %}
+      {% if d.comms is not none %}<span class="muted"><span>Comms {{ '%.1f'|format(d.comms) }}/5</span></span>{% endif %}
+      {% if d.mood is not none %}<span class="muted"><span>Mood {{ '%.1f'|format(d.mood) }}/5</span></span>{% endif %}
+      {% if d.caller %}<span class="muted">Caller: <span translate="no">{{ d.caller }}</span></span>{% endif %}</h3>
+    <div class="tablewrap"><table class="rd-t">
+      <thead><tr><th>Player</th><th>Agents</th><th>Played like</th><th class="n">Games</th><th class="n">ACS</th><th class="n">K/D</th><th class="n">KAST</th><th class="n">First kills / deaths</th><th class="n">Won</th><th>Different from usual</th></tr></thead>
+      <tbody>{% for p in d.players %}<tr>
+        <td><span translate="no">{{ p.label }}</span></td>
+        <td><div class="rd-ag">{% for a in p.agents %}{{ ai(a.agent) }}<span translate="no">{{ a.agent }}</span>{% if a.n > 1 %}<span class="muted small">×{{ a.n }}</span>{% endif %}{% endfor %}</div></td>
+        <td>{% if p.like %}<span class="rd-like {{ 'off' if p.assigned and p.assigned != p.like.role }}" title="{{ p.like.evidence|join(' · ') }}">{{ p.like.role }}</span> <span class="muted small">{{ p.like.score }}</span>{% if p.like.op %} <span class="muted small">+ Operator</span>{% endif %}
+          {% if p.assigned and p.assigned != p.like.role %}<div class="muted small">role: <span>{{ p.assigned }}</span></div>{% endif %}
+          {% else %}<span class="muted small">–</span>{% endif %}</td>
+        <td class="n">{{ p.perf.games }}</td>
+        <td class="n">{{ vs(p.perf.acs, p.usual.acs) }}</td>
+        <td class="n">{{ vs(p.perf.kd, p.usual.kd, 2) }}</td>
+        <td class="n">{{ vs(p.perf.kast, p.usual.kast, pct=True) }}</td>
+        <td class="n">{{ p.perf.fk }} / {{ p.perf.fd }}</td>
+        <td class="n">{{ p.perf.wins|round|int }}/{{ p.perf.games }}</td>
+        <td>{% if p.tendencies %}<ul class="rd-ten">{% for x in p.tendencies %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<span class="muted small">–</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  {% else %}<p class="muted">No games yet. Press <i>Update everyone's stats</i> on the team page.</p>{% endfor %}
+</section>
+{% endblock %}

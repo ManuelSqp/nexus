@@ -36,7 +36,8 @@
 {% else %}
 {% set lu = res.lineup %}
 <section class="card">
-  <div class="row between"><h2 style="margin:0">Suggested lineup</h2><span class="muted small">roles you assign below are kept; the rest is filled by the best fit</span></div>
+  <div class="row between"><h2 style="margin:0">Suggested lineup</h2><span class="row" style="gap:10px;align-items:center"><span class="muted small">roles you assign below are kept; the rest is filled by the best fit</span>
+    <a class="btn sm" href="{{ url_for('team_roles_days', tid=t.id) }}">Day by day</a>{# 5.49 #}</span></div>
   {% if lu.primary %}
   <div class="lineup" style="margin-top:12px">
     {% for p in res.players if p.kind == 'starter' and p.label in lu.primary %}

@@ -131,9 +131,10 @@ def metrics(rows: list[dict]) -> dict:
     return out
 
 
-def scores(m: dict) -> dict[str, dict]:
-    """role -> {"score": 0-100, "evidence": [...]}. Empty when there's too little round data."""
-    if m.get("full", 0) < MIN_GAMES:
+def scores(m: dict, min_games: int = MIN_GAMES) -> dict[str, dict]:
+    """role -> {"score": 0-100, "evidence": [...]}. Empty when there's too little round data (5.49: the day-by-day
+    view reads a single day with min_games=1)."""
+    if m.get("full", 0) < max(1, min_games):
         return {}
     rs = m["role_share"]
     pct = lambda v: "–" if v is None else f"{v:.0%}"   # noqa: E731
