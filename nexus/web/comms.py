@@ -179,7 +179,9 @@ def register(app, store, sr, get_team) -> None:
         for r in recent:
             days.setdefault(r["day"], []).append(r)
         return render_template("team_comms.html", t=t, tab="comms", items=items, recent=recent, days=days,
-                               trend=cm.trend(items))
+                               trend=cm.trend(items), q=request.args.get("q", "")[:120],
+                               hits=cm.search(items, request.args.get("q", "")[:120]) if request.args.get("q") else None,
+                               hit_max=cm.SEARCH_MAX)
 
     @app.get("/teams/<int:tid>/comms/<cid>")
     def team_comms_view(tid: int, cid: str):

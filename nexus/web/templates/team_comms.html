@@ -73,6 +73,23 @@
   sel.addEventListener('change', show);
 })();
 </script>
+{# 5.45: search every transcript #}
+{% if items %}<section class="card" style="margin-top:14px" id="comms-search">
+  <h2 style="margin-top:0">Search the comms</h2>
+  <form method="get" action="{{ url_for('team_comms', tid=t.id) }}#comms-search" class="row" style="gap:8px;align-items:end">
+    <input type="search" name="q" value="{{ q }}" placeholder="e.g. b main, &quot;one down&quot;" aria-label="Search the comms" style="max-width:340px">
+    <button class="btn">Search</button></form>
+  {% if hits is not none %}
+    {% if hits %}<p class="small muted" style="margin:8px 0 4px">{{ hits|length }}{{ '+' if hits|length >= hit_max }} lines</p>
+    <div class="tablewrap"><table class="small">{% for h in hits %}<tr>
+      <td style="white-space:nowrap"><a href="{{ url_for('team_comms_view', tid=t.id, cid=h.id) }}#r{{ h.round }}"><span translate="no">{{ h.map }}</span> R{{ h.round }}</a> <span class="{{ 'good' if h.won else 'bad' }}">{{ 'won' if h.won else 'lost' }}</span></td>
+      <td class="muted" style="white-space:nowrap">{{ h.created|epoch }}</td>
+      <td style="white-space:nowrap">{% if h.t is not none %}{{ '%d:%02d' % ((h.t // 60)|int, (h.t % 60)|int) if h.t >= 0 else 'buy phase' }}{% endif %}</td>
+      <td translate="no">{{ h.text }}</td></tr>{% endfor %}</table></div>
+    {% else %}<p class="small muted" style="margin:8px 0 0">Nothing found.</p>{% endif %}
+  {% endif %}
+  <p class="hint" style="margin-top:6px">Every word must be in the line; "in quotes" keeps words together. Upper and lower case and accents don't matter.</p>
+</section>{% endif %}
 {# 5.37: the team's comms over its reviews #}
 {% if trend.rows|length >= 2 %}<section class="card" style="margin-top:14px" id="comms-trend">
   <h2 style="margin-top:0">Your comms over time</h2>

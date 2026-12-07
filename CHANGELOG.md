@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.45.0
+- **Search the comms.** The comms page has a search over every transcript of the team: e.g. `b main` finds each line with
+  both words, `"one down"` keeps words together; case and accents don't matter (`uber` finds *über*). Each hit shows the
+  map, the round (won or lost), the time in the round and the line, and links to that round's review.
+
 ## 5.44.0
 - **Utility in the report.** Reports of matches with a replay file have a new *Utility* part: for each player of your
   team, the abilities used per round, the rounds with none, how much came before the round's first fight and the
