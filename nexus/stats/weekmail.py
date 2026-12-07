@@ -54,7 +54,40 @@ def _diff(a, b, unit: str = "") -> str:
     return f" ({'+' if d > 0 else '-'}{abs(round(d, 2)) if isinstance(d, float) else abs(d)}{unit} on the 4 weeks before)"
 
 
-def week_text(user: str, players: list[dict], now: dt.datetime, site: str = "") -> tuple[str, str] | None:
+def team_text(team: dict, now: dt.datetime, site: str = "") -> str | None:
+    """5.68: the captain's part: a team the account owns. team: {name, tid, members: [{name, rows, days}], goals: int,
+    next: str}. The games 2+ of them played together this week, and who practised how often. None: nothing happened."""
+    since = (now - dt.timedelta(days=7)).date()
+    by: dict[str, list] = {}
+    for m in team.get("members") or []:
+        for r in split(m.get("rows") or [], now)[0]:
+            if r.get("match_id"):
+                by.setdefault(r["match_id"], []).append(r)
+    together = [rs[0] for rs in by.values() if len(rs) >= 2]
+    practice = []
+    for m in team.get("members") or []:
+        n = sum(1 for d in (m.get("days") or {}) if since < dt.date.fromisoformat(d) <= now.date())
+        practice.append((m["name"], n))
+    if not together and not any(n for _, n in practice):
+        return None
+    won = sum(1 for r in together if r.get("won"))
+    lines = [f"Team {team['name']} (you're the captain)"]
+    lines.append(f"  Together: {len(together)} games, {won} won" if together else "  No games together this week.")
+    lines.append("  Practice: " + ", ".join(f"{n} {k} days" for n, k in sorted(practice, key=lambda x: -x[1])))
+    lazy = [n for n, k in practice if k == 0]
+    if lazy:
+        lines.append("  Didn't practise: " + ", ".join(lazy))
+    if team.get("goals"):
+        lines.append(f"  Goals in the pool: {team['goals']}")
+    if team.get("next"):
+        lines.append(f"  Next: {team['next']}")
+    if site and team.get("tid"):
+        lines.append(f"  {site.rstrip('/')}/teams/{team['tid']}/practice")
+    return "\n".join(lines)
+
+
+def week_text(user: str, players: list[dict], now: dt.datetime, site: str = "",
+              teams: list[str] | None = None) -> tuple[str, str] | None:
     """user: the account (for the log; the email goes to its own inbox). players: [{name, rows, days: {ISO day: [...]}, streak: {now, best}, letter: str, pid}]. None when there's
     nothing to tell (no games and no practice in the 7 days)."""
     since = (now - dt.timedelta(days=7)).date()
@@ -85,6 +118,9 @@ def week_text(user: str, players: list[dict], now: dt.datetime, site: str = "") 
         if site and p.get("pid"):
             lines.append(f"  {site.rstrip('/')}/profiles/{p['pid']}/progress")
         parts.append("\n".join(lines))
+    if teams:                                              # 5.68: the captain's teams
+        parts += teams
+        any_news = True
     if not any_news:
         return None
     subject = f"Your week in Nexus: {total} games" if total else "Your week in Nexus"

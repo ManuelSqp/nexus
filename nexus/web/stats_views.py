@@ -1035,7 +1035,19 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         """5.54: the team's record book (games of two or more of you) and each player's."""
         t = get_team(tid)
         team, players = team_cached("records", t, None, lambda: records_of(t))          # 5.57
-        return render_template("team_records.html", t=t, tab="records", team=team, players=players, page_title="Records")
+        return render_template("team_records.html", t=t, tab="records", team=team, players=players, page_title="Records",
+                               badges=team_badges(t))
+
+    def team_badges(t) -> list[dict]:
+        """5.68: what the team did together, in levels (stats/teambadges.py)."""
+        from ..stats import teambadges as tb
+        c = team_context(t)
+        games = tb.together(c["rows_by"], 2)
+        ext = app.extensions["nexus"]
+        days = {pid: ext["practice_days"](pid) for pid in c["rows_by"]} if "practice_days" in ext else {}
+        evs = len(ext["evenings"](t.id)) if "evenings" in ext else 0
+        return tb.badges({"games": len(games), "wins": sum(1 for x in games if x["won"]), "streak": tb.best_run(games),
+                          "strats": len(store.strats(t.id)), "practice": tb.all_practised(days), "evenings": evs})
 
     def records_of(t):
         from ..stats import records as rec
@@ -1324,6 +1336,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_people(app, store, sr, get_team, view_profile)
     from .comms import register as register_comms          # 5.15: comms review (voice chat, transcribed locally)
     register_comms(app, store, sr, get_team)
+    from .teamtogether import register as register_together      # 5.68: welcome tour, goal pool, notes per opponent
+    register_together(app, store, sr, get_team)
     from .player_views import register as register_player
     register_player(app, store, sr, {"view_profile": view_profile, "team_context": team_context, "owner_rows": owner_rows,
                                      "queue_arg": queue_arg, "queues": QUEUE_TABS})

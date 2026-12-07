@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.67.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.68.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -479,6 +479,11 @@ before (numbers, fit for the new role, the team's results) and Nexus says whethe
 the strat of the week). The coach makes drill playlists (each player's worst deaths from his last 5 matches, a map's
 walk or lineups) that show on the players' Today page. The practice plan shows everyone's practice streak, and the
 comms drill lets you call a real round out loud and checks your calls against where the enemies were.
+
+**The team together (5.68):** a welcome path for new players (a tour of where everything is first, then the
+callouts and strats to learn), a goal pool where everyone writes goals privately and the team sees them together
+without names, shared notes with replies on each opponent's page, team badges, and a part per team in the captain's
+Monday email.
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can

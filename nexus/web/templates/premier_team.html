@@ -179,4 +179,24 @@
   </div>
   {% else %}<p class="muted">No maps yet.</p>{% endfor %}
 </section>
+{# 5.68: shared notes about this opponent, with replies (stats/oppnotes.py) #}
+<section class="card" id="opp-notes" style="margin-top:14px">
+  <h2 style="margin-top:0">Our notes on them</h2>
+  <form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}" class="row" style="gap:6px">
+    <input type="hidden" name="act" value="add"><input type="text" name="text" maxlength="1000" required placeholder="What did you notice? (their IGL rotates late on Bind…)" style="flex:1" aria-label="Note">
+    <button class="btn sm primary">Add</button></form>
+  {% for n in onotes %}
+  <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px">
+    <div class="small"><b translate="no">{{ n.by }}</b> <span class="muted">{{ n.at|epoch }}</span></div>
+    <div style="white-space:pre-wrap">{{ n.text }}</div>
+    {% for r in n.replies %}<div style="margin:4px 0 0 18px;padding-left:8px;border-left:2px solid var(--line)"><span class="small"><b translate="no">{{ r.by }}</b> <span class="muted">{{ r.at|epoch }}</span></span>
+      <div class="small" style="white-space:pre-wrap">{{ r.text }}</div>
+      {% if r.uid == g.user.id or g.team_owner %}<form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm ghost">Remove</button></form>{% endif %}</div>{% endfor %}
+    <form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}" class="row" style="gap:6px;margin:4px 0 0 18px">
+      <input type="hidden" name="act" value="add"><input type="hidden" name="parent" value="{{ n.id }}"><input type="text" name="text" maxlength="1000" required placeholder="Reply" style="flex:1" aria-label="Reply">
+      <button class="btn sm">Reply</button></form>
+    {% if n.uid == g.user.id or g.team_owner %}<form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ n.id }}"><button class="btn sm ghost">Remove the note</button></form>{% endif %}
+  </div>
+  {% else %}<p class="small muted">No notes yet.</p>{% endfor %}
+</section>
 {% endblock %}

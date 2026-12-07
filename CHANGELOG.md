@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.68.0
+
+- **Welcome to the team** (Team › Welcome): a path for new players. First a tour of where everything is (each stop says what the page is for and opens it), then what to learn: the callouts of each map in the pool, the team's strats and the strat quiz. Each player ticks his own steps; the owner sees how far everyone is.
+- **Goal pool** (Team › Goals): everyone writes his goals and ambitions on his own, for the team or personal (like "better aim"). Only he sees his list; the pool shows everyone's together without names, the same goal merged with how many wrote it.
+- **Notes per opponent** (Premier › an opponent's page): shared notes about that team, with replies under each one.
+- **Team badges** (Team › Records): games and wins together, a win streak together, strats in the book, days everyone practised and review evenings, in bronze, silver and gold.
+- **The captain's weekly email**: the Monday email of a team owner now has a part per team: games together, who practised how often (and who didn't), and the goals in the pool.
+
 ## 5.67.0
 
 - **/today in Discord**: the team's 10 minutes for the day: a 3-minute aim warm-up, 3 minutes on the week's map (callouts quiz, lineups or walking the map, turning by weekday) and 4 minutes on the strat of the week with its calls. A linked player gets a link to his own Today page.
