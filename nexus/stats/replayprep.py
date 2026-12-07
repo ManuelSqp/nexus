@@ -194,14 +194,34 @@ def _median(xs: list[float]) -> float | None:
     return s[len(s) // 2]
 
 
+def defaults(who: dict, names: dict[str, str], top: int = 3) -> list[dict]:
+    """5.58: each player's defaults: the spots he stood on most at that moment (per spot: rounds, won), and how the
+    rounds went when he stood on his usual one and when he didn't. [{name, rounds, spots: [{zone, area, n, share,
+    won}], usual_won, usual_n, other_won, other_n}], most rounds first."""
+    out = []
+    for pu, spots in who.items():
+        n = sum(v[0] for v in spots.values())
+        if not n:
+            continue
+        ranked = sorted(spots.items(), key=lambda kv: -kv[1][0])
+        (uz, ua), (un, uw) = ranked[0]
+        out.append({"name": names.get(pu, "?"), "rounds": n,
+                    "spots": [{"zone": z, "area": a, "n": v[0], "share": v[0] / n, "won": v[1]} for (z, a), v in ranked[:top]],
+                    "usual_n": un, "usual_won": uw, "other_n": n - un, "other_won": sum(v[1] for v in spots.values()) - uw})
+    return sorted(out, key=lambda x: (-x["rounds"], x["name"].lower()))
+
+
 def analyse(extracts: dict[str, dict], puuids: set[str], at: int = 20) -> dict:
     """Tendencies of the roster puuids (2+ of them in a team) per map and side:
     {map: {side: {rounds, won, setups: [[pattern, n]], spots: [...], util: [...], plants: [[site, n]],
     points: [[agent, u, v]], util_points: [[type, agent, slot, u, v, t]]}}}"""
     key = str(at if at in TIMES else 20)
     out: dict = {}
+    names: dict[str, str] = {}
     for mid, ex in extracts.items():
         roster = ex.get("roster") or {}
+        for pu, p in roster.items():
+            names.setdefault(pu, p.get("name") or "?")
         teams: dict[str, set] = defaultdict(set)
         for pu, p in roster.items():
             teams[p["team"]].add(pu)
@@ -215,7 +235,8 @@ def analyse(extracts: dict[str, dict], puuids: set[str], at: int = 20) -> dict:
                 continue
             s = mp.setdefault(e["side"], {"rounds": 0, "won": 0, "patterns": Counter(), "spots": defaultdict(lambda: [0, 0, Counter(), 0]),
                                           "util": defaultdict(lambda: [0, [], Counter()]), "plants": Counter(), "points": [],
-                                          "util_points": [], "with_pos": 0})
+                                          "util_points": [], "with_pos": 0, "pattern_won": Counter(),
+                                          "who": defaultdict(lambda: defaultdict(lambda: [0, 0]))})
             s["rounds"] += 1
             s["won"] += e["won"]
             if e["side"] == "attack":
@@ -224,9 +245,16 @@ def analyse(extracts: dict[str, dict], puuids: set[str], at: int = 20) -> dict:
             if pts:
                 s["with_pos"] += 1
                 zones = Counter(p[1] for p in pts)
-                s["patterns"][" · ".join(f"{z} {n}" for z, n in sorted(zones.items()))] += 1
+                pattern = " · ".join(f"{z} {n}" for z, n in sorted(zones.items()))
+                s["patterns"][pattern] += 1
+                s["pattern_won"][pattern] += e["won"]
                 here: Counter = Counter()
+                pu_of = {p["agent"]: pu for pu, p in roster.items() if p["team"] == team and pu in puuids}   # 5.58: who it was
                 for ag, zone, area, u, v in pts:
+                    if ag in pu_of:
+                        w = s["who"][pu_of[ag]][(zone, area)]
+                        w[0] += 1
+                        w[1] += e["won"]
                     here[(zone, area)] += 1
                     s["spots"][(zone, area)][2][ag] += 1
                     s["points"].append([ag, u, v])
@@ -247,7 +275,10 @@ def analyse(extracts: dict[str, dict], puuids: set[str], at: int = 20) -> dict:
             if not s:
                 continue
             n = s["with_pos"] or 1
+            pw = s.pop("pattern_won")
             s["setups"] = [[p, c] for p, c in s.pop("patterns").most_common(4)]
+            s["setup_won"] = {p: pw[p] for p, _c in s["setups"]}          # 5.58: rounds won with each setup
+            s["players"] = defaults(s.pop("who"), names)
             s["spots"] = sorted(({"zone": z, "area": a, "n": v[0], "share": v[0] / n, "won": v[1],
                                   "players": round(v[3] / v[0], 1) if v[0] else 0,
                                   "agents": [x for x, _ in v[2].most_common(2)]} for (z, a), v in s["spots"].items()),
@@ -334,6 +365,13 @@ def hints(a: dict, min_rounds: int = 5) -> list[str]:
             u = next((x for x in s["util"] if x["type"] == "smoke" and x["n"] >= 3), None)
             if u:
                 out.append(f"{mp} {side}: smoke at {u['area']} in {u['n']} of {s['rounds']} rounds, around {int(u['t'] or 0)} s in")
+            for pl in s.get("players") or []:                    # 5.58: a default that goes clearly better or worse
+                if pl["usual_n"] >= min_rounds and pl["other_n"] >= min_rounds:
+                    a_wr, b_wr = pl["usual_won"] / pl["usual_n"], pl["other_won"] / pl["other_n"]
+                    if abs(a_wr - b_wr) >= 0.2:
+                        sp = pl["spots"][0]
+                        out.append(f"{mp} {side}: with {pl['name']} at {sp['area']} {pl['usual_won']} of {pl['usual_n']} rounds won, "
+                                   f"elsewhere {pl['other_won']} of {pl['other_n']}")
             if side == "attack" and s["plants"]:
                 site, c = s["plants"][0]
                 if site != "no plant":

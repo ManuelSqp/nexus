@@ -591,7 +591,70 @@
   $('rv-c-text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addComment(); } });
   $('rv-c-text').addEventListener('focus', () => { if (S.playing) { S.playing = false; syncPlay(); } });
 
-  const drawAll = (g, project, w, h, dpr) => { draw(g, project, w, h, dpr); drawSight(g, project, dpr); };
+  const drawAll = (g, project, w, h, dpr) => { draw(g, project, w, h, dpr); drawSight(g, project, dpr); clipFrame(); };
+
+  // ------------------------------------------------------------------------------------------ 5.58: round clips
+  // The view as a video (MediaRecorder, WebM): 8 s before the moment you're at to 4 s after, at 1×, with the camera you
+  // have (player view or free). Each frame is the 3D view and the names drawn on it, plus a line with the map, round,
+  // score and time; saved as a file to share.
+  const CLIP_BEFORE = 8, CLIP_AFTER = 4, CLIP_W = 1280;
+  const clip = {rec: null, until: 0, canvas: null, g: null, chunks: [], url: ''};
+  const clipType = () => {
+    if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return '';
+    for (const t of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'])
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t;
+    return '';
+  };
+  function clipFrame() {
+    if (!clip.rec) return;
+    const src = $('m3-canvas'), over = $('m3-over'), c = clip.canvas, g = clip.g;
+    g.drawImage(src, 0, 0, c.width, c.height);
+    g.drawImage(over, 0, 0, c.width, c.height);
+    const k = c.width / 1280;
+    g.fillStyle = 'rgba(13,14,23,.78)'; g.fillRect(12 * k, c.height - 46 * k, 520 * k, 34 * k);
+    g.font = `650 ${17 * k}px system-ui, sans-serif`; g.fillStyle = '#e8e9f2'; g.textAlign = 'left';
+    g.fillText(`${C.map} · ${T('Round')} ${S.round + 1} · ${$('rv-s-ours').textContent}–${$('rv-s-theirs').textContent} · ${fmt(S.t)} · Nexus`, 22 * k, c.height - 23 * k);
+    if (S.t >= clip.until || !S.playing) stopClip();
+  }
+  function startClip() {
+    const type = clipType();
+    if (!type || !S.d || clip.rec) return;
+    const src = $('m3-canvas');
+    const w = Math.min(CLIP_W, src.width || CLIP_W), h = Math.round(w * (src.height || 720) / (src.width || 1280) / 2) * 2;
+    clip.canvas = document.createElement('canvas'); clip.canvas.width = w; clip.canvas.height = h;
+    clip.g = clip.canvas.getContext('2d');
+    clip.chunks = [];
+    const t0 = Math.max(0, S.t - CLIP_BEFORE);
+    clip.until = Math.min(S.d.end, S.t + CLIP_AFTER);
+    clip.from = t0;
+    S.t = t0; S.speed = 1; $('rv-speed').value = '1'; S.playing = true; syncPlay(); ui(true);
+    try {
+      clip.rec = new MediaRecorder(clip.canvas.captureStream(30), {mimeType: type, videoBitsPerSecond: 6e6});
+    } catch (e) { clip.rec = null; $('rv-clip-msg').textContent = e.message; return; }
+    clip.rec.ondataavailable = e => { if (e.data && e.data.size) clip.chunks.push(e.data); };
+    clip.rec.onstop = () => {
+      const blob = new Blob(clip.chunks, {type: type.split(';')[0]});
+      if (clip.url) URL.revokeObjectURL(clip.url);
+      clip.url = URL.createObjectURL(blob);
+      const a = $('rv-clip-dl'), ext = type.includes('mp4') ? 'mp4' : 'webm';
+      a.href = clip.url; a.download = `nexus-${String(C.map || 'map').toLowerCase()}-r${S.round + 1}-${fmt(clip.from).replace(':', '-')}.${ext}`;
+      a.hidden = false;
+      $('rv-clip-msg').textContent = `${(blob.size / 1048576).toFixed(1)} MB`;
+      $('rv-clip').disabled = false;
+    };
+    clip.rec.start(250);
+    $('rv-clip').disabled = true; $('rv-clip-dl').hidden = true;
+    $('rv-clip-msg').textContent = T('Recording…');
+  }
+  function stopClip() {
+    const r = clip.rec; clip.rec = null;
+    if (r && r.state !== 'inactive') r.stop();
+    if (S.playing) { S.playing = false; syncPlay(); }
+  }
+  if ($('rv-clip')) {
+    if (!clipType()) { $('rv-clip').disabled = true; $('rv-clip').title = T('This browser can\'t record video (MediaRecorder).'); }
+    $('rv-clip').addEventListener('click', startClip);
+  }
   const layer = {tick, draw: drawAll, radar, models, objects, ready: () => { if (!S.placed) { overview(); S.placed = true; } camera(); }};
   window.nexusMap3D.setLayer(layer);
   window.nexusMap3D.setOpt('labels', false);

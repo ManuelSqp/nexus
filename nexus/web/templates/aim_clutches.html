@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "_ui.html" as vc %}
+{% block title %}Clutches · {{ p.riot_id }} · Nexus{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='drills.css') }}?v={{ app_version }}">
+<style>
+.cl-sum{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline}
+.cl-sum b{font-size:20px}
+.cl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.cl-one{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.cl-one h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
+.cl-one .w{color:var(--win)}.cl-one .l{color:var(--red)}
+.cl-foes{display:flex;flex-wrap:wrap;gap:5px}.cl-foes span{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--btn)}
+.cl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cl-row form{margin:0;display:flex;gap:6px;align-items:center}
+.cl-row select{width:auto;min-width:0;padding:3px 8px}
+</style>{% endblock %}
+{% block content %}
+{{ vc.pagehead('Clutches', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Aim on maps', url_for('aim_maps', pid=p.id))],
+   'The rounds you were the last one alive, from your replays: play each one again as a drill') }}
+
+{% set roles = {'rush': 'rushes you', 'peek': 'close by', 'hold': 'holds'} %}
+<section class="card">
+  {% if rows %}
+  <div class="cl-sum">
+    <div><b>{{ rows|length }}</b> <span>clutches</span> <span class="muted small">in your last {{ matches }} matches with a replay</span></div>
+    <div><b>{{ won }}</b> <span>won</span></div>
+    {% for x, wn in by_x %}<div><span translate="no">1v{{ x }}</span>: <b>{{ wn[1] }}</b>/<span>{{ wn[0] }}</span></div>{% endfor %}
+  </div>
+  {% else %}
+  <p class="muted" style="margin:0"><span>No clutch in your matches with a replay yet.</span> <span>A clutch is a round where you're the last one alive of your team with enemies left.</span>
+    {% if not matches %}<a href="{{ url_for('replay_files', pid=p.id) }}">Upload replay files</a>{% endif %}</p>
+  {% endif %}
+  {% if left %}<p class="small muted" style="margin:8px 0 0"><span>{{ left }} more matches still to read.</span> <a href="{{ url_for('aim_clutches', pid=p.id) }}">Read them</a></p>{% endif %}
+  <p class="small muted" style="margin:8px 0 0"><span>As a drill you stand where you stood, looking where you looked, the moment your last teammate died; each enemy is where he was.</span>
+    <span>What each one does comes from what he did next: one who came at you rushes, one close by peeks, the others hold.</span>
+    <span>It's saved as one of your own spots (Creator), so you can move things or add cover.</span></p>
+</section>
+
+{% if rows %}
+<div class="cl-list">
+  {% for c in rows %}
+  <div class="cl-one">
+    <h3><span translate="no">1v{{ c.x }}</span> <span class="{{ 'w' if c.won else 'l' if c.won == false }}">{{ 'Won' if c.won else 'Lost' if c.won == false else '' }}</span></h3>
+    <div class="small"><b translate="no">{{ c.map }}</b> · <span>Round</span> {{ c.n }}{% if c.score %} · <span translate="no">{{ c.score }}</span>{% endif %}{% if c.side %} · <span>{{ c.side|capitalize }}</span>{% endif %} · <span class="muted">{{ c.started|localtime if c.started else '' }}</span></div>
+    <div class="cl-foes">{% for e in c.enemies %}<span><span translate="no">{{ e.dist|round|int }} m</span> · <span>{{ roles[e.role] }}</span></span>{% endfor %}</div>
+    <div class="cl-row">
+      <a class="btn sm ghost" href="{{ url_for('replay_view', pid=p.id, match_id=c.mid, round=c.round, t=[c.t - 3, 0]|max) }}">Watch it</a>
+      {% if can_edit and c.playable %}
+      <form method="post" action="{{ url_for('aim_clutch_play', pid=p.id, mid=c.mid, rnd=c.round) }}">
+        <select name="skill" aria-label="They shoot back"><option value="none">They don't shoot</option><option value="silver">Silver</option><option value="gold" selected>Gold</option><option value="diamond">Diamond</option><option value="immortal">Immortal</option></select>
+        <button class="btn sm primary">Play it</button>
+      </form>
+      {% elif not c.playable %}<span class="small muted">No 3D view of this map yet</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

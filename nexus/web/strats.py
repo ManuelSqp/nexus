@@ -496,6 +496,20 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
                                boot=json.dumps(boot).replace("</", "<\\/"), premier_status=None,
                                rate=rate, rate_text=stratrates.text(rate), rate_util=stratrates.util_text(rate))
 
+    @app.get("/teams/<int:tid>/strats/<int:sid>/3d")
+    def strat_3d(tid: int, sid: int):
+        """5.58: the strat on the 3D map: each step's agents (as their agents), smokes, mollies and walls; between steps
+        the agents run from one spot to the next at running speed, so the execute takes as long as it would."""
+        t, s = get_strat(tid, sid)
+        ext = app.extensions["nexus"]
+        data = clean_board(s["data"] if isinstance(s.get("data"), dict) else {})
+        boot = {"map": s["map"], "api": "/api/maps3d/", "replay": True, "strat3d": True, "sens": 0.4,
+                "strat": {"name": s["name"], "side": s["side"], "steps": data["steps"]},
+                "assets": assets(s["map"]), "edit_url": url_for("strat_edit", tid=tid, sid=sid),
+                "agents": ext.get("agents_boot", dict)(),
+                **ext.get("motion_boot", lambda: {"anims": None, "guns": {}})()}
+        return render_template("strat_3d.html", t=t, s=s, tab="strats", boot=boot, premier_status=None)
+
     @app.post("/api/teams/<int:tid>/strats/<int:sid>")
     def strat_save(tid: int, sid: int):
         _t, old = get_strat(tid, sid)
