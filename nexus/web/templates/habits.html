@@ -61,6 +61,16 @@
     'Your last ' ~ h.recent ~ ' games with round data compared with the ' ~ h.before ~ ' before' if h.games else 'No games with round data yet') }}
 <nav class="subtabs" aria-label="Queue">{% for val, label in queues %}<a class="{{ 'on' if queue == val }}" href="{{ url_for('habits', pid=p.id, queue=val) }}">{{ label }}</a>{% endfor %}</nav>
 
+{# 5.43: what keeps coming up in the coach's findings (findings.recurring) #}
+{% if recurring %}<style>#from-findings .vd{font-weight:650}#from-findings .vd.good{color:var(--win)}#from-findings .vd.bad{color:var(--red)}#from-findings .vd.same{color:var(--amber)}</style>
+<section class="card" id="from-findings" style="margin-top:16px"><h2>What keeps happening in your reports</h2>
+  <p class="small muted" style="margin:0 0 8px">From the coach's findings in your last matches on each map (with replay files the most), same kind of mistake at the same place.</p>
+  <div class="tablewrap"><table class="small"><tr><th>What</th><th>Where</th><th>How often</th><th>Lately</th><th>Practise</th></tr>
+  {% for x in recurring %}<tr><td><b>{{ x.label }}</b></td><td><span translate="no">{{ x.map }}</span>{% if x.where %} · <span translate="no">{{ x.where }}</span>{% endif %}</td>
+    <td>{{ x.n }} of {{ x.of }} matches</td>
+    <td><span class="vd {{ 'bad' if x.trend == 'worse' else ('good' if x.trend == 'better' else 'same') }}">{{ {'worse': 'more often', 'better': 'less often', 'same': 'about the same'}[x.trend] }}</span>{% if x.before %} <span class="muted">({{ x.recent[0] }}/{{ x.recent[1] }} against {{ x.before[0] }}/{{ x.before[1] }})</span>{% endif %}</td>
+    <td>{% if x.drill_name %}<a href="{{ url_for('aim_maps', pid=p.id) }}">{{ x.drill_name }}</a>{% elif x.kind in ('buy', 'plan') %}<a href="{{ url_for('rounds_page', pid=p.id) }}">Rounds &amp; economy</a>{% else %}<span class="muted">–</span>{% endif %}</td></tr>{% endfor %}
+  </table></div></section>{% endif %}
 {% if not h.games %}
 <section class="card"><h2>No games yet</h2><p class="muted" style="margin:0">Habits need games with round data: import the history on <a href="{{ url_for('stats', pid=p.id) }}">Stats &amp; maps</a>.</p></section>
 {% else %}

@@ -282,3 +282,37 @@ def with_history(path: Path, match_id: str, map_name: str, found: list[dict]) ->
     except OSError:
         pass
     return found
+
+
+# ---------------------------------------------------------------------------- 5.43: the habits behind the findings
+DRILL_FOR = {"opening": "entry", "isolated": "hold", "untraded": "death", "post_plant": "postplant", "retake": "retake",
+             "utility": "lineup"}
+
+
+def recurring(path: Path, top: int = 8) -> list[dict]:
+    """What keeps happening (same kind, same place, same map) in the player's coached matches, worst first:
+    {kind, label, where, map, n, of, recent, before, trend ("worse" / "better" / "same"), drill (a drill mode or "")}.
+    recent: in the last 5 matches on the map; before: in the ones before (up to 5)."""
+    hist = _read(path)
+    by_map: dict[str, list[dict]] = {}
+    for h in hist:
+        by_map.setdefault(h.get("map") or "", []).append(h)
+    out = []
+    for map_name, ms in by_map.items():
+        ms = ms[-10:]
+        recent, before = ms[-5:], ms[:-5]
+        keys = {k for h in ms for k in h.get("keys") or []}
+        for k in keys:
+            n = sum(1 for h in ms if k in (h.get("keys") or []))
+            if n < SIMILAR_MIN:
+                continue
+            kind, _, where = k.partition("|")
+            r = sum(1 for h in recent if k in (h.get("keys") or []))
+            b = sum(1 for h in before if k in (h.get("keys") or []))
+            rr, br = r / max(1, len(recent)), (b / len(before) if before else None)
+            trend = "same" if br is None or abs(rr - br) < 0.15 else ("worse" if rr > br else "better")
+            out.append({"kind": kind, "label": KINDS.get(kind, kind), "where": where, "map": map_name, "n": n,
+                        "of": len(ms), "recent": [r, len(recent)], "before": [b, len(before)] if before else None,
+                        "trend": trend, "drill": DRILL_FOR.get(kind, "")})
+    out.sort(key=lambda x: (-x["n"] / max(1, x["of"]), {"worse": 0, "same": 1, "better": 2}[x["trend"]], -x["n"]))
+    return out[:top]

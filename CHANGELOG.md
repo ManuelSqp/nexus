@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.43.0
+- **Habits from the coach's findings.** *Practice › Habits* now starts with *What keeps happening in your reports*: the
+  same kind of mistake at the same place on the same map (e.g. *Died untraded · Ascent · B Main, 6 of 10 matches*),
+  whether it's happening more or less often in your last 5 matches there than before, and a drill for it.
+- **Playbook score in the Sunday team report.** With `economy_rules` in the team playbook, the report has a *📘 Playbook*
+  part: in how many of the week's rounds the team kept them, against last week, and the rounds that broke one.
+
 ## 5.42.0
 - **Who's online, for everyone.** The menu now shows *● 3 online* under the logo; a click lists who's online, with the
   teams you share with each. Online means Nexus is open and in front (a page or the app) in the last 5 minutes; a tab in
