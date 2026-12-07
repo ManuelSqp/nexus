@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.70.0
+
+- **Move practice to your own player** (Trainer): runs, sens finder rounds and KovaaK's scores that the Windows app saved to another of your players before 5.69 move back with one button.
+- **Match screen: here & calling**: an "I'm here" tap for each player, and who calls this half (shown big).
+- **Pistol plan** per map and side: the buy and the plan, big on the phone; the opponent's pistol record from the scouting under it.
+- **Their comp & ults**: their five agents at agent select (compared with the scouting: played before, who plays what) and a tap when an ult is used; Nexus guesses who probably has it again.
+- **Half-time recap** at round 13: the rounds lost and what kind (pistol, after the pistol, buy rounds), the longest losing run, what to change, and what the scouting says about the side they play next.
+- **Worst habit** in the check-in after a match, a push on each phone for the check-in, and the habits named on the review evening page.
+- **"Not here yet" reminder**: at start time, a Discord ping to the players who said yes but didn't tap "I'm here".
+
 ## 5.69.0
 
 - **The app and the website show the same player.** With more than one player on an account, the Windows app used the account's first player, the website the one named like your in-game name. So the app's trainer, sens finder, aim insights and KovaaK's scores could go to another player and look empty. The app now uses the website's player (a player picked by hand under This PC stays).

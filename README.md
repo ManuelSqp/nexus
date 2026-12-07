@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.69.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.70.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -489,6 +489,10 @@ Monday email.
 day, spectators (read only), a diff for each strat version, a wait estimate for HenrikDev, one-click update with
 roll back (Settings › Update), colour-blind colours and bigger labels in the 3D views, and a two-way Google Calendar
 sync (Settings › Google Calendar for the OAuth client, then per team).
+
+**Match day (5.70):** "I'm here" and who calls this half, the pistol plan per side, their comp with an ult tracker,
+a half-time recap at round 13, the worst habit in the check-in after the match (with a push), and a reminder at
+start time for those who aren't there yet.
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can

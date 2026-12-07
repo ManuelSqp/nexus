@@ -11,7 +11,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from flask import abort, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ..stats import aim as am
 from ..stats import aim_insights as ai
@@ -97,6 +97,27 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             out["focus"] = focus
         return out
 
+    @app.post("/profiles/<int:pid>/trainer/move")
+    def trainer_move(pid: int):
+        """5.70: move this player's trainer runs, sens finder and KovaaK's scores to another player of yours."""
+        from ..stats import aimmove as amv
+        p = store.profile(pid)
+        try:
+            to = int(request.form.get("to", ""))
+        except ValueError:
+            abort(400)
+        q = store.profile(to)
+        if p is None or q is None or p.owner_id != g.user.id or q.owner_id != g.user.id or to == pid:
+            abort(403)
+        with _lock:
+            st, dt_ = _read(path(pid), {}), _read(path(to), {})
+            sa, da = _read(aim_path(pid), {}), _read(aim_path(to), {})
+            n = amv.merge_lists(st, dt_, amv.TRAINER_LISTS) + amv.merge_lists(sa, da, amv.AIM_LISTS)
+            for pth, data in ((path(to), dt_), (aim_path(to), da), (path(pid), st), (aim_path(pid), sa)):
+                _write(pth, data)
+        flash(f"Moved {n} to {q.name}#{q.tag}." if n else "Nothing to move.", "ok")
+        return redirect(url_for("trainer", pid=to))
+
     @app.get("/profiles/<int:pid>/trainer")
     def trainer(pid: int):
         p, can_edit = view_profile(pid)
@@ -123,7 +144,14 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                    "teams": [{"id": t.id, "name": t.name} for t in my_teams().values()],
                    "save": url_for("trainer_sandbox_save", pid=pid), "skills": [[k, v["name"]] for k, v in tr.SKILLS.items()],
                    "skill_names": {k: v["name"] for k, v in tr.SKILLS.items()}}
-        return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None,
+        from ..stats import aimmove as amv
+        movable = None                                        # 5.70: runs on another of your players? move them
+        if p.owner_id == g.user.id:
+            others = [x for x in store.profiles(g.user.id) if x.id != pid]
+            c = amv.counts(d, _read(aim_path(pid), {}))
+            if others and any(c.values()):
+                movable = {"to": [(x.id, f"{x.name}#{x.tag}") for x in others], **c}
+        return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None, movable=movable,
                                all_plans={**pl, **skill_plans},
                                skills=tr.skill_ratings(runs, extra), skill_plans=skill_plans, minutes=tr.SESSION_MINUTES,
                                sandbox=sandbox,

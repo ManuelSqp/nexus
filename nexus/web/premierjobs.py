@@ -307,6 +307,8 @@ class PremierJobs:
                 _write(self.sr.team_dir(tid) / "reviews" / f"{slug(r['match_id'])}.json", r)
                 self.sr._log(key, f"  ✓ {r['map']} {r['score']} vs {r['opponent']}")
                 if post:
+                    self._checkin_push(team, r)                       # 5.70: a 2-minute check-in on each phone
+                if post:
                     from ..discord import channel
                     url = channel(team.discord_info, "review")
                     if url:
@@ -319,6 +321,19 @@ class PremierJobs:
         except Exception as e:
             self.sr._log(key, "✗ " + str(e))
             self.sr._set(key, status="error", error=str(e) or e.__class__.__name__)
+
+    def _checkin_push(self, team, r: dict) -> None:
+        """5.70: after a reviewed team match: "how did it go?" on each player's phone (push kind "checkin")."""
+        from urllib.parse import quote
+        from . import push
+        try:
+            for uid in checkin_users(self.store, team):
+                push.send(self.store, uid, f"{r.get('map', '')} {r.get('score', '')}: how did it go?",
+                          "2 minutes: who called, comms, mood, and our worst habit tonight.",
+                          url=f"/teams/{team.id}/checkin?m={quote(str(r.get('match_id', '')))}", tag=f"ci-{r.get('match_id', '')}",
+                          kind="checkin")
+        except Exception:                                   # noqa: BLE001 (the review itself is done)
+            pass
 
     def _review_one(self, client, region: str, team, h: dict, starters: set[str], llm, language: str) -> dict | None:
         from ..coach.teamreview import review
@@ -362,6 +377,24 @@ class PremierJobs:
                 "opponent_id": str(opp.get("id") or ""), "tournament": bool(h.get("tournament")),
                 "key_rounds": key_rounds(m, side), "players": rv["players"], "trade_pairs": rv["trade_pairs"],
                 "model": getattr(llm, "model", "") if llm else "", "created": time.time()}
+
+
+def checkin_users(store, team) -> list[int]:
+    """5.70: the accounts of the team's players (linked on the team page, or named like the player)."""
+    out = []
+    names = {}
+    for m in team.member_list:
+        if m.get("user_id"):
+            out.append(int(m["user_id"]))
+            continue
+        p = store.profile(m["pid"])
+        if p:
+            names[p.riot_id.lower()] = m["pid"]
+    for u in store.users():
+        if not u.disabled and (u.display_name or "").lower() in names and u.id not in out \
+                and (u.id == team.owner_id or store.has_team_access(team.id, u.id)):
+            out.append(u.id)
+    return out
 
 
 def checkin_line(site: str, tid: int, r: dict) -> str:

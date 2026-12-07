@@ -101,6 +101,39 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
       <p class="small muted" id="bh-next" style="margin:4px 0 0"></p>
       <p class="small muted" style="margin:6px 0 0">Tap the result after each round: anyone of you can, everyone's screen follows. Nexus doesn't read the game.</p>
     </section>
+    {# 5.70: who's here, the caller, the pistol plan, their comp and ults, half-time #}
+    <section class="card" id="md-here">
+      <h2>Here &amp; calling<span id="md-round" translate="no"></span></h2>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm primary" id="md-ready">I'm here</button><span class="small" id="md-readylist"></span></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px"><label class="small">This half calls
+        <select id="md-caller" aria-label="Caller"><option value="">nobody set</option></select></label></div>
+      <p id="md-callline" style="margin:6px 0 0;font-size:18px"></p>
+    </section>
+    <section class="card" id="pistol">
+      <h2>Pistol plan</h2>
+      {% for sd in ('attack', 'defense') %}{% set pp = pistol.get(sd) %}
+      <div class="side-{{ sd }}"><div class="small muted">{{ 'Attack' if sd == 'attack' else 'Defense' }} pistol</div>
+        {% if pp %}<p style="margin:2px 0;font-size:20px"><b>{{ pp.buy }}</b></p><p style="margin:2px 0 6px;font-size:17px;white-space:pre-wrap">{{ pp.plan }}</p>
+        {% else %}<p class="empty-s">No plan yet{{ ' for this side' }}.</p>{% endif %}
+        {% if g.team_owner %}<details class="small"><summary>Change</summary>
+        <form method="post" action="{{ url_for('team_pistol', tid=t.id) }}" style="margin-top:6px"><input type="hidden" name="map" value="{{ sel }}"><input type="hidden" name="side" value="{{ sd }}">
+          <input type="text" name="buy" maxlength="120" value="{{ pp.buy if pp }}" placeholder="Buy: Ghost + light shields, Sova dart" style="width:100%" aria-label="Buy">
+          <textarea name="plan" maxlength="400" rows="2" style="width:100%;margin-top:4px" placeholder="The plan: 5 B main, Sova dart heaven, trade the first contact" aria-label="Plan">{{ pp.plan if pp }}</textarea>
+          <button class="btn sm" style="margin-top:4px">Save</button></form></details>{% endif %}
+      </div>{% endfor %}
+      {% for x in opp_pistols %}<p class="small muted" style="margin:4px 0 0">{{ x }}</p>{% endfor %}
+    </section>
+    <section class="card" id="md-comp">
+      <h2>Their comp &amp; ults</h2>
+      <div class="row" style="gap:4px;flex-wrap:wrap" id="md-picks">{% for i in range(5) %}<select data-pick="{{ i }}" aria-label="Their agent {{ i + 1 }}"><option value="">–</option>{% for a in agents %}<option>{{ a }}</option>{% endfor %}</select>{% endfor %}</div>
+      <p class="small" id="md-compinfo" style="margin:6px 0 0"></p>
+      <div id="md-ults" style="margin-top:6px"></div>
+      <p class="small muted" style="margin:6px 0 0">Tap an agent when they use the ult. "Probably up" is a guess from the rounds since (about 1.4 points a round).</p>
+    </section>
+    <section class="card" id="md-half" hidden>
+      <h2>Half-time<span id="md-halfscore" translate="no"></span></h2>
+      <div id="md-halfbody"></div>
+    </section>
     {% if warm %}{% set wr = warm.routine %}
     <section class="card warmcard {{ 'done' if warm.done }}"><h2>Warm up<a href="{{ url_for('aim', pid=warm.pid) }}#warmup">Aim</a></h2>
       <div class="wn"><b>{{ wr.name }}</b> <span class="small muted">{{ wr.minutes }} min</span></div>
@@ -227,6 +260,47 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
   $('bh-start').addEventListener('change', e => load({act: 'start', start: e.target.value}));
   $('bh-low').addEventListener('input', () => load());
   load(); setInterval(() => { if (!document.hidden) load(); }, 8000);
+  // 5.70: match day: here, caller, their comp and ults, half-time
+  const mdApi = {{ url_for('team_matchday', tid=t.id)|tojson }} + '?' + new URLSearchParams({map: {{ (sel or '')|tojson }}, opp: {{ (opp.id if opp else '')|tojson }}});
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  let mdBusy = false, mdHalfSeen = false;
+  const mdShow = d => {
+    $('md-round').textContent = `${T('Round')} ${d.round}`;
+    $('md-readylist').textContent = d.ready.length ? `${T('Here')}: ${d.ready.join(', ')}` : T('Nobody yet');
+    const sel = $('md-caller');
+    if (sel.options.length === 1) d.members.forEach(([pid, nm]) => { const o = document.createElement('option'); o.value = pid; o.textContent = nm; sel.appendChild(o); });
+    sel.value = d.caller.pid == null ? '' : String(d.caller.pid);
+    $('md-callline').innerHTML = d.caller.name ? `📣 <b>${esc(d.caller.name)}</b> ${T('calls this half: everyone else short info only.')}` : '';
+    document.querySelectorAll('[data-pick]').forEach(s => { if (document.activeElement !== s) s.value = d.comp[+s.dataset.pick] || ''; });
+    const ci = d.comp_info;
+    $('md-compinfo').innerHTML = !ci ? (d.comp.length ? T('Pick the opponent above to compare with the scouting.') : '') :
+      (ci.on_map ? `${T('They played this comp here')} ${ci.on_map}×. ` : ci.anywhere ? `${T('They played this comp')} ${ci.anywhere}× (${T('other maps')}). ` : T('A comp they didn\'t play before.') + ' ') +
+      ci.players.filter(p => p[1]).map(p => `${esc(p[0])}: <span translate="no">${esc(p[1])}</span>`).join(' · ') +
+      (ci['new'].length ? ` · ${T('new')}: ${ci['new'].map(esc).join(', ')}` : '');
+    $('md-ults').innerHTML = d.ults.map(u => `<button type="button" class="btn sm ${u.up === 'yes' ? 'danger' : u.up === 'close' ? '' : 'ghost'}" data-ult="${esc(u.agent)}" title="${u.est}/${u.cost}">` +
+      `${esc(u.agent)}: ${T(u.up === 'yes' ? 'probably up' : u.up === 'close' ? 'soon' : 'not yet')}</button>`).join(' ');
+    const h = d.half;
+    $('md-half').hidden = !h;
+    if (h) {
+      $('md-halfscore').textContent = `${h.score}${h.full ? '' : ' · ' + T('so far')}`;
+      $('md-halfbody').innerHTML = `<p class="small" style="margin:0">${T('Lost')}: ${h.lost.map(x => `R${x.n} (${T(x.kind)})`).join(', ') || '–'}</p>` +
+        h.lines.map(x => `<p style="margin:4px 0 0">${esc(T(x))}</p>`).join('') +
+        (h.them_next.length ? `<p class="small muted" style="margin:6px 0 0">${T('They play')} ${T(h.next_side === 'defense' ? 'attack' : 'defense')} ${T('next')}:</p>` + h.them_next.map(x => `<p class="small" style="margin:2px 0 0">${esc(x)}</p>`).join('') : '');
+      if (h.full && !mdHalfSeen) { mdHalfSeen = true; $('md-half').scrollIntoView({behavior: 'smooth'}); }
+    }
+  };
+  const md = async (body) => {
+    if (mdBusy) return; mdBusy = true;
+    try {
+      const r = await fetch(mdApi, {method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? {'Content-Type': 'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+      if (r.ok) mdShow(await r.json());
+    } finally { mdBusy = false; }
+  };
+  $('md-ready').addEventListener('click', () => md({act: 'ready'}));
+  $('md-caller').addEventListener('change', e => md({act: 'caller', half: +($('md-round').textContent.replace(/\D/g, '') || 1) <= 12 ? 1 : 2, pid: e.target.value ? +e.target.value : null}));
+  document.querySelectorAll('[data-pick]').forEach(s => s.addEventListener('change', () => md({act: 'comp', agents: [...document.querySelectorAll('[data-pick]')].map(x => x.value).filter(Boolean)})));
+  $('md-ults').addEventListener('click', e => { const b = e.target.closest('[data-ult]'); if (b) md({act: 'ult', agent: b.dataset.ult}); });
+  md(); setInterval(() => { if (!document.hidden) md(); }, 8000);
   document.addEventListener('keydown', e => {
     if (e.target.closest('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();

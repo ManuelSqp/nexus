@@ -878,8 +878,102 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                 return jsonify(error="That's no round result."), 400
             info = t.sync_info
             info["buy"] = bt
+            if act == "reset" and (info.get("matchday") or {}).get("day") == bt.get("day"):
+                info["matchday"] = {**info["matchday"], "comp": [], "used": {}, "caller": {}}    # 5.70: a new match
             store.update_team(tid, sync=info)
         return jsonify(buy_view(bt, lowest))
+
+    # ------------------------------------------------------------------ 5.70: more for match day (stats/matchday.py)
+    def day_state(t) -> dict:
+        today = datetime.now().date().isoformat()
+        md = t.sync_info.get("matchday") or {}
+        if md.get("day") != today:
+            md = {"day": today, "comp": [], "used": {}, "caller": {}, "ready": []}
+        return md
+
+    def agent_set() -> set[str]:
+        from ..stats import matchday as mdy
+        roles.load(cache_dir)
+        return set(roles.all_agents()) | set(mdy.ULT)
+
+    def matchday_view(t, md: dict, m: str | None, oid: str) -> dict:
+        from ..stats import matchday as mdy
+        bt = buy_track(t)
+        n = len(bt["rounds"]) + 1
+        s = pj.scouted(t.id, oid) if oid else None
+        names = {x["pid"]: (store.profile(x["pid"]).name if store.profile(x["pid"]) else "?") for x in t.member_list}
+        half = 1 if n <= 12 else 2
+        cid = (md.get("caller") or {}).get(str(half))
+        return {"round": n, "comp": md.get("comp") or [], "ults": mdy.ults(md.get("comp") or [], md.get("used") or {}, n),
+                "comp_info": mdy.comp_info(s, m or "", md["comp"]) if s and md.get("comp") else None,
+                "half": mdy.halftime(bt["rounds"], bt["start"], mdy.their_lines(map_lines(s, m)) if s and m else None),
+                "caller": {"half": half, "pid": cid, "name": names.get(cid, "")},
+                "ready": [names.get(p, "?") for p in md.get("ready") or []],
+                "members": [[pid, nm] for pid, nm in names.items()]}
+
+    @app.route("/api/teams/<int:tid>/matchday", methods=["GET", "POST"])
+    def team_matchday(tid: int):
+        """GET ?map=&opp=: the ult tracker, their comp, the half-time recap, the caller, who's here. POST {act: comp
+        (agents) | ult (agent) | unult (agent) | caller (pid, half) | ready | reset}."""
+        from ..stats import matchday as mdy
+        t = get_team(tid)
+        md = day_state(t)
+        if request.method == "POST":
+            b = request.get_json(silent=True) or {}
+            act = b.get("act")
+            if act == "comp":
+                md["comp"] = mdy.clean_comp(b.get("agents") or [], agent_set())
+                md["used"] = {a: r for a, r in (md.get("used") or {}).items() if a in md["comp"]}
+            elif act in ("ult", "unult") and b.get("agent") in (md.get("comp") or []):
+                if act == "ult":
+                    md.setdefault("used", {})[b["agent"]] = len(buy_track(t)["rounds"]) + 1
+                else:
+                    (md.get("used") or {}).pop(b["agent"], None)
+            elif act == "caller" and str(b.get("half")) in ("1", "2"):
+                pid = b.get("pid")
+                if pid not in (None, "") and not any(x["pid"] == pid for x in t.member_list):
+                    abort(400)
+                md.setdefault("caller", {})[str(b["half"])] = pid if pid not in (None, "") else None
+            elif act == "ready":
+                me = next((x["pid"] for x in t.member_list if x.get("user_id") == g.user.id), None)
+                if me is None:
+                    me = next((x["pid"] for x in t.member_list if (p := store.profile(x["pid"])) and g.user.display_name
+                               and p.riot_id.lower() == g.user.display_name.lower()), None)
+                if me is None:
+                    abort(400)
+                rd = set(md.get("ready") or [])
+                rd ^= {me}
+                md["ready"] = sorted(rd)
+            elif act == "reset":
+                md = {"day": md["day"], "comp": [], "used": {}, "caller": {}, "ready": md.get("ready") or []}
+            else:
+                abort(400)
+            info = store.team(tid).sync_info
+            info["matchday"] = md
+            store.update_team(tid, sync=info)
+            t = store.team(tid)
+        m = request.args.get("map") or None
+        oid = request.args.get("opp", "")
+        if oid and not re.fullmatch(r"[A-Za-z0-9-]{1,64}", oid):
+            oid = ""
+        return jsonify(matchday_view(t, md, m, oid))
+
+    @app.post("/teams/<int:tid>/match/pistol")
+    def team_pistol(tid: int):
+        """5.70: the pistol plan for a map and side: what to buy and the plan, big on the match screen."""
+        t = get_team(tid, manage=True)
+        m, side = request.form.get("map", ""), request.form.get("side", "")
+        if m not in pool(t) or side not in ("attack", "defense"):
+            abort(400)
+        info = t.sync_info
+        pp = info.setdefault("pistol", {}).setdefault(m, {})
+        buy, plan = request.form.get("buy", "").strip()[:120], request.form.get("plan", "").strip()[:400]
+        if buy or plan:
+            pp[side] = {"buy": buy, "plan": plan, "by": g.user.label}
+        else:
+            pp.pop(side, None)
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_match", tid=tid, map=m, side=side) + "#pistol")
 
     @app.get("/teams/<int:tid>/match")
     def team_match(tid: int):
@@ -921,6 +1015,10 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         return render_template("team_match.html", **ctx(t, "match", b=b, sel=m, maps=maps, plans=plans, strats=strats,
                                                          lineups=lineups, comp_agents=comp_agents, me_name=me_name, needs=needs,
                                                          opponents=opponents, opp=opp, live=match_window(t),
+                                                         pistol=((t.sync_info.get("pistol") or {}).get(m) or {}),          # 5.70
+                                                         opp_pistols=[x for x in ((pj.scouted(tid, oid) or {}).get("economy") or {}).get("lines", [])
+                                                                      if x.startswith("Pistol")][:2] if oid else [],
+                                                         agents=sorted(agent_set()),
                                                          warm=(app.extensions["nexus"].get("aim") or {}).get("card", lambda *_: None)(t, g.user.id),
                                                          side=request.args.get("side") if request.args.get("side") in ("attack", "defense") else "attack"))
 

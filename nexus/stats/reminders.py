@@ -20,8 +20,9 @@ import re
 from datetime import date, datetime, timedelta
 
 KINDS = {"match": "Matches", "practice": "Premier practice", "team": "Team practice", "event": "Scrims & training"}
-WHO = {"unanswered": "those who haven't answered", "all": "everyone", "playing": "those who are playing"}
-WHO_LINE = {"unanswered": "No answer yet", "all": "Everyone", "playing": "Playing"}
+WHO = {"unanswered": "those who haven't answered", "all": "everyone", "playing": "those who are playing",
+       "late": "those playing who aren't here yet"}       # 5.70: "I'm here" on the match screen
+WHO_LINE = {"unanswered": "No answer yet", "all": "Everyone", "playing": "Playing", "late": "Not here yet"}
 TO = {"discord": "Discord", "app": "app"}
 UNITS = {"m": 1, "h": 60, "d": 1440}
 UNIT_NAMES = {"m": ("minute", "minutes"), "h": ("hour", "hours"), "d": ("day", "days")}
@@ -36,6 +37,8 @@ PRESETS = [                        # one click on the page: the usual ones
     {"label": "The day before at 18:00, to everyone", "on": ["match"], "mode": "at", "days": 1, "at": "18:00", "who": "all"},
     {"label": "1 hour before, to those who are playing", "on": ["match", "team", "event"], "mode": "before", "amount": 1,
      "unit": "h", "who": "playing"},
+    {"label": "At start time, to those playing who aren't here yet", "on": ["match", "event"], "mode": "before", "amount": 1,
+     "unit": "m", "who": "late"},                                                              # 5.70
 ]
 
 
@@ -178,6 +181,9 @@ def who_of(rem: dict, s: dict, members: list[dict]) -> list[dict]:
         return list(s.get("unknown") or [])
     if w == "playing":
         return list(s.get("yes") or []) + list(s.get("maybe") or [])
+    if w == "late":                                        # 5.70: said yes, but no "I'm here" on the match screen
+        here = set(s.get("ready") or [])
+        return [m for m in list(s.get("yes") or []) + list(s.get("maybe") or []) if m["pid"] not in here]
     return list(members)
 
 
