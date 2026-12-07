@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.62.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.63.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -557,7 +557,9 @@ posted to #match-prep), and *Opponents*: every team in your division scouted in 
 Premier matches, with a page per team (how to play them, players, comps per map) and a map veto for playoffs.
 The first division scout takes a few minutes (HenrikDev rate limit); after that it's quick and runs nightly. A team
 that was scouted before and has a new player, or lost one of its regulars, shows it under *Roster changes* and the
-team gets a push (5.61, *Opponent rosters*).
+team gets a push (5.61, *Opponent rosters*). When the map pool changes (a new act; read from the Premier stage), the team's maps follow,
+the strat book shows what's on maps that left, and a new map gets a prep checklist (5.63). Before the playoffs,
+everyone votes on bans and a pick on a scouted team's page; the owner or a manager sets it (5.63).
 Since 4.78 each map on a team's page also has *How they play their rounds*, per buy (pistol, eco, force, full
 buy): on attack which site they plant, how fast (plant and first fight), and how they're set up at the first fight
 (stacked in one zone or spread out); on defense how they stand (players per zone) and how often they look for early

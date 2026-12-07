@@ -1,0 +1,15 @@
+{# 5.63: the map pool changed: what's on maps that left, each new map's prep. pool = pool_view(t) #}
+{% if pool and (pool.change or pool.new) %}
+<section class="card" id="pool" style="border-color:var(--accent);margin-bottom:14px">
+  {% if pool.change %}<h2 style="margin-top:0">The map pool changed <span class="muted small">{{ pool.change.at }}</span></h2>
+  <p class="small" style="margin:0 0 6px">{% if pool.change.added %}<b>In:</b> <span translate="no">{{ pool.change.added|join(', ') }}</span>{% endif %}
+    {% if pool.change.removed %} · <b>Out:</b> <span translate="no">{{ pool.change.removed|join(', ') }}</span>{% endif %}</p>
+  {% for x in pool.change.left if x.strats or x.lineups or x.plans %}<p class="small muted" style="margin:0"><span translate="no">{{ x.map }}</span>:
+    {{ x.strats }} strats, {{ x.lineups }} lineups, {{ x.plans }} game plans: kept, for when it comes back.</p>{% endfor %}{% endif %}
+  {% for n in pool.new %}
+  <h3 style="margin:10px 0 4px">New map: <span translate="no">{{ n.map }}</span> <span class="muted small">{{ n.done }} of {{ n['items']|length }} done</span></h3>
+  <ul class="small" style="margin:0;padding-left:18px">{% for it in n['items'] %}<li>{{ '✓' if it.done else '○' }} {{ it.text }} <span class="muted">({{ it.detail }})</span>
+    {% if it.manual and n.me %}<form method="post" action="{{ url_for('team_newmap_walked', tid=t.id, map_name=n.map) }}" style="display:inline"><input type="hidden" name="next" value="{{ 'strats' if '/strats' in request.path else 'practice' }}"><button class="btn sm ghost">{{ 'I haven\'t yet' if n.i_walked else 'I did' }}</button></form>{% endif %}</li>{% endfor %}</ul>
+  {% endfor %}
+</section>
+{% endif %}

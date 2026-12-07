@@ -336,8 +336,108 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         return redirect(url_for("team_premier", tid=tid))
 
     app.extensions["nexus"]["match_ping"] = ping_text
+    # ------------------------------------------------------------------ 5.63: the map pool changes (stats/mappool.py)
+    last_pool = [0.0]
+
+    def tick_pool(force: bool = False) -> list[int]:
+        """Twice a day: each Premier team's pool from its stage; a change updates the team's maps, tells the team
+        and starts a new map's checklist."""
+        from ..stats import mappool as mpl
+        from . import push
+        if not force and time.time() - last_pool[0] < 12 * 3600:
+            return []
+        last_pool[0] = time.time()
+        changed = []
+        for t in store.all_teams():
+            if not t.premier_info.get("tag"):
+                continue
+            try:
+                new = mpl.pool_of(pj.schedule_for(t))
+            except Exception:                            # noqa: BLE001
+                continue
+            if not new:
+                continue
+            info = t.sync_info
+            ch = mpl.change(info.get("pool_seen"), new)
+            info["pool_seen"] = new
+            if ch:
+                today = datetime.now().date().isoformat()
+                info["pool_change"] = {**ch, "at": today}
+                nm = info.setdefault("newmaps", {})
+                for m in ch["added"]:
+                    nm[m] = {"since": today, "walked": []}
+                maps = [m for m in (t.map_list or []) if m not in ch["removed"]] + [m for m in ch["added"] if m not in (t.map_list or [])]
+                store.update_team(t.id, sync=info, maps=maps)
+                text = "; ".join(x for x in (("In: " + ", ".join(ch["added"])) if ch["added"] else "",
+                                             ("Out: " + ", ".join(ch["removed"])) if ch["removed"] else "") if x)
+                uids = {t.owner_id} | {m.get("user_id") for m in t.member_list if m.get("user_id")} | {u.id for u in store.team_access(t.id)}
+                for uid in sorted(u for u in uids if u):
+                    push.send(store, uid, f"{t.name}: the map pool changed", text, url=f"/teams/{t.id}/strats#pool",
+                              tag=f"pool-{t.id}", kind="maps")
+                changed.append(t.id)
+            else:
+                store.update_team(t.id, sync=info)
+        return changed
+    app.extensions["nexus"]["pool_tick"] = tick_pool
+
+    def pool_view(t) -> dict:
+        """For the strat book and the practice page: the last change (what's on maps that left) and each new map's
+        checklist."""
+        from ..stats import mappool as mpl
+        info = t.sync_info
+        out: dict = {"change": None, "new": []}
+        ch = info.get("pool_change")
+        if ch:
+            strats = store.strats(t.id)
+            out["change"] = {**ch, "left": [{"map": m, "strats": sum(1 for s in strats if s["map"] == m),
+                                             "lineups": len(store.lineups(t.id, m)),
+                                             "plans": len((sr.read_plans(t.id, m) or {}).get("plans", []))} for m in ch["removed"]]}
+        today = datetime.now().date()
+        members = [(m["pid"], store.profile(m["pid"])) for m in t.member_list if m.get("kind") != "removed"]
+        members = [(pid, p) for pid, p in members if p]
+        l3d = app.extensions["nexus"].get("lineup3d")
+        for mname, d in (info.get("newmaps") or {}).items():
+            try:
+                since = datetime.fromisoformat(d.get("since", "")).date()
+            except ValueError:
+                continue
+            if (today - since).days > mpl.NEW_FOR_DAYS:
+                continue
+            games = {}
+            for pid, p in members:
+                try:
+                    games[p.name] = sum(1 for r in sr.games(pid).rows() if r.get("map") == mname and (r.get("started_at") or "")[:10] >= d["since"])
+                except Exception:                        # noqa: BLE001
+                    games[p.name] = 0
+            names = {pid: p.name for pid, p in members}
+            has3d = bool(l3d(members[0][0], mname).get("map")) if (l3d and members) else False
+            items = mpl.checklist(mname, [s for s in store.strats(t.id) if s["map"] == mname], len(store.lineups(t.id, mname)),
+                                  games, [names[x] for x in d.get("walked", []) if x in names], [p.name for _, p in members], has3d)
+            mine = next((pid for pid, p in members if any(m.get("pid") == pid and m.get("user_id") == g.user.id for m in t.member_list)), None)
+            out["new"].append({"map": mname, "since": d["since"], "items": items, "done": sum(1 for i in items if i["done"]),
+                               "me": mine, "i_walked": mine in d.get("walked", [])})
+        return out
+    app.extensions["nexus"]["pool_view"] = pool_view
+
+    @app.post("/teams/<int:tid>/newmap/<map_name>/walked")
+    def team_newmap_walked(tid: int, map_name: str):
+        """Tick (or untick) "I walked the callouts" for your own player on a new map."""
+        t = get_team(tid)
+        info = t.sync_info
+        d = (info.get("newmaps") or {}).get(map_name)
+        mine = next((m["pid"] for m in t.member_list if m.get("user_id") == g.user.id), None)
+        if d is None or mine is None:
+            abort(404)
+        w = set(d.get("walked") or [])
+        w.symmetric_difference_update({mine})
+        d["walked"] = sorted(w)
+        store.update_team(tid, sync=info)
+        back = url_for("team_strats", tid=tid) + "#pool" if request.form.get("next") == "strats" else url_for("team_practice", tid=tid)
+        return redirect(back)
+
     app.extensions["nexus"].setdefault("ticks", []).append(tick_brief)
     app.extensions["nexus"]["ticks"].append(tick_ping)
+    app.extensions["nexus"]["ticks"].append(tick_pool)          # 5.63
     from .reminders import register as register_reminders     # 4.92: the team's own reminders (after the brief's tick)
     register_reminders(app, store, get_team)
     from .discordbot import register as register_bot          # 4.98: buttons and slash commands
@@ -553,6 +653,51 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
             return redirect(url_for("team_scouted", tid=tid, team_id=tm["id"]))
         return redirect(url_for("team_division", tid=tid))
 
+    # 5.63: the team votes on the playoff bans and pick against a team; the owner (or a manager) locks it in
+    def veto_votes(t, team_id: str, pool: list[str]) -> dict:
+        v = (t.sync_info.get("veto_votes") or {}).get(team_id) or {}
+        votes = v.get("votes") or {}
+        bans: dict[str, list] = {}
+        picks: dict[str, list] = {}
+        for uid, x in votes.items():
+            u = store.user(int(uid)) if str(uid).isdigit() else None
+            who = u.label if u else "?"
+            for m in x.get("bans") or []:
+                if m in pool:
+                    bans.setdefault(m, []).append(who)
+            if x.get("pick") in pool:
+                picks.setdefault(x["pick"], []).append(who)
+        mine = votes.get(str(g.user.id)) or {}
+        return {"bans": sorted(bans.items(), key=lambda kv: -len(kv[1])), "picks": sorted(picks.items(), key=lambda kv: -len(kv[1])),
+                "n": len(votes), "mine": mine, "lock": v.get("lock")}
+
+    @app.post("/teams/<int:tid>/premier/team/<team_id>/veto")
+    def team_veto_vote(tid: int, team_id: str):
+        t = get_team(tid)
+        if pj.scouted(tid, team_id) is None:
+            abort(404)
+        pool_ = pool(t)
+        info = t.sync_info
+        v = info.setdefault("veto_votes", {}).setdefault(team_id, {"votes": {}})
+        f = request.form
+        if f.get("act") == "lock":
+            get_team(tid, manage=True)                       # the owner and managers set it
+            bans = [m for m in f.getlist("lock_ban") if m in pool_][:2]
+            pick = f.get("lock_pick") if f.get("lock_pick") in pool_ else ""
+            v["lock"] = {"bans": bans, "pick": pick, "by": g.user.label, "at": datetime.now().date().isoformat()} if (bans or pick) else None
+            flash("The veto is set." if v["lock"] else "The veto is open again.", "ok")
+        else:
+            bans = [m for m in f.getlist("ban") if m in pool_][:2]
+            pick = f.get("pick") if f.get("pick") in pool_ and f.get("pick") not in bans else ""
+            if bans or pick:
+                v["votes"][str(g.user.id)] = {"bans": bans, "pick": pick}
+                flash("Voted.", "ok")
+            else:
+                v["votes"].pop(str(g.user.id), None)
+                flash("Your vote is taken back.", "ok")
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_scouted", tid=tid, team_id=team_id) + "#veto")
+
     @app.get("/teams/<int:tid>/premier/team/<team_id>")
     def team_scouted(tid: int, team_id: str):
         t = get_team(tid)
@@ -579,7 +724,8 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                 if prepresult.against(p, team_id, f"{s.get('name', '')}#{s.get('tag', '')}"):
                     rec = prepresult.record(rates.get(p["id"]), p)
                     boards.setdefault(p["map"], []).append({**p, "rec": rec["vs"]})
-        return render_template("premier_team.html", **ctx(t, "division", s=s, v=v, lines=general_lines(s), mlines=mlines, wm=wm, boards=boards,
+        votes = veto_votes(t, team_id, mp)                           # 5.63
+        return render_template("premier_team.html", **ctx(t, "division", s=s, v=v, votes=votes, pool_maps=mp, lines=general_lines(s), mlines=mlines, wm=wm, boards=boards,
                                                            h2h=h2h(tid, team_id, s.get("name", "")),
                                                            counters=counters, setup_text=setup_text, style_names=compstyle.STYLES, team_id=team_id,
                                                            status=sr.status(f"scout:{tid}"), replays=replays_of(t, s, wm)))

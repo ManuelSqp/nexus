@@ -41,6 +41,7 @@
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
+{% include "_pool.html" %}
 {% if wstrat %}{# 4.96 #}<section class="card" style="border-color:var(--accent);margin-bottom:14px"><span class="muted small">Strat of the week{% if wstrat.voted %} · <span>{{ wstrat.voted }} {{ 'vote' if wstrat.voted == 1 else 'votes' }}</span>{% endif %}</span><br>
   <b><a href="{{ url_for('strat_edit', tid=t.id, sid=wstrat.id) }}">{{ wstrat.name }}</a></b> <span class="muted small">{{ wstrat.map }} · {{ wstrat.side }}</span>
   · <span class="small">run it 5 times in a custom game this week, everyone on their job (<a href="{{ url_for('strat_quiz', tid=t.id, map=wstrat.map) }}">strat quiz</a>, <a href="{{ url_for('strat_cards', tid=t.id, map=wstrat.map) }}">call cards</a>).</span></section>{% endif %}

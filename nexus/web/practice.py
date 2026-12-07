@@ -192,7 +192,7 @@ def register(app, store, sr, get_team) -> None:
         except Exception:
             wstrat = None
         return render_template("team_practice.html", t=t, tab="practice", premier_status=None, plan=plan, cfg=cfg_of(t), ahead=ahead,
-                               wstrat=wstrat,
+                               wstrat=wstrat, pool=app.extensions["nexus"]["pool_view"](t) if "pool_view" in app.extensions["nexus"] else None,
                                cal=cal_url(t),
                                weekday=pr.WEEKDAY, done=done, total=total, links=links(t, plan), pids=pids, today_iso=date.today().isoformat(),
                                discord=bool(t.discord_info.get("focus_url") or t.discord_info.get("prep_url")),

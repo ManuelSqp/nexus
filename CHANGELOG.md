@@ -4,6 +4,16 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.63.0
+- **Map pool changes.** Nexus reads the pool from the Premier stage and notices when maps leave or join it (a new
+  act): the team's maps follow, everyone gets a push (*Map pool*), and the strat book shows what's on the maps that
+  left (kept for when they come back).
+- **New map prep.** A new map gets a checklist on the strat book and the practice page for four weeks: everyone walks
+  its callouts (ticked by hand), 3 lineups, an attack and a defense strat, 3 games each on it, and its 3D map. The
+  rest ticks itself.
+- **Vote on playoff bans.** On a scouted team's page everyone votes on two bans and a pick next to Nexus's
+  suggestion; the owner or a manager sets it.
+
 ## 5.62.0
 - **When the weekly focus can't be written.** The team owner gets a push with the reason the first time (the model
   isn't reachable, say), and after 3 tries an hour apart the week's focus is written from the numbers alone (each

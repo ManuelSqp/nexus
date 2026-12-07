@@ -281,7 +281,7 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
                                styles=compstyle.STYLES, **counters, best=best, kinds=sbk.KINDS, kind_sel=want,
                                kind_counts=counts, week=wk, all_strats=sorted(strats, key=lambda x: (x["map"], x["name"].lower())),
                                votes=vote_tally(t), my_vote=my_vote(t),
-                               prep=prep_view(t))
+                               prep=prep_view(t), pool=app.extensions["nexus"]["pool_view"](t) if "pool_view" in app.extensions["nexus"] else None)
 
     def counter_box(t, strats: list[dict]) -> dict:
         """4.68: against the team picked on the comps page (Against): per map the counter style, the strats of
