@@ -107,7 +107,8 @@ def register(app, store) -> None:
         people = team_online(store, t, g.user)
         plan = app.extensions["nexus"].get("review_plan")
         return jsonify(team=t.name, online=[p["name"] for p in people if p["online"]],
-                       people=[{"name": p["name"], "plays": p["plays"], "online": p["online"]} for p in people],
+                       people=[{"name": p["name"], "plays": p["plays"], "online": p["online"], "playing": p.get("playing", False)}
+                               for p in people],
                        review=plan(t) if plan else None)
 
     @app.get("/api/v1/teams/<int:tid>/today")

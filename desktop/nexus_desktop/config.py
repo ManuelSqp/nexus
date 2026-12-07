@@ -47,6 +47,8 @@ class Settings:
     send_replays: bool = True
     send_game_settings: bool = True      # 4.71: VALORANT's sens, crosshair and keys to the trainer (valsettings.py)
     send_game_log: bool = True           # 4.90: the match IDs in VALORANT's log, custom games too (gamelog.py)
+    send_playing: bool = True            # 5.56: "playing now" for your team (from when VALORANT's log was written)
+    warmup_on_start: bool = False        # 5.56: open your warm-up in the app when VALORANT starts
     autostart: bool = False
     check_updates: bool = True
     last_update_check: float = 0.0

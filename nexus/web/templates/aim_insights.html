@@ -244,6 +244,18 @@
 </div>
 {% endif %}
 
+{% if changes %}{# 5.56: sens and crosshair changes, and your games around them #}
+<h2 id="setup-changes">Your sens and crosshair changes</h2>
+<section class="card" style="margin-bottom:14px">
+  <p class="small muted" style="margin:0 0 8px">The Nexus app tells Nexus when your VALORANT sens or crosshair changes. Your {{ 15 }} games before each change against the {{ 15 }} after (fewer when there aren't that many yet).</p>
+  <div class="tablewrap"><table class="small"><thead><tr><th>When</th><th>What</th><th>Games</th><th>ACS</th><th>K/D</th><th>KAST</th><th>Headshots</th></tr></thead><tbody>
+  {% for c in changes %}<tr><td>{{ c.at|epoch }}</td><td>{% for w in c.what %}<div translate="no">{{ w }}</div>{% endfor %}</td>
+    <td>{{ c.before.games }} → {{ c.after.games }}</td>
+    {% for k in ('acs', 'kd', 'kast', 'hs') %}<td>{% if c.after.games and c.before.games %}{{ c.before[k] if c.before[k] is not none else '–' }}{{ '%' if k in ('kast', 'hs') and c.before[k] is not none }} → <b>{{ c.after[k] if c.after[k] is not none else '–' }}{{ '%' if k in ('kast', 'hs') and c.after[k] is not none }}</b>{% else %}–{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div>
+  <p class="small muted" style="margin:6px 0 0">A few games say little: wait for 5 or more on both sides before you judge a change.</p>
+</section>
+{% endif %}
 <h2 id="effect">Does training help?</h2>
 <p class="ai-lead"><span>Each skill next to the number from your matches it should move, week by week.</span>
   <span>Last {{ effect.weeks }} weeks: {{ effect.game_weeks }} with games, {{ effect.train_weeks }} with training.</span>

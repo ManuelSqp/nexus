@@ -82,6 +82,10 @@ class Api:
         """VALORANT's sens, crosshair and keys (4.71) -> what the trainer took over."""
         return self._call("POST", f"/api/companion/players/{int(pid)}/game-settings", json=settings)
 
+    def send_playing(self, running: bool, match_at: float | None) -> dict:
+        """5.56: VALORANT running on this PC or not (for "who's online" on the team)."""
+        return self._call("POST", "/api/companion/playing", json={"running": bool(running), "match_at": match_at})
+
     def send_game_log(self, pid: int, matches: list[dict]) -> dict:
         """Match IDs from VALORANT's log (4.90): [{id, at}] -> {new: how many Nexus didn't know}."""
         return self._call("POST", f"/api/companion/players/{int(pid)}/game-log", json={"matches": matches})

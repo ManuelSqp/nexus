@@ -176,6 +176,9 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             return jsonify(error="No VALORANT settings in that."), 400
         gm = gs.read(raw)
         gm["source"] = raw["source"]
+        if gm.get("sens") is not None or gm.get("crosshair"):         # 5.56: sens and crosshair over time
+            from ..stats import setupchanges as sc
+            sc.note(sr.games(pid).path.parent, gm.get("sens"), gm.get("crosshair"), gm.get("crosshair_name", ""))
         return jsonify(**take_game(pid, g.user.id, gm))
 
     @app.post("/profiles/<int:pid>/trainer/game")
@@ -204,9 +207,11 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         names = {k: v["name"] for k, v in tr.SCENARIOS.items()}
         trends = [s for s in tr.summary(runs) if s["runs"] >= 2]
         effect = te.check(runs, filter_rows(sr.games(pid).rows(), "everything"))
+        from ..stats import setupchanges as sc                             # 5.56: your games around each change
+        changes = sc.effects(sc.read(sr.games(pid).path.parent), filter_rows(sr.games(pid).rows(), "everything"))
         return render_template("aim_insights.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), setup=setup,
                                ins=res, names=names, trends=trends, grips=tr.GRIPS, days=ai.DAYS, n_runs=len(runs),
-                               effect=effect, te=te)
+                               effect=effect, te=te, changes=changes[:8])
 
     @app.get("/profiles/<int:pid>/gear")
     def gear_check(pid: int):

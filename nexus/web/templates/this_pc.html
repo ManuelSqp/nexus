@@ -120,6 +120,8 @@
       <div class="pc-switches">
         <label class="switch"><input type="checkbox" data-key="send_game_settings"><span class="tr" aria-hidden="true"></span><span>Send my VALORANT settings to the trainer</span></label>
         <label class="switch" id="pc-gamelog" hidden><input type="checkbox" data-key="send_game_log"><span class="tr" aria-hidden="true"></span><span>Find my matches in VALORANT's log (custom games and scrims too)</span></label>
+        <label class="switch" id="pc-playing" hidden><input type="checkbox" data-key="send_playing"><span class="tr" aria-hidden="true"></span><span>Show my team when I'm playing VALORANT</span></label>
+        <label class="switch" id="pc-warmup" hidden><input type="checkbox" data-key="warmup_on_start"><span class="tr" aria-hidden="true"></span><span>Open my warm-up when VALORANT starts</span></label>
       </div>
       <p class="small muted" id="pc-gamelog-note" hidden>From VALORANT's log file only the match IDs and times are sent; Nexus loads the matches from HenrikDev like any other.</p>
     </section>
@@ -191,6 +193,7 @@
       $('t-game-tile').hidden = false; $('pc-game').hidden = false;
       tile('t-game', s.send_game_settings, true, s.game_settings_at ? 'Sent ' + s.game_settings_at : 'Start VALORANT once');
       if (s.send_game_log !== undefined) { $('pc-gamelog').hidden = false; $('pc-gamelog-note').hidden = false; }   // 4.90
+      if (s.send_playing !== undefined) { $('pc-playing').hidden = false; $('pc-warmup').hidden = false; }          // 5.56
     }
     if (s.notify !== undefined) $('pc-notify').hidden = false;        // 4.92
     if (s.medal_keep_days !== undefined) {                             // 5.00

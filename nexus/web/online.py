@@ -37,8 +37,24 @@ def online(store, me) -> list[dict]:
             ago = 0
         shared = sorted({mine[t.id] for t in store.teams_for_user(u.id) if t.id in mine}) if u.id != me.id else []
         out.append({"name": u.label, "you": u.id == me.id, "teams": shared, "ago": ago,
-                    "hidden": u.id == me.id and hidden(u)})
+                    "hidden": u.id == me.id and hidden(u), "playing": bool(playing(store, u.id))})
     return sorted(out, key=lambda x: (not x["you"], x["name"].lower()))
+
+
+PLAYING_S = 5 * 60          # 5.56: the app's last "VALORANT is running" counts this long
+
+
+def playing(store, uid: int, now: float | None = None) -> dict | None:
+    """5.56: {"match_at"} when the user's Nexus app said lately that VALORANT is running on his PC, else None."""
+    import json
+    import time
+    try:
+        d = json.loads(store.get(f"playing:{uid}") or "null")
+    except ValueError:
+        return None
+    if not isinstance(d, dict) or not d.get("running") or (now or time.time()) - float(d.get("at") or 0) > PLAYING_S:
+        return None
+    return {"match_at": d.get("match_at")}
 
 
 def team_online(store, t, me) -> list[dict]:
@@ -62,7 +78,9 @@ def team_online(store, t, me) -> list[dict]:
         except ValueError:
             seen = 0
         on = seen >= cut and (u.id == me.id or not hidden(u))
-        out.append({"uid": u.id, "name": u.label, "plays": plays.get(u.id, ""), "online": on, "you": u.id == me.id})
+        pl = playing(store, u.id) if (u.id == me.id or not hidden(u)) else None    # 5.56: VALORANT running (the app)
+        out.append({"uid": u.id, "name": u.label, "plays": plays.get(u.id, ""), "online": on or bool(pl), "you": u.id == me.id,
+                    "playing": bool(pl), "match_at": (pl or {}).get("match_at")})
     return sorted(out, key=lambda x: (not x["online"], not x["you"], x["name"].lower()))
 
 
@@ -73,6 +91,21 @@ def register(app, store) -> None:
             return jsonify(error="login"), 401
         people = online(store, g.user)
         return jsonify(n=sum(1 for p in people if not p["hidden"]), people=people, minutes=ONLINE_MIN)
+
+    @app.post("/api/companion/playing")
+    def api_companion_playing():
+        """5.56: the Nexus app: VALORANT running on this PC or not (from when its log file was written)."""
+        import json
+        import time
+
+        from flask import request
+        if g.user is None:
+            return jsonify(error="login"), 401
+        b = request.get_json(silent=True) or {}
+        ma = b.get("match_at")
+        ma = float(ma) if isinstance(ma, (int, float)) and abs(time.time() - ma) < 86400 else None
+        store.set(f"playing:{g.user.id}", json.dumps({"running": bool(b.get("running")), "match_at": ma, "at": time.time()}))
+        return jsonify(ok=True)
 
     @app.get("/api/teams/<int:tid>/online")
     def api_team_online(tid: int):
