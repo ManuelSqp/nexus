@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.43.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.44.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1079,7 +1079,8 @@ Every report starts with **what the data shows**: moments code found in the matc
 (first deaths, untraded and lone deaths, leads thrown, plants and retakes lost, full buys lost to an eco), numbered
 F1, F2… *Practice › Habits* (5.43) lists what keeps coming up in your findings (same kind, same place, same map),
 whether it's happening more or less often lately and a drill for it; the Sunday team report says how the week's
-matches kept the team playbook's economy rules, against the week before. With a replay file there are utility
+matches kept the team playbook's economy rules, against the week before. With a replay file the report also has a *Utility* part (5.44): each player's abilities per round, the rounds with
+none, the share before the first fight and the deaths with none used, plus a round-by-round grid; and there are utility
 findings too (5.32): someone died in a lost round without having used
 any ability, or we took the first fight on attack before anyone used one. A finding that also happened (same kind, same
 place) in at least 2 of your last 10 matches on the map says so: *[also in 3 of your last 8 matches on Ascent]*, so
