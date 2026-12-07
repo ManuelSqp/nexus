@@ -403,6 +403,8 @@
     let best = null;
     try { const k = 'nexus.strat3d.' + (C.edit_url || '') + '.' + tr.agent; best = +localStorage.getItem(k) || null;
           if (!best || P.t < best) localStorage.setItem(k, String(P.t.toFixed(1))); } catch (e) {}
+    if (C.walks_url) fetch(C.walks_url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+                                       body: JSON.stringify({agent: tr.agent, t: P.t, ideal, avg, max})}).then(r => r.json()).then(showWalks).catch(() => {});
     walkStop(`${T('Done')}: ${P.t.toFixed(1)} s (${T('the route at rifle speed')}: ${ideal.toFixed(1)} s) · ${T('off the route')}: ` +
              `${avg.toFixed(1)} m ${T('on average')}, ${max.toFixed(1)} m ${T('at most')}` + (best ? ` · ${T('best so far')} ${Math.min(best, P.t).toFixed(1)} s` : ''));
   }
@@ -424,6 +426,14 @@
   cv.addEventListener('click', () => { if (P.on && document.pointerLockElement !== cv) lock(); });
   document.addEventListener('pointerlockchange', () => { if (P.on && document.pointerLockElement !== cv) { S.keys.clear(); if (P.started) walkStop(T('Stopped.')); } });
   if ($('s3-walk-go')) $('s3-walk-go').addEventListener('click', walkStart);
+  // 5.62: the team's table: each one's best walk of each route (time, and how far off the route; off counts double)
+  function showWalks(d) {
+    const box = $('s3-walks'); if (!box || !d || !d.table) return;
+    box.innerHTML = d.table.length ? d.table.map(a => `<div><b translate="no">${esc(a.agent)}</b> ` +
+      a.rows.map((r, i) => `<span class="${r.me ? 'me' : ''}">${i + 1}. <span translate="no">${esc(r.who)}</span> ${esc(r.t.toFixed(1))} s · ${esc(r.avg.toFixed(1))} m ${esc(T('off'))}</span>`).join(' · ') +
+      `</div>`).join('') : `<span class="muted">${esc(T('Nobody has walked a route of this strat yet.'))}</span>`;
+  }
+  if (C.walks_url) fetch(C.walks_url, {credentials: 'same-origin'}).then(r => r.json()).then(showWalks).catch(() => {});
 
   const layer = {tick, draw, radar, models, objects,
                  ready: () => { if (!S.built) build(); if (!S.placed) { overview(); S.placed = true; } camera(); }};

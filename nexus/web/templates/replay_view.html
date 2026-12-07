@@ -197,13 +197,17 @@ button.rv-chip{cursor:pointer;font:inherit;font-weight:650;font-size:13px}
       <button type="button" class="btn sm ghost" id="rv-watch" title="A link for your team: whoever opens it follows you (round, time, play and camera)">Watch together</button>
       <span class="small" id="rv-watch-info" aria-live="polite" hidden></span>
       <button type="button" class="btn sm ghost" id="rv-clip" title="A video of the view: 8 s before this moment to 4 s after (WebM, to share)">● Clip</button>
-      <a class="btn sm" id="rv-clip-dl" hidden download>Save the clip</a><span class="small muted" id="rv-clip-msg" aria-live="polite"></span>
+      <a class="btn sm" id="rv-clip-dl" hidden download>Save the clip</a>
+      <button type="button" class="btn sm" id="rv-clip-share" hidden>Share with the team</button>
+      <label class="small" id="rv-clip-dcl" hidden><input type="checkbox" id="rv-clip-dc"> and Discord</label><span class="small muted" id="rv-clip-msg" aria-live="polite"></span>
       <button type="button" class="btn sm ghost" id="rv-full">Fullscreen</button>
       <button type="button" id="m3-full" hidden></button>
       <span class="rv-keys"><span translate="no">P</span> <span>play</span> · <span translate="no">← →</span> <span translate="no">5 s</span> · <span translate="no">V</span> <span>camera</span> · <span translate="no">1–0</span> <span>player</span> · <span translate="no">T</span> <span>hide</span> · <span translate="no">N</span> <span>report</span> · <span translate="no">WASD</span> <span>fly</span> · <span translate="no">Space / Ctrl</span> <span>up / down</span></span>
     </div>
   </div>
 </div>
+<section class="card" style="margin-top:12px">{# 5.62 #}<h2 style="margin:0 0 6px;font-size:15px">Clips of this match</h2>
+  <ul class="small" id="rv-clips" style="margin:0;padding-left:18px"></ul></section>
 {% if coach_url %}<p class="small" style="margin-top:12px"><a href="{{ coach_url }}">Coach this match</a></p>{% endif %}
 <script>window.NEXUS_MAP3D = {{ boot|tojson }};</script>
 <script src="{{ url_for('static', filename='map3d.js') }}?v={{ app_version }}"></script>
