@@ -102,6 +102,7 @@ def summarize(items: list[tuple[Match, str]], cache_dir: Path) -> dict:
             "first_duel_share": round(fd / total_first, 2), "first_duels_won": round(e["first_kills"] / fd, 2) if fd else None,
         })
     out["players"] = out["players"][:7]
+    out["states"] = score_states(items)                  # 5.65: ahead, even, behind
     out["comps"] = [{"agents": list(a), "games": c} for a, c in comps_all.most_common(3)]
     for mp, ms in sorted(by_map.items(), key=lambda kv: -len(kv[1])):
         r = rec[mp]
@@ -280,3 +281,36 @@ def roster_changes(old: dict | None, new: dict, at: str = "") -> list[dict]:
             if p.get("games", 0) >= CORE_GAMES and pu not in recent:
                 out.append({"kind": "left", "name": p.get("name", "?"), "tag": p.get("tag", ""), "at": at})
     return out
+
+
+# ---------------------------------------------------------------- 5.65: what they do ahead and behind
+STATE_GAP = 2
+
+
+def score_states(items: list[tuple[Match, str]]) -> list[dict]:
+    """Their rounds by the score going into them: ahead (by 2+), even, behind (by 2+): round win rate, how often
+    they planted on attack, and how often they saved or forced. [{state, rounds, won_pct, plant_pct, eco_pct}]"""
+    from .rounds import kind as buy_kind
+    acc: dict[str, list[int]] = {k: [0, 0, 0, 0, 0] for k in ("ahead", "even", "behind")}   # rounds, won, attack, planted, eco/force
+    for m, team in items:
+        us = them = 0
+        for rnd in m.rounds:
+            d = us - them
+            st = "ahead" if d >= STATE_GAP else "behind" if d <= -STATE_GAP else "even"
+            a = acc[st]
+            a[0] += 1
+            won = rnd.winning_team == team
+            a[1] += won
+            if rnd.side_of(team) == "attack":
+                a[2] += 1
+                a[3] += bool(rnd.plant and rnd.plant.team == team)
+            vals = [x.loadout_value for x in rnd.stats.values() if x.team == team]
+            if vals and buy_kind(rnd.number, sum(vals) / len(vals)) in ("eco", "force"):
+                a[4] += 1
+            if won:
+                us += 1
+            elif rnd.winning_team:
+                them += 1
+    pct = lambda w, n: round(100 * w / n) if n else None            # noqa: E731
+    return [{"state": k, "rounds": a[0], "won_pct": pct(a[1], a[0]), "plant_pct": pct(a[3], a[2]), "eco_pct": pct(a[4], a[0])}
+            for k, a in acc.items() if a[0]]

@@ -936,8 +936,28 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                         infos[m.map_id] = None
                 mi = infos[m.map_id]
                 return mi.area(x, y) if mi else ""
-            return {"matches": len(items), "retakes": trd.retakes(items), "postplants": trd.postplants(items, area_of),
-                    "trades": trd.trades(items), "overtime": trd.overtime(items), "leads": trd.leads(items)}
+            from ..analysis.view import calibrate
+            d = team_data(t)
+            names = d.get("names") or {}
+            out = {"matches": len(items), "retakes": trd.retakes(items), "postplants": trd.postplants(items, area_of),
+                   "trades": trd.trades(items), "overtime": trd.overtime(items), "leads": trd.leads(items),
+                   "caught": trd.caught(items, names, area_of, calibrate), "utility": []}
+            tr_fn = app.extensions["nexus"].get("team_replays")          # 5.65: what your utility led to
+            if tr_fn:
+                try:
+                    ex, ours = tr_fn(t)
+                    by_id = {m.match_id: m for m, _ in items}
+
+                    def to_uv(m, x, y):
+                        if m.map_id not in infos:
+                            area_of(m, 0, 0)
+                        mi = infos.get(m.map_id)
+                        u, v = mi.to_uv(x, y)
+                        return u * 1000, v * 1000
+                    out["utility"] = trd.utility_value(ex, by_id, set(ours), names, to_uv)
+                except Exception:                            # noqa: BLE001 (no replays: no utility part)
+                    app.logger.exception("utility value")
+            return out
         r = team_cached("rounds", t, None, compute)
         return render_template("team_rounds.html", t=t, tab="records", r=r, lead=trd.LEAD, page_title="Rounds")
 

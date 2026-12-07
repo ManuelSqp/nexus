@@ -45,6 +45,13 @@
   <ul class="small" style="margin:0">{% for c in s.roster_changes %}<li><b translate="no">{{ c.name }}</b> {{ 'joined' if c.kind == 'joined' else 'left' }} <span class="muted">{{ c.at }}</span></li>{% endfor %}</ul>
   <p class="small muted" style="margin:6px 0 0">Seen when they're scouted again: a player in their newest match who never played for them, or one of theirs in none of their newest 3 matches.</p>
 </section>{% endif %}
+{% if s.states %}<section class="card" id="states" style="margin-bottom:14px">{# 5.65 #}
+  <h2 style="margin-top:0">Ahead, even, behind</h2>
+  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Going into the round</th><th>Rounds</th><th>Won</th><th>Planted (attack)</th><th>Eco or force</th></tr>
+  {% for x in s.states %}<tr><td><b>{{ {'ahead': 'Ahead by 2+', 'even': 'Close', 'behind': 'Behind by 2+'}[x.state] }}</b></td><td style="text-align:center">{{ x.rounds }}</td>
+    <td style="text-align:center">{{ x.won_pct }}%</td><td style="text-align:center">{{ x.plant_pct if x.plant_pct is not none else '–' }}{{ '%' if x.plant_pct is not none }}</td><td style="text-align:center">{{ x.eco_pct }}%</td></tr>{% endfor %}</table>
+  <p class="small muted" style="margin:6px 0 0">From their scouted matches. A team that saves a lot behind or stops planting ahead plays differently with the score: plan for it.</p>
+</section>{% endif %}
 {% if h2h %}<section class="card" id="h2h" style="margin-bottom:14px">{# 5.55: you played them before #}
   <h2 style="margin-top:0">You played them before</h2>
   {% set w = h2h|selectattr('won')|list|length %}<p class="small" style="margin:0 0 6px"><b>{{ w }}–{{ h2h|length - w }}</b> <span class="muted">against them</span></p>

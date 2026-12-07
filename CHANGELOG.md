@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.65.0
+- **Caught looking away** (*Team › Rounds*): per player, how often he wasn't looking at his killer when he died
+  (more than 30° off, from the match data's view angles), and the callouts where it happens most. (Crosshair height
+  from the aim trainer was there already; this is from your real matches.)
+- **What your utility led to** (*Team › Rounds*, from replay files): per player and ability type, how many smokes,
+  flashes, mollies… were followed by a kill of yours within 5 s near them.
+- **Ahead, even, behind** on a scouted team's page: their round win rate, how often they plant and how often they
+  save or force, by the score going into the round.
+- **Voice tags.** Say "tag" (or "mark", "clip that") in voice chat: the comms review lists those moments, each with a
+  link into the 3D replay. (Rounds that look alike were there already: the setups in Replay scouting, with rounds
+  won.)
+
 ## 5.64.0
 - **Team › Rounds.** From your matches together: **retakes** per site and by who was alive at the plant (2v3, 3v3…);
   **after your plants**, the callouts your players stood on in won and lost rounds; **how fast you trade** (the

@@ -16,6 +16,11 @@
 <section class="card" style="margin-bottom:12px"><b translate="no">{{ d.map }}</b> · {{ s.rounds }} rounds · {{ s.words_per_round }} words per round
   {% if s.called_first_pct is not none %} · a call before the first kill in {{ s.called_first_pct }}% of rounds{% endif %}
   {% if s.quiet %}<div class="small" style="margin-top:6px">Quiet rounds (fewer than {{ quiet }} words): {% for n in s.quiet %}<a href="#r{{ n }}">R{{ n }}</a> {% endfor %}{% if s.lost_quiet %} · lost: {{ s.lost_quiet|join(', ') }}{% endif %}</div>{% endif %}</section>
+{% if tags %}{# 5.65: said "tag" in voice chat #}
+<section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px;font-size:15px">Tagged moments</h3>
+  <ul class="small" style="margin:0">{% for x in tags %}<li><a href="#r{{ x.round }}">R{{ x.round }}</a> <span class="muted">{{ '%d:%02d' % ((x.t // 60)|int, (x.t % 60)|int) if x.t is not none and x.t >= 0 else 'buy' }}</span>
+    {% if x.who %}<b translate="no">{{ x.who }}:</b> {% endif %}<span translate="no">{{ x.text }}</span>{% if watch %} <a href="{{ watch }}?round={{ x.round - 1 }}&amp;t={{ [x.t or 0, 0]|max }}">3D</a>{% endif %}</li>{% endfor %}</ul>
+  <p class="small muted" style="margin:6px 0 0">Say "tag" (or "mark", "clip that") in voice chat while you play: the moment shows up here.</p></section>{% endif %}
 {% if d.speakers %}{# 5.59: one track per speaker #}
 <section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px;font-size:15px">Who said what</h3>
   <div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse">
