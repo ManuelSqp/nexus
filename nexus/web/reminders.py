@@ -57,6 +57,8 @@ def register(app, store, get_team) -> None:
         from . import push
         sums, members, _ = ext["avail_sums"](t, [col])
         s = sums[0]
+        md = t.sync_info.get("matchday") or {}                 # 5.70: who tapped "I'm here" today
+        s = dict(s, ready=md.get("ready") or [] if md.get("day") == col.get("date") else [])
         people = rm.who_of(rem, s, members)
         out = {"discord": False, "app": 0, "people": len(people)}
         if not people:
@@ -79,7 +81,7 @@ def register(app, store, get_team) -> None:
                     text = f"{role} {text}"
                 try:
                     if bot:                                      # 4.98: with Yes / Maybe / No to press
-                        ext["discord_send"](t, text, [buttons(t.id, col["day"])], mentions=ping, roles=roles)
+                        ext["discord_send"](t, text, [] if rem.get("who") == "late" else [buttons(t.id, col["day"])], mentions=ping, roles=roles)
                     else:
                         dpost(hook, text, mentions=ping, roles=roles)
                     out["discord"] = True

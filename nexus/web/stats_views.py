@@ -1261,7 +1261,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         if not any(m["id"] == mid for m in checkin_matches(t, team_data(t))):
             abort(404)
         ck.record(sr.team_dir(tid), mid, who, f.get("caller", type=int), f.get("comms"), f.get("mood"), f.get("note", ""),
-                  members)
+                  members, f.get("habit", ""))
         flash("Check-in saved. Thanks!", "ok")
         return redirect(url_for("team_checkin", tid=tid, **({"as": who} if who != my_pid(t) else {})))
 

@@ -183,6 +183,14 @@
   <a class="btn ghost" href="{{ url_for('aim_insights', pid=p.id) }}">Aim insights</a>
   <a class="btn ghost" href="{{ url_for('gear_check', pid=p.id) }}">Check mouse & monitor</a>
 {% endcall %}
+{% if movable %}{# 5.70: practice that went to the wrong player (the app before 5.69) #}
+<details class="card small" id="move-runs" style="margin-bottom:12px"><summary>Not your runs? Move them to another of your players</summary>
+  <p class="muted" style="margin:6px 0">On <b translate="no">{{ p.name }}#{{ p.tag }}</b>: {{ movable.runs }} runs, {{ movable.sens }} sens finder rounds, {{ movable.kovaaks }} KovaaK's scores. Before 5.69 the Windows app could save to the account's first player instead of yours.</p>
+  <form method="post" action="{{ url_for('trainer_move', pid=p.id) }}" class="row" style="gap:6px">
+    <select name="to" aria-label="Move to">{% for id, name in movable.to %}<option value="{{ id }}" translate="no">{{ name }}</option>{% endfor %}</select>
+    <button class="btn sm">Move all of it</button></form>
+</details>
+{% endif %}
 
 <div class="tr-setup">
   <label>Valorant sensitivity<input type="number" id="tr-sens" step="0.001" min="0.01" max="20" value="{{ setup.sens or 0.4 }}" {{ 'disabled' if not can_save }}></label>

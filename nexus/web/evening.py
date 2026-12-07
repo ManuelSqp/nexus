@@ -370,8 +370,13 @@ def register(app, store, sr, get_team) -> None:
             return redirect(url_for("team_evening_session", tid=tid, sid=ev["id"]))
         pre = request.args.get("match", "")
         return render_template("team_evening.html", t=t, tab="evening", premier_status=None, evenings=evenings(tid)[:12],
-                               attendance=attendance(tid), agenda=agenda(t),
+                               attendance=attendance(tid), agenda=agenda(t), habits=habits_of(tid),
                                matches=candidates(t), pre=pre if pipeline.valid_match_id(pre) else "")
+
+    def habits_of(tid: int) -> list:
+        """5.70: the worst habits from the check-ins after matches: a starting point for the evening."""
+        from ..stats import checkins as ck
+        return ck.habits(ck.load(sr.team_dir(tid)), limit=8)
 
     @app.get("/teams/<int:tid>/review-evening/<sid>")
     def team_evening_session(tid: int, sid: str):

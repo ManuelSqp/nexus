@@ -21,6 +21,7 @@ from pathlib import Path
 
 MIN_VOTES = 3
 NOTE_MAX = 300
+HABIT_MAX = 120               # 5.70: "what was our worst habit tonight?"
 SCALE = {1: "bad", 2: "weak", 3: "ok", 4: "good", 5: "great"}
 
 
@@ -57,13 +58,13 @@ def _score(v) -> int | None:
 
 
 def record(team_dir: Path, match_id: str, pid: int, caller: int | None, comms, mood, note: str = "",
-           members: set[int] | None = None) -> dict:
+           members: set[int] | None = None, habit: str = "") -> dict:
     """Saves one player's check-in (replacing his earlier one for this match)."""
     data = load(team_dir)
     if members is not None and caller not in members:
         caller = None
     entry = {"caller": caller or 0, "comms": _score(comms), "mood": _score(mood),
-             "note": (note or "").strip()[:NOTE_MAX], "at": time.time()}
+             "note": (note or "").strip()[:NOTE_MAX], "habit": (habit or "").strip()[:HABIT_MAX], "at": time.time()}
     data.setdefault(str(match_id), {})[str(pid)] = entry
     save(team_dir, data)
     return entry
@@ -76,8 +77,9 @@ def summary(answers: dict) -> dict:
     mood = [a["mood"] for a in vals if a.get("mood")]
     votes = Counter(a["caller"] for a in vals if a.get("caller"))
     top = votes.most_common(1)
+    habits = [(int(pid), a["habit"]) for pid, a in answers.items() if a.get("habit")]
     return {"n": len(vals), "comms": sum(comms) / len(comms) if comms else None,
-            "mood": sum(mood) / len(mood) if mood else None,
+            "mood": sum(mood) / len(mood) if mood else None, "habits": habits,
             "caller": top[0][0] if top and (len(votes) == 1 or top[0][1] > votes.most_common(2)[1][1]) else None,
             "votes": dict(votes), "notes": [(int(p), a["note"]) for p, a in answers.items() if a.get("note")]}
 
@@ -185,3 +187,22 @@ def mood_results(data: dict, results: dict[str, float]) -> dict | None:
     return {"comms": [band("4–5", team["comms"][0]), band("1–3", team["comms"][1])],
             "mood": [band("4–5", team["mood"][0]), band("1–3", team["mood"][1])],
             "players": {int(p): {"high": band("4–5", h), "low": band("1–3", lo)} for p, (h, lo) in per.items() if len(h) + len(lo) >= 3}}
+
+
+def habits(data: dict, match_ids: list[str] | None = None, limit: int = 12) -> list[tuple[str, int]]:
+    """5.70: the worst habits named in the check-ins (newest matches first), the same one merged: [(habit, times)]."""
+    rows = []
+    for mid, answers in data.items():
+        if match_ids is not None and mid not in match_ids:
+            continue
+        for a in answers.values():
+            if a.get("habit"):
+                rows.append((a.get("at", 0), a["habit"]))
+    seen: dict[str, list] = {}
+    for _at, h in sorted(rows, reverse=True):
+        k = " ".join(h.lower().split())
+        if k in seen:
+            seen[k][1] += 1
+        else:
+            seen[k] = [h, 1]
+    return [(h, n) for h, n in sorted(seen.values(), key=lambda x: -x[1])][:limit]

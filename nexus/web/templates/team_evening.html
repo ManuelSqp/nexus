@@ -23,6 +23,11 @@
 <p class="ev-intro">Go through one match round by round with the whole team, on a shared screen or each on his own.
   Everyone marks his own rounds: <b>my fault</b>, <b>good</b> or <b>talk about it</b>. At the end you get the rounds to talk
   about, each player's rounds and what keeps coming up, and that goes straight into the practice plan.</p>
+{% if habits %}{# 5.70: from the check-ins after matches #}
+<section class="card" id="habits" style="margin-bottom:12px"><h2 style="margin-top:0">Worst habits you named</h2>
+  <ul class="small" style="margin:0">{% for h, n in habits %}<li>{{ h }}{% if n > 1 %} <span class="muted">({{ n }}×)</span>{% endif %}</li>{% endfor %}</ul>
+  <p class="small muted" style="margin:6px 0 0">From the check-ins after your matches: pick the rounds that show them.</p></section>
+{% endif %}
 <div class="ev-grid">
   <section class="card">
     <h2>Pick a match</h2>

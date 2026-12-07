@@ -65,6 +65,7 @@
                 {% for pid, n in names.items() %}<option value="{{ pid }}" {{ 'selected' if mine.caller == pid }}>{{ n }}</option>{% endfor %}</select></div>
             <div><div class="q">Comms</div><div class="scale">{% for v in range(1, 6) %}<label><input type="radio" name="comms" value="{{ v }}" {{ 'checked' if mine.comms == v }}>{{ v }}<small>{{ scale[v] }}</small></label>{% endfor %}</div></div>
             <div><div class="q">Mood in the team</div><div class="scale">{% for v in range(1, 6) %}<label><input type="radio" name="mood" value="{{ v }}" {{ 'checked' if mine.mood == v }}>{{ v }}<small>{{ scale[v] }}</small></label>{% endfor %}</div></div>
+            <div><div class="q">What was our worst habit tonight? (optional)</div><input type="text" name="habit" maxlength="120" value="{{ mine.habit or '' }}" placeholder="e.g. peeking alone after the first kill" style="width:100%"></div>{# 5.70 #}
             <div><div class="q">One line (optional)</div><input type="text" name="note" maxlength="300" value="{{ mine.note or '' }}" placeholder="e.g. we never fell back on B after the first death" style="width:100%"></div>
             <div><button class="btn sm primary">{{ 'Update' if m.mine else 'Save' }}</button></div>
           </form>
@@ -77,6 +78,7 @@
             <div><span class="small muted">Mood</span><br><span class="big">{{ '%.1f'|format(m.sum.mood) if m.sum.mood is not none else '–' }}</span></div>
             <div><span class="small muted">Caller</span><br><span class="big" style="font-size:16px">{{ names.get(m.sum.caller, '–') if m.sum.caller else '–' }}</span></div>
           </div>
+          {% if m.sum.habits %}<p class="small" style="margin:4px 0"><b>Worst habits:</b> {% for pid, text in m.sum.habits %}{{ text }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
           {% if m.sum.notes %}<ul>{% for pid, text in m.sum.notes %}<li><b>{{ names.get(pid, '?') }}</b>: {{ text }}</li>{% endfor %}</ul>{% endif %}
           {% else %}<p class="muted small">No answers for this match yet.</p>{% endif %}
         </div>
