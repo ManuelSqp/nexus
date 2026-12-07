@@ -157,3 +157,36 @@ def _run_with_model(app, c, monkeypatch, answer, parallel=1):
     store.create_job("j1", pid, MATCH_ID, "both", options={"team_review": True})
     ext["runner"]._run("j1")
     return store.job("j1"), calls
+
+
+def text_lines(html: str, skip_tags=("script", "style"), skip=None) -> list[str]:
+    """5.59: the page's visible text, one piece per line, read with an HTML parser (not a regular expression, which
+    CodeQL rightly calls bad HTML filtering): leaves out skip_tags and every element skip(tag, attrs) says yes to."""
+    from html.parser import HTMLParser
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.out, self.skipping, self.depth = [], None, 0
+
+        def handle_starttag(self, tag, attrs):
+            if self.skipping:
+                if tag == self.skipping:
+                    self.depth += 1
+                return
+            if tag in skip_tags or (skip and skip(tag, dict(attrs))):
+                self.skipping, self.depth = tag, 1
+
+        def handle_endtag(self, tag):
+            if self.skipping and tag == self.skipping:
+                self.depth -= 1
+                if self.depth == 0:
+                    self.skipping = None
+
+        def handle_data(self, data):
+            if not self.skipping:
+                self.out.extend(x.strip() for x in data.splitlines() if x.strip())
+    p = P()
+    p.feed(html)
+    p.close()
+    return p.out

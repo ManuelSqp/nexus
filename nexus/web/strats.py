@@ -280,6 +280,7 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
                                sel=request.args.get("map", ""), premier_status=sr.status(f"premier:{tid}"),
                                styles=compstyle.STYLES, **counters, best=best, kinds=sbk.KINDS, kind_sel=want,
                                kind_counts=counts, week=wk, all_strats=sorted(strats, key=lambda x: (x["map"], x["name"].lower())),
+                               votes=vote_tally(t), my_vote=my_vote(t),
                                prep=prep_view(t))
 
     def counter_box(t, strats: list[dict]) -> dict:
@@ -334,6 +335,30 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
             out.append({**row, "data": full.get("data") if isinstance(full.get("data"), dict) else {}})
         return out
 
+    def vote_tally(t, strats: list[dict] | None = None) -> list[dict]:
+        """5.59: this week's votes for the strat of the week: [{sid, name, map, n, who}], the most votes first (a tie:
+        the one voted for first)."""
+        from ..stats.weekly import week_id
+        v = t.sync_info.get("strat_votes") or {}
+        if v.get("week") != week_id():
+            return []
+        strats = strats if strats is not None else full_strats(t.id)
+        by = {s["id"]: s for s in strats}
+        out: dict[int, dict] = {}
+        for n, (uid, sid) in enumerate(sorted((v.get("votes") or {}).items(), key=lambda kv: (v.get("at") or {}).get(kv[0], 0))):
+            if sid not in by:
+                continue
+            u = store.user(int(uid)) if str(uid).isdigit() else None
+            x = out.setdefault(sid, {"sid": sid, "name": by[sid]["name"], "map": by[sid]["map"], "n": 0, "who": [], "first": n})
+            x["n"] += 1
+            x["who"].append(u.label if u else "?")
+        return sorted(out.values(), key=lambda x: (-x["n"], x["first"]))
+
+    def my_vote(t) -> int | None:
+        from ..stats.weekly import week_id
+        v = t.sync_info.get("strat_votes") or {}
+        return (v.get("votes") or {}).get(str(g.user.id)) if v.get("week") == week_id() else None
+
     def week_strat(t) -> dict | None:
         """This week's strat to drill: the one picked (this week), else the suggestion for the week's map."""
         from ..stats import stratbook as sbk
@@ -346,6 +371,10 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
                 return {**s, "picked": True}
             if pick.get("sid") is None:
                 return None                                   # switched off for this week
+        tally = vote_tally(t, strats)                         # 5.59: the team's vote
+        if tally:
+            s = next(x for x in strats if x["id"] == tally[0]["sid"])
+            return {**s, "picked": False, "voted": tally[0]["n"]}
         wm = app.extensions["nexus"].get("week_map")
         try:
             m = wm(t) if wm and t.premier_info.get("tag") else None
@@ -354,6 +383,35 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
         s = sbk.week_pick(strats, team_rates(t.id, strats), m)
         return {**s, "picked": False} if s else None
     app.extensions["nexus"]["week_strat"] = week_strat
+
+    @app.post("/teams/<int:tid>/strats/vote")
+    def strat_vote(tid: int):
+        """5.59: everyone in the team votes for the strat of the week (one vote each, changeable); the most votes
+        wins unless the team picked one. The practice plan drills it."""
+        from ..stats.weekly import week_id
+        t = get_team(tid)
+        v = request.form.get("sid", "")
+        info = t.sync_info
+        votes = info.get("strat_votes") or {}
+        if votes.get("week") != week_id():
+            votes = {"week": week_id(), "votes": {}, "at": {}}
+        me = str(g.user.id)
+        if v == "":
+            votes["votes"].pop(me, None)
+            votes.get("at", {}).pop(me, None)
+            flash("Your vote is taken back.", "ok")
+        else:
+            try:
+                sid = int(v)
+            except ValueError:
+                abort(400)
+            get_strat(tid, sid)
+            votes["votes"][me] = sid
+            votes.setdefault("at", {})[me] = time.time()
+            flash("Voted.", "ok")
+        info["strat_votes"] = votes
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_strats", tid=tid) + "#week")
 
     @app.post("/teams/<int:tid>/strats/week")
     def strat_week(tid: int):

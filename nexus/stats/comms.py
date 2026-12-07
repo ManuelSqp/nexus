@@ -144,7 +144,8 @@ def search(reviews: list[dict], query: str) -> list[dict]:
                 text = line.get("text") or ""
                 if all(t in _norm(text) for t in terms):
                     out.append({"id": d["id"], "map": d.get("map", ""), "created": d.get("created") or 0, "match_id": d.get("match_id", ""),
-                                "round": r.get("number"), "won": r.get("won"), "t": line.get("t"), "text": text.strip()})
+                                "round": r.get("number"), "won": r.get("won"), "t": line.get("t"), "text": text.strip(),
+                                "who": line.get("who") or ""})
                     if len(out) >= SEARCH_MAX:
                         return out
     return out
@@ -194,3 +195,117 @@ def callout_use(reviews: list[dict], names: dict[str, set[str]]) -> list[dict]:
                     "foreign": sorted(((n, v[0], sorted(v[1])) for n, v in merged.items()), key=lambda x: -x[1]),
                     "unused": sorted(n for n in own - generic if not used[n])})
     return out
+
+
+# ---------------------------------------------------------------- 5.59: one track per speaker (Craig and the like)
+# A Discord recorder like Craig gives a zip with one audio file per person, all starting at the same moment. Each track
+# is transcribed on its own, so every line knows who said it: talk share, who makes the first call of a round, and who
+# goes quiet when it's tight.
+TRACK_AUDIO = (".flac", ".ogg", ".opus", ".mp3", ".wav", ".m4a", ".aac", ".webm")
+MAX_TRACKS = 12
+MAX_TRACKS_BYTES = 4 * 1024 ** 3
+TIGHT_DIFF = 2                 # a round is tight when the score is this close and someone has TIGHT_FROM or more
+TIGHT_FROM = 9
+QUIET_RATIO = 0.6              # words per tight round under this share of his usual: quiet when it's tight
+
+
+def speaker_of(filename: str) -> str:
+    """"1-adv1ce.flac", "craig-AbC12-2-Mate_0.ogg", "3 Rico#1234.flac" -> "adv1ce", "Mate", "Rico"."""
+    import os
+    stem = os.path.splitext(os.path.basename(str(filename).replace("\\", "/")))[0]
+    parts = [x for x in re.split(r"[-\s]+", stem) if x]
+    if parts and parts[0].lower() == "craig":
+        parts = parts[2:] if len(parts) > 2 else parts[1:]
+    while len(parts) > 1 and parts[0].isdigit():
+        parts = parts[1:]
+    name = "-".join(parts) if parts else stem
+    name = re.sub(r"(#\d{1,4}|_\d{1,3})$", "", name).strip(" _-")
+    return name[:40] or "?"
+
+
+def tracks_from_zip(zip_path, out_dir) -> list[tuple[str, str]]:
+    """The audio tracks in a zip, written to out_dir under names of our own (never the zip's paths): [(path, speaker)].
+    Folders, other files and more than MAX_TRACKS are left out; ValueError when there's no track or too much."""
+    import shutil
+    import zipfile
+    from pathlib import Path
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out: list[tuple[str, str]] = []
+    total = 0
+    with zipfile.ZipFile(zip_path) as z:
+        members = [m for m in z.infolist() if not m.is_dir()]
+        for n, m in enumerate(sorted(members, key=lambda m: m.filename)):
+            base = m.filename.replace("\\", "/").rsplit("/", 1)[-1]
+            ext = ("." + base.rsplit(".", 1)[-1].lower()) if "." in base else ""
+            if base.startswith(".") or ext not in TRACK_AUDIO:
+                continue
+            if len(out) >= MAX_TRACKS:
+                break
+            total += m.file_size
+            if total > MAX_TRACKS_BYTES:
+                raise ValueError("The tracks are too big together (4 GB at most).")
+            dest = out_dir / f"track{n:02d}{ext}"
+            with z.open(m) as src, open(dest, "wb") as dst:
+                shutil.copyfileobj(src, dst, 1024 * 1024)
+            out.append((str(dest), speaker_of(base)))
+    if not out:
+        raise ValueError("No audio tracks in the zip (flac, ogg, opus, mp3, wav, m4a).")
+    return out
+
+
+def merge(tracks: list[tuple[str, list[dict]]]) -> list[dict]:
+    """[(speaker, segments)] -> one list of segments with "who", in time order."""
+    segs = [dict(s, who=who) for who, ss in tracks for s in ss]
+    return sorted(segs, key=lambda s: (s["start"], s.get("who", "")))
+
+
+def _tight(aligned: list[dict]) -> set[int]:
+    """Round numbers that started with a close score late enough to matter (TIGHT_DIFF, TIGHT_FROM)."""
+    us = them = 0
+    out = set()
+    for r in sorted(aligned, key=lambda r: r["number"]):
+        if abs(us - them) <= TIGHT_DIFF and max(us, them) >= TIGHT_FROM:
+            out.add(r["number"])
+        if r.get("won") is True:
+            us += 1
+        elif r.get("won") is False:
+            them += 1
+    return out
+
+
+def speakers(aligned: list[dict]) -> list[dict]:
+    """Per speaker (reviews from tracks only): words, talk share, first calls (the first line of a round before its
+    first kill), words per round, per tight round, and whether he goes quiet when it's tight.
+    [{who, words, share, lines, first_calls, per_round, per_tight, quiet_tight}], the most words first."""
+    who_words: dict[str, int] = {}
+    who_lines: dict[str, int] = {}
+    firsts: dict[str, int] = {}
+    tight = _tight(aligned)
+    tight_words: dict[str, int] = {}
+    for r in aligned:
+        lines = [ln for ln in r.get("lines") or [] if ln.get("who")]
+        for ln in lines:
+            n = len((ln.get("text") or "").split())
+            who_words[ln["who"]] = who_words.get(ln["who"], 0) + n
+            who_lines[ln["who"]] = who_lines.get(ln["who"], 0) + 1
+            if r["number"] in tight:
+                tight_words[ln["who"]] = tight_words.get(ln["who"], 0) + n
+        calls = [ln for ln in lines if ln.get("t") is not None and ln["t"] >= 0]
+        if calls and r.get("called_first"):
+            first = min(calls, key=lambda ln: ln["t"])
+            firsts[first["who"]] = firsts.get(first["who"], 0) + 1
+    total = sum(who_words.values()) or 1
+    n_rounds, n_tight = len(aligned) or 1, len(tight)
+    out = []
+    for who, w in who_words.items():
+        per_round = w / n_rounds
+        per_other = (w - tight_words.get(who, 0)) / max(1, n_rounds - n_tight)
+        per_tight = tight_words.get(who, 0) / n_tight if n_tight else None
+        out.append({"who": who, "words": w, "share": round(100 * w / total), "lines": who_lines.get(who, 0),
+                    "first_calls": firsts.get(who, 0), "per_round": round(per_round, 1),
+                    "per_tight": None if per_tight is None else round(per_tight, 1),
+                    "quiet_tight": bool(n_tight >= 2 and per_other >= 3 and per_tight is not None and per_tight < QUIET_RATIO * per_other)})
+    for who in {ln.get("who") for r in aligned for ln in r.get("lines") or [] if ln.get("who")} - set(who_words):
+        out.append({"who": who, "words": 0, "share": 0, "lines": 0, "first_calls": 0, "per_round": 0.0, "per_tight": None, "quiet_tight": False})
+    return sorted(out, key=lambda x: (-x["words"], x["who"].lower()))

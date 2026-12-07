@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.58.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.59.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -733,6 +733,9 @@ so coaching them can fail.
   that off from the shell: `python -c "from nexus.web.store import Store; Store('data').set('require_2fa_admins', '')"`.)
 - **Login alerts** (5.9): a login from a network the account was never used from emails
   its owner (needs Settings › Email and an email under Account; untick it there to stop).
+- **Your week by email** (5.59, *Account › Email me my week*): Mondays from 8:00, per player of yours the last 7 days
+  against the 4 weeks before, the days you practised and your streak, and the start of the coach's letter; in your
+  account's language. Needs Settings › Email.
 - **Delete my account** (5.24, *Account › Delete my account*): anyone can delete their own account after typing
   their username, their password and (with two-factor login) a code. Their players, reports, uploads, the Nexus app's
   clips, aim and practice files, coach conversations, passkeys, devices and notifications go; the replay files stay
@@ -1044,12 +1047,16 @@ ahead of time against every scouted team, sent to Discord with one click.
 **Points and season review (4.97).** *Premier › This week › Points this stage* draws the points over your reviewed
 matches with Riot's rule (win 100, loss 25, two counted a week) towards the 600 for the playoffs, next to Riot's own
 number (kept once a day). *Season review* has the stage's record, points, place, maps, the strats that worked, what kept
-coming back in the review evenings and every match, and posts it to Discord.
+coming back in the review evenings and every match, and posts it to Discord. Since 5.59 the stage wrap-up goes out by
+itself within a few days after the stage's end (with each player's stage: ACS, K/D, main agent), once per stage
+(*Settings › Discord › Post the stage wrap-up*).
 
 **Strat book tools (4.96).** Each strat has a kind (execute, default, fake, post-plant, setup, retake, stack, anti-eco)
 and a job per agent (editor › *Kind and jobs*). From them: the **strat quiz** ("A Split, Sova: what's your job?", four
 choices, with who knows the strats), **call cards** (every strat of a map with the call per step and the jobs, to print),
-**retake boards** per site to fill in, and the **strat of the week** on the strat book and the practice plan.
+**retake boards** per site to fill in, and the **strat of the week** on the strat book and the practice plan. Since
+5.59 everyone in the team votes for it on the strat book (one vote each, changeable); the most votes wins unless one is
+set by hand.
 
 **Practice streak and monthly report (4.95).** Every day you practised counts on its own (aim trainer, drills on the
 maps, sound, callouts, or ticked under Training): *Today* and the home page show the days in a row. *Practice › Monthly
@@ -1143,6 +1150,9 @@ Team › *Comms review* transcribes a voice-chat recording of a match on your se
 everyone's consent to the recording. The audio is deleted after transcribing unless you keep it.
 Since 5.28 the match list has everyone's matches in the team, and a recording with a time in its file name (Medal,
 OBS) or a known length finds the matches in it and says where the picked one starts: full-session recordings work.
+**A track per speaker (5.59):** a zip with one audio file per person (Craig's multi-track download, named after each
+person) is transcribed track by track, so every line says who said it: talk share, words per round, first calls (the
+first line of a round before its first kill) and who goes quiet when it's tight (close score, 9 or more for someone).
 
 **Callouts and 3D (5.52):** the comms page lists per map the map's callout names you say, names from other maps and
 callouts nobody said; every transcript line and search hit links to that moment in the 3D replay.

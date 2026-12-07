@@ -48,12 +48,15 @@
     <button class="btn">Save</button></div>
   <label class="chk small" style="margin-top:8px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="login_mail" value="1" {{ 'checked' if login_mail }}>
     Email me when someone logs into my account from a new address</label>
+  <label class="chk small" style="margin-top:6px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="week_mail" value="1" {{ 'checked' if week_mail }}>
+    Email me my week on Mondays (games against the weeks before, practice, the coach's letter){% if not mail_on %} <span class="muted">· needs the mail server (Settings › Email)</span>{% endif %}</label>
   <label class="chk small" id="show-online" style="margin-top:6px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="show_online" value="1" {{ 'checked' if not hide_online }}>
     Show others when I'm online (the "online" list in the menu)</label>
   <div class="hint">Teammates see the in-game name instead of your username. The email is used for nothing but a password
-    reset link when you ask for one, and (if ticked) a short note when your account is used from a network it never was
-    before, so you notice a stolen password.</div>
+    reset link when you ask for one, (if ticked) a short note when your account is used from a network it never was
+    before, so you notice a stolen password, and (if ticked) your week on Mondays.</div>
 </form>
+{% if week_mail and user.email and mail_on %}<form method="post" action="{{ url_for('week_mail_test') }}" style="margin:-6px 0 14px"><button class="btn sm ghost">Send me this week's email now</button></form>{% endif %}
 
 
 <form method="post" class="card" id="look">

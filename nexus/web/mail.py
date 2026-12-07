@@ -1,5 +1,5 @@
-"""5.5: sending an email (only for "Forgot your password?" and the test in Settings), through the SMTP server set in
-Settings › Email. Nothing else is sent by email."""
+"""5.5: sending an email through the SMTP server set in Settings › Email: "Forgot your password?", the test in
+Settings, login alerts (5.9), the alerts to admins (5.13) and, for those who tick it, your week on Mondays (5.59)."""
 from __future__ import annotations
 
 import smtplib

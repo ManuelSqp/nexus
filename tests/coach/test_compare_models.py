@@ -145,9 +145,9 @@ def test_german_and_version(app, monkeypatch):
     _wait(app)
     html = i18n.translate_html(c.get("/quality").data.decode(), "de")
     sec = html.split('id="compare"', 1)[1].split("</section>", 1)[0]
-    text = re.sub(r"<script.*?</script>|<style.*?</style>|<pre.*?</pre>|<b translate=\"no\">.*?</b>|<span translate=\"no\">.*?</span>",
-                  "", sec, flags=re.S)
-    left = [x.strip() for x in re.sub(r"<[^>]+>", "\n", text).splitlines()
+    from helpers import text_lines
+    lines = text_lines(sec, ("script", "style", "pre"), lambda tag, a: tag in ("b", "span") and a.get("translate") == "no")
+    left = [x for x in lines
             if re.search(r"\b(the|The|how|your|Your|each|Each|labelled|found|made|Made|first|models|Compare|Per)\b", x.strip())]
     assert not left, left
     for a in re.findall(r'(?:data-confirm|title)="([^"]*)"', sec):

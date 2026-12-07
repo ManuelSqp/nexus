@@ -8,8 +8,9 @@
   <p class="small muted" style="margin-top:-4px">Upload a recording of your voice chat. Your server transcribes it (Whisper, locally: nothing leaves the server) and puts every line into its round: what was called, rounds where nobody spoke, and whether a call came before the first kill.</p>
   <div class="grid2">
     {# 5.28: the recording first: it tells which matches are in it #}
-    <div class="field"><label>Recording</label><input type="file" name="audio" accept="audio/*,video/*" required>
-      <div class="hint" id="cm-rec" aria-live="polite">A whole session works too: pick it, then the match.</div></div>
+    <div class="field"><label>Recording</label><input type="file" name="audio" accept="audio/*,video/*,.zip" required>
+      <div class="hint" id="cm-rec" aria-live="polite">A whole session works too: pick it, then the match.</div>
+      <div class="hint">A recorder with a track per person (Craig's multi-track zip) shows who said what: talk share, first calls, who goes quiet when it's tight.</div></div>
     <div class="field"><label>Match</label><select name="match_id">{% for day, rs in days.items() %}<optgroup label="{{ day }}">{% for r in rs %}
       <option value="{{ r.match_id }}" data-start="{{ r.ts }}">{{ r.time }} · {{ r.map }} · {{ r.score }}{% if r.queue %} · {{ r.queue }}{% endif %} · {{ r.who|join(', ') }}{% if r.team %} · team{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
       <div class="hint">Everyone's matches in the team, the newest first. Or paste a match ID: <input type="text" name="match_id_other" placeholder="optional" style="width:100%"></div></div>
@@ -96,7 +97,7 @@
       <td style="white-space:nowrap"><a href="{{ url_for('team_comms_view', tid=t.id, cid=h.id) }}#r{{ h.round }}"><span translate="no">{{ h.map }}</span> R{{ h.round }}</a> <span class="{{ 'good' if h.won else 'bad' }}">{{ 'won' if h.won else 'lost' }}</span></td>
       <td class="muted" style="white-space:nowrap">{{ h.created|epoch }}</td>
       <td style="white-space:nowrap">{% if h.t is not none %}{{ '%d:%02d' % ((h.t // 60)|int, (h.t % 60)|int) if h.t >= 0 else 'buy phase' }}{% endif %}</td>
-      <td translate="no">{{ h.text }}</td>
+      <td translate="no">{% if h.who %}<b>{{ h.who }}:</b> {% endif %}{{ h.text }}</td>
       <td>{% set w = watch.get(h.match_id) %}{% if w %}<a class="small" href="{{ w }}?round={{ h.round - 1 }}&amp;t={{ [h.t or 0, 0]|max }}">3D</a>{% endif %}</td></tr>{% endfor %}</table></div>
     {% else %}<p class="small muted" style="margin:8px 0 0">Nothing found.</p>{% endif %}
   {% endif %}
