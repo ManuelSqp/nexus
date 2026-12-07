@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.74.0
+
+- **The same mistake again?** The worst habits named in check-ins now go into each player's habit tracker (Habits), which measures them in the matches after: better since, no change, or worse.
+- **Review rounds**: failed retakes and untraded deaths weigh more when Nexus picks the rounds worth watching on the review evening.
+- **Clip of the week** (Team › Clips): this week's shared replay clips, one vote each; on Monday the winner goes to the #clips channel.
+- **What they did differently against you** (an opponent's page): their comp, the sites they planted and how fast in your matches against them, next to what they usually do.
+- Already there: duo stats (Team › Players: who wins and trades together).
+
 ## 5.73.0
 
 - **Round notes** on the match screen: type it or say it (🎙, "note: …"); saved to the round and listed on the review evening page.
