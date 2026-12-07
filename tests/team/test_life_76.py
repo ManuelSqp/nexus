@@ -47,10 +47,10 @@ def test_month_page_and_tick(app, monkeypatch):
     store.update_team(tid, discord={"prep_url": "https://discord.com/api/webhooks/1/x"})
     sent = []
     monkeypatch.setattr("nexus.discord.post", lambda url, text, **kw: sent.append(text))
-    app.extensions["nexus"]["life_tick"]()
+    app.extensions["nexus"]["life_tick"](force=True)
     assert any("Happy birthday, **adv1ce**" in x for x in sent)
     sent.clear()
-    app.extensions["nexus"]["life_tick"]()
+    app.extensions["nexus"]["life_tick"](force=True)
     assert sent == []                                       # once a day
     a.post(f"/teams/{tid}/month", data={"act": "life"})
     assert store.team(tid).sync_info["life_off"] is True

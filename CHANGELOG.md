@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.78.0
+
+- **A shorter team menu**: Month, Rounds and Records stay; the rest (comms review, clips, season recap, history, goals, welcome tour, tryouts, find a scrim, find a sub) is under More.
+- **The team's Discord posts in one place** (Team settings › Discord): the clip of the week and runs, milestones and birthdays can be switched off there, next to the weekly focus and the stage wrap-up.
+- **Match screen on a phone**: tap a card's title to fold it; it stays folded on that device.
+- **Faster**: the team badges are kept until a game or the roster changes; the runs and birthday check runs every 30 minutes, not every 5.
+
 ## 5.77.0
 
 - **Search (Ctrl+K) finds the newer pages** (rounds, month, goals, clips, welcome tour, comms drill, records, lineup quiz, counter-strafe, find a scrim, find a sub) and the notes on opponents.
