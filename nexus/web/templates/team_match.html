@@ -87,6 +87,20 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
         <div class="fo">{% if fo.get(pk.player) %}Focus: {{ fo[pk.player] }}{% elif pk.note %}{{ pk.note }}{% else %}&nbsp;{% endif %}</div></div>
       {% else %}<p class="empty-s">No comp yet: mark a draft as <i>Our comp</i> under <a href="{{ url_for('team_drafts', tid=t.id, map=sel) }}">Drafts</a>.</p>{% endfor %}
     </section>
+    {# 5.60: the buy helper: tap each round, the call for the next #}
+    <section class="card buyhelp" id="buyhelp">
+      <h2>Buy call<span id="bh-score" translate="no"></span></h2>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn sm primary" data-bh="won">Won</button><button type="button" class="btn sm" data-bh="lost">Lost</button>
+        <label class="small" id="bh-plantl"><input type="checkbox" id="bh-plant"> we planted</label>
+        <button type="button" class="btn sm ghost" data-bh="undo">Undo</button>
+        <label class="small">Started on <select id="bh-start" aria-label="Started on"><option value="attack">attack</option><option value="defense">defense</option></select></label>
+      </div>
+      <div class="row" style="gap:6px;align-items:center;margin-top:8px"><label class="small">Lowest credits on the team now <input type="number" id="bh-low" min="0" max="9000" step="50" inputmode="numeric" style="width:90px"></label></div>
+      <p id="bh-call" style="margin:8px 0 0"></p>
+      <p class="small muted" id="bh-next" style="margin:4px 0 0"></p>
+      <p class="small muted" style="margin:6px 0 0">Tap the result after each round: anyone of you can, everyone's screen follows. Nexus doesn't read the game.</p>
+    </section>
     {% if warm %}{% set wr = warm.routine %}
     <section class="card warmcard {{ 'done' if warm.done }}"><h2>Warm up<a href="{{ url_for('aim', pid=warm.pid) }}#warmup">Aim</a></h2>
       <div class="wn"><b>{{ wr.name }}</b> <span class="small muted">{{ wr.minutes }} min</span></div>
@@ -186,6 +200,33 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
   document.getElementById('stratclose').addEventListener('click', close);
   const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
   document.getElementById('fsbtn').addEventListener('click', fs);
+  // 5.60: the buy helper
+  const T = s => (window.vcT ? window.vcT(s) : s), $ = id => document.getElementById(id);
+  const api = {{ url_for('team_buy', tid=t.id)|tojson }};
+  let busy = false;
+  const show = d => {
+    const st = d.state, side = T(st.side === 'attack' ? 'Attack' : 'Defense');
+    $('bh-score').textContent = `${st.us}–${st.them} · ${T('Round')} ${st.round} · ${side}`;
+    $('bh-start').value = d.start;
+    $('bh-call').textContent = st.over ? T('The match is over.') : T(d.call.text);
+    $('bh-next').textContent = st.over || st.overtime ? '' :
+      `${T('Next round')}: ${T('a win pays')} ${st.if_win}, ${T('a loss')} ${st.if_lose}` + (st.side === 'attack' ? ` (${st.if_lose_plant} ${T('with a plant')})` : '') +
+      (st.streak ? ` · ${st.streak} ${T(st.streak === 1 ? 'loss in a row' : 'losses in a row')}` : '');
+  };
+  const load = async (body) => {
+    if (busy) return; busy = true;
+    try {
+      const low = $('bh-low').value.trim();
+      const r = await fetch(api + (low ? `?lowest=${encodeURIComponent(low)}` : ''), {method: body ? 'POST' : 'GET', credentials: 'same-origin',
+        headers: body ? {'Content-Type': 'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+      if (r.ok) show(await r.json());
+    } finally { busy = false; }
+  };
+  document.querySelectorAll('[data-bh]').forEach(b => b.addEventListener('click', () => {
+    load({act: b.dataset.bh, plant: $('bh-plant').checked}); $('bh-plant').checked = false; }));
+  $('bh-start').addEventListener('change', e => load({act: 'start', start: e.target.value}));
+  $('bh-low').addEventListener('input', () => load());
+  load(); setInterval(() => { if (!document.hidden) load(); }, 8000);
   document.addEventListener('keydown', e => {
     if (e.target.closest('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();

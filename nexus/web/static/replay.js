@@ -41,7 +41,7 @@
       document.querySelectorAll('#rv-rounds [data-r]').forEach(b => b.classList.toggle('on', +b.dataset.r === i));
       $('rv-msg').hidden = true;
       feed(); marks(); deaths(); comments(); score(); ui(true);
-      try { history.replaceState(null, '', `?round=${i}`); } catch (e) {}
+      try { const w = new URLSearchParams(location.search).get('watch'); history.replaceState(null, '', `?round=${i}` + (w ? `&watch=${encodeURIComponent(w)}` : '')); } catch (e) {}
     } catch (e) { $('rv-msg').textContent = e.message; }
   }
   const NM = window.NexusMotion;           // 4.51: shared with the aim drills (motion.js)
@@ -651,6 +651,103 @@
     if (r && r.state !== 'inactive') r.stop();
     if (S.playing) { S.playing = false; syncPlay(); }
   }
+  // ------------------------------------------------------------------------------------------ 5.60: watch together
+  // "Watch together" makes a link; whoever opens it follows you: the round, the time, play / pause, the speed and your
+  // camera (player view or free). The host sends where he is a few times a second; the others ask as often and catch
+  // up when they're off by more than a moment. Untick "Follow the host" to look around on your own.
+  const W = {code: new URLSearchParams(location.search).get('watch') || '', host: false, follow: true, seq: -1,
+             last: '', lastAt: 0, timer: 0, busy: false, pending: null};
+  const watchApi = () => `/api/replay/${C.mid}/watch${W.code ? '/' + W.code : ''}?pid=${C.pid}`;
+  function stateNow() {
+    const c = S.cam;
+    return {round: S.round, t: +S.t.toFixed(2), playing: S.playing, speed: S.speed, mode: S.mode, follow: S.follow,
+            cam: {x: +c.x.toFixed(2), y: +c.y.toFixed(2), z: +c.z.toFixed(2), yaw: +c.yaw.toFixed(3), pitch: +c.pitch.toFixed(3)}};
+  }
+  async function watchCall(method, body) {
+    const r = await fetch(watchApi(), {method, credentials: 'same-origin', headers: body ? {'Content-Type': 'application/json'} : {},
+                                       body: body ? JSON.stringify(body) : undefined});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+  function watchInfo(d) {
+    const box = $('rv-watch-info'); if (!box) return;
+    const link = location.origin + location.pathname + `?watch=${W.code}`;
+    box.hidden = false;
+    if (W.host) {
+      box.innerHTML = `<span>${esc(T('You host'))}</span> · <span>${esc(d.viewers)} ${esc(T(d.viewers === 1 ? 'watching' : 'watching'))}</span>` +
+        (d.names && d.names.length ? ` <span class="muted">(${d.names.map(esc).join(', ')})</span>` : '') +
+        ` <button type="button" class="btn sm ghost" id="rv-watch-copy">${esc(T('Copy the link'))}</button>`;
+      const b = $('rv-watch-copy');
+      if (b) b.onclick = () => { try { navigator.clipboard.writeText(link); b.textContent = T('Copied'); } catch (e) { prompt(T('The link'), link); } };
+    } else {
+      box.innerHTML = `<span>${esc(T('Host'))}: <b translate="no">${esc(d.host)}</b></span>` +
+        ` <label><input type="checkbox" id="rv-watch-follow" ${W.follow ? 'checked' : ''}> ${esc(T('Follow the host'))}</label>` +
+        (d.host_idle ? ` <button type="button" class="btn sm" id="rv-watch-take">${esc(T('Host from here'))}</button>` : '');
+      const f = $('rv-watch-follow'); if (f) f.onchange = e => { W.follow = e.target.checked; };
+      const tk = $('rv-watch-take'); if (tk) tk.onclick = take;
+    }
+  }
+  function apply(st) {
+    if (!st || !W.follow || W.host) return;
+    if (st.round !== S.round) {
+      if (W.pending === st.round) return;            // already loading it
+      W.pending = st.round;
+      loadRound(st.round, st.t).then(() => { W.pending = null; W.seq = -1; });
+      return;
+    }
+    if (!S.d) return;
+    const off = Math.abs(st.t - S.t);
+    if (off > (st.playing ? 0.75 : 0.04)) S.t = Math.max(0, Math.min(S.d.end, st.t));
+    if (S.playing !== st.playing) { S.playing = st.playing; syncPlay(); }
+    if (S.speed !== st.speed) { S.speed = st.speed; $('rv-speed').value = String(st.speed); }
+    if (st.mode === 'player' && st.follow !== null && st.follow !== undefined) { S.follow = st.follow; if (S.mode !== 'player') setMode('player'); }
+    else { if (S.mode !== 'free') setMode('free'); Object.assign(S.cam, st.cam || {}); }
+    ui(true);
+  }
+  async function watchTick() {
+    if (!W.code || W.busy) return;
+    W.busy = true;
+    try {
+      if (W.host) {
+        const st = stateNow(), js = JSON.stringify(st), now = Date.now();
+        if (S.round !== null && (js !== W.last || now - W.lastAt > 3000)) {
+          const d = await watchCall('POST', {state: st});
+          W.last = js; W.lastAt = now;
+          if (!d.you_host) { W.host = false; }
+          watchInfo(d);
+        }
+      } else {
+        const d = await watchCall('GET');
+        W.host = !!d.you_host;
+        if (d.seq !== W.seq || (d.state && d.state.playing)) { W.seq = d.seq; apply(d.state); }
+        watchInfo(d);
+      }
+    } catch (e) {
+      const box = $('rv-watch-info'); if (box) { box.hidden = false; box.textContent = e.message; }
+      if (/ended/.test(e.message)) { clearInterval(W.timer); W.code = ''; }
+    } finally { W.busy = false; }
+  }
+  async function startWatch() {
+    try {
+      const d = await fetch(`/api/replay/${C.mid}/watch?pid=${C.pid}`, {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'}, body: JSON.stringify(stateNow())}).then(r => r.json());
+      if (!d.code) throw new Error(d.error || 'error');
+      W.code = d.code; W.host = true; W.last = '';
+      try { history.replaceState(null, '', `?round=${S.round}&watch=${W.code}`); } catch (e) {}
+      $('rv-watch').hidden = true;
+      clearInterval(W.timer); W.timer = setInterval(watchTick, 350);
+      watchTick();
+    } catch (e) { const box = $('rv-watch-info'); if (box) { box.hidden = false; box.textContent = e.message; } }
+  }
+  async function take() {
+    try { const d = await watchCall('POST', {take: true, state: stateNow()}); W.host = true; watchInfo(d); } catch (e) { /* the host is back */ }
+  }
+  if ($('rv-watch')) {
+    $('rv-watch').addEventListener('click', startWatch);
+    if (W.code) { $('rv-watch').hidden = true; W.timer = setInterval(watchTick, 400); }
+  }
+
   if ($('rv-clip')) {
     if (!clipType()) { $('rv-clip').disabled = true; $('rv-clip').title = T('This browser can\'t record video (MediaRecorder).'); }
     $('rv-clip').addEventListener('click', startClip);
@@ -665,5 +762,6 @@
   window.nexusReplay = {state: () => ({round: S.round, t: S.t, mode: S.mode, cam: S.mode, follow: S.follow, playing: S.playing, ui: S.ui,
                                         report: S.report, players: S.d ? Object.keys(S.d.paths).length : 0, comments: S.comments.length}),
                         seek, loadRound, at, setMode, watch, play, setCam: m => setMode(m === 'follow' ? 'player' : 'free'),
-                        models, keys: () => [...S.keys], cam: () => ({...S.cam}), place: c => { setMode('free'); Object.assign(S.cam, c); }};   // for tests
+                        models, keys: () => [...S.keys], cam: () => ({...S.cam}), place: c => { setMode('free'); Object.assign(S.cam, c); },
+                        watch: () => ({...W}), applyWatch: apply, stateNow};   // for tests
 })();

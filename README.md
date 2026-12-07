@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.59.2** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.60.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -143,7 +143,10 @@ in `nexus/i18n/de.json` (`#` = any number, `{name}` = any text); a missing line 
 
 **On your phone or a second screen:** Account › *Install as an app* puts Nexus on your home screen (no app
 store) and turns on notifications (report ready, match day). *Match day › Match screen* shows the comp, plans,
-strats, lineups and the opponent for the match you're playing, with an Attack / Defense switch. A finished report
+strats, lineups and the opponent for the match you're playing, with an Attack / Defense switch, and since 5.60 a
+**buy call**: anyone taps *Won* or *Lost* after each round (and *we planted*), everyone's screen follows, and with the
+team's lowest credits typed in it says full buy, force or save, from the loss bonus (1900, 2400, 2900), the plant
+(300), the half and overtime. A finished report
 can be shared as a read-only link (on its page: *Make a share link*).
 
 **Habits and practice:** *Practice › Habits* tracks six habits that cost rounds game by game (gone, getting better,
@@ -268,7 +271,9 @@ on his portrait picks him, a click on the view the next one, a right click the p
 sightline between you and your killer), the **utility check** (per player casts per key C/Q/E/X, rounds with utility,
 deaths without having used any, when the first ability comes) and *Team review*, comments at a moment of a round that
 everyone who can open the match sees. The timeline shows the rounds (won, lost, the side swap) and the round's
-kills, deaths, ultimates and the spike; a click on one jumps 3 s before it. *● Clip* records the view as a video
+kills, deaths, ultimates and the spike; a click on one jumps 3 s before it. *Watch together* (5.60) makes a link: whoever opens it follows you (round, time, play / pause, speed and your
+camera); untick *Follow the host* to look around alone, and anyone takes over with *Host from here* when the host is
+gone. *● Clip* records the view as a video
 (WebM, from 8 s before the moment you're at to 4 s after) to save and share.
 
 **3D maps from the game's files (4.48):** with VALORANT's own map and agent files on the server (see *3D maps from the
