@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{# 5.71: the lineup quiz (stats/lineupquiz.py) #}
+{% block title %}Lineup quiz · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<section class="card" style="max-width:720px">
+  <div class="row between"><h2 style="margin:0">Which lineup is this?</h2>
+    <form method="get" class="row" style="gap:4px"><select name="map" onchange="this.form.submit()" aria-label="Map"><option value="">all maps</option>{% for m in maps %}<option {{ 'selected' if m == sel }}>{{ m }}</option>{% endfor %}</select></form></div>
+  {% if result %}<p class="{{ 'ok' if result.ok else 'err' }}" style="margin:8px 0">{{ 'Right!' if result.ok else 'Not quite.' }} It's <b>{{ result.right }}</b>{% if result.site %} ({{ result.site }}){% endif %}.{% if result.url %} <a href="{{ result.url }}" target="_blank" rel="noopener">Watch it</a>{% endif %}</p>{% endif %}
+  {% if q %}
+  <img src="{{ q.thumb }}" alt="A frame of the lineup clip" style="width:100%;border-radius:10px;margin-top:8px" referrerpolicy="no-referrer">
+  <p class="small muted" style="margin:6px 0">{{ q.map }} · {{ q.agent }}{% if q.ability %} · {{ q.ability }}{% endif %}</p>
+  <form method="post" class="grid2" style="gap:6px"><input type="hidden" name="q" value="{{ q.id }}"><input type="hidden" name="map" value="{{ sel }}">
+    {% for o in q.options %}<button class="btn" name="pick" value="{{ o.id }}">{{ o.title }}{% if o.site %} <span class="muted small">{{ o.site }}</span>{% endif %}</button>{% endfor %}</form>
+  {% else %}<p class="muted small" style="margin-top:8px">The quiz needs 2 or more lineups with a YouTube clip{{ ' on ' ~ sel if sel }}.</p>{% endif %}
+</section>
+{% endblock %}

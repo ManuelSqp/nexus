@@ -77,4 +77,17 @@
   {% else %}<p class="muted small">No overtime yet.</p>{% endif %}
 </section>
 </div>
+{# 5.71: the spike #}
+{% set sp = r.spike %}{% if sp and sp.rounds %}
+<section class="card" id="spike" style="margin-top:14px">
+  <h2 style="margin-top:0">The spike <span class="muted small">{{ sp.rounds }} attack rounds</span></h2>
+  <p class="small" style="margin:0">Planted in <b>{{ sp.planted }}</b> ({{ (100 * sp.planted / sp.rounds)|round|int }}%){% if sp.median_s %}, usually at {{ sp.median_s }} s{% endif %}.
+    Won {{ sp.win_planted if sp.win_planted is not none else '–' }}% of the rounds with a plant, {{ sp.win_unplanted if sp.win_unplanted is not none else '–' }}% without.</p>
+  {% if sp.no_plant.dead or sp.no_plant.time %}<p class="small" style="margin:4px 0 0">Lost without a plant: <b>{{ sp.no_plant.dead }}</b> times all dead before it, <b>{{ sp.no_plant.time }}</b> times with players left (time ran out or the spike didn't get there).</p>{% endif %}
+  {% if sp.planters %}<table class="small" style="width:100%;margin-top:8px"><tr class="muted"><th style="text-align:left">Plants</th><th>Plants</th><th>Share</th><th>Won after</th></tr>
+  {% for x in sp.planters %}<tr><td translate="no">{{ x.name }}</td><td style="text-align:center">{{ x.plants }}</td><td style="text-align:center">{{ x.share }}%</td><td style="text-align:center">{{ x.won }}%</td></tr>{% endfor %}</table>{% endif %}
+  <p class="small muted" style="margin:6px 0 0">{% for mp, ss in sp.sites.items() %}{{ mp }}: {% for st, n in ss.items() %}{{ st }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}{{ ' · ' if not loop.last }}{% endfor %}</p>
+  <p class="small muted" style="margin:4px 0 0">The match data says who plants, not who carries the spike or where it was dropped.</p>
+</section>
+{% endif %}
 {% endblock %}

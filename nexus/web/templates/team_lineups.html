@@ -27,7 +27,7 @@
 <div class="subtabs maptabs" role="navigation" aria-label="Map">{% for mp in maps %}<a class="{{ 'on' if mp == sel }}" href="{{ url_for('team_lineups', tid=t.id, map=mp) }}">{{ mp }}{% if counts.get(mp) %}<span class="n">{{ counts[mp] }}</span>{% endif %}</a>{% endfor %}</div>
 <div class="lgrid">
   <section class="card">
-    <div class="row between"><h2 style="margin:0">{{ sel }} lineups</h2>
+    <div class="row between"><h2 style="margin:0">{{ sel }} lineups <a class="btn sm ghost" href="{{ url_for('team_lineup_quiz', tid=t.id, map=sel) }}">Quiz</a>{# 5.71 #}</h2>
       <form method="get" class="filters"><input type="hidden" name="map" value="{{ sel }}">
         <label for="fa" class="sr-only">Agent</label><select id="fa" name="agent" style="width:auto" onchange="this.form.submit()"><option value="">all agents</option>{% for a in agents_with %}<option {{ 'selected' if a == agent }}>{{ a }}</option>{% endfor %}</select>
         <label for="fs" class="sr-only">Side</label><select id="fs" name="side" style="width:auto" onchange="this.form.submit()"><option value="">both sides</option><option value="attack" {{ 'selected' if side == 'attack' }}>attack</option><option value="defense" {{ 'selected' if side == 'defense' }}>defense</option></select>

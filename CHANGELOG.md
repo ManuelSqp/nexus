@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.71.0
+
+- **Where you die, this month against last** (Stats › a map): both maps next to each other and the callouts where you die more or less often per game.
+- **The spike** (Team › Rounds): who plants and how often those rounds are won, the sites, how fast you plant, and the attack rounds lost without a plant (all dead, or time left). The match data doesn't say who carries the spike.
+- **Find a scrim** (Team › Scrims): teams on this server post when they want a scrim, others ask, the poster accepts, and it goes into both teams' events.
+- **Counter-strafe drill** (Aim trainer): run with A or D, stop and click; on time, still moving, or slow, and how often you counter-strafed.
+- **Lineup quiz** (Lineups): a frame of one of your lineup clips, and you pick which lineup it is.
+- **Sleep** (Practice › Today, opt-in, only you see it): log how long you slept; Progress shows your games by the sleep before them.
+
 ## 5.70.0
 
 - **Move practice to your own player** (Trainer): runs, sens finder rounds and KovaaK's scores that the Windows app saved to another of your players before 5.69 move back with one button.

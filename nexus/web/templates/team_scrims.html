@@ -45,6 +45,7 @@
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
+<p class="small" style="margin:0 0 10px"><a class="btn sm" href="{{ url_for('scrim_board') }}">Find a scrim on this server</a>{# 5.71 #}</p>
 
 {% if n_all %}
 <form class="filters" method="get">

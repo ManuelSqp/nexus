@@ -305,3 +305,46 @@ def utility_value(extracts: dict, matches: dict, puuids: set[str], names: dict[s
         p["pct"] = _pct(p["led"], p["thrown"])
         p["types"].sort(key=lambda x: -x["thrown"])
     return sorted(out.values(), key=lambda p: -p["thrown"])
+
+
+# ---------------------------------------------------------------- 5.71: the spike
+def spike(items: list, names: dict[str, str]) -> dict:
+    """Your attack rounds and the spike: who plants (share of your plants, how often that round is won), the sites,
+    how fast you plant, and the rounds without a plant (all dead before it, or the time ran out). The match data
+    doesn't say who carries the spike or where it's dropped, only who plants it.
+    {rounds, planted, win_planted, win_unplanted, median_s, planters: [{name, plants, won}], sites: {map: {site: n}},
+    no_plant: {dead, time}}"""
+    planters: dict[str, list] = {}
+    sites: dict[str, dict[str, int]] = {}
+    times, n, planted, wp, wu, dead, time_out = [], 0, 0, 0, 0, 0, 0
+    for m, team in items:
+        ours = {p.puuid for p in m.players_on(team)}
+        for rnd in m.rounds:
+            if rnd.side_of(team) != "attack":
+                continue
+            n += 1
+            won = rnd.winning_team == team
+            pl = rnd.plant
+            if pl is not None and (pl.player in ours or pl.team == team):
+                planted += 1
+                wp += won
+                e = planters.setdefault(pl.player, [0, 0])
+                e[0] += 1
+                e[1] += won
+                sites.setdefault(m.map_name, {}).setdefault(pl.site or "?", 0)
+                sites[m.map_name][pl.site or "?"] += 1
+                times.append(pl.t_round_ms / 1000)
+            else:
+                wu += won
+                if not won:
+                    deaths = sum(1 for k in rnd.kills or [] if k.victim in ours)
+                    if deaths >= len(ours):
+                        dead += 1
+                    else:
+                        time_out += 1
+    times.sort()
+    return {"rounds": n, "planted": planted, "win_planted": _pct(wp, planted), "win_unplanted": _pct(wu, n - planted),
+            "median_s": round(times[len(times) // 2]) if times else None,
+            "planters": sorted(({"name": names.get(p, "?"), "plants": v[0], "won": _pct(v[1], v[0]),
+                                 "share": _pct(v[0], planted)} for p, v in planters.items()), key=lambda x: -x["plants"]),
+            "sites": sites, "no_plant": {"dead": dead, "time": time_out}}

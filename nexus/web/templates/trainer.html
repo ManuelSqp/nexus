@@ -182,6 +182,7 @@
                     ctx='Plays like Valorant: your sensitivity, Valorant\'s field of view, raw mouse input') %}
   <a class="btn ghost" href="{{ url_for('aim_insights', pid=p.id) }}">Aim insights</a>
   <a class="btn ghost" href="{{ url_for('gear_check', pid=p.id) }}">Check mouse & monitor</a>
+  <a class="btn ghost" href="{{ url_for('strafe_drill', pid=p.id) }}">Counter-strafe</a>{# 5.71 #}
 {% endcall %}
 {% if movable %}{# 5.70: practice that went to the wrong player (the app before 5.69) #}
 <details class="card small" id="move-runs" style="margin-bottom:12px"><summary>Not your runs? Move them to another of your players</summary>

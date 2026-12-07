@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "_ui.html" as vc %}
+{# 5.71: the counter-strafe drill (stats/strafe.py) #}
+{% block title %}Counter-strafe · {{ p.name }} · Nexus{% endblock %}
+{% block content %}
+{{ vc.pagehead('Counter-strafe', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Aim trainer', url_for('trainer', pid=p.id))],
+               ctx='Run with A or D, stop, click: only a shot while (almost) standing hits') }}
+<section class="card" style="max-width:820px">
+  <p class="small muted" style="margin-top:0">Hold <b>A</b> or <b>D</b> to run, then stop and <b>click</b> (or Space). Letting go stops you slowly; tapping the other key (the counter-strafe) stops you at once. Green: on time. Red: still moving. Grey: accurate but slow (over {{ slow }} ms). {{ shots }} shots a round. The speeds are close to VALORANT's, not exact.</p>
+  <canvas id="sf" width="760" height="220" style="width:100%;background:var(--panel2);border-radius:10px;touch-action:none" tabindex="0" aria-label="Counter-strafe drill: click to start"></canvas>
+  <p id="sf-st" style="margin:8px 0 0" aria-live="polite">Click the box to start.</p>
+  <p id="sf-res" class="small" style="margin:4px 0 0"></p>
+</section>
+{% if hist %}<section class="card" style="max-width:820px;margin-top:12px"><h2 style="margin-top:0">Your last rounds</h2>
+  {% for h in hist %}<div class="small">{{ h.d }}: <b>{{ h.good }}%</b> on time, {{ h.early }}% moving, {{ h.slow }}% slow{% if h.ms is not none %}, {{ h.ms }} ms after stopping{% endif %}, {{ h.counter }}% counter-strafed</div>{% endfor %}</section>{% endif %}
+<script>
+(function () {
+  const T = s => (window.vcT ? window.vcT(s) : s);
+  const cv = document.getElementById('sf'), g = cv.getContext('2d'), st = document.getElementById('sf-st'), res = document.getElementById('sf-res');
+  const ACC = {{ accurate }}, SLOW = {{ slow }}, N = {{ shots }}, SAVE = {{ can_save|tojson }}, URL = {{ url_for('strafe_drill', pid=p.id)|tojson }};
+  const ACCEL = 1 / 0.09, FRICTION = 1 / 0.16, COUNTER = 1 / 0.03;    // to full speed in 90 ms; stop in 160 ms; 30 ms countered
+  let on = false, keys = {a: false, d: false}, v = 0, dir = 0, x = 380, stopAt = null, counter = false, shots = [], last = performance.now(), marks = [];
+  function input(k, down) {
+    if (!on || !(k in keys)) return;
+    const was = keys[k]; keys[k] = down;
+    const want = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+    if (!down && was && want === 0 && v > 0.05) { stopAt = performance.now(); counter = false; }
+    if (down && !was && dir && ((k === 'a' && dir > 0) || (k === 'd' && dir < 0)) && v > 0.05) { stopAt = performance.now(); counter = true; }
+  }
+  function shoot() {
+    if (!on) { on = true; shots = []; marks = []; st.textContent = T('Run with A or D, stop, click.'); res.textContent = ''; return; }
+    const ms = stopAt == null ? -1 : performance.now() - stopAt;
+    const s = {ms: Math.round(ms), v: +v.toFixed(2), counter};
+    shots.push(s);
+    marks.push({x, k: s.v > ACC ? 'early' : (s.ms > SLOW ? 'slow' : 'good')});
+    stopAt = null; counter = false;
+    st.textContent = `${shots.length}/${N} · ` + (s.v > ACC ? T('still moving') : s.ms > SLOW ? `${T('slow')} (${s.ms} ms)` : `${T('on time')} (${s.ms} ms)`);
+    if (shots.length >= N) finish();
+  }
+  async function finish() {
+    on = false;
+    const good = marks.filter(m => m.k === 'good').length;
+    res.textContent = `${Math.round(100 * good / N)}% ${T('on time')}. ${T('Click to go again.')}`;
+    if (SAVE) { try { await fetch(URL, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({shots})}); } catch (e) {} }
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const want = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+    if (want) {
+      if (dir && want !== dir) v = Math.max(0, v - COUNTER * dt); else { dir = want; v = Math.min(1, v + ACCEL * dt); }
+      if (v === 0) dir = want;
+    } else v = Math.max(0, v - FRICTION * dt);
+    x += dir * v * 260 * dt; if (x < 30 || x > 730) { x = Math.max(30, Math.min(730, x)); }
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, 150, cv.width, 2);
+    marks.forEach(m => { g.fillStyle = m.k === 'good' ? '#35d0a0' : m.k === 'early' ? '#ff4655' : '#8a93a6'; g.fillRect(m.x - 2, 158, 4, 14); });
+    g.fillStyle = v > ACC ? '#ff4655' : '#35d0a0'; g.beginPath(); g.arc(x, 120, 16, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(20, 20, 200, 10); g.fillStyle = v > ACC ? '#ff4655' : '#35d0a0'; g.fillRect(20, 20, 200 * v, 10);
+    g.fillStyle = '#fff'; g.font = '12px system-ui, sans-serif'; g.fillText(`${T('speed')} ${Math.round(v * 100)}%`, 228, 30);
+    requestAnimationFrame(frame);
+  }
+  cv.addEventListener('mousedown', e => { e.preventDefault(); cv.focus(); shoot(); });
+  cv.addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === ' ') { e.preventDefault(); shoot(); } else if (k in keys) { e.preventDefault(); input(k, true); } });
+  cv.addEventListener('keyup', e => input(e.key.toLowerCase(), false));
+  requestAnimationFrame(frame);
+})();
+</script>
+{% endblock %}

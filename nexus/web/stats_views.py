@@ -147,6 +147,15 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         top = max(max(p[k] for k in cnt) for p in pts) or 1
         return {"img": url_for("map_image", name=map_name), "points": pts, "top": top, "games": len(full)}
 
+    def heat_month(rows: list[dict], map_name: str) -> dict | None:
+        """5.71: this month's map against last month's (stats/heatmonth.py), with both maps to switch between."""
+        from ..stats import heatmonth as hm
+        cmp = hm.compare(rows, map_name)
+        if cmp is None:
+            return None
+        this, last = hm.split(rows, map_name)
+        return {**cmp, "this": heat_map(this, map_name), "last": heat_map(last, map_name)}
+
     @app.get("/profiles/<int:pid>/stats")
     def stats(pid: int):
         p, can_edit = view_profile(pid)
@@ -170,6 +179,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             total=summary(rows), maps=maps, agents=by_agent(rows), roles_t=by_role(rows), sel=sel,
             detail=map_detail(rows, sel) if sel else None, meta=meta_all.get(sel) if sel else None,
             heat=heat_map(rows, sel) if sel else None,
+            heat_month=heat_month(rows, sel) if sel else None,
             tips=sr.read_tips(pid, sel, queue) if sel else None,
             import_status=sr.status(f"import:{pid}"),
             tips_status=sr.status(f"tips:{pid}:{slug(sel)}:{queue}") if sel else None,
@@ -1023,7 +1033,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             names = d.get("names") or {}
             out = {"matches": len(items), "retakes": trd.retakes(items), "postplants": trd.postplants(items, area_of),
                    "trades": trd.trades(items), "overtime": trd.overtime(items), "leads": trd.leads(items),
-                   "caught": trd.caught(items, names, area_of, calibrate), "utility": []}
+                   "caught": trd.caught(items, names, area_of, calibrate), "utility": [],
+                   "spike": trd.spike(items, names)}                                        # 5.71
             tr_fn = app.extensions["nexus"].get("team_replays")          # 5.65: what your utility led to
             if tr_fn:
                 try:
@@ -1353,6 +1364,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_update(app, store)
     from .gcal import register as register_gcal                  # 5.69: two-way Google Calendar sync
     register_gcal(app, store, get_team)
+    from .scrimboard import register as register_scrimboard      # 5.71: the scrim finder on this server
+    register_scrimboard(app, store, get_team, KNOWN_MAPS)
     from .teamtogether import register as register_together      # 5.68: welcome tour, goal pool, notes per opponent
     register_together(app, store, sr, get_team)
     from .player_views import register as register_player

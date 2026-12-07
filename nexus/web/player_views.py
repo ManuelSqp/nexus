@@ -82,11 +82,20 @@ def register(app, store, sr, helpers: dict) -> None:
         # rank over time (competitive only, whatever queue tab is open)
         from ..stats import rank as rk
         pts, rank_src = rk.series(rk.RankStore(sr.rank_path(pid)).load(), all_rows(pid))
+        def when_with_sleep(pid_: int, rows_: list[dict]):
+            """5.71: the time-of-day analysis, and the opt-in sleep log next to it."""
+            from .. import docstore
+            from ..stats import sessions as ses
+            w = ses.analyse(rows_)
+            if w:
+                wl = docstore.read(sr.games(pid_).path.parent / "wellness.json", {}) or {}
+                w["by_sleep"] = ses.by_sleep(rows_, wl.get("sleep") or {}) if wl.get("on") and can_edit else None   # only you
+            return w
         return render_template("progress.html", p=p, active_pid=pid, queue=queue, queues=queues, tab="progress",
                                can_edit=can_edit, weeks=weeks, cards=cards, checks=checks, clutch=cl, retake=rt,
                                postplant=pp, n_full=len(full), n_v3=v3, n=len(rows),
                                rank=rk.summary(pts), rank_chart=rk.chart(pts), rank_src=rank_src,
-                               when=__import__("nexus.stats.sessions", fromlist=["analyse"]).analyse(rows),
+                               when=when_with_sleep(pid, rows),
                                reports={j.match_id: j.id for j in reversed(store.jobs(pid, 500)) if j.status == "done"} if can_edit else {},
                                util=util_weeks(p, rows),
                                goal=rec.goal_progress(rec.read_goal(sr.games(pid).path.parent), pts), tiers=rk.TIERS[3:],  # 5.54
