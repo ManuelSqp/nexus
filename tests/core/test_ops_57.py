@@ -221,3 +221,28 @@ def test_team_pages_cached(app, monkeypatch):
     for path in ("roles", "roles/days", "records"):
         assert a.get(f"/teams/{tid}/{path}").status_code == 200
         assert a.get(f"/teams/{tid}/{path}").status_code == 200
+
+
+def test_old_database_gets_tokens_and_team_log(tmp_path):
+    """A database from before 5.48 (migrations 1–4 done, no api_tokens or team_log): migration 5 adds both, and the
+    Account page's tokens and the team history work."""
+    import sqlite3
+
+    from nexus.web import migrations
+    from nexus.web.store import Store
+    s = Store(tmp_path)
+    uid = s.create_user("old", "pw-123456789", is_admin=True)
+    db = s.db_path
+    c = sqlite3.connect(db, isolation_level=None)
+    c.execute("DROP TABLE api_tokens")
+    c.execute("DROP TABLE team_log")
+    c.execute("UPDATE schema_version SET version = 4")
+    c.close()
+    s2 = Store(tmp_path)
+    assert 5 in s2.migrated and migrations.version(sqlite3.connect(db)) == migrations.latest()
+    c = sqlite3.connect(db)
+    tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert {"api_tokens", "team_log"} <= tables
+    assert "scope" in [r[1] for r in c.execute("PRAGMA table_info(api_tokens)")]
+    assert "url" in [r[1] for r in c.execute("PRAGMA table_info(team_log)")]
+    assert s2.api_tokens(uid) == []
