@@ -37,5 +37,13 @@ def register(app, store, sr, view_profile) -> None:
                  ("maps3d", "3D maps", "walk the maps"), ("sound_trainer", "Sound", "where a sound comes from"),
                  ("habits", "Habits", "what your matches keep showing"), ("ask_coach", "Ask the coach", "anything about your games")]
         st = ext["practice_streak"](pid) if "practice_streak" in ext else None     # 4.95
+        lists = []                                     # 5.67: the coach's playlists for this player
+        for t in store.teams_for_user(g.user.id):
+            if not any(m["pid"] == pid for m in t.member_list):
+                continue
+            for pl in t.sync_info.get("playlists") or []:
+                if pl.get("for") in (0, pid) and "playlist_url" in ext:
+                    url, n = ext["playlist_url"](pid, pl.get("items") or [])
+                    lists.append({"name": pl.get("name"), "team": t.name, "by": pl.get("by", ""), "url": url, "n": n})
         return render_template("today.html", p=p, active_pid=pid, week=week, warm=warm, prep=prep, quiz_n=quiz_n, own=own,
-                               tools=tools, can_edit=can_edit, streak=st)
+                               tools=tools, can_edit=can_edit, streak=st, playlists=lists)

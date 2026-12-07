@@ -1013,6 +1013,23 @@ def register(app, store, sr, view_profile) -> None:
         return done
     app.extensions["nexus"].setdefault("ticks", []).append(daily_tick)
     app.extensions["nexus"]["daily_rows"] = daily_rows
+
+    def playlist_url(pid: int, items: list[str]) -> tuple[str, int]:
+        """5.67: a coach's playlist as a warm-up queue for one player: "mine5" is his worst deaths of his last 5
+        matches (the drills he died to most), "walk@Map"/"lineup@Map" as they are. -> (the first drill's page, count)"""
+        p = store.profile(pid)
+        out: list[str] = []
+        for x in items:
+            if x == "mine5" and p is not None:
+                got, _todo, _nomap = collect(p, 5)
+                for s in sorted(got, key=lambda s: -(s.get("count") or 0)):
+                    did = (s.get("drill") or {}).get("id")
+                    if did and did not in out and len([o for o in out if "@" not in o]) < 5:
+                        out.append(did)
+            elif QUEUE_X.match(x) and x not in out:
+                out.append(x)
+        return (item_url(pid, out, len(out)) if out else ""), len(out)
+    app.extensions["nexus"]["playlist_url"] = playlist_url
     app.extensions["nexus"]["map_matches"] = map_matches          # 5.53: for the API
     app.extensions["nexus"]["daily_tick"] = daily_tick
 

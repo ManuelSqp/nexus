@@ -4,7 +4,7 @@
 {% block content %}
 {% include "_team_head.html" %}
 <form method="post" enctype="multipart/form-data" class="card" style="max-width:760px">
-  <h2 style="margin-top:0">Review a match's comms</h2>
+  <div class="row between"><h2 style="margin-top:0">Review a match's comms</h2><a class="btn sm" href="{{ url_for('team_comms_drill', tid=t.id) }}">Comms drill</a>{# 5.67 #}</div>
   <p class="small muted" style="margin-top:-4px">Upload a recording of your voice chat. Your server transcribes it (Whisper, locally: nothing leaves the server) and puts every line into its round: what was called, rounds where nobody spoke, and whether a call came before the first kill.</p>
   <div class="grid2">
     {# 5.28: the recording first: it tells which matches are in it #}

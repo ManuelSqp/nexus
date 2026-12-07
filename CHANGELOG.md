@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.67.0
+
+- **/today in Discord**: the team's 10 minutes for the day: a 3-minute aim warm-up, 3 minutes on the week's map (callouts quiz, lineups or walking the map, turning by weekday) and 4 minutes on the strat of the week with its calls. A linked player gets a link to his own Today page.
+- **Drill playlists** (Team › Practice plan): the coach makes playlists for everyone or one player: each player's worst deaths from his own last 5 matches, walking a map, a map's lineups. They show on the player's Today page with a Start button that runs them as one queue.
+- **Comms drill** (Team › Comms review › Comms drill): pick a round of a team match, watch it (3D link when there's a replay) and call it out loud; the browser writes it down (or type it). Nexus checks the calls against where the enemies were at each kill: called, missed, and callouts said where nobody was.
+- **Practice streaks** (Team › Practice plan): everyone's streak, best run and last 14 days. Any practice counts, even one or two scenarios in the trainer.
+
 ## 5.66.0
 
 - **Role swap week** (Team › Roles): pick two players and they take each other's role for 7 days; comps, drills for the role and strat jobs follow the swapped roles. Each one's week is shown next to his 30 days before (games, win rate, ACS, KAST, fit for the new role), with the team's results, and Nexus says whether the swap looks worth keeping. Keep makes it permanent, Back puts the old roles back.

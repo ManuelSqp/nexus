@@ -191,12 +191,59 @@ def register(app, store, sr, get_team) -> None:
             wstrat = ws(t) if ws else None
         except Exception:
             wstrat = None
+        ext = app.extensions["nexus"]
+        streaks = []                                                   # 5.67: everyone's practice streak
+        for m in t.member_list:
+            pr_ = store.profile(m["pid"])
+            if pr_ is None or "practice_streak" not in ext:
+                continue
+            s = ext["practice_streak"](m["pid"])
+            streaks.append({"name": pr_.name, "now": s["now"], "best": s["best"], "today": s["today"], "last": s["last28"][-14:],
+                            "days14": sum(1 for d in s["last28"][-14:] if d["what"])})
+        streaks.sort(key=lambda x: (-x["now"], -x["days14"], x["name"].lower()))
         return render_template("team_practice.html", t=t, tab="practice", premier_status=None, plan=plan, cfg=cfg_of(t), ahead=ahead,
+                               streaks=streaks, playlists=t.sync_info.get("playlists") or [], maps=list(t.map_list),
                                wstrat=wstrat, pool=app.extensions["nexus"]["pool_view"](t) if "pool_view" in app.extensions["nexus"] else None,
                                cal=cal_url(t),
                                weekday=pr.WEEKDAY, done=done, total=total, links=links(t, plan), pids=pids, today_iso=date.today().isoformat(),
                                discord=bool(t.discord_info.get("focus_url") or t.discord_info.get("prep_url")),
                                my_pids={p.id for p in store.profiles(g.user.id)})
+
+    @app.post("/teams/<int:tid>/playlists")
+    def team_playlists(tid: int):
+        """5.67: the coach's drill playlists: a name, for everyone or one player, a map's walk and lineups, and each
+        player's own drills from his last 5 matches."""
+        import re as _re
+        import secrets as _secrets
+        t = get_team(tid, manage=True)
+        info = t.sync_info
+        lists = list(info.get("playlists") or [])
+        if request.form.get("act") == "remove":
+            lists = [x for x in lists if x.get("id") != request.form.get("id")]
+        else:
+            name = (request.form.get("name") or "").strip()[:60]
+            try:
+                who = int(request.form.get("for") or 0)
+            except ValueError:
+                abort(400)
+            if who and not any(m["pid"] == who for m in t.member_list):
+                abort(400)
+            mp = request.form.get("map") or ""
+            items = ["mine5"] if request.form.get("mine5") else []
+            if mp in t.map_list and _re.fullmatch(r"[A-Za-z' ]{2,24}", mp):
+                items += [f"{k}@{mp}" for k in ("walk", "lineup") if request.form.get(k)]
+            if not name or not items:
+                flash("Give the playlist a name and pick at least one thing in it.", "error")
+                return redirect(url_for("team_practice", tid=tid) + "#playlists")
+            if len(lists) >= 20:
+                flash("20 playlists at most: remove an old one first.", "error")
+                return redirect(url_for("team_practice", tid=tid) + "#playlists")
+            lists.append({"id": _secrets.token_hex(4), "name": name, "for": who, "items": items,
+                          "by": g.user.display_name or g.user.username})
+            flash("Playlist added: it shows on the players' Today page.", "ok")
+        info["playlists"] = lists
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_practice", tid=tid) + "#playlists")
 
     @app.post("/api/teams/<int:tid>/practice")
     def team_practice_api(tid: int):
