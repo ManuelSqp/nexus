@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{# 5.64: kinds of rounds in the team's matches together (stats/teamrounds.py) #}
+{% block title %}Rounds · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<p class="small muted" style="margin:0 0 10px">From the {{ r.matches }} matches 3 or more of your starters played together (full match data). Your round economy is under <a href="{{ url_for('team_economy', tid=t.id) }}">Team economy</a>; how your attack rounds start, under <a href="{{ url_for('team_replay_prep', tid=t.id, who='us') }}">Replay scouting</a>.</p>
+{% set rt = r.retakes %}
+<div class="grid2">
+<section class="card" id="retakes">
+  <h2 style="margin-top:0">Retakes</h2>
+  {% if rt.rounds %}<p class="small" style="margin:0 0 6px"><b>{{ rt.won }} of {{ rt.rounds }}</b> won ({{ rt.pct }}%) <span class="muted">· defense rounds where they planted and some of you were alive</span></p>
+  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Site</th><th>Rounds</th><th>Won</th></tr>
+    {% for s in rt.sites %}<tr><td><b>{{ s.site }}</b></td><td style="text-align:center">{{ s.rounds }}</td><td style="text-align:center">{{ s.pct }}%</td></tr>{% endfor %}</table>
+  <h3 style="font-size:13px;margin:10px 0 4px">Alive at the plant (you v them)</h3>
+  <table class="small" style="width:100%">{% for o in rt.odds %}<tr><td><b translate="no">{{ o.label }}</b></td><td style="text-align:center">{{ o.won }} of {{ o.rounds }}</td><td style="text-align:center">{{ o.pct }}%</td></tr>{% endfor %}</table>
+  {% else %}<p class="muted small">No retake yet in your matches together.</p>{% endif %}
+</section>
+
+<section class="card" id="trades">
+  {% set tr = r.trades %}
+  <h2 style="margin-top:0">How fast you trade</h2>
+  {% if tr.deaths %}<p class="small" style="margin:0 0 6px">Of your {{ tr.deaths }} deaths <b>{{ tr.traded_3s }}</b> were traded within 3 s{% if tr.median_s is not none %}, half of the trades within <b>{{ tr.median_s }} s</b>{% endif %}; <b>{{ tr.never_share }}%</b> never.</p>
+  {% for b in tr.bins %}<div class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0"><span style="width:80px">{{ b.label }}</span>
+    <span style="flex:1;background:var(--btn);border-radius:4px;height:12px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:{{ b.share or 0 }}%;background:var(--accent);border-radius:4px"></i></span>
+    <span style="width:60px;text-align:right">{{ b.n }} · {{ b.share or 0 }}%</span></div>{% endfor %}
+  <div class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0"><span style="width:80px">never</span>
+    <span style="flex:1;background:var(--btn);border-radius:4px;height:12px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:{{ tr.never_share or 0 }}%;background:var(--red);border-radius:4px"></i></span>
+    <span style="width:60px;text-align:right">{{ tr.never }} · {{ tr.never_share or 0 }}%</span></div>
+  <p class="small muted" style="margin:6px 0 0">A trade: a teammate kills your killer in the same round. Within 2–3 s is a real trade; later he was usually far away.</p>
+  {% else %}<p class="muted small">No deaths in your matches together yet.</p>{% endif %}
+</section>
+</div>
+
+<section class="card" id="postplants" style="margin-top:14px">
+  <h2 style="margin-top:0">After your plants: where you stood</h2>
+  <p class="small muted" style="margin:-4px 0 8px">At the moment of the plant, the callouts your players stood on: in how many won and lost rounds.</p>
+  {% for e in r.postplants if e.rounds >= 2 %}
+  <div style="margin:0 0 10px"><b translate="no">{{ e.map }} {{ e.site }}</b> <span class="small muted">{{ e.won }} of {{ e.rounds }} won ({{ e.pct }}%)</span>
+    <div class="small">{% for s in e.spots %}<span style="margin-right:12px"><span translate="no">{{ s.area }}</span>: {{ s.won }} won · {{ s.lost }} lost</span>{% endfor %}</div></div>
+  {% else %}<p class="muted small">Not enough plants of yours yet (2 per map and site).</p>{% endfor %}
+</section>
+
+<div class="grid2" style="margin-top:14px">
+<section class="card" id="leads">
+  <h2 style="margin-top:0">Leads you threw</h2>
+  {% set ld = r.leads %}
+  {% if ld.thrown %}<p class="small muted" style="margin:-4px 0 8px">Matches you led by {{ lead }} or more and lost ({{ ld.thrown|length }} of {{ ld.leads }} with such a lead). Before and after the lead:</p>
+  {% for x in ld.thrown %}<div style="margin:0 0 10px"><b translate="no">{{ x.map }}</b> <span class="small">{{ x.lead }} after round {{ x.round }}, lost {{ x.final }}</span> <span class="small muted">{{ x.at|localtime }}</span>
+    <div class="small">Rounds won: {{ x.before.pct }}% → {{ x.after.pct }}%{% if x.before.first_death_pct is not none and x.after.first_death_pct is not none %} · first death yours: {{ x.before.first_death_pct }}% → {{ x.after.first_death_pct }}%{% endif %}{% if x.before.plant_pct is not none and x.after.plant_pct is not none %} · planted: {{ x.before.plant_pct }}% → {{ x.after.plant_pct }}%{% endif %}</div>
+    {% if x.changes %}<ul class="small" style="margin:2px 0 0">{% for c in x.changes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
+  {% else %}<p class="muted small">No lead of {{ lead }} or more lost{% if ld.leads %} ({{ ld.leads }} matches with one){% endif %}.</p>{% endif %}
+  {% if ld.comebacks %}<p class="small" style="margin:8px 0 0"><b>Comebacks:</b> {% for x in ld.comebacks %}<span translate="no">{{ x.map }}</span> {{ x.lead }} → {{ x.final }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+</section>
+
+<section class="card" id="overtime">
+  <h2 style="margin-top:0">Overtime</h2>
+  {% set ot = r.overtime %}
+  {% if ot.matches %}<p class="small" style="margin:0 0 6px"><b>{{ ot.won }} of {{ ot.matches }}</b> overtimes won · {{ ot.rounds_won }} of {{ ot.rounds }} overtime rounds
+    {% if ot.attack[1] %} · attack {{ ot.attack[0] }}/{{ ot.attack[1] }}{% endif %}{% if ot.defense[1] %} · defense {{ ot.defense[0] }}/{{ ot.defense[1] }}{% endif %}</p>
+  <ul class="small" style="margin:0">{% for x in ot.list[:8] %}<li><b class="{{ 'good' if x.won else 'bad' }}">{{ 'Won' if x.won else 'Lost' }} {{ x.score }}</b> <span translate="no">{{ x.map }}</span> <span class="muted">{{ x.at|localtime }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted small">No overtime yet.</p>{% endif %}
+</section>
+</div>
+{% endblock %}
