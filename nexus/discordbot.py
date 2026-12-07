@@ -38,6 +38,7 @@ COMMANDS = [
     {"name": "prep", "description": "The boards prepared against a team", "type": 1,
      "options": [{"type": 3, "name": "opponent", "description": "Part of their name or tag", "required": True}]},
     {"name": "me", "description": "Link your Discord account to your player in Nexus", "type": 1},
+    {"name": "today", "description": "The team's 10 minutes for today: warm-up, the week's map, the strat of the week", "type": 1},
 ]
 SELECT = 3                                                    # a string select menu (component type)
 WHO = re.compile(r"^who:(\d{1,9}):([0-9a-f]{8}|-)$")
@@ -204,6 +205,16 @@ def strat_text(s: dict, card: dict, link: str = "") -> str:
     if link:
         out.append(link)
     return "\n".join(out)[:1900]
+
+
+def today_text(team: str, steps: list[dict], link: str = "") -> str:
+    """5.67: /today."""
+    out = [f"📅 **{team}: today's 10 minutes**"]
+    for i, s in enumerate(steps, 1):
+        out.append(f"**{i}. {s['title']}** ({s['mins']} min): {s['detail']}")
+    if link:
+        out.append(f"<{link}>")
+    return "\n".join(out)
 
 
 def prep_text(opponent: str, boards: list[dict], base: str = "") -> str:

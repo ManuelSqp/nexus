@@ -161,4 +161,30 @@
 })();
 
 </script>
+{# 5.67: everyone's practice streak (any practice counts: a scenario or two in the trainer is enough) #}
+{% if streaks %}
+<section class="card" id="streaks" style="margin-top:14px">
+  <h2 style="margin-top:0">Practice streaks <span class="muted small">any practice counts, even one or two scenarios</span></h2>
+  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Streak</th><th>Best</th><th>Last 14 days</th><th style="text-align:left">Days</th></tr>
+  {% for s in streaks %}<tr><td><b translate="no">{{ s.name }}</b>{% if s.today %} ✓{% endif %}</td><td style="text-align:center">{{ s.now }}{% if s.now >= 3 %} 🔥{% endif %}</td><td style="text-align:center">{{ s.best }}</td>
+    <td style="text-align:center;white-space:nowrap">{% for d in s['last'] %}<span title="{{ d.day[8:10] }}.{{ d.day[5:7] }}.{% if d.what %}: {{ d.what|join(', ') }}{% endif %}" style="display:inline-block;width:9px;height:9px;margin:0 1px;border-radius:2px;background:{{ 'var(--win)' if d.what else 'var(--line)' }}"></span>{% endfor %}</td>
+    <td>{{ s.days14 }}/14</td></tr>{% endfor %}</table>
+</section>
+{% endif %}
+{# 5.67: the coach's drill playlists #}
+<section class="card" id="playlists" style="margin-top:14px">
+  <h2 style="margin-top:0">Drill playlists</h2>
+  <p class="small muted" style="margin:-4px 0 8px">Playlists show on each player's Today page as one warm-up queue. "His last 5 matches" gives each player the deaths he had most in his own last 5 matches.</p>
+  {% for pl in playlists %}<div class="row between" style="padding:4px 0"><span><b>{{ pl.name }}</b> <span class="muted small">{% if pl['for'] %}{% for n, pid in pids.items() if pid == pl['for'] %}{{ n }}{% endfor %}{% else %}everyone{% endif %} · {{ pl['items']|map('replace', 'mine5', 'his last 5 matches')|map('replace', '@', ' ')|join(', ') }}</span></span>
+    {% if g.team_owner %}<form method="post" action="{{ url_for('team_playlists', tid=t.id) }}"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ pl.id }}"><button class="btn sm ghost">Remove</button></form>{% endif %}</div>
+  {% else %}<p class="muted small">No playlists yet.</p>{% endfor %}
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_playlists', tid=t.id) }}" class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+    <input type="text" name="name" placeholder="Name (e.g. Before scrims)" maxlength="60" required aria-label="Name">
+    <select name="for" aria-label="For"><option value="0">Everyone</option>{% for n, pid in pids.items() %}<option value="{{ pid }}" translate="no">{{ n }}</option>{% endfor %}</select>
+    <label class="small"><input type="checkbox" name="mine5" value="1" checked> his last 5 matches</label>
+    <select name="map" aria-label="Map"><option value="">no map</option>{% for m in maps %}<option>{{ m }}</option>{% endfor %}</select>
+    <label class="small"><input type="checkbox" name="walk" value="1"> walk the map</label>
+    <label class="small"><input type="checkbox" name="lineup" value="1"> lineups</label>
+    <button class="btn sm">Add the playlist</button></form>{% endif %}
+</section>
 {% endblock %}

@@ -228,6 +228,47 @@ def register(app, store, sr, get_team) -> None:
         names = cm.callout_names({m.name: [c.region for c in m.callouts] for m in maps if m.callouts})
         return cm.callout_use(items, names)
 
+    # ---------------------------------------------------------------- 5.67: the comms drill (stats/commsdrill.py)
+    @app.route("/teams/<int:tid>/comms/drill", methods=["GET", "POST"])
+    def team_comms_drill(tid: int):
+        """Pick a match and a round, call it out loud (or type it), and see the spots you called and missed."""
+        from ..maps import MapRegistry
+        from ..stats import commsdrill as cdr
+        t = get_team(tid)
+        mid = (request.values.get("match") or "").strip().lower()
+        recent = [r for r in team_matches(t, 30)]
+        ctx = {"t": t, "tab": "comms", "recent": recent, "mid": "", "rounds": [], "rnd": None, "kills": [], "res": None,
+               "text": "", "watch": "", "map": ""}
+        if mid and valid_match_id(mid):
+            try:
+                match, side = match_and_team(t, mid)
+            except Exception:                                # noqa: BLE001 (not loadable: back to the list)
+                flash("That match couldn't be loaded.", "error")
+                return redirect(url_for("team_comms_drill", tid=tid))
+            names = {p.puuid: p.name for p in match.players.values()}
+            ctx.update(mid=mid, map=match.map_name,
+                       rounds=[{"n": r.number, "won": r.winning_team == side, "kills": len(r.kills or [])} for r in match.rounds])
+            n = request.values.get("round", type=int)
+            r = next((x for x in match.rounds if x.number == n), None)
+            if r is not None:
+                ctx["rnd"] = {"n": r.number, "won": r.winning_team == side, "side": r.side_of(side)}
+                ctx["kills"] = [{"t": round(k.t_round_ms / 1000), "killer": names.get(k.killer, "?"), "victim": names.get(k.victim, "?"),
+                                 "ours": k.killer_team == side, "weapon": k.weapon} for k in sorted(r.kills or [], key=lambda k: k.t_round_ms)]
+                w = watch_of(t, {mid}).get(mid)
+                ctx["watch"] = f"{w}?round={match.rounds.index(r)}" if w else ""
+                if request.method == "POST":
+                    text = (request.form.get("text") or "")[:cdr.MAX_TEXT]
+                    try:
+                        mi = MapRegistry(store.data_dir / "cache").get(match.map_id, match.map_name)
+                    except Exception:                        # noqa: BLE001
+                        mi = None
+                    if mi is None or not mi.callouts:
+                        flash("No callouts for this map yet: the map list couldn't be loaded.", "error")
+                    else:
+                        found = cdr.spots(match, r, side, mi.callout_at)
+                        ctx.update(text=text, res=cdr.check(text, found, mi.callouts))
+        return render_template("team_comms_drill.html", **ctx)
+
     @app.get("/teams/<int:tid>/comms/<cid>")
     def team_comms_view(tid: int, cid: str):
         t = get_team(tid)

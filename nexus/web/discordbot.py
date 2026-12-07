@@ -228,6 +228,24 @@ def register(app, store, get_team) -> None:
             return jsonify(type=db.MESSAGE, data=msg)
         if name == "me":
             return me_command(t, inter)
+        if name == "today":                                   # 5.67: the daily 10 minutes
+            import datetime as _dt
+            from ..stats import routine as rt
+            from ..stats import stratbook as sbk
+            try:
+                mp = ext["week_map"](t) if "week_map" in ext and t.premier_info.get("tag") else None
+            except Exception:                                 # noqa: BLE001
+                mp = None
+            mp = mp or (list(t.map_list)[0] if t.map_list else None)
+            try:
+                s = ext["week_strat"](t) if "week_strat" in ext else None
+            except Exception:                                 # noqa: BLE001
+                s = None
+            calls = (sbk.card(s).get("calls") or []) if s else []
+            members, _rows = ext["avail_members"](t)
+            mine = next((m for m in members if m.get("discord_id") == db.user_of(inter)), None)
+            link = site() + (url_for("today", pid=mine["pid"]) if mine and mine.get("pid") else url_for("team_practice", tid=t.id))
+            return reply(db.today_text(t.name, rt.routine(_dt.date.today(), mp, s, calls), link))
         if name == "strat":
             from ..stats import stratbook as sbk
             q = db.option(data, "name").lower().strip()
