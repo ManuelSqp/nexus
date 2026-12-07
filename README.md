@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.64.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.65.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -1060,7 +1060,9 @@ ahead of time against every scouted team, sent to Discord with one click.
 
 **Rounds (5.64).** *Team › Rounds* (on the team page): retakes per site and by who was alive at the plant, where you
 stood after your plants in won and lost rounds, how fast you trade, overtime, and the leads you threw (what changed
-after the lead).
+after the lead). 5.65 adds who gets caught looking away (and where) and what your utility led to (from replay files);
+a scouted team's page shows how they play ahead, even and behind; saying "tag" in voice chat marks the moment in the
+comms review.
 
 **Points and season review (4.97).** *Premier › This week › Points this stage* draws the points over your reviewed
 matches with Riot's rule (win 100, loss 25, two counted a week) towards the 600 for the playoffs, next to Riot's own

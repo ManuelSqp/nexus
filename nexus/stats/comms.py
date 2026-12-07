@@ -309,3 +309,17 @@ def speakers(aligned: list[dict]) -> list[dict]:
     for who in {ln.get("who") for r in aligned for ln in r.get("lines") or [] if ln.get("who")} - set(who_words):
         out.append({"who": who, "words": 0, "share": 0, "lines": 0, "first_calls": 0, "per_round": 0.0, "per_tight": None, "quiet_tight": False})
     return sorted(out, key=lambda x: (-x["words"], x["who"].lower()))
+
+
+# ---------------------------------------------------------------- 5.65: "tag" in voice chat marks a moment
+TAG_RE = re.compile(r"\b(tag|mark|markier\w*|clip (?:it|that|das))\b", re.IGNORECASE)
+
+
+def tagged(review: dict) -> list[dict]:
+    """The lines where someone said "tag" (or "mark", "clip that", "markier"): [{round, t, text, who}]."""
+    out = []
+    for r in review.get("rounds") or []:
+        for ln in r.get("lines") or []:
+            if TAG_RE.search(ln.get("text") or ""):
+                out.append({"round": r.get("number"), "t": ln.get("t"), "text": (ln.get("text") or "").strip(), "who": ln.get("who") or ""})
+    return out

@@ -234,7 +234,7 @@ def register(app, store, sr, get_team) -> None:
         d = load(tid, cid)
         if d is None:
             abort(404)
-        return render_template("team_comms_view.html", t=t, tab="comms", d=d, quiet=cm.QUIET_WORDS,
+        return render_template("team_comms_view.html", t=t, tab="comms", d=d, quiet=cm.QUIET_WORDS, tags=cm.tagged(d),
                                watch=watch_of(t, {d.get("match_id")}).get(d.get("match_id")))
 
     @app.post("/teams/<int:tid>/comms/<cid>/offset")

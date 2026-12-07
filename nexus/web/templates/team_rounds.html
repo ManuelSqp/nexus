@@ -41,6 +41,22 @@
 </section>
 
 <div class="grid2" style="margin-top:14px">
+<section class="card" id="caught">{# 5.65 #}
+  <h2 style="margin-top:0">Caught looking away</h2>
+  <p class="small muted" style="margin:-4px 0 8px">Of each one's deaths, how often he wasn't looking at his killer (more than 30° off, from the match data's view angles), and where.</p>
+  {% for p in r.caught %}<p class="small" style="margin:0 0 4px"><b translate="no">{{ p.name }}</b> {{ p.off }} of {{ p.deaths }} ({{ p.pct }}%){% if p.where %} <span class="muted">· most at <span translate="no">{{ p.where|join(', ') }}</span></span>{% endif %}</p>
+  {% else %}<p class="muted small">Not enough deaths yet (5 each), or the view angles of these matches don't line up.</p>{% endfor %}
+</section>
+<section class="card" id="utility">{# 5.65 #}
+  <h2 style="margin-top:0">What your utility led to</h2>
+  <p class="small muted" style="margin:-4px 0 8px">From the replay files: each smoke, flash, molly and the rest, and how often one of you got a kill within 5 s near it.</p>
+  {% for p in r.utility %}<p class="small" style="margin:0 0 4px"><b translate="no">{{ p.name }}</b> {{ p.led }} of {{ p.thrown }} ({{ p.pct }}%)
+    <span class="muted">· {% for x in p.types[:4] %}{{ x.type }} {{ x.led }}/{{ x.thrown }}{{ ', ' if not loop.last }}{% endfor %}</span></p>
+  {% else %}<p class="muted small">Needs replay files of your matches together.</p>{% endfor %}
+</section>
+</div>
+
+<div class="grid2" style="margin-top:14px">
 <section class="card" id="leads">
   <h2 style="margin-top:0">Leads you threw</h2>
   {% set ld = r.leads %}

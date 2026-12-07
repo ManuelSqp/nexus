@@ -216,3 +216,92 @@ def leads(items: list, lead: int = LEAD) -> dict:
     for k in ("thrown", "comebacks"):
         out[k].sort(key=lambda x: x["at"], reverse=True)
     return out
+
+
+# ---------------------------------------------------------------- 5.65: caught looking away (where you looked)
+def caught(items: list, names: dict[str, str], area_of, calibrate) -> list[dict]:
+    """Per player of yours: of his deaths, how often he wasn't looking at his killer (more than 30° off, from the
+    match data's view angles, calibrated per match) and where that happened most. [{name, deaths, off, pct, where}]"""
+    from ..analysis.view import FACING_DEG
+    per: dict[str, dict] = {}
+    for m, team in items:
+        try:
+            vm = calibrate(m)
+        except Exception:                                   # noqa: BLE001
+            continue
+        if not vm.ok:
+            continue
+        for rnd in m.rounds:
+            for k in rnd.kills:
+                if k.victim_team != team or not k.killer or k.killer_team == team or k.victim not in names:
+                    continue
+                me, other = k.loc_of(k.victim), k.loc_of(k.killer)
+                if me is None or other is None:
+                    continue
+                a = vm.angle_to(me, other.x, other.y)
+                if a is None:
+                    continue
+                e = per.setdefault(k.victim, {"deaths": 0, "off": 0, "where": Counter()})
+                e["deaths"] += 1
+                if a > FACING_DEG:
+                    e["off"] += 1
+                    try:
+                        e["where"][area_of(m, me.x, me.y)] += 1
+                    except Exception:                       # noqa: BLE001
+                        pass
+    out = [{"name": names[pu], "deaths": e["deaths"], "off": e["off"], "pct": _pct(e["off"], e["deaths"]),
+            "where": [w for w, _ in e["where"].most_common(3) if w]} for pu, e in per.items() if e["deaths"] >= 5]
+    return sorted(out, key=lambda x: -(x["pct"] or 0))
+
+
+# ---------------------------------------------------------------- 5.65: what utility led to
+UTIL_WINDOW_S = 5.0
+UTIL_NEAR_M = 15.0
+
+
+def utility_value(extracts: dict, matches: dict, puuids: set[str], names: dict[str, str], to_uv) -> list[dict]:
+    """Per player of yours and ability type: thrown (from the replay files' utility, stats/replayprep extracts) and
+    how many led to a kill of yours within UTIL_WINDOW_S near it (UTIL_NEAR_M), in the first 100 s of the round.
+    matches: match id -> Match; to_uv(match, x, y) -> minimap (0..1000)."""
+    per: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+    for mid, ex in extracts.items():
+        m = matches.get(mid)
+        if m is None:
+            continue
+        per_m = float(ex.get("m") or 7.0)
+        by_no = {r.number: r for r in m.rounds}
+        for e in ex.get("rounds") or []:
+            rnd = by_no.get(e.get("n"))
+            if rnd is None:
+                continue
+            for it in e.get("util") or []:
+                if len(it) < 12 or it[11] not in puuids:
+                    continue
+                typ, _ag, _slot, t0, _z, _a, u, v = it[:8]
+                owner = it[11]
+                team = m.players[owner].team if owner in m.players else None
+                hit = False
+                for k in rnd.kills:
+                    t = k.t_round_ms / 1000
+                    if k.killer_team != team or k.victim_team == team or not (t0 <= t <= t0 + UTIL_WINDOW_S):
+                        continue
+                    try:
+                        ku, kv = to_uv(m, k.victim_x, k.victim_y)
+                    except Exception:                       # noqa: BLE001
+                        continue
+                    if ((ku - u) ** 2 + (kv - v) ** 2) ** 0.5 <= UTIL_NEAR_M * per_m:
+                        hit = True
+                        break
+                x = per[(owner, typ)]
+                x[0] += 1
+                x[1] += hit
+    out: dict[str, dict] = {}
+    for (pu, typ), (n, hit) in per.items():
+        p = out.setdefault(pu, {"name": names.get(pu, "?"), "thrown": 0, "led": 0, "types": []})
+        p["thrown"] += n
+        p["led"] += hit
+        p["types"].append({"type": typ, "thrown": n, "led": hit, "pct": _pct(hit, n)})
+    for p in out.values():
+        p["pct"] = _pct(p["led"], p["thrown"])
+        p["types"].sort(key=lambda x: -x["thrown"])
+    return sorted(out.values(), key=lambda p: -p["thrown"])
