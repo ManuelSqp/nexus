@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.69.0
+
+- **The app and the website show the same player.** With more than one player on an account, the Windows app used the account's first player, the website the one named like your in-game name. So the app's trainer, sens finder, aim insights and KovaaK's scores could go to another player and look empty. The app now uses the website's player (a player picked by hand under This PC stays).
+- **/vote in Discord**: a ban button per map of the pool against a scouted opponent; each press is that player's veto vote (the same as on the opponent's page). **/strat** links the strat in 3D.
+- **Match day offline**: the match screen and the call cards are kept on the device when opened, and shown from there when there's no connection. Logging out empties them.
+- **Spectators** (Team settings › who can see the team): a coach from outside sees everything and changes nothing.
+- **What changed in a strat**: History › Changes on each version (steps, calls, things added, removed or moved, jobs, notes).
+- **HenrikDev wait estimate** (Overview): how long a stats import would wait right now with the rate limit.
+- **One-click update** (Settings › Update): pulls, installs and restarts, with Roll back. The restart needs one sudoers line, shown on the page.
+- **3D views easier to see**: colours for colour-blind players or with more contrast, and bigger labels (the 🎨 and Aa buttons, kept per device).
+- **Google Calendar, both ways** (Team settings): the team's days go into a Google calendar and events added there come in as team events. The admin adds a Google OAuth client once (Settings › Google Calendar).
+
 ## 5.68.0
 
 - **Welcome to the team** (Team › Welcome): a path for new players. First a tour of where everything is (each stop says what the page is for and opens it), then what to learn: the callouts of each map in the pool, the team's strats and the strat quiz. Each player ticks his own steps; the owner sees how far everyone is.

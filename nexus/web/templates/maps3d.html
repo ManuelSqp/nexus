@@ -46,5 +46,6 @@
   <span>The more replays of a map on the server, the more exact the heights get: ramps, stairs, boxes.</span> <span>Colours are per area of the map, not the game's textures.</span>
   <span>Mouse speed: your Valorant sensitivity from the aim trainer.</span></p>
 <script>window.NEXUS_MAP3D = {{ boot|tojson }};</script>
+<script src="{{ url_for('static', filename='a11y3d.js') }}?v={{ app_version }}"></script>{# 5.69 #}
 <script src="{{ url_for('static', filename='map3d.js') }}?v={{ app_version }}"></script>
 {% endblock %}

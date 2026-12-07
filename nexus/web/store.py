@@ -1363,7 +1363,7 @@ class Store:
     def has_team_access(self, tid: int, uid: int) -> bool:
         return bool(self._all("SELECT 1 FROM team_access WHERE team_id = ? AND user_id = ?", (tid, uid)))
 
-    TEAM_ROLES = ("member", "manager")
+    TEAM_ROLES = ("member", "manager", "spectator")    # 5.69: spectator: a coach from outside, read only
 
     def team_role(self, tid: int, uid: int) -> str | None:
         """5.2: 'owner', 'manager' (may change the team like its owner, except deleting it and who has access),

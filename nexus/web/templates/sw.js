@@ -2,6 +2,8 @@
 // for fast starts, shows a page when you're offline, and shows push notifications.
 // Pages and data are never cached: they're private and always loaded fresh.
 const CACHE = 'Nexus-{{ version }}';
+const DAY = 'Nexus-matchday';                            // 5.69: kept across versions, emptied on logout
+const MATCHDAY = /^\/teams\/\d+\/(match|strats\/cards)$/;
 const SHELL = ['/offline', '/static/app.css?v={{ version }}', '/static/ui.js?v={{ version }}',
                '/static/fonts/archivo-latin.woff2', '/static/icons/icon-192.png'];
 
@@ -9,7 +11,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== DAY).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -23,9 +25,21 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
+  // 5.69: match day offline: the match screen and the call cards are kept on this device when opened, and shown
+  // from there only when there's no connection (always fresh when online). Logging out empties it.
+  if (req.mode === 'navigate' && MATCHDAY.test(url.pathname)) {
+    e.respondWith(fetch(req).then(r => {
+      if (r.ok && !r.redirected) caches.open(DAY).then(c => c.put(req, r.clone()));
+      return r;
+    }).catch(() => caches.open(DAY).then(c => c.match(req)).then(hit => hit || caches.match('/offline'))));
+    return;
+  }
   if (req.mode === 'navigate') {                         // pages: always from the server, a notice when offline
     e.respondWith(fetch(req).catch(() => caches.match('/offline')));
   }
+});
+self.addEventListener('message', e => {                  // 5.69: logged out: forget the match-day pages
+  if (e.data === 'logout') e.waitUntil(caches.delete(DAY));
 });
 self.addEventListener('push', e => {
   let d = {};

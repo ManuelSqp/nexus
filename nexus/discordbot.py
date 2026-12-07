@@ -38,6 +38,8 @@ COMMANDS = [
     {"name": "prep", "description": "The boards prepared against a team", "type": 1,
      "options": [{"type": 3, "name": "opponent", "description": "Part of their name or tag", "required": True}]},
     {"name": "me", "description": "Link your Discord account to your player in Nexus", "type": 1},
+    {"name": "vote", "description": "Vote on the map bans against an opponent, with buttons", "type": 1,
+     "options": [{"type": 3, "name": "opponent", "description": "Part of their name or tag", "required": True}]},
     {"name": "today", "description": "The team's 10 minutes for today: warm-up, the week's map, the strat of the week", "type": 1},
 ]
 SELECT = 3                                                    # a string select menu (component type)
@@ -205,6 +207,42 @@ def strat_text(s: dict, card: dict, link: str = "") -> str:
     if link:
         out.append(link)
     return "\n".join(out)[:1900]
+
+
+VOTE = re.compile(r"^vb:(\d+):([A-Za-z0-9-]{1,64}):([A-Za-z' ]{2,24})$")
+MAX_BANS = 2
+
+
+def vote_message(tid: int, team_id: str, opponent: str, pool: list[str], bans: dict[str, int], voters: int, link: str = "") -> dict:
+    """5.69: /vote: a button per map of the pool; each press bans or un-bans it for whoever pressed (2 at most)."""
+    lines = [f"🗳 **Map bans against {opponent}**: press up to {MAX_BANS} maps to ban ({voters} voted)"]
+    for m, n in sorted(bans.items(), key=lambda kv: -kv[1]):
+        if n:
+            lines.append(f"{m}: {'█' * n} {n}")
+    if link:
+        lines.append(f"<{link}>")
+    rows, row = [], []
+    for m in pool[:25]:
+        row.append({"type": 2, "style": 4 if bans.get(m) else 2, "label": f"{m} ({bans.get(m, 0)})"[:80],
+                    "custom_id": f"vb:{tid}:{team_id}:{m}"[:100]})
+        if len(row) == 5:
+            rows.append({"type": 1, "components": row})
+            row = []
+    if row:
+        rows.append({"type": 1, "components": row})
+    return {"content": "\n".join(lines)[:2000], "components": rows, "allowed_mentions": {"parse": []}}
+
+
+def parse_vote(custom_id: str) -> tuple[int, str, str] | None:
+    m = VOTE.match(str(custom_id or ""))
+    return (int(m.group(1)), m.group(2), m.group(3)) if m else None
+
+
+def toggle_ban(bans: list[str], m: str) -> list[str]:
+    """Press a map: ban it (the oldest of two goes) or take it back."""
+    if m in bans:
+        return [x for x in bans if x != m]
+    return (bans + [m])[-MAX_BANS:]
 
 
 def today_text(team: str, steps: list[dict], link: str = "") -> str:

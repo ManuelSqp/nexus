@@ -65,7 +65,38 @@ def henrik_usage(now: float | None = None) -> dict:
             "by_kind": Counter(r[2] for r in day).most_common(),
             "minutes": [per_min.get(m, 0) for m in range(59, -1, -1)],       # oldest -> newest
             "limits": {k.replace("x-ratelimit-", ""): v for k, v in LIMITS.items() if k != "at"},
-            "limits_age_s": int(now - LIMITS["at"]) if LIMITS.get("at") else None}
+            "limits_age_s": int(now - LIMITS["at"]) if LIMITS.get("at") else None,
+            "waits": _waits(LIMITS, now)}
+
+
+def _waits(limits: dict, now: float) -> list[tuple[str, int | None]]:
+    """5.69: the queue estimate: how long imports would wait right now."""
+    lim = {k.replace("x-ratelimit-", ""): v for k, v in limits.items() if k != "at"}
+    age = int(now - limits["at"]) if limits.get("at") else None
+    return [(f"{n} players' stats imports" if n > 1 else "one player's stats import", wait_estimate(lim, n * IMPORT_REQUESTS, age))
+            for n in (1, 5, 10)]
+
+
+IMPORT_REQUESTS = 25          # 5.69: about what one player's stats import asks HenrikDev (match list + matches)
+
+
+def wait_estimate(limits: dict, requests: int, age_s: int | None = None) -> int | None:
+    """5.69: about how many seconds `requests` requests take with the rate limit HenrikDev last sent (limit per
+    window, remaining, reset in s). None: no limit seen yet."""
+    def num(k):
+        try:
+            return int(float(limits.get(k)))
+        except (TypeError, ValueError):
+            return None
+    limit, left, reset = num("limit"), num("remaining"), num("reset")
+    if not limit:
+        return None
+    reset = max(0, (reset or 60) - (age_s or 0))
+    left = limit if reset == 0 else (left if left is not None else limit)
+    if requests <= left:
+        return 0
+    windows = -(-(requests - left) // limit)                 # whole windows still needed after this one
+    return reset + (windows - 1) * 60
 
 
 def loaded_model(m: dict) -> dict:

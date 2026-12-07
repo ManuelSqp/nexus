@@ -846,6 +846,30 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
         get_strat(tid, sid)
         return jsonify(versions=store.strat_versions(sid))
 
+    @app.get("/api/teams/<int:tid>/strats/<int:sid>/versions/<int:vid>/diff")
+    def strat_version_diff(tid: int, sid: int, vid: int):
+        """5.69: what changed from this version to the next one (or to the board as it is now)."""
+        import json as _json
+        from ..stats import stratdiff
+        get_team(tid)
+        s = store.strat(sid)
+        v = store.strat_version(vid)
+        if s is None or s["team_id"] != tid or v is None or v["strat_id"] != sid:
+            abort(404)
+        newer = [x for x in store.strat_versions(sid) if x["id"] > vid]
+        nxt = store.strat_version(min(x["id"] for x in newer)) if newer else None
+
+        def board(raw):
+            if isinstance(raw, dict):
+                return raw
+            try:
+                d = _json.loads(raw or "{}")
+            except ValueError:
+                d = {}
+            return d if isinstance(d, dict) else {}
+        after = board(nxt["data"]) if nxt else board(s.get("data"))
+        return jsonify(lines=stratdiff.diff(board(v["data"]), after), to="the next version" if nxt else "now")
+
     @app.post("/api/teams/<int:tid>/strats/<int:sid>/versions/<int:vid>/restore")
     def strat_restore(tid: int, sid: int, vid: int):
         get_strat(tid, sid)

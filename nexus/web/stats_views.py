@@ -45,6 +45,16 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             out.extend(sr.games(p.id).rows())
         return out
 
+    @app.before_request
+    def _spectators_read_only():
+        """5.69: no change by a spectator anywhere under a team (also pages that check access on their own)."""
+        tid = (request.view_args or {}).get("tid")
+        if tid is None or request.method in ("GET", "HEAD", "OPTIONS") or not getattr(g, "user", None):
+            return None
+        if store.team_role(int(tid), g.user.id) == "spectator":
+            abort(403)
+        return None
+
     def get_team(tid: int, manage: bool = False, owner_only: bool = False):
         """Owner: everything. Managers (5.2): what the owner can, except deleting the team and who has access
         (owner_only). Teammates you added: view, notes, link themselves. Others: 404."""
@@ -56,6 +66,9 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             abort(404)
         if (owner_only and role != "owner") or (manage and role not in ("owner", "manager")):
             abort(403)
+        if role == "spectator" and request.method not in ("GET", "HEAD", "OPTIONS"):
+            abort(403)                                    # 5.69: a spectator sees everything and changes nothing
+        g.team_spectator = role == "spectator"
         g.team_owner = role in ("owner", "manager")       # templates: may change the team
         g.team_is_owner = role == "owner"
         return t
@@ -1288,7 +1301,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             u = store.user(int(f["uid"]))
             if u is None or not store.set_team_role(tid, u.id, f["role"]):
                 abort(400)
-            flash(f"{u.label} can now {'change this team like you' if f['role'] == 'manager' else 'open this team'}.", "ok")
+            flash(f"{u.label} can now " + {"manager": "change this team like you", "spectator": "watch this team (read only)"}.get(f["role"], "open this team") + ".", "ok")
             return redirect(url_for("team_settings", tid=tid) + "#access")
         if f.get("add"):
             u = store.user(int(f["add"])) if f["add"].isdigit() else None
@@ -1336,6 +1349,10 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_people(app, store, sr, get_team, view_profile)
     from .comms import register as register_comms          # 5.15: comms review (voice chat, transcribed locally)
     register_comms(app, store, sr, get_team)
+    from .selfupdate import register as register_update          # 5.69: one-click update with a roll back
+    register_update(app, store)
+    from .gcal import register as register_gcal                  # 5.69: two-way Google Calendar sync
+    register_gcal(app, store, get_team)
     from .teamtogether import register as register_together      # 5.68: welcome tour, goal pool, notes per opponent
     register_together(app, store, sr, get_team)
     from .player_views import register as register_player

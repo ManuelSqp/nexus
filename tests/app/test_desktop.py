@@ -365,3 +365,23 @@ def test_reports_open_in_an_app_window(tmp_path, monkeypatch):
     from nexus_desktop import app as appmod
     assert appmod.same_server("https://coach.example.com/x", "https://coach.example.com")
     assert not appmod.same_server("http://coach.example.com/x", "https://coach.example.com")
+
+
+def test_app_uses_the_websites_player(tmp_path, monkeypatch):
+    """5.69: with several players, the app picks the one the website shows as yours (not just the first), and
+    switches an old automatic pick over; a player picked by hand stays."""
+    a, b, _tokens = make_app(tmp_path, monkeypatch)
+    players = [{"id": 3, "riot_id": "Mate#EU1"}, {"id": 5, "riot_id": "adv1ce#LFT", "main": True}]
+
+    class Api:
+        token = "x"
+
+        def me(self):
+            return {"players": players}
+    a.api = Api()
+    a.s.player_id = 3                     # picked automatically by an older app (the first player)
+    a.load_players()
+    assert a.s.player_id == 5 and a.s.player_name == "adv1ce#LFT"
+    assert b.set("player_id", 3) == {"ok": True} and a.s.player_picked
+    a.load_players()
+    assert a.s.player_id == 3              # picked by hand: kept

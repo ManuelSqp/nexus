@@ -2544,7 +2544,7 @@ def test_companion_app_api(app, monkeypatch):
     token = r.get_json()["token"]
     H = {"Authorization": f"Bearer {token}"}
     me = anon.get("/api/companion/me", headers=H).get_json()
-    assert me["players"][0]["id"] == pid and me["chunk"] > 0
+    assert me["players"][0]["id"] == pid and me["chunk"] and me["players"][0]["main"] is True   # 5.69 > 0
     assert anon.get("/account", headers=H).status_code == 302                  # the key only opens the app's API
     assert "Gaming PC" in c.get("/account").data.decode()
     # playlists for KovaaK's

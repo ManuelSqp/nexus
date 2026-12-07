@@ -55,6 +55,7 @@
     <span>Walk it: walk an agent's route yourself while the others run theirs (WASD, Shift walks, the mouse looks, Esc stops); at the end your time against the route at rifle speed and how far you were off it.</span></p>
 </div>
 <script>window.NEXUS_MAP3D = {{ boot|tojson }};</script>
+<script src="{{ url_for('static', filename='a11y3d.js') }}?v={{ app_version }}"></script>{# 5.69 #}
 <script src="{{ url_for('static', filename='map3d.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='motion.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='strat3d.js') }}?v={{ app_version }}"></script>

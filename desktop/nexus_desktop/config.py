@@ -37,6 +37,7 @@ class Settings:
     user: str = ""
     player_id: int = 0
     player_name: str = ""
+    player_picked: bool = False          # 5.69: picked by hand under This PC (else: the same player as the website)
     medal_dir: str = ""
     kovaaks_dir: str = ""
     put_playlists: bool = True

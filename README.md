@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.68.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.69.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -484,6 +484,11 @@ comms drill lets you call a real round out loud and checks your calls against wh
 callouts and strats to learn), a goal pool where everyone writes goals privately and the team sees them together
 without names, shared notes with replies on each opponent's page, team badges, and a part per team in the captain's
 Monday email.
+
+**Server and access (5.69):** `/vote` in Discord for map bans, the match screen and call cards offline on match
+day, spectators (read only), a diff for each strat version, a wait estimate for HenrikDev, one-click update with
+roll back (Settings › Update), colour-blind colours and bigger labels in the 3D views, and a two-way Google Calendar
+sync (Settings › Google Calendar for the OAuth client, then per team).
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can

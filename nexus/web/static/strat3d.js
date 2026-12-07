@@ -11,7 +11,8 @@
   const $ = id => document.getElementById(id);
   const T = s => (window.vcT ? window.vcT(s) : s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const COL = {us: '#2dd4bf', them: '#ff4655', you: '#f6d24a', smoke: '#c8d0dc', molly: '#ff8a3d', zone: '#a78bfa', wall: '#7dd3fc', mark: '#f2b84b', text: '#ffffff'};
+  const A11 = window.NX3D || {col: (n, f) => f, scale: 1};     // 5.69: colour-blind colours, bigger labels
+  const COL = {us: A11.col('us', '#2dd4bf'), them: A11.col('them', '#ff4655'), you: A11.col('you', '#f6d24a'), smoke: '#c8d0dc', molly: '#ff8a3d', zone: '#a78bfa', wall: '#7dd3fc', mark: '#f2b84b', text: '#ffffff'};
   const RUN = 5.4, HOLD = 1.2, MIN_MOVE = 1.2, FLY = 9, FAST = 3, LOOK = 0.0045, EYE = 1.6;
   const PER_M = (C.assets && C.assets.map && C.assets.map.m) || 7;
   const STEPS = (C.strat && C.strat.steps) || [];
@@ -182,7 +183,7 @@
   }
   function label(g, project, x, y, z, text, color, dpr, size) {
     const s = project(x, y, z); if (!s) return;
-    g.font = `700 ${(size || 13) * dpr}px system-ui, sans-serif`; g.textAlign = 'center';
+    g.font = `700 ${(size || 13) * dpr * A11.scale}px system-ui, sans-serif`; g.textAlign = 'center';
     g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(text, s.x, s.y);
     g.fillStyle = color || '#fff'; g.fillText(text, s.x, s.y);
   }
