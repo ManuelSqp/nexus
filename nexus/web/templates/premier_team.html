@@ -40,6 +40,11 @@
   <form method="post" action="{{ url_for('team_scout', tid=t.id) }}"><input type="hidden" name="id" value="{{ s.id }}"><button class="btn sm ghost">Scout again</button></form>
 </div>
 
+{% if s.roster_changes %}<section class="card" id="roster" style="margin-bottom:14px">{# 5.61 #}
+  <h2 style="margin-top:0">Roster changes</h2>
+  <ul class="small" style="margin:0">{% for c in s.roster_changes %}<li><b translate="no">{{ c.name }}</b> {{ 'joined' if c.kind == 'joined' else 'left' }} <span class="muted">{{ c.at }}</span></li>{% endfor %}</ul>
+  <p class="small muted" style="margin:6px 0 0">Seen when they're scouted again: a player in their newest match who never played for them, or one of theirs in none of their newest 3 matches.</p>
+</section>{% endif %}
 {% if h2h %}<section class="card" id="h2h" style="margin-bottom:14px">{# 5.55: you played them before #}
   <h2 style="margin-top:0">You played them before</h2>
   {% set w = h2h|selectattr('won')|list|length %}<p class="small" style="margin:0 0 6px"><b>{{ w }}–{{ h2h|length - w }}</b> <span class="muted">against them</span></p>

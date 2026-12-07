@@ -244,3 +244,39 @@ def timing(items: list[tuple[Match, str]]) -> dict:
             if rnd.plant:
                 plant.append(rnd.plant.t_round_ms / 1000)
     return {"first_fight_s": round(median(first)) if first else None, "plant_s": round(median(plant)) if plant else None}
+
+
+# ---------------------------------------------------------------- 5.61: who joined, who left
+CORE_GAMES = 3            # a player with this many games in the scouted matches belongs to the team
+GONE_AFTER = 3            # ... and is gone when he isn't in any of their newest this-many matches
+
+
+def roster(items: list[tuple[Match, str]]) -> dict:
+    """{puuid: {name, tag, games, last (the newest match he played, ISO)}} and the newest matches' lineups:
+    {"players": {...}, "recent": [[puuids of the newest match], …]} (newest first, GONE_AFTER of them)."""
+    items = sorted(items, key=lambda x: x[0].started_at or "", reverse=True)
+    players: dict[str, dict] = {}
+    for m, team in items:
+        for p in m.players_on(team):
+            e = players.setdefault(p.puuid, {"name": p.name, "tag": p.tag, "games": 0, "last": m.started_at or ""})
+            e["games"] += 1
+    return {"players": players, "recent": [sorted(p.puuid for p in m.players_on(team)) for m, team in items[:GONE_AFTER]]}
+
+
+def roster_changes(old: dict | None, new: dict, at: str = "") -> list[dict]:
+    """What changed since the last scouting: [{kind: joined | left, name, tag, at}]. joined: in their newest match
+    and never seen before; left: one of theirs (CORE_GAMES+ games) before, in none of their newest matches now."""
+    if not old or not old.get("players") or not new.get("recent"):
+        return []
+    out = []
+    seen = old["players"]
+    for pu in new["recent"][0]:
+        if pu not in seen:
+            p = new["players"].get(pu, {})
+            out.append({"kind": "joined", "name": p.get("name", "?"), "tag": p.get("tag", ""), "at": at})
+    if len(new["recent"]) >= GONE_AFTER:
+        recent = {pu for lineup in new["recent"] for pu in lineup}
+        for pu, p in seen.items():
+            if p.get("games", 0) >= CORE_GAMES and pu not in recent:
+                out.append({"kind": "left", "name": p.get("name", "?"), "tag": p.get("tag", ""), "at": at})
+    return out

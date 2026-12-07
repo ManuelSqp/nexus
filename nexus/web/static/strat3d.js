@@ -82,9 +82,11 @@
     S.end = times[times.length - 1] + HOLD * 2;
     for (const tr of tracks) {               // samples [t, x, y, z, yaw] for motion.js
       let y = null, yaw = 0;
+      tr.steps = [];
       for (let n = tr.from; n <= tr.to; n++) {
         const [x, z] = spot[tr.i][n];
         y = floor(x, z, y);
+        tr.steps.push({n, x, y, z});
         tr.pts.push([times[n], x, y, z, yaw]);
         const hold = n === tr.to ? (n + 1 < times.length ? times[n + 1] : S.end) : times[n] + HOLD;
         tr.pts.push([hold, x, y, z, yaw]);
@@ -115,6 +117,13 @@
       if ('x2' in i) { const [x2, z2] = toM(i.x2, i.y2); o.m2 = [x2, floor(x2, z2), z2]; }
       return o;
     }));
+    const ws = $('s3-walk');
+    if (ws) for (const tr of tracks) {
+      if (tr.c === 'them' || tr.steps.length < 2) continue;
+      const o = document.createElement('option');
+      o.value = String(tr.i); o.textContent = `${tr.agent}${tr.label ? ' · ' + tr.label : ''}`;
+      ws.appendChild(o);
+    }
     const sel = $('s3-cam');
     for (const tr of tracks) {
       const opt = document.createElement('option');
@@ -179,6 +188,7 @@
   }
   function draw(g, project, w, h, dpr) {
     if (!S.built) return;
+    if (P.on || P.res) drawWalk(g, project, dpr);
     for (const i of S.things[stepAt(S.t)] || []) {
       const c = colOf(i);
       if (i.t === 'pen' && i.mpts && i.mpts.length > 1) line(g, project, i.mpts, c, 4 * dpr, i.dash ? [10 * dpr, 8 * dpr] : null);
@@ -220,6 +230,7 @@
 
   // ------------------------------------------------------------------ time and camera
   function tick(dt) {
+    if (P.on) { walkTick(dt); ui(); return; }
     if (S.built && S.playing) {
       S.t += dt * S.speed;
       if (S.t >= S.end) { S.t = S.end; S.playing = false; syncPlay(); }
@@ -292,6 +303,7 @@
   const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '');
   document.addEventListener('keydown', e => {
     if (typing(e)) return;
+    if (P.on && FLY_KEYS.includes(e.code)) { e.preventDefault(); S.keys.add(e.code); return; }
     if (e.code === 'KeyP' || (e.code === 'Space' && S.follow !== null)) { e.preventDefault(); play(); return; }
     if (e.code === 'ArrowLeft') { e.preventDefault(); goStep(-1); return; }
     if (e.code === 'ArrowRight') { e.preventDefault(); goStep(1); return; }
@@ -307,6 +319,7 @@
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag.x = e.clientX; drag.y = e.clientY;
+    if (P.on) return;
     if (S.follow !== null) { freeFromFollow(); }
     S.cam.yaw += dx * LOOK; S.cam.pitch = Math.max(-1.55, Math.min(1.4, S.cam.pitch - dy * LOOK));
   });
@@ -329,6 +342,89 @@
   $('s3-cam').addEventListener('change', e => { S.follow = e.target.value === 'free' ? null : +e.target.value; });
   $('s3-steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { S.playing = false; syncPlay(); seek(S.times[+b.dataset.step] || 0); } });
 
+  // ------------------------------------------------------------------ 5.61: walk your route
+  // Pick your agent and walk his route yourself (WASD, Shift walks, the mouse looks; click to start, Esc stops): the
+  // others run theirs at the same time, the route is drawn on the floor, each step's spot is a ring. At the end: your
+  // time against the route at rifle speed (5.4 m/s), and how far you were off the drawn route (on average, at most).
+  const P = {on: false, tr: null, started: false, t: 0, next: 1, marks: [], dev: [], yaw: 0, pitch: 0, res: null, locked: false};
+  const YAW = 0.07 * Math.PI / 180;
+  const routeLen = tr => { let d = 0; for (let k = 1; k < tr.steps.length; k++) d += Math.hypot(tr.steps[k].x - tr.steps[k - 1].x, tr.steps[k].z - tr.steps[k - 1].z); return d; };
+  function offRoute(tr, x, z) {               // metres from the drawn route (straight lines between the step spots)
+    let best = Infinity;
+    for (let k = 1; k < tr.steps.length; k++) {
+      const a = tr.steps[k - 1], b = tr.steps[k], dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz;
+      const f = L ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L)) : 0;
+      best = Math.min(best, Math.hypot(a.x + dx * f - x, a.z + dz * f - z));
+    }
+    return best;
+  }
+  function walkStart() {
+    const tr = S.tracks[+$('s3-walk').value];
+    if (!tr || tr.steps.length < 2) return;
+    const a = tr.steps[0], b = tr.steps[1];
+    Object.assign(P, {on: true, tr, started: false, t: 0, next: 1, marks: [], dev: [], res: null,
+                      yaw: Math.atan2(b.x - a.x, -(b.z - a.z)), pitch: 0});
+    S.playing = false; syncPlay(); S.follow = tr.i; S.t = S.times[tr.from] || 0;
+    V.view({x: a.x, y: a.y, z: a.z, yaw: P.yaw, pitch: 0, fly: false, vy: 0, ground: true});
+    $('s3-walk-res').textContent = T('Click the view to start; Esc stops.');
+    lock();
+  }
+  async function lock() {
+    try { const p = cv.requestPointerLock(); if (p && p.then) await p; } catch (e) { /* a click on the view tries again */ }
+  }
+  function walkStop(msg) {
+    P.on = false; S.keys.clear(); S.follow = null; $('s3-cam').value = 'free';
+    if (document.pointerLockElement === cv) document.exitPointerLock();
+    if (msg) $('s3-walk-res').textContent = msg;
+  }
+  function walkTick(dt) {
+    const tr = P.tr;
+    P.locked = document.pointerLockElement === cv;
+    V.view({yaw: P.yaw, pitch: P.pitch, fly: false});
+    if (P.locked) V.step(dt, [...S.keys]);
+    const me = V.state().me, a = tr.steps[0];
+    if (!P.started && Math.hypot(me.x - a.x, me.z - a.z) > 0.3) P.started = true;
+    if (!P.started) return;
+    P.t += dt;
+    S.t = Math.min(S.end, (S.times[tr.from] || 0) + HOLD + P.t);          // the others run theirs meanwhile
+    P.dev.push(offRoute(tr, me.x, me.z));
+    const tg = tr.steps[P.next];
+    if (Math.hypot(me.x - tg.x, me.z - tg.z) < 1.5) {
+      P.marks.push(+P.t.toFixed(1));
+      P.next += 1;
+      if (P.next >= tr.steps.length) walkDone();
+    }
+    $('s3-walk-res').textContent = P.on ? `${T('Step')} ${P.next + 1}/${tr.steps.length} · ${P.t.toFixed(1)} s · ${T('off the route')} ${P.dev[P.dev.length - 1].toFixed(1)} m` : $('s3-walk-res').textContent;
+  }
+  function walkDone() {
+    const tr = P.tr, ideal = routeLen(tr) / RUN;
+    const avg = P.dev.reduce((s, x) => s + x, 0) / Math.max(1, P.dev.length), max = Math.max(0, ...P.dev);
+    P.res = {t: P.t, ideal, avg, max};
+    let best = null;
+    try { const k = 'nexus.strat3d.' + (C.edit_url || '') + '.' + tr.agent; best = +localStorage.getItem(k) || null;
+          if (!best || P.t < best) localStorage.setItem(k, String(P.t.toFixed(1))); } catch (e) {}
+    walkStop(`${T('Done')}: ${P.t.toFixed(1)} s (${T('the route at rifle speed')}: ${ideal.toFixed(1)} s) · ${T('off the route')}: ` +
+             `${avg.toFixed(1)} m ${T('on average')}, ${max.toFixed(1)} m ${T('at most')}` + (best ? ` · ${T('best so far')} ${Math.min(best, P.t).toFixed(1)} s` : ''));
+  }
+  function drawWalk(g, project, dpr) {
+    const tr = P.tr; if (!tr) return;
+    line(g, project, tr.steps.map(s => [s.x, s.y, s.z]), '#f6d24a', 5 * dpr, [12 * dpr, 8 * dpr]);
+    tr.steps.forEach((s, k) => {
+      const ring = [];
+      for (let a = 0; a <= 24; a++) ring.push([s.x + Math.cos(a / 24 * 2 * Math.PI) * 1.5, s.y, s.z + Math.sin(a / 24 * 2 * Math.PI) * 1.5]);
+      line(g, project, ring, k < P.next ? '#2dd4bf' : '#f6d24a', 3 * dpr);
+      label(g, project, s.x, s.y + 1.2, s.z, `${T('Step')} ${s.n + 1}`, k < P.next ? '#2dd4bf' : '#f6d24a', dpr, 12);
+    });
+  }
+  document.addEventListener('mousemove', e => {
+    if (!P.on || document.pointerLockElement !== cv) return;
+    const k = YAW * (+C.sens || 0.4);
+    P.yaw += e.movementX * k; P.pitch = Math.max(-1.55, Math.min(1.55, P.pitch - e.movementY * k));
+  });
+  cv.addEventListener('click', () => { if (P.on && document.pointerLockElement !== cv) lock(); });
+  document.addEventListener('pointerlockchange', () => { if (P.on && document.pointerLockElement !== cv) { S.keys.clear(); if (P.started) walkStop(T('Stopped.')); } });
+  if ($('s3-walk-go')) $('s3-walk-go').addEventListener('click', walkStart);
+
   const layer = {tick, draw, radar, models, objects,
                  ready: () => { if (!S.built) build(); if (!S.placed) { overview(); S.placed = true; } camera(); }};
   V.setLayer(layer);
@@ -336,5 +432,6 @@
   if (C.anims && V.anims) V.anims(C.anims);
   if (!STEPS.length) $('s3-cap').textContent = T('This strat has no steps yet.');
   window.nexusStrat3D = {state: () => ({t: S.t, end: S.end, step: stepAt(S.t), tracks: S.tracks.length, built: S.built, playing: S.playing}),
-                         seek, play, goStep, tracks: () => S.tracks.map(tr => ({agent: tr.agent, c: tr.c, pts: tr.pts.length}))};
+                         seek, play, goStep, tracks: () => S.tracks.map(tr => ({agent: tr.agent, c: tr.c, pts: tr.pts.length})),
+                         walk: () => ({on: P.on, next: P.next, t: P.t, res: P.res}), walkStart, press: c => S.keys.add(c), walkTick, offRoute: (i, x, z) => offRoute(S.tracks[i], x, z)};
 })();

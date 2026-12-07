@@ -69,3 +69,49 @@ def test_pages(app):  # noqa: F811 (fixture)
     r = c.post(f"/teams/{tid}/aimboard", data={"post": "1"}, follow_redirects=True).data.decode()
     assert "No Discord channel set" in r
     assert ds.read(store.data_dir / "teams" / str(tid) / "aimboard.json")["challenges"]
+
+
+def test_weekly_board_post_once_and_last_week(app, monkeypatch):
+    """5.61: the weekly post goes out once a week (the focus retries every hour, the board didn't wait), shows the week
+    that just ended, and nothing when nobody trained that week."""
+    import datetime as dt
+    import json as _json
+
+    from helpers import add_profile, setup_admin
+    from nexus.web import aimboard
+    c = setup_admin(app)
+    store = app.extensions["nexus"]["store"]
+    sr = app.extensions["nexus"]["stats"]
+    me = store.user_by_name("manuel")
+    pid = add_profile(c)
+    tid = store.create_team(me.id, "Peek")
+    store.update_team(tid, members=[{"pid": pid, "kind": "starter"}],
+                      discord={"focus_url": "https://discord.com/api/webhooks/1/abc"})
+    posts = []
+    monkeypatch.setattr(aimboard, "post", lambda url, content="", embeds=None, **k: posts.append(embeds))
+    weekly = app.extensions["nexus"]["weekly_job"]
+    import nexus.web.stats_views as sv
+    monkeypatch.setattr(sr, "submit_focus", lambda *a, **k: "x", raising=False)
+    last = dt.date.today() - dt.timedelta(days=7)
+    f = sr.games(pid).path.parent / "trainer.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        weekly(store.team(tid))
+    except Exception:
+        pass
+    assert posts == []                                          # nobody trained last week: nothing
+    from nexus.web.aim import _write
+    _write(f, {"runs": [{"s": "grid", "score": 50, "d": last.isoformat(), "t": 0, "sec": 300},
+                        {"s": "grid", "score": 99, "d": dt.date.today().isoformat(), "t": 0, "sec": 300}]})
+    store.set(f"aimboard_posted:{tid}", "")
+    for _ in range(3):                                           # tried again every hour: posted once
+        try:
+            weekly(store.team(tid))
+        except Exception:
+            pass
+    assert len(posts) == 1
+    e = posts[0][0]
+    from nexus.stats import aimweek as aw
+    assert e["title"] == f"Aim board · {aw.week_label(last)}" and "that week" in e["description"]
+    assert _json.dumps(e).count("99") == 0                        # this week's run isn't in last week's board
+    assert sv is not None

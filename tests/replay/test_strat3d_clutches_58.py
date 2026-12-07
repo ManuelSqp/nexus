@@ -162,3 +162,46 @@ def test_round_clips(app, synthetic):  # noqa: F811
     assert 'id="rv-clip"' in page and 'id="rv-clip-dl"' in page and "8 s before this moment" in page
     js = (STATIC / "replay.js").read_text()
     assert "MediaRecorder" in js and "captureStream" in js and "clipFrame()" in js and "CLIP_BEFORE = 8" in js
+
+
+@needs_node
+def test_walk_the_route_in_node():
+    """5.61: walk an agent's route yourself: the steps tick off as you reach them, then your time and how far off."""
+    harness = f"""
+    const fs = require('fs');
+    const els = {{}};
+    const mk = id => (els[id] = els[id] || {{id, textContent: '', innerHTML: '', value: id === 's3-walk' ? '0' : 'free', children: [],
+      classList: {{toggle() {{}}}}, addEventListener() {{}}, appendChild(c) {{ this.children.push(c); }}, setPointerCapture() {{}},
+      requestPointerLock() {{ global.document.pointerLockElement = this; }}}});
+    global.document = {{getElementById: mk, querySelectorAll: () => [], addEventListener() {{}}, createElement: () => ({{}}),
+                        pointerLockElement: null, exitPointerLock() {{ this.pointerLockElement = null; }}}};
+    global.window = global; global.addEventListener = () => {{}};
+    global.localStorage = {{getItem: () => null, setItem() {{}}}};
+    let layer = null;
+    const me = {{x: 0, y: 0, z: 0, yaw: 0, pitch: 0}};
+    global.nexusMap3D = {{floorAt: () => 0.5, setLayer: l => {{ layer = l; }}, setOpt() {{}}, map: () => null, anims() {{}},
+      view: o => Object.assign(me, o), state: () => ({{me}}),
+      step: (dt, ks) => {{ if (ks.includes('KeyW')) {{ me.x += Math.sin(me.yaw) * 5.4 * dt; me.z -= Math.cos(me.yaw) * 5.4 * dt; }} }}}};
+    eval(fs.readFileSync({json.dumps(str(STATIC / 'motion.js'))}, 'utf8'));
+    global.NEXUS_MAP3D = {{strat3d: true, assets: {{map: {{m: 10}}, agents: []}}, agents: {{}}, anims: null, edit_url: '/x',
+                         strat: {json.dumps(board())}}};
+    eval(fs.readFileSync({json.dumps(str(STATIC / 'strat3d.js'))}, 'utf8'));
+    layer.ready();
+    const S = nexusStrat3D;
+    S.walkStart();
+    const cv = els['m3-canvas']; global.document.pointerLockElement = cv;
+    const w0 = S.walk();
+    layer.tick(0.05);                                    // no key yet: nothing moved, no time
+    const w1 = S.walk();
+    S.press('KeyW');                                     // run straight at the next step (the route goes down the map)
+    for (let i = 0; i < 400 && S.walk().on; i++) layer.tick(0.05);
+    const out = {{start: w0, still: w1, end: S.walk(), off: S.offRoute(0, 13, 30), msg: els['s3-walk-res'].textContent}};
+    console.log(JSON.stringify(out));
+    """
+    got = json.loads(subprocess.run([NODE, "-e", harness], capture_output=True, text=True, timeout=30).stdout)
+    assert got["start"]["on"] and got["start"]["next"] == 1 and got["still"]["t"] == 0         # nothing moved: no time yet
+    res = got["end"]["res"]
+    assert not got["end"]["on"] and res and abs(res["ideal"] - 10.0) < 0.01                     # 54 m at 5.4 m/s
+    assert 9.0 < res["t"] < 10.1 and res["max"] < 0.01                                           # reached 1.5 m early, on the line
+    assert "Done" in got["msg"] and "off the route" in got["msg"]
+    assert abs(got["off"] - 3.0) < 1e-6                                                         # 3 m beside the route

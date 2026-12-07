@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.60.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.61.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -147,7 +147,9 @@ strats, lineups and the opponent for the match you're playing, with an Attack / 
 **buy call**: anyone taps *Won* or *Lost* after each round (and *we planted*), everyone's screen follows, and with the
 team's lowest credits typed in it says full buy, force or save, from the loss bonus (1900, 2400, 2900), the plant
 (300), the half and overtime. A finished report
-can be shared as a read-only link (on its page: *Make a share link*).
+can be shared as a read-only link (on its page: *Make a share link*). Since 5.61 links pasted into Discord show a
+preview: a public player card its main agent, K/D, ACS and record, shared strats their names and maps, a shared
+report its title (other pages only say "Nexus": Discord can't log in).
 
 **Habits and practice:** *Practice › Habits* tracks six habits that cost rounds game by game (gone, getting better,
 still there, getting worse) and checks whether the coach's tips worked. *Practice › Practice plan* makes the team's
@@ -552,7 +554,9 @@ to learn with a learning path that ticks itself from your games.
 to Discord before your matches: set days, time and minutes before), reviews of your Premier matches (every night,
 posted to #match-prep), and *Opponents*: every team in your division scouted in advance from its recent
 Premier matches, with a page per team (how to play them, players, comps per map) and a map veto for playoffs.
-The first division scout takes a few minutes (HenrikDev rate limit); after that it's quick and runs nightly.
+The first division scout takes a few minutes (HenrikDev rate limit); after that it's quick and runs nightly. A team
+that was scouted before and has a new player, or lost one of its regulars, shows it under *Roster changes* and the
+team gets a push (5.61, *Opponent rosters*).
 Since 4.78 each map on a team's page also has *How they play their rounds*, per buy (pistol, eco, force, full
 buy): on attack which site they plant, how fast (plant and first fight), and how they're set up at the first fight
 (stacked in one zone or spread out); on defense how they stand (players per zone) and how often they look for early
@@ -580,7 +584,9 @@ they're cast; drag the yellow handle to aim and stretch them (within the ability
 it to #match-prep. Shortcuts: `V` select, `A` arrow, `P` path, `W` wall, `T` text, `Del`, `Ctrl+D` copy,
 `Ctrl+Z` undo, `←`/`→` steps, `Ctrl`+wheel zoom. *3D* plays the steps on the 3D map: the agents run from one step
 to the next at running speed (so you see how long an execute takes), smokes, mollies and walls stand where you drew
-them; free camera or behind one agent.
+them; free camera or behind one agent. *Walk it* (5.61) lets you walk one agent's route yourself while the others run
+theirs: the route is drawn on the floor, and at the end you see your time against the route at rifle speed and how
+far off the route you were.
 
 **Discord.** Paste a webhook URL per channel (channel settings → Integrations → Webhooks → New Webhook):
 #match-prep gets the top 3 comps per map and the game plans (*Post to Discord* on the Game plans tab),

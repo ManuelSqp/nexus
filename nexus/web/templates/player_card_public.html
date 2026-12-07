@@ -1,4 +1,5 @@
 <!doctype html>{# 5.14: the public player card (no account needed) #}
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>{{ p.name }}#{{ p.tag }} · Nexus</title><style>body{font:15px/1.5 system-ui,sans-serif;background:#0f1117;margin:0;padding:24px}</style></head>
+<title>{{ p.name }}#{{ p.tag }} · Nexus</title>
+{{ og_meta(p.name ~ '#' ~ p.tag ~ ' · player card', og_text) }}<style>body{font:15px/1.5 system-ui,sans-serif;background:#0f1117;margin:0;padding:24px}</style></head>
 <body>{% include "_player_card_body.html" %}<p style="color:#7b8494;font-size:12px">From Nexus, the team's coaching app.</p></body></html>
