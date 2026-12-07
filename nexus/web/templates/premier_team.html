@@ -55,7 +55,9 @@
 {% if h2h %}<section class="card" id="h2h" style="margin-bottom:14px">{# 5.55: you played them before #}
   <h2 style="margin-top:0">You played them before</h2>
   {% set w = h2h|selectattr('won')|list|length %}<p class="small" style="margin:0 0 6px"><b>{{ w }}–{{ h2h|length - w }}</b> <span class="muted">against them</span></p>
-  <ul class="small" style="margin:0">{% for x in h2h %}<li><a href="{{ url_for('team_review_page', tid=t.id, match_id=x.match_id) }}"><b class="{{ 'good' if x.won else 'bad' }}">{{ 'Won' if x.won else 'Lost' }} {{ x.score }}</b></a> <span translate="no">{{ x.map }}</span> <span class="muted">{{ x.day }}</span></li>{% endfor %}</ul>
+  <ul class="small" style="margin:0">{% for x in h2h %}<li><a href="{{ url_for('team_review_page', tid=t.id, match_id=x.match_id) }}"><b class="{{ 'good' if x.won else 'bad' }}">{{ 'Won' if x.won else 'Lost' }} {{ x.score }}</b></a> <span translate="no">{{ x.map }}</span> <span class="muted">{{ x.day }}</span>
+    {# 5.73: the map you played against what the veto says now #}{% set ranked = v.rows|map(attribute='map')|list %}
+    {% if x.map == v.pick %}<span class="small muted">· the veto's pick</span>{% elif x.map in (v.bans or []) %}<span class="small {{ 'muted' if x.won else 'bad' }}">· a map the veto says to ban</span>{% elif x.map in ranked %}<span class="small muted">· #{{ ranked.index(x.map) + 1 }} of {{ ranked|length }} in the veto</span>{% endif %}</li>{% endfor %}</ul>
 </section>{% endif %}
 <div class="sgrid">
   <section class="card">

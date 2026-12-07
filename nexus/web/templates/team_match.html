@@ -130,6 +130,23 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
       <div id="md-ults" style="margin-top:6px"></div>
       <p class="small muted" style="margin:6px 0 0">Tap an agent when they use the ult. "Probably up" is a guess from the rounds since (about 1.4 points a round).</p>
     </section>
+    <section class="card" id="md-timeout">{# 5.73 #}
+      <h2>Timeout<button type="button" class="btn sm" id="md-to-btn" style="margin-left:auto">Show</button></h2>
+      <div id="md-to" hidden></div>
+    </section>
+    <section class="card" id="md-notes">
+      <h2>Round notes</h2>
+      <div class="row" style="gap:4px"><input type="text" id="md-note" maxlength="200" placeholder="note: their Jett always dashes A main" style="flex:1" aria-label="Round note">
+        <button type="button" class="btn sm" id="md-note-mic" hidden title="Say it">🎙</button><button type="button" class="btn sm primary" id="md-note-add">Add</button></div>
+      <div id="md-notelist" class="small" style="margin-top:6px"></div>
+      <p class="small muted" style="margin:4px 0 0">Saved to the round; they show on the review evening page.</p>
+    </section>
+    <section class="card" id="md-warm"><h2>Warmed up today</h2><div id="md-warmlist" class="small"></div></section>
+    {% if post %}<section class="card" id="md-post"><h2>Last match: {{ post.map }} {{ post.score }}</h2>
+      <table class="small" style="width:100%"><tr class="muted"><th></th><th>That match</th><th>Your average</th></tr>
+        {% for k, lab in (('first_death', 'Rounds you died first'), ('traded', 'Deaths traded (5 s)'), ('postplant', 'Won after planting')) %}
+        <tr><td>{{ lab }}</td><td style="text-align:center"><b>{{ post['last'][k] if post['last'][k] is not none else '–' }}{{ '%' if post['last'][k] is not none }}</b></td><td style="text-align:center">{{ post.avg[k] if post.avg[k] is not none else '–' }}{{ '%' if post.avg[k] is not none }}</td></tr>{% endfor %}</table>
+      {% for x in post.lines %}<p class="small" style="margin:4px 0 0">{{ x }}</p>{% endfor %}</section>{% endif %}
     <section class="card" id="md-half" hidden>
       <h2>Half-time<span id="md-halfscore" translate="no"></span></h2>
       <div id="md-halfbody"></div>
@@ -279,6 +296,9 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
       (ci['new'].length ? ` · ${T('new')}: ${ci['new'].map(esc).join(', ')}` : '');
     $('md-ults').innerHTML = d.ults.map(u => `<button type="button" class="btn sm ${u.up === 'yes' ? 'danger' : u.up === 'close' ? '' : 'ghost'}" data-ult="${esc(u.agent)}" title="${u.est}/${u.cost}">` +
       `${esc(u.agent)}: ${T(u.up === 'yes' ? 'probably up' : u.up === 'close' ? 'soon' : 'not yet')}</button>`).join(' ');
+    $('md-to').innerHTML = d.timeout ? `<p style="margin:0;font-size:20px" translate="no">${d.timeout.last.join(' ')}</p><p style="margin:6px 0 0;font-size:17px">${esc(T(d.timeout.say))}</p>` : `<p class="small muted">${T('Tap the rounds first.')}</p>`;
+    $('md-notelist').innerHTML = d.notes.slice().reverse().map(n => `<div>R${n.round} <b>${esc(n.by)}</b>: ${esc(n.text)}</div>`).join('');
+    $('md-warmlist').innerHTML = d.warm.map(w => `<span style="margin-right:10px">${w.done ? '✓' : '○'} <span translate="no">${esc(w.name)}</span></span>`).join('') || '–';
     const h = d.half;
     $('md-half').hidden = !h;
     if (h) {
@@ -297,6 +317,19 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
     } finally { mdBusy = false; }
   };
   $('md-ready').addEventListener('click', () => md({act: 'ready'}));
+  $('md-to-btn').addEventListener('click', () => { const x = $('md-to'); x.hidden = !x.hidden; $('md-to-btn').textContent = T(x.hidden ? 'Show' : 'Hide'); });
+  const addNote = () => { const v = $('md-note').value.trim().replace(/^note:?\s*/i, ''); if (v) { md({act: 'note', text: v}); $('md-note').value = ''; } };
+  $('md-note-add').addEventListener('click', addNote);
+  $('md-note').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addNote(); } });
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {                                                // 5.73: say "note: …"
+    const mic = $('md-note-mic'); mic.hidden = false;
+    mic.addEventListener('click', () => {
+      const r = new SR(); r.lang = document.documentElement.lang === 'de' ? 'de-CH' : 'en-US';
+      r.onresult = e => { $('md-note').value = e.results[0][0].transcript; addNote(); };
+      r.start();
+    });
+  }
   $('md-caller').addEventListener('change', e => md({act: 'caller', half: +($('md-round').textContent.replace(/\D/g, '') || 1) <= 12 ? 1 : 2, pid: e.target.value ? +e.target.value : null}));
   document.querySelectorAll('[data-pick]').forEach(s => s.addEventListener('change', () => md({act: 'comp', agents: [...document.querySelectorAll('[data-pick]')].map(x => x.value).filter(Boolean)})));
   $('md-ults').addEventListener('click', e => { const b = e.target.closest('[data-ult]'); if (b) md({act: 'ult', agent: b.dataset.ult}); });
