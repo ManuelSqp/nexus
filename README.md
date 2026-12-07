@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.45.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.46.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -686,6 +686,9 @@ so coaching them can fail.
 - **Who's online** (5.42): the menu shows *● 3 online* for everyone; a click lists who, with the teams you share.
   Online means Nexus is open and in front in the last 5 minutes. *Account › Show others when I'm online* (on by
   default) hides you from the list; you still see the others.
+- **Online in the team** (5.46): every team page shows the team's people (and who they play as) with a green dot when
+  they're online. With someone else online, *Review now?* sends them a notification and posts on the team's Discord
+  (the weekly-focus webhook), at most every 5 minutes.
 - **Storage by account and team** (5.38, *Overview › Disk*, admins): who uses the space, the biggest first. *Download
   my data* (Account) also has your aim routines, keys and sandbox and what you shared by code since 5.38.
 

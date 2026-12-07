@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.46.0
+- **Who of the team is online.** Every team page now shows the team's people under the title (with the player they play
+  as), green when they're online. Someone who hides being online (Account) shows as offline.
+- **Review now?** With a teammate online, the button next to them sends everyone online a notification ("Adv wants to
+  review together") that opens the review evening, and posts the same on the team's Discord (the weekly-focus webhook).
+  At most once every 5 minutes per team.
+
 ## 5.45.0
 - **Search the comms.** The comms page has a search over every transcript of the team: e.g. `b main` finds each line with
   both words, `"one down"` keeps words together; case and accents don't matter (`uber` finds *über*). Each hit shows the

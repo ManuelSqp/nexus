@@ -12,6 +12,8 @@
     {% set sy = t.sync_info %}{% if sy.nightly %}<span class="muted small" title="{% if sy.last_at %}last automatic sync {{ sy.last_at|epoch }}{% else %}hasn't run yet{% endif %}">Syncs every night at {{ '%02d' % sy.hour|int }}:00</span>{% endif %}
   </div>{% endif %}
 </div>
+{# 5.46: who of the team is online, and "Review now?" (web/online.py) #}
+<div class="team-online" id="team-online" data-tid="{{ t.id }}" hidden></div>
 {% if premier_status and premier_status.status in ('queued', 'running', 'error') %}
 <div class="card" style="margin-top:12px" data-key="premier:{{ t.id }}" data-state="{{ premier_status.status }}">
   <span class="pill {{ 'running' if premier_status.status != 'error' else 'error' }}">{{ 'loading Premier team' if premier_status.status != 'error' else 'Premier lookup failed' }}</span>
