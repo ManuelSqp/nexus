@@ -1254,7 +1254,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                 if same:
                     results[mid] = sum(same) / len(same)
         return render_template("team_checkin.html", t=t, tab="checkin", matches=matches, names=names, me=me, who=who,
-                               mood=ck.mood_results(data, results),
+                               mood=ck.mood_results(data, results), mood_weeks=ck.weekly(data),       # 5.72
                                as_pid=as_pid, igl=igl, min_votes=ck.MIN_VOTES, scale=ck.SCALE, queues=QUEUE_TABS,
                                open_id=request.args.get("m", ""), premier_status=sr.status(f"premier:{tid}"))
 
@@ -1366,6 +1366,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_gcal(app, store, get_team)
     from .scrimboard import register as register_scrimboard      # 5.71: the scrim finder on this server
     register_scrimboard(app, store, get_team, KNOWN_MAPS)
+    from .subpool import register as register_subpool            # 5.72: the substitute pool on this server
+    register_subpool(app, store, sr)
     from .teamtogether import register as register_together      # 5.68: welcome tour, goal pool, notes per opponent
     register_together(app, store, sr, get_team)
     from .player_views import register as register_player

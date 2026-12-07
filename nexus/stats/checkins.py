@@ -206,3 +206,36 @@ def habits(data: dict, match_ids: list[str] | None = None, limit: int = 12) -> l
         else:
             seen[k] = [h, 1]
     return [(h, n) for h, n in sorted(seen.values(), key=lambda x: -x[1])][:limit]
+
+
+# ---------------------------------------------------------------- 5.72: the team's mood over the weeks
+def weekly(data: dict, weeks: int = 8, now: float | None = None) -> list[dict]:
+    """The team's average mood and comms per week (by when the check-ins were given), oldest first:
+    [{week (Monday ISO), mood, comms, n}] for the last `weeks` weeks that have answers."""
+    import datetime as _dt
+    now_d = _dt.datetime.fromtimestamp(now or time.time()).date()
+    start = now_d - _dt.timedelta(days=now_d.weekday() + 7 * (weeks - 1))
+    by: dict[str, dict] = {}
+    for answers in data.values():
+        for a in answers.values():
+            d = _dt.datetime.fromtimestamp(a.get("at") or 0).date()
+            if d < start:
+                continue
+            wk = (d - _dt.timedelta(days=d.weekday())).isoformat()
+            e = by.setdefault(wk, {"mood": [], "comms": []})
+            if a.get("mood"):
+                e["mood"].append(a["mood"])
+            if a.get("comms"):
+                e["comms"].append(a["comms"])
+    out = []
+    for wk in sorted(by):
+        e = by[wk]
+        out.append({"week": wk, "mood": round(sum(e["mood"]) / len(e["mood"]), 1) if e["mood"] else None,
+                    "comms": round(sum(e["comms"]) / len(e["comms"]), 1) if e["comms"] else None, "n": len(e["mood"])})
+    return out
+
+
+def mood_dropping(weeks: list[dict], min_n: int = 2) -> bool:
+    """The mood went down two weeks in a row (3 weeks with enough answers, each lower than the one before)."""
+    ws = [w for w in weeks if w["mood"] is not None and w["n"] >= min_n][-3:]
+    return len(ws) == 3 and ws[0]["mood"] > ws[1]["mood"] > ws[2]["mood"]

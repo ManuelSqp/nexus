@@ -3,7 +3,7 @@
 {% block content %}
 <div class="pagehead"><div><div class="crumbs">Admin</div><h1>Settings</h1><div class="ctx">Server-wide settings, shared by all users. Only admins see this page. Nexus {{ app_version }}</div></div></div>
 <nav class="setnav" aria-label="Settings sections">
-  <a href="#henrik">Match data</a><a href="#ollama">Local model</a><a href="#claude">Claude</a><a href="#search">Web search</a><a href="#replays">Replay files</a><a href="#video">Video</a><a href="#comprules">Comp rules</a><a href="#pros">Pros &amp; videos</a><a href="#server">Server</a><a href="#backup">Backups</a><a href="{{ url_for('settings_update') }}">Update</a><a href="{{ url_for('settings_google') }}">Google Calendar</a>
+  <a href="#henrik">Match data</a><a href="#ollama">Local model</a><a href="#claude">Claude</a><a href="#search">Web search</a><a href="#replays">Replay files</a><a href="#video">Video</a><a href="#comprules">Comp rules</a><a href="#pros">Pros &amp; videos</a><a href="#server">Server</a><a href="#backup">Backups</a><a href="{{ url_for('settings_update') }}">Update</a><a href="{{ url_for('settings_google') }}">Google Calendar</a><a href="{{ url_for('settings_demo') }}">Demo</a>
 </nav>
 <style>
 .setnav{position:sticky;top:0;z-index:5;display:flex;gap:4px;flex-wrap:wrap;padding:8px 0 10px;margin-bottom:6px;background:var(--bg)}

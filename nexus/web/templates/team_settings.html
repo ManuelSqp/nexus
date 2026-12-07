@@ -104,6 +104,11 @@
 </form>
 
 {# 4.98: the Discord app for this team: buttons and slash commands #}
+{% if g.team_is_owner %}{# 5.72: move the team to another Nexus server #}
+<section class="card" id="export" style="margin-top:22px"><h2 style="margin-top:0">Move to another Nexus</h2>
+  <p class="small muted" style="margin-top:-4px">One file with the players (by Riot ID), strats, lineups, scrims, check-ins and notes per opponent. Import it on the other server under Teams. Discord and Google aren't in it: connect them again there.</p>
+  <a class="btn sm" href="{{ url_for('team_export', tid=t.id) }}">Export the team</a></section>
+{% endif %}
 {# 5.69: two-way Google Calendar sync (web/gcal.py) #}
 {% set gi = t.sync_info.gcal %}
 <section class="card" id="gcal" style="margin-top:22px">

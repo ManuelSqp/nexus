@@ -80,6 +80,28 @@ def register(app, store) -> None:
         finally:
             _busy.release()
 
+    @app.route("/settings/demo", methods=["GET", "POST"])
+    def settings_demo():
+        """5.72: a demo team with sample data (nexus/demo.py), and taking it away again."""
+        import json as _json
+        from .. import demo
+        if not g.user.is_admin:
+            abort(403)
+        try:
+            cur = _json.loads(store.get("demo") or "{}")
+        except ValueError:
+            cur = {}
+        if request.method == "POST":
+            if request.form.get("act") == "create" and not cur.get("tid"):
+                tid = demo.create(store, app.extensions["nexus"]["stats"], g.user.id)
+                flash("Demo team made: it's in your teams. Remove it here when you're done.", "ok")
+                return redirect(url_for("team", tid=tid))
+            if request.form.get("act") == "remove":
+                demo.remove(store)
+                flash("Demo removed.", "ok")
+            return redirect(url_for("settings_demo"))
+        return render_template("settings_demo.html", cur=cur)
+
     @app.route("/settings/update", methods=["GET", "POST"])
     def settings_update():
         if not g.user.is_admin:

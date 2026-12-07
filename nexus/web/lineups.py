@@ -137,7 +137,62 @@ def register(app, store, get_team, known_maps: list[str]) -> None:
         return render_template("team_lineups.html", t=t, tab="strats", maps=maps, sel=sel, counts=counts, groups=groups,
                                agents_with=sorted({r["agent"] for r in rows}), agent=agent, side=side, abilities=ab,
                                sides=SIDES, sites=SITES, premier_status=None, suggested=suggestions(t, sel, rows),
-                               map_img=url_for("map_image", name=sel) if sel else "")
+                               map_img=url_for("map_image", name=sel) if sel else "",
+                               checks=checks_view(t), mates=[(u.id, u.label) for u in team_users(t) if u.id != g.user.id])
+
+    # ---------------------------------------------------------------- 5.72: "check my lineup"
+    def team_users(t) -> list:
+        return [u for u in store.users() if not u.disabled and (u.id == t.owner_id or store.has_team_access(t.id, u.id))]
+
+    def checks_view(t) -> dict:
+        """{lid: [check]} and the ones waiting for you."""
+        out: dict = {"by_lid": {}, "for_me": []}
+        for c in t.sync_info.get("lineup_checks") or []:
+            out["by_lid"].setdefault(c["lid"], []).append(c)
+            if c["to"] == g.user.id and c["status"] == "asked":
+                out["for_me"].append(c)
+        return out
+
+    @app.post("/teams/<int:tid>/lineups/<int:lid>/check")
+    def lineup_check(tid: int, lid: int):
+        """Ask a teammate to try your lineup in a custom game, or answer: it works / it doesn't (with a line)."""
+        import secrets as _secrets
+        import time as _time
+        from . import push
+        t = get_team(tid)
+        r = store.lineup(lid)
+        if r is None or r["team_id"] != tid:
+            abort(404)
+        info = t.sync_info
+        cs = list(info.get("lineup_checks") or [])
+        act = request.form.get("act")
+        if act == "ask":
+            try:
+                to = int(request.form.get("to", ""))
+            except ValueError:
+                abort(400)
+            if to == g.user.id or to not in {u.id for u in team_users(t)}:
+                abort(400)
+            cs = [c for c in cs if not (c["lid"] == lid and c["to"] == to)][-199:]
+            cs.append({"id": _secrets.token_hex(4), "lid": lid, "title": r["title"], "map": r["map"], "from": g.user.id,
+                       "from_name": g.user.label, "to": to,
+                       "to_name": next((u.label for u in team_users(t) if u.id == to), ""), "status": "asked", "note": "", "at": _time.time()})
+            push.send(store, to, f"{g.user.label} asks you to check a lineup", f"{r['map']}: {r['title']}",
+                      url=url_for("team_lineups", tid=tid, map=r["map"]) + "#checks", tag=f"lc-{lid}", kind="strats")
+            flash("Asked: they get a notification.", "ok")
+        elif act in ("works", "broken"):
+            c = next((c for c in cs if c["id"] == request.form.get("id") and c["lid"] == lid and c["to"] == g.user.id), None)
+            if c is None:
+                abort(404)
+            c.update(status=act, note=request.form.get("note", "").strip()[:200], by_name=g.user.label, done=_time.time())
+            push.send(store, c["from"], f"{r['title']}: " + ("it works" if act == "works" else "it doesn't work"),
+                      c["note"] or f"{g.user.label} tried it.", url=url_for("team_lineups", tid=tid, map=r["map"]), tag=f"lc-{lid}",
+                      kind="strats")
+        else:
+            abort(400)
+        info["lineup_checks"] = cs
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_lineups", tid=tid, map=r["map"]) + "#checks")
 
     def suggestions(t, sel: str, rows: list[dict]) -> list[dict]:
         """4.20: lineups your team already throws again and again (replay files), not in the library yet."""

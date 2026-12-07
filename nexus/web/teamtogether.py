@@ -116,6 +116,104 @@ def register(app, store, sr, get_team) -> None:
         return render_template("team_goals.html", t=t, tab="goals", pool=gp.pool(items), mine=gp.mine(items, g.user.id),
                                writers=len({x.get("uid") for x in items}), page_title="Goals")
 
+    # ------------------------------------------------------------------ 5.72: export and import a team
+    @app.get("/teams/<int:tid>/export")
+    def team_export(tid: int):
+        from .. import __version__
+        from ..stats import teamexport as tx
+        t = get_team(tid, owner_only=True)
+        riot = {}
+        for m in t.member_list:
+            p = store.profile(m["pid"])
+            if p:
+                riot[m["pid"]] = f"{p.name}#{p.tag}"
+        strats = [s for x in store.strats(tid) if (s := store.strat(x["id"]))]
+        files = {f: _read(tdir(tid) / f, None) for f in tx.FILES}
+        data = tx.pack({"name": t.name, "maps": t.map_list, "meta": t.meta, "queue": t.queue, "premier": t.premier_info,
+                        "comp_method": t.comp_method, "sync": t.sync_info}, t.member_list, riot, strats, store.lineups(tid),
+                       {k: v for k, v in files.items() if v is not None}, __version__)
+        r = app.response_class(json.dumps(data, ensure_ascii=False), mimetype="application/json")
+        safe = "".join(c for c in t.name if c.isalnum() or c in "-_ ")[:40].strip().replace(" ", "-") or "team"
+        r.headers["Content-Disposition"] = f'attachment; filename="nexus-team-{safe}.json"'
+        return r
+
+    @app.post("/teams/import")
+    def team_import_file():
+        from ..stats import teamexport as tx
+        f = request.files.get("file")
+        try:
+            d = json.loads((f.read(20 * 1024 * 1024 + 1) if f else b"").decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            d = None
+        err = tx.check(d)
+        if err:
+            flash(err, "error")
+            return redirect(url_for("teams"))
+        tm = d["team"]
+        tid = store.create_team(g.user.id, str(tm["name"]).strip()[:60])
+        mine = {f"{p.name}#{p.tag}".lower(): p.id for p in store.profiles(g.user.id)}
+        pid_of, members = {}, []
+        for m in d.get("members") or []:
+            rid = tx.split_riot(m.get("riot_id"))
+            if rid is None:
+                continue
+            key = f"{rid[0]}#{rid[1]}".lower()
+            pid = mine.get(key) or store.create_profile(g.user.id, rid[0], rid[1])
+            mine[key] = pid
+            pid_of[str(m.get("riot_id"))] = pid
+            members.append({**{k: v for k, v in m.items() if k != "riot_id"}, "pid": pid})
+        sync = {k: v for k, v in (tm.get("sync") or {}).items() if k not in tx.SYNC_DROP}
+        extra = {"queue": str(tm["queue"])[:20]} if tm.get("queue") else {}
+        if tm.get("comp_method") in ("rules", "stats"):
+            extra["comp_method"] = tm["comp_method"]
+        store.update_team(tid, members=members, maps=[x for x in tm.get("maps") or [] if isinstance(x, str)][:12],
+                          meta=str(tm.get("meta") or ""), sync=sync,
+                          premier=tm.get("premier") if isinstance(tm.get("premier"), dict) else {}, **extra)
+        for s in (d.get("strats") or [])[:tx.MAX_STRATS]:
+            if isinstance(s, dict) and s.get("map") and s.get("name"):
+                store.create_strat(tid, g.user.id, str(s["map"])[:24], str(s.get("side") or "attack")[:10], str(s["name"]),
+                                   s.get("data") if isinstance(s.get("data"), dict) else {})
+        for x in (d.get("lineups") or [])[:tx.MAX_LINEUPS]:
+            if isinstance(x, dict) and x.get("map") and x.get("agent") and x.get("title"):
+                store.add_lineup(tid, g.user.id, **{k: str(x.get(k) or "")[:500] for k in ("map", "agent", "ability", "side", "site", "title", "url", "notes")})
+        files = d.get("files") or {}
+        ck = files.get("checkins.json")
+        if isinstance(ck, dict):
+            files["checkins.json"] = {mid: {str(pid_of[r]): a for r, a in ans.items() if r in pid_of} for mid, ans in ck.items() if isinstance(ans, dict)}
+        for name in tx.FILES:
+            if name in files and isinstance(files[name], (dict, list)):
+                _write(tdir(tid) / name, files[name])
+        flash(f"Team imported: {len(members)} players, {len(d.get('strats') or [])} strats, {len(d.get('lineups') or [])} lineups. "
+              "Connect Discord and Google again under Team settings.", "ok")
+        return redirect(url_for("team_settings", tid=tid))
+
+    # ------------------------------------------------------------------ 5.72: the mood going down
+    def mood_tick(now: float | None = None) -> list[int]:
+        """Once a week at most: a gentle note to the team's owner when the check-ins' mood fell two weeks in a row."""
+        import datetime as _dt
+        from . import push
+        from ..stats import checkins as ck
+        now = now or time.time()
+        wk = _dt.date.fromtimestamp(now).isocalendar()[:2]
+        done = []
+        for t in store.all_teams():
+            info = t.sync_info
+            if info.get("mood_alert") == list(wk):
+                continue
+            weeks = ck.weekly(ck.load(sr.team_dir(t.id)), now=now)
+            if not ck.mood_dropping(weeks):
+                continue
+            ms = [w["mood"] for w in weeks if w["mood"] is not None][-3:]
+            push.send(store, t.owner_id, f"{t.name}: the mood is going down",
+                      f"The check-ins' mood went {' → '.join(str(m) for m in ms)} over three weeks. Maybe talk about it, or take a lighter week.",
+                      url=f"/teams/{t.id}/checkin#mood-trend", tag=f"mood-{t.id}", kind="checkin")
+            info["mood_alert"] = list(wk)
+            store.update_team(t.id, sync=info)
+            done.append(t.id)
+        return done
+    ext.setdefault("ticks", []).append(mood_tick)
+    ext["mood_tick"] = mood_tick
+
     # ------------------------------------------------------------------ notes per opponent (32)
     def notes_file(tid: int) -> Path:
         return tdir(tid) / "opponent_notes.json"

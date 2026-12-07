@@ -25,6 +25,14 @@
 {% block content %}
 {% include "_team_head.html" %}
 <div class="subtabs maptabs" role="navigation" aria-label="Map">{% for mp in maps %}<a class="{{ 'on' if mp == sel }}" href="{{ url_for('team_lineups', tid=t.id, map=mp) }}">{{ mp }}{% if counts.get(mp) %}<span class="n">{{ counts[mp] }}</span>{% endif %}</a>{% endfor %}</div>
+{% if checks.for_me %}{# 5.72: lineups teammates asked you to check #}
+<section class="card" id="checks" style="margin-bottom:12px"><h2 style="margin-top:0">Check these lineups</h2>
+  {% for c in checks.for_me %}<form method="post" action="{{ url_for('lineup_check', tid=t.id, lid=c.lid) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0">
+    <input type="hidden" name="id" value="{{ c.id }}"><span><b>{{ c['map'] }}: {{ c.title }}</b> <span class="muted small">from {{ c.from_name }}</span></span>
+    <input type="text" name="note" maxlength="200" placeholder="What's off? (optional)" aria-label="Note">
+    <button class="btn sm primary" name="act" value="works">It works</button><button class="btn sm" name="act" value="broken">It doesn't</button></form>{% endfor %}
+  <p class="small muted" style="margin:4px 0 0">Try it in a custom game, then say how it went.</p></section>
+{% endif %}
 <div class="lgrid">
   <section class="card">
     <div class="row between"><h2 style="margin:0">{{ sel }} lineups <a class="btn sm ghost" href="{{ url_for('team_lineup_quiz', tid=t.id, map=sel) }}">Quiz</a>{# 5.71 #}</h2>
@@ -59,6 +67,9 @@
             <span class="tags">{% if r.ability %}<span>{{ r.ability }}</span>{% endif %}{% if r.side %}<span>{{ r.side }}</span>{% endif %}{% if r.site %}<span>{{ r.site }}</span>{% endif %}</span>
             {% if r.notes %}<span class="small">{{ r.notes }}</span>{% endif %}
             <span class="m">by {{ r.author or 'someone' }}</span>
+            {% for c in checks.by_lid.get(r.id, []) %}<span class="small {{ 'ok' if c.status == 'works' else 'err' if c.status == 'broken' else 'muted' }}">{{ {'asked': 'Asked ' ~ (c.to_name or 'a teammate') ~ ' to check', 'works': '✓ works (' ~ c.by_name ~ ')', 'broken': '✗ ' ~ c.by_name ~ ': ' ~ (c.note or 'doesn\'t work')}[c.status] }}</span>{% endfor %}
+            {% if mates %}<form method="post" action="{{ url_for('lineup_check', tid=t.id, lid=r.id) }}" class="row" style="gap:4px"><input type="hidden" name="act" value="ask">
+              <select name="to" aria-label="Who checks it">{% for uid, name in mates %}<option value="{{ uid }}">{{ name }}</option>{% endfor %}</select><button class="btn sm ghost">Check my lineup</button></form>{% endif %}{# 5.72 #}
             {% if r.can_delete %}<form method="post" action="{{ url_for('lineup_delete', tid=t.id, lid=r.id) }}" onsubmit="return confirm('Delete this lineup?')"><button class="btn sm ghost danger">Delete</button></form>{% endif %}
           </div>
         </div>{% endfor %}</div></div>
