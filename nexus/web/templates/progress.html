@@ -92,7 +92,8 @@
     {% for title, items, tip in (("Game in the session", when.by_game, "A session = games with less than 75 minutes between them."),
                                  ("After losses", when.after_losses, "Win rate of the next game in the same session."),
                                  ("Time of day", when.by_time, "Server time: morning 05–12, afternoon 12–18, evening 18–22, late 22–05."),
-                                 ("Weekday", when.by_day, "A game before 05:00 counts for the day before.")) %}
+                                 ("Weekday", when.by_day, "A game before 05:00 counts for the day before."))
+                                + ((("Sleep the night before", when.by_sleep, "From the hours you log on Practice › Today (5.71)."),) if when.by_sleep else ()) %}
     <div class="wbox"><h3 tabindex="0" data-tip="{{ tip }}">{{ title }}</h3>
       {% for b in items %}<div class="wrow {{ 'early' if b.confidence == 'early sign' }}" tabindex="0" data-tip="{{ b.games }} games, {{ (b.wr|pct) }} won, ACS {{ b.acs|round|int }} ({{ b.confidence }})">
         <span class="wl">{{ b.label }}</span><span class="wbar"><i style="width:{{ ((b.wr or 0) * 100)|round|int }}%;background:{{ 'var(--win)' if b.wr >= when.overall.wr + 0.05 else ('var(--red)' if b.wr <= when.overall.wr - 0.05 else 'var(--blue)') }}"></i></span>

@@ -241,6 +241,27 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                                ins=res, names=names, trends=trends, grips=tr.GRIPS, days=ai.DAYS, n_runs=len(runs),
                                effect=effect, te=te, changes=changes[:8])
 
+    @app.route("/profiles/<int:pid>/strafe", methods=["GET", "POST"])
+    def strafe_drill(pid: int):
+        """5.71: the counter-strafe drill (stats/strafe.py); a session's summary is kept in aim.json "strafe"."""
+        from ..stats import strafe as sf
+        p, can_edit = view_profile(pid)
+        if request.method == "POST":
+            if not can_save(p, can_edit):
+                abort(403)
+            shots = sf.clean((request.get_json(silent=True) or {}).get("shots") or [])
+            if len(shots) < 5:
+                abort(400)
+            s = sf.summary(shots)
+            with _lock:
+                a = _read(aim_path(pid), {})
+                a["strafe"] = (a.get("strafe") or [])[-(sf.MAX_KEEP - 1):] + [{**s, "t": int(time.time()), "d": date.today().isoformat()}]
+                _write(aim_path(pid), a)
+            return jsonify(ok=True, **s)
+        hist = (_read(aim_path(pid), {}).get("strafe") or [])[-10:]
+        return render_template("strafe.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), hist=hist[::-1],
+                               shots=sf.SHOTS, accurate=sf.ACCURATE, slow=sf.SLOW_MS)
+
     @app.get("/profiles/<int:pid>/gear")
     def gear_check(pid: int):
         p, can_edit = view_profile(pid)

@@ -165,3 +165,30 @@ def break_nudge(rows: list[dict], now: datetime | None = None) -> dict | None:
     else:
         out["text"] = f"{losses} losses in a row tonight ({len(cur)} games). A short break before the next one?"
     return out
+
+
+# ---------------------------------------------------------------- 5.71: sleep (opt-in, Practice › Today)
+SLEEP_BINS = (("short", "under 6 h", 0, 6), ("mid", "6–7½ h", 6, 7.5), ("long", "7½ h or more", 7.5, 24))
+
+
+def play_day(r: dict) -> str | None:
+    """The day a game counts for (a game before 05:00 counts for the evening before): ISO date."""
+    d = _local(r)
+    return (d - timedelta(hours=5)).date().isoformat() if d else None
+
+
+def by_sleep(rows: list[dict], sleep: dict[str, float]) -> list[dict] | None:
+    """Your games by how long you slept the night before (the hours you logged for that day). None below 10 games
+    with a logged night."""
+    rows = [r for r in rows if r.get("won") is not None]
+    bins: dict[str, list[dict]] = {k: [] for k, *_ in SLEEP_BINS}
+    for r in rows:
+        h = sleep.get(play_day(r) or "")
+        if h is None:
+            continue
+        for k, _lab, a, b in SLEEP_BINS:
+            if a <= h < b:
+                bins[k].append(r)
+    if sum(len(v) for v in bins.values()) < 10:
+        return None
+    return [{"key": k, "label": lab, **_bucket(bins[k])} for k, lab, *_ in SLEEP_BINS if bins[k]]

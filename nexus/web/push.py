@@ -31,6 +31,7 @@ KINDS = {"report": ("Report ready", "When a coaching report you started is done 
          "break": ("Take a break?", "When tonight's games end on 2 losses or more in a row (after your games load)."),  # 5.57
          "roster": ("Opponent rosters", "When a team you scouted has a new player or lost one (after scouting them again)."),
          "maps": ("Map pool", "When maps leave or join the pool (a new act): what's on the old ones, what the new one needs."),
+         "scrims": ("Scrim finder", "When a team asks for your scrim, or accepts yours (Find a scrim)."),   # 5.71
          "checkin": ("After a match", "A 2-minute check-in after a team match: who called, comms, mood, the worst habit."),   # 5.70
          "admin": ("Server problems", "Admins: when a health check turns red (server errors, failed reports, backups, the API key).")}
 

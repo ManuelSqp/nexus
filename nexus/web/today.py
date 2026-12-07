@@ -2,7 +2,9 @@
 when the team plays this week, the quiz, this week's focus, and the way to every practice tool."""
 from __future__ import annotations
 
-from flask import g, render_template, url_for
+from datetime import date as dt_date
+
+from flask import abort, g, redirect, render_template, request, url_for
 
 from ..stats import aimweek as aw
 from .aim import _read
@@ -45,5 +47,37 @@ def register(app, store, sr, view_profile) -> None:
                 if pl.get("for") in (0, pid) and "playlist_url" in ext:
                     url, n = ext["playlist_url"](pid, pl.get("items") or [])
                     lists.append({"name": pl.get("name"), "team": t.name, "by": pl.get("by", ""), "url": url, "n": n})
+        from .. import docstore
+        wl = docstore.read(sr.games(pid).path.parent / "wellness.json", {}) or {}         # 5.71: the opt-in sleep log
+        sleep = {"on": bool(wl.get("on")), "today": (wl.get("sleep") or {}).get(dt_date.today().isoformat())}
         return render_template("today.html", p=p, active_pid=pid, week=week, warm=warm, prep=prep, quiz_n=quiz_n, own=own,
-                               tools=tools, can_edit=can_edit, streak=st, playlists=lists)
+                               tools=tools, can_edit=can_edit, streak=st, playlists=lists, sleep=sleep)
+
+    @app.post("/profiles/<int:pid>/today/sleep")
+    def today_sleep(pid: int):
+        """5.71: log last night's sleep (opt-in): Progress shows your games by the sleep before them."""
+        from .. import docstore
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        path = sr.games(pid).path.parent / "wellness.json"
+        wl = docstore.read(path, {}) or {}
+        act = request.form.get("act")
+        if act in ("on", "off"):
+            wl["on"] = act == "on"
+            if act == "off":
+                wl["sleep"] = {}                       # off: forget what was logged
+        elif act == "log" and wl.get("on"):
+            try:
+                h = float(request.form.get("hours", "").replace(",", "."))
+            except ValueError:
+                abort(400)
+            if not 0 <= h <= 16:
+                abort(400)
+            sl = dict(wl.get("sleep") or {})
+            sl[dt_date.today().isoformat()] = round(h, 1)
+            wl["sleep"] = dict(sorted(sl.items())[-400:])
+        else:
+            abort(400)
+        docstore.write(path, wl)
+        return redirect(url_for("today", pid=pid) + "#sleep")

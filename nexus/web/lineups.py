@@ -44,6 +44,31 @@ def clip_info(url: str) -> dict | None:
 
 
 def register(app, store, get_team, known_maps: list[str]) -> None:
+    @app.route("/teams/<int:tid>/lineups/quiz", methods=["GET", "POST"])
+    def team_lineup_quiz(tid: int):
+        """5.71: which of your lineups is this? (stats/lineupquiz.py)"""
+        from ..stats import lineupquiz as lq
+        t = get_team(tid)
+        m = request.values.get("map") or None
+        rows = []
+        for r in store.lineups(t.id, m):
+            c = clip_info(r["url"]) if r.get("url") else None
+            rows.append({**r, "thumb": c["thumb"] if c else None})
+        result = None
+        if request.method == "POST":
+            try:
+                qid, pick = int(request.form.get("q", "")), int(request.form.get("pick", ""))
+            except ValueError:
+                abort(400)
+            right = next((r for r in rows if r["id"] == qid), None)
+            if right is None:
+                abort(404)
+            result = {"ok": pick == qid, "right": right["title"], "site": right.get("site", ""), "url": right.get("url", "")}
+        q = lq.question(rows, map_name=m)
+        maps = sorted({r["map"] for r in rows if r.get("thumb")})
+        return render_template("lineup_quiz.html", t=t, tab="lineups", q=q, result=result, maps=maps, sel=m or "",
+                               page_title="Lineup quiz")
+
     cache_dir = store.data_dir / "cache"
     agents_reg = AgentRegistry(cache_dir)
 

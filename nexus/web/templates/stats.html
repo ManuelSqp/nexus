@@ -191,9 +191,23 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
     </svg>
     <p class="small muted" style="margin:6px 0 0"><span style="color:var(--red)">●</span> where you died · <span style="color:var(--win)">●</span> where you got kills. Bigger = more often; hover for the numbers. Placed at the callout where it happened.</p>
   </div>
+  {% if heat_month %}{% set hmn = heat_month %}{# 5.71: this month against last month #}
+  <div class="heat" id="heat-month" style="margin-top:14px">
+    <h3 style="margin:0 0 6px">This month against last month <span class="muted small" style="font-weight:400">· {{ hmn.this_games }} and {{ hmn.last_games }} games</span></h3>
+    <div class="grid2">{% for x, head in ((hmn.last, 'The 30 days before'), (hmn['this'], 'The last 30 days')) %}<div>
+      <div class="small muted">{{ head }}</div>
+      {% if x %}<svg class="heatsvg" viewBox="0 0 1000 1000" role="img" aria-label="{{ head }}: where you die on {{ detail.map }}">
+        <image href="{{ x.img }}" x="0" y="0" width="1000" height="1000" opacity=".55" preserveAspectRatio="none"></image>
+        {% for p in x.points %}{% set d = p.d_attack + p.d_defense %}{% if d %}<g><title>{{ p.label }}: {{ d }} deaths</title>
+          <circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (8 + 34 * (d / x.top) ** 0.5)|round(1) }}" fill="#ff4655" fill-opacity=".5" stroke="#ff4655" stroke-width="2"></circle></g>{% endif %}{% endfor %}
+      </svg>{% endif %}</div>{% endfor %}</div>
+    {% for lst, head in ((hmn.more, 'Dying more often'), (hmn.less, 'Dying less often')) %}{% if lst %}
+    <p class="small" style="margin:6px 0 0"><b>{{ head }}:</b> {% for c in lst %}{{ c.label }} ({{ c.side }}) {{ c.before }} → {{ c.now }} a game{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}{% endfor %}
+  </div>
+  {% endif %}
   <script>(function () { document.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-hs]').forEach(x => { x.classList.toggle('primary', x === b); x.classList.toggle('ghost', x !== b); });
-    document.querySelectorAll('.heatsvg > g').forEach(g => g.style.display = g.classList.contains('hs-' + b.dataset.hs) ? '' : 'none'); }); })();</script>
+    document.querySelectorAll('.heatsvg > g[class^="hs-"]').forEach(g => g.style.display = g.classList.contains('hs-' + b.dataset.hs) ? '' : 'none'); }); })();</script>
   {% endif %}
   <div id="tips" style="margin-top:18px">
     <div class="row between"><h2 style="margin:0">Coach tips for {{ detail.map }}</h2>
