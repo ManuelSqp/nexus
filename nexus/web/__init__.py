@@ -414,6 +414,17 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             if request.endpoint in PUBLIC_ENDPOINTS:
                 return None
             return jsonify(error="Log in again in the app (the key was removed or the password changed)."), 401
+        if request.path.startswith("/api/v1/"):
+            # 5.48: personal access tokens (Authorization: Bearer nx_...): read only, never the browser session
+            if request.method not in ("GET", "HEAD"):
+                return jsonify(error="Access tokens can only read."), 405
+            auth = request.headers.get("Authorization", "")
+            u = store.api_token_user(auth[7:].strip()) if auth.startswith("Bearer ") else None
+            if u is None:
+                return jsonify(error="A valid access token is needed (Account › Access tokens)."), 401
+            g.user, g.api_token = u, True
+            g.lang = u.ui["lang"]
+            return None
         uid = session.get("uid")
         if uid:
             u = store.user(uid)
@@ -665,7 +676,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                                passkey_n=len(app.extensions["nexus"]["passkeys_of"](g.user.id)),
                                my_profiles=store.profiles(g.user.id),
                                push_on={k: wants(g.user, k) for k in KINDS}, push_devices=len(store.push_subs(g.user.id)), usage=usage, vod_root=vod_root(g.user), styles=STYLES, animations=ANIMATIONS,
-                               devices=store.devices(g.user.id))
+                               devices=store.devices(g.user.id), api_tokens=store.api_tokens(g.user.id),   # 5.48
+                               api_max=store.API_TOKENS_MAX)
 
     @app.post("/account/devices/<int:device_id>/delete")
     def device_delete(device_id: int):
@@ -1697,6 +1709,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
 
     @app.errorhandler(404)
     def not_found(_):
+        if request.path.startswith("/api/v1/"):              # 5.48: scripts get JSON
+            return jsonify(error="Not found."), 404
         return render_template("error.html", error_page=True, code=404, msg="Not found."), 404
 
     @app.errorhandler(500)
@@ -1729,6 +1743,10 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_security(app, store, admin_required)           # 5.8: the security log, two-factor for admins
     from .online import register as register_online
     register_online(app, store)                              # 5.42: who's online
+    from .apitokens import register as register_apitokens
+    register_apitokens(app, store)                           # 5.48: personal access tokens (read only)
+    from .teamlog import register as register_teamlog
+    register_teamlog(app, store, app.extensions["nexus"]["get_team"])   # 5.48: the team's history
     from .security import install_headers
     install_headers(app)                                     # 5.39: security headers on every answer
     from .quality import register as register_quality       # 5.11: label matches, score the coach

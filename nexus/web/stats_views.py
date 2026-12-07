@@ -73,6 +73,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         abort(404)
 
     app.extensions["nexus"]["view_profile"] = view_profile      # 4.40: the Replay files page (replays.py)
+    app.extensions["nexus"]["get_team"] = get_team              # 5.48: the team's history (teamlog.py)
 
     @app.template_filter("pct")
     def pct(v) -> str:

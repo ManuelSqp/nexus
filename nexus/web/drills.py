@@ -14,6 +14,7 @@ tracking, clear a site); the spots come from the fights in all replays of the ma
 you stand), played as drills (/profiles/<pid>/aim/custom/<id>); stats/myspots.py keeps them."""
 from __future__ import annotations
 
+import datetime
 import logging
 import re
 import threading
@@ -206,7 +207,7 @@ def register(app, store, sr, view_profile) -> None:
                                goals=goals, goal_ideas=goal_ideas, goal_fmt=dg.fmt,
                                match_teams=match_teams(p), prep=prep_maps(p),
                                range_roles=dr.RANGE_ROLES, range_secs=dr.RANGE_SECS, range_bots=dr.RANGE_BOTS,
-                               sidearms=dr.SIDEARMS)
+                               sidearms=dr.SIDEARMS, daily=daily_board(p))
 
     @app.get("/api/profiles/<int:pid>/aim/drills")
     def aim_drills_api(pid: int):
@@ -746,13 +747,46 @@ def register(app, store, sr, view_profile) -> None:
         name = real_map(map_name)
         if name is None:
             abort(404)
-        o = dr.range_opts(request.args)
-        did = dr.range_id(name)
+        return range_page(p, can_edit, name, dr.range_opts(request.args), dr.range_id(name), "Practice range")
+
+    @app.get("/profiles/<int:pid>/aim/daily")
+    def aim_daily(pid: int):
+        """5.47: today's range challenge: the day's map, the same settings and random numbers for everyone."""
+        p, can_edit = view_profile(pid)
+        dy = dr.daily(map_matches(), datetime.date.today())
+        if dy is None:
+            flash("No map with a 3D view yet: the daily challenge needs replay files of a map first.", "error")
+            return redirect(url_for("aim_maps", pid=pid) + "#am-range")
+        return range_page(p, can_edit, dy["map"], dict(dr.DAILY), dy["id"], "Today's range challenge", seed=dy["seed"])
+
+    def daily_board(p) -> dict | None:
+        """5.47: today's challenge and the best session of each of your players and your teams' players today."""
+        dy = dr.daily(map_matches(), datetime.date.today())
+        if dy is None:
+            return None
+        pids = {x.id for x in store.profiles(g.user.id)}
+        for t in store.teams_for_user(g.user.id):
+            pids |= {m.get("pid") for m in t.member_list if m.get("pid") and m.get("kind") != "removed"}
+        start = datetime.datetime.combine(datetime.date.today(), datetime.time()).timestamp()
+        rows = []
+        for q in pids:
+            pr = store.profile(q)
+            if pr is None:
+                continue
+            runs = [r for r in dr.read_runs(stats_dir(q)).get(dy["id"], []) if r.get("at", 0) >= start]
+            sc = dr.daily_score(runs)
+            if sc:
+                rows.append({**sc, "name": pr.name, "you": q == p.id})
+        rows.sort(key=lambda x: (-x["kills"], x["deaths"], x["ttk"] or 99))
+        return {**dy, "rows": rows, "url": url_for("aim_daily", pid=p.id)}
+
+    def range_page(p, can_edit: bool, name: str, o: dict, did: str, title: str, seed: int | None = None):
+        pid = p.id
         runs = dr.read_runs(stats_dir(pid)).get(did, [])
-        title = "Practice range"
         sk = o["skill"]
         opts = {"reps": 1, "bots": o["bots"], "roles": o["roles"], "secs": o["secs"], "foes": o["bots"], "skill": sk,
-                "skill_name": dr.SKILLS[sk][0] if sk else "", "react": dr.SKILLS[sk][1] if sk else 0.3, "diff": "medium"}
+                "skill_name": dr.SKILLS[sk][0] if sk else "", "react": dr.SKILLS[sk][1] if sk else 0.3, "diff": "medium",
+                "strict": o.get("strict", False), **({"seed": seed} if seed else {})}
         boot = drill_boot(pid, name, "range", did, title, opts, o["gun"], can_edit, runs,
                           {"sidearm": dr.gun(o["side"]), "start": None, "list": url_for("aim_maps", pid=pid) + "#am-range",
                            "history": dr.summary(runs, "range"),

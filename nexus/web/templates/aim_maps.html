@@ -58,6 +58,19 @@
     <button class="btn primary">Start the range</button>
   </form>
 </section>
+{# 5.47: the daily range challenge: the same map, settings and enemies for everyone today #}
+{% if daily %}
+<section class="card am-warm" id="am-daily">
+  <div><b>Today's range challenge</b> <b class="pill" translate="no">{{ daily.map }}</b> <span class="muted small">Everyone gets the same map and the same enemies today: one minute with the Vandal, three at once, and they shoot back (Gold). Your best session counts.</span></div>
+  <p class="row" style="gap:8px;margin:8px 0"><a class="btn primary" href="{{ daily.url }}">Play today's challenge</a></p>
+  {% if daily.rows %}
+  <table class="small" aria-label="Today's challenge: your players and your teams">
+    <thead><tr><th>#</th><th>Player</th><th>Kills</th><th>Deaths</th><th>Median time to kill</th></tr></thead>
+    <tbody>{% for r in daily.rows %}<tr><td>{{ loop.index }}</td><td><span translate="no">{{ r.name }}</span>{% if r.you %} <span class="you">you</span>{% endif %}</td><td>{{ r.kills }}</td><td>{{ r.deaths }}</td><td>{{ '%.2f s'|format(r.ttk) if r.ttk is not none else '–' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted small">Nobody from your teams played it yet today.</p>{% endif %}
+</section>
+{% endif %}
 {% endif %}
 
 {% if week and week.total %}

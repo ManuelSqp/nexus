@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.46.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.48.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -133,7 +133,8 @@ or player page picks it for you. Below, each entry is a topic; its pages are tab
 (Today, Aim, Game sense, Ask the coach), *Team practice* (Practice, Review) and *Roster & setup* (Team, Player &
 playbook). **Today** is the player's practice for the day in order: warm-up, map prep for this week's map, a skill to
 train, the quiz, and this week's focus. Ctrl+K searches everything. *Home* shows what's up today. The look (10 styles,
-light or dark, menu on the left or at the top, centred or full width) is under Account.
+light or dark, menu on the left or at the top, centred or full width) is under Account; the moon button switches
+between dark, light and *like your system* (since 5.48: follows the system's light or dark mode).
 
 **Deutsch / English:** every user picks the interface language under Account › Look & feel (the login page
 follows the browser, or the switch above the form). Menus, pages, messages, notifications and, per team, the
@@ -325,6 +326,13 @@ uploads them, so the recording is picked already on the match's coach page. You 
 website; the app then gets its own key for that PC (*Account › Nexus app for Windows* lists and removes them).
 Install it with `nexus-setup.exe` from the releases; it has the same version as Nexus and updates itself.
 Uploaded clips no report used are deleted after 14 days (`companion_keep_days`).
+
+**Access tokens (5.48):** *Account › Access tokens* makes read-only keys for your own scripts (Home Assistant, a stream
+overlay, …). A script sends `Authorization: Bearer nx_…` and gets JSON from `GET /api/v1/me` (your players and teams),
+`/api/v1/teams/<id>/next-match` (map, time, who's in), `/api/v1/players/<id>/report` (the newest report) and
+`/api/v1/players/<id>/aim` (your drills this week). A token can't change anything, is shown once, and stops working
+when you change your password. **Team history (5.48):** *Team › History* lists who changed the strat book, the
+playbook, the roster and roles, or the team's settings, and when (roster changes by the nightly Premier sync too).
 
 ### What's in a report
 
@@ -905,6 +913,9 @@ gun is on 1 and your sidearm on 2. You get kills, time to kill, accuracy, headsh
 map like the other drills. Since 5.35 the enemies can also jiggle, crouch or jump peek and swing late; *Strict
 stopping* makes a hit while you still move do nothing (counter-strafe first); the minimap marks your kills (green) and
 deaths (red), and the results say where (by callout) and how far your crosshair was off each enemy when he showed up.
+Since 5.47 the results replay the session from above (your path, the enemies, your kills and deaths; play or scrub),
+and *Today's range challenge* gives everyone the same map, settings and enemies for the day, with a table of your
+players' and teammates' best session today.
 **Your own spots (5.20)** can be shared with a code since 5.25 (*Creator › Share*), and your aim routines since 5.36
 (*Practice › Aim*: *Share* on one of yours in the library; a friend types the code under *A routine from a friend* and
 gets a copy; *Stop sharing* ends it).

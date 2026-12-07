@@ -17,11 +17,11 @@ def test_settings():
 
 def test_script():
     js = JS.read_text()
-    for x in ("const late = role === 'late' ? 1 + Math.random() * 1.5 : 0;",
+    for x in ("const late = role === 'late' ? 1 + rnd() * 1.5 : 0;",
               "peekPath(P, role === 'peek' || role === 'late' ? 'wide' : role, at + late)",
               "if (hit && RANGE && O.strict && sp > ACCURATE) { hit = null; S.range.moving = (S.range.moving || 0) + 1; }",
-              "S.range.marks.push({k: 'kill', x: p[0], z: p[2], at: zoneOf(p[0], p[1], p[2])});",
-              "S.range.marks.push({k: 'death', x: S.me.x, z: S.me.z, at: zoneOf(S.me.x, S.me.y, S.me.z)});",
+              "S.range.marks.push({k: 'kill', x: p[0], z: p[2], at: zoneOf(p[0], p[1], p[2]), t: S.t});",
+              "S.range.marks.push({k: 'death', x: S.me.x, z: S.me.z, at: zoneOf(S.me.x, S.me.y, S.me.z), t: S.t});",
               "if (RANGE && S.range) {                   // 5.35: your kills (green) and deaths (red) on the minimap",
               "'postplant', 'range'].includes(MODE)", "function rangePlaces(k)"):
         assert x in js, x

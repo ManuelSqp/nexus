@@ -4,6 +4,26 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.48.0
+- **Like your system.** The moon button now switches between dark, light and *like your system*, which follows your
+  computer's or phone's light or dark mode (also when it changes in the evening). Each device keeps its own choice.
+- **Access tokens.** *Account › Access tokens* makes read-only keys for your own scripts (Home Assistant, a stream
+  overlay, …): your players and teams, a team's next match (map, time, who's in), a player's newest report and their
+  drills this week, as JSON under `/api/v1/`. A token is shown once, can't change anything, and stops when you change
+  your password.
+- **Team history.** *Team › History* lists who changed the strat book (new, edited, renamed, deleted strats, the
+  strats of the week, …), the playbook, the roster (joined, left, starter or sub: also by the nightly Premier sync)
+  and roles, and the team's settings and access, with the time. Filter by kind.
+
+## 5.47.0
+- **Today's range challenge.** *Aim on maps* has a daily challenge: one minute on the day's map with the Vandal, three
+  enemies at once who shoot back. Everyone gets the same map and the same enemies (the n-th enemy of the day comes from
+  the same random numbers for everyone), and the table shows the best session today of your players and your teammates
+  (kills, then deaths, then time to kill).
+- **The range session from above.** After a practice-range session, the results replay it from above: where you went
+  and looked, the enemies, your kills and deaths, played 4× as fast or scrubbed with the slider.
+- Fix: *Strict stopping* on the practice range (5.35) now really reaches the range (the setting was dropped on the way).
+
 ## 5.46.0
 - **Who of the team is online.** Every team page now shows the team's people under the title (with the player they play
   as), green when they're online. Someone who hides being online (Account) shows as offline.

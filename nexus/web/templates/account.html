@@ -239,6 +239,25 @@
   {% else %}<p class="muted small">No device is logged in.</p>{% endif %}
 </section>
 
+<section class="card" id="tokens">{# 5.48 #}
+  <h2>Access tokens</h2>
+  <p class="small muted" style="max-width:80ch;margin:-4px 0 12px">A key for your own scripts, like Home Assistant or a stream overlay: it can
+    only read (your players, your teams' next match, your newest report, your drills this week), never change anything. The
+    token is shown once; changing your password stops every token.</p>
+  {% if api_tokens %}
+  <div class="tablewrap"><table><thead><tr><th>Name</th><th>Made</th><th>Last used</th><th></th></tr></thead><tbody>
+  {% for t in api_tokens %}<tr><td translate="no">{{ t.name }}{% if not t.valid %} <span class="small" style="color:var(--amber)">stopped (password changed)</span>{% endif %}</td>
+    <td>{{ t.created_at|localtime }}</td><td>{{ t.last_used|localtime if t.last_used else '–' }}</td>
+    <td style="text-align:right"><form method="post" action="{{ url_for('api_token_delete', token_id=t.id) }}" data-q="Delete this access token? Scripts using it stop working." onsubmit="return confirm(this.dataset.q)"><button class="btn sm ghost">Delete</button></form></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="muted small">No access token yet.</p>{% endif %}
+  {% if api_tokens|length < api_max %}
+  <form method="post" action="{{ url_for('api_token_add') }}" class="row" style="gap:8px;align-items:end;margin-top:10px">
+    <label class="small" style="display:flex;flex-direction:column;gap:3px">Name<input name="name" maxlength="60" placeholder="Home Assistant" required></label>
+    <button class="btn sm primary">Make a token</button>
+  </form>{% endif %}
+</section>
+
 <section class="card" id="delete">{# 5.24 #}
   <h2>Delete my account</h2>
   <p class="small muted" style="max-width:80ch;margin:-4px 0 12px">Deletes your account with your players, reports, clips and everything else
