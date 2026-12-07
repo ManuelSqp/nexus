@@ -187,4 +187,12 @@
     <label class="small"><input type="checkbox" name="lineup" value="1"> lineups</label>
     <button class="btn sm">Add the playlist</button></form>{% endif %}
 </section>
+{# 5.75: who knows the callouts fastest #}
+{% if callout_board %}
+<section class="card" id="callout-board" style="margin-top:14px">
+  <h2 style="margin-top:0">Callout speed <span class="muted small">best score in the callouts quiz (fast right answers score more)</span></h2>
+  <div class="grid2">{% for b in callout_board %}<div><b>{{ b['map'] }}</b>
+    <table class="small" style="width:100%">{% for r in b['rows'] %}<tr><td>{{ loop.index }}. <span translate="no">{{ r.name }}</span></td><td style="text-align:right"><b>{{ r.best }}</b></td><td class="muted" style="text-align:right">{{ (r.ms / 1000)|round(1) ~ ' s' if r.ms else '' }}</td></tr>{% endfor %}</table></div>{% endfor %}</div>
+</section>
+{% endif %}
 {% endblock %}

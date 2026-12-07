@@ -74,6 +74,7 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
     <div id="sb-histbox" hidden></div></span>
   <button class="btn sm" id="sb-png" title="Download this step as a picture">PNG</button>
   <a class="btn sm" href="{{ url_for('strat_3d', tid=t.id, sid=s.id) }}" title="The steps on the 3D map: agents walk from step to step at running speed">3D</a>
+  <a class="btn sm" href="{{ url_for('strat_rehearse', tid=t.id, sid=s.id) }}" title="Say your moves step by step, against the clock">Rehearse</a>{# 5.75 #}
   {% if t.discord_info.prep_url or t.discord_info.focus_url %}<button class="btn sm" id="sb-discord" title="Post this step to #match-prep">Post to Discord</button>{% endif %}
 </div>
 <div class="sb">

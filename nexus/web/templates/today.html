@@ -30,6 +30,12 @@
   <a class="btn sm ghost" href="{{ url_for('month_report', pid=p.id) }}">Monthly report</a>
 </section>
 {% endif %}
+{% if aim_targets %}{# 5.75: today's aim targets #}
+<section class="card small" id="aim-targets" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:15px">Today's targets</h3>
+  {% for x in aim_targets %}<div class="row between" style="padding:2px 0"><span>{{ x.name }}</span>
+    <span><b>{{ x.target }}</b> <span class="muted">· usually {{ x.usual }} · {{ {'up': 'in form ↑', 'down': 'a harder day: your usual is enough', 'steady': 'steady'}[x.form] }}</span></span></div>{% endfor %}
+  <p class="muted" style="margin:4px 0 0">From your last {{ 10 }} runs of each; the trainer is under <a href="{{ url_for('trainer', pid=p.id) }}">Aim trainer</a>.</p></section>
+{% endif %}
 {% if can_edit %}{# 5.71: the opt-in sleep log #}
 <section class="card small" id="sleep" style="margin-top:12px">
   {% if sleep.on %}<form method="post" action="{{ url_for('today_sleep', pid=p.id) }}" class="row" style="gap:6px;align-items:center;flex-wrap:wrap">

@@ -427,6 +427,50 @@
   cv.addEventListener('click', () => { if (P.on && document.pointerLockElement !== cv) lock(); });
   document.addEventListener('pointerlockchange', () => { if (P.on && document.pointerLockElement !== cv) { S.keys.clear(); if (P.started) walkStop(T('Stopped.')); } });
   if ($('s3-walk-go')) $('s3-walk-go').addEventListener('click', walkStart);
+  // 5.75: the utility timing drill: the strat plays at 1×; press U (or the button) when your agent's utility should go
+  // out. Each press counts for the nearest of his utility moments (the step where it first shows), early or late.
+  const TD = {on: false, targets: [], presses: [], agent: '', watch: null};
+  function utilMoments(agent) {
+    const out = [], seen = new Set();
+    STEPS.forEach((s, n) => (s.items || []).forEach(i => {
+      if (i.t === 'agent' || i.a !== agent || (i.c || 'us') !== 'us') return;
+      const key = i.id || `${i.t}:${Math.round(i.x * 50)}:${Math.round(i.y * 50)}`;
+      if (seen.has(key)) return;
+      seen.add(key); out.push({t: S.times[n] || 0, what: i.t, step: n});
+    }));
+    return out;
+  }
+  function timingStart() {
+    const tr = S.tracks[+$('s3-walk').value];
+    if (!tr) return;
+    const targets = utilMoments(tr.agent);
+    if (!targets.length) { $('s3-walk-res').textContent = T('This agent has no utility in the strat.'); return; }
+    Object.assign(TD, {on: true, targets, presses: [], agent: tr.agent});
+    S.t = 0; S.speed = 1; S.playing = true; syncPlay();
+    clearInterval(TD.watch); TD.watch = setInterval(() => { if (TD.on && !S.playing) timingEnd(); }, 250);   // only while it runs
+    $('s3-walk-res').textContent = `${T('Press U when')} ${tr.agent} ${T('throws')} (${targets.length})`;
+  }
+  function timingPress() {
+    if (!TD.on) return;
+    TD.presses.push(S.t);
+    $('s3-walk-res').textContent = `${T('Pressed at')} ${S.t.toFixed(1)} s`;
+  }
+  function timingEnd() {
+    if (!TD.on) return;
+    TD.on = false; clearInterval(TD.watch);
+    const left = TD.targets.map(x => ({...x, hit: null}));
+    for (const p of TD.presses) {
+      let best = null;
+      for (const x of left) if (x.hit == null && (best == null || Math.abs(x.t - p) < Math.abs(best.t - p))) best = x;
+      if (best) best.hit = p;
+    }
+    const errs = left.filter(x => x.hit != null).map(x => x.hit - x.t);
+    const ok = errs.filter(e => Math.abs(e) <= 1.5).length;
+    $('s3-walk-res').textContent = `${T('Timing')}: ${ok}/${left.length} ${T('within 1.5 s')}` +
+      left.map(x => x.hit == null ? ` · ${T(x.what)}: ${T('missed')}` : ` · ${T(x.what)}: ${(x.hit - x.t) >= 0 ? '+' : ''}${(x.hit - x.t).toFixed(1)} s`).join('');
+  }
+  document.addEventListener('keydown', e => { if (TD.on && e.key.toLowerCase() === 'u' && !e.target.closest('input, select, textarea')) { e.preventDefault(); timingPress(); } });
+  if ($('s3-time-go')) $('s3-time-go').addEventListener('click', () => TD.on ? timingPress() : timingStart());
   // 5.62: the team's table: each one's best walk of each route (time, and how far off the route; off counts double)
   function showWalks(d) {
     const box = $('s3-walks'); if (!box || !d || !d.table) return;

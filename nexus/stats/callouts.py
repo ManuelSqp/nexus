@@ -119,3 +119,21 @@ def weights(data: dict, map_name: str, pts: list[dict]) -> dict[str, float]:
 def weak(data: dict, map_name: str) -> list[str]:
     """The callouts you get wrong at least a third of the time (asked at least twice)."""
     return sorted(lb for lb, (w, n) in data.get("miss", {}).get(map_name, {}).items() if n >= 2 and w / n >= 1 / 3)
+
+
+# ---------------------------------------------------------------- 5.75: the team's callout table
+def board(players: list[tuple[str, dict]], maps: list[str]) -> list[dict]:
+    """players: [(name, callouts data)]. Per map of the pool: each player's best score and fastest average answer
+    (right answers, ms), best first. [{map, rows: [{name, best, ms, rounds}]}]"""
+    out = []
+    for m in maps:
+        rows = []
+        for name, d in players:
+            rs = [r for r in d.get("runs") or [] if r.get("map") == m]
+            if not rs:
+                continue
+            ms = [r["ms"] for r in rs if r.get("ms")]
+            rows.append({"name": name, "best": max(r.get("score", 0) for r in rs), "ms": min(ms) if ms else None, "rounds": len(rs)})
+        if rows:
+            out.append({"map": m, "rows": sorted(rows, key=lambda r: -r["best"])})
+    return out

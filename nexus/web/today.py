@@ -48,10 +48,14 @@ def register(app, store, sr, view_profile) -> None:
                     url, n = ext["playlist_url"](pid, pl.get("items") or [])
                     lists.append({"name": pl.get("name"), "team": t.name, "by": pl.get("by", ""), "url": url, "n": n})
         from .. import docstore
+        from ..stats import aimtarget
+        from ..stats import trainer as _tr
+        aim_targets = aimtarget.targets(_read(sr.games(pid).path.parent / "trainer.json", {}).get("runs") or [],
+                                        {k: v["name"] for k, v in _tr.SCENARIOS.items()})          # 5.75
         wl = docstore.read(sr.games(pid).path.parent / "wellness.json", {}) or {}         # 5.71: the opt-in sleep log
         sleep = {"on": bool(wl.get("on")), "today": (wl.get("sleep") or {}).get(dt_date.today().isoformat())}
         return render_template("today.html", p=p, active_pid=pid, week=week, warm=warm, prep=prep, quiz_n=quiz_n, own=own,
-                               tools=tools, can_edit=can_edit, streak=st, playlists=lists, sleep=sleep)
+                               tools=tools, can_edit=can_edit, streak=st, playlists=lists, sleep=sleep, aim_targets=aim_targets)
 
     @app.post("/profiles/<int:pid>/today/sleep")
     def today_sleep(pid: int):
