@@ -93,6 +93,44 @@ def register(app, store, get_team) -> None:
             data["flags"] = db.EPHEMERAL
         return jsonify(type=kind, data=data)
 
+    def vote_msg(t, team_id: str) -> dict:
+        pj = ext["premier"]
+        info = (pj.scout_index(t.id).get("teams") or {}).get(team_id) or {}
+        votes = ((t.sync_info.get("veto_votes") or {}).get(team_id) or {}).get("votes") or {}
+        pool = list(t.map_list) or sorted({m for m in (info.get("maps") or {})})
+        bans: dict[str, int] = {}
+        for v in votes.values():
+            for m in v.get("bans") or []:
+                bans[m] = bans.get(m, 0) + 1
+        link = site() + url_for("team_scouted", tid=t.id, team_id=team_id) + "#veto"
+        return db.vote_message(t.id, team_id, f"{info.get('name', '?')}#{info.get('tag', '')}", pool, bans, len(votes), link)
+
+    def vote_press(t, inter: dict):
+        """5.69: a ban button of /vote: saved as that player's veto vote (the same as on the opponent's page)."""
+        v = db.parse_vote((inter.get("data") or {}).get("custom_id"))
+        if v is None or v[0] != t.id:
+            return reply("That button isn't from this team.", private=True)
+        _tid, team_id, m = v
+        members, _rows = ext["avail_members"](t)
+        me = next((x for x in members if str(x.get("discord_id") or "") == db.user_of(inter)), None)
+        p = store.profile(me["pid"]) if me else None
+        if p is None:
+            return reply("Link yourself first with /me, then vote.", private=True)
+        fresh = store.team(t.id)
+        info = fresh.sync_info
+        vv = info.setdefault("veto_votes", {}).setdefault(team_id, {"votes": {}})
+        mine = vv["votes"].get(str(p.owner_id)) or {"bans": [], "pick": ""}
+        mine["bans"] = db.toggle_ban(list(mine.get("bans") or []), m)
+        if mine["pick"] in mine["bans"]:
+            mine["pick"] = ""
+        if mine["bans"] or mine["pick"]:
+            vv["votes"][str(p.owner_id)] = mine
+        else:
+            vv["votes"].pop(str(p.owner_id), None)
+        store.update_team(t.id, sync=info)
+        msg = vote_msg(store.team(t.id), team_id)
+        return jsonify(type=db.UPDATE, data=msg)
+
     def press(t, inter: dict):
         """Yes / Maybe / No: saved for whoever pressed it, the message shows the new counts."""
         b = db.parse_button((inter.get("data") or {}).get("custom_id"))
@@ -255,7 +293,17 @@ def register(app, store, get_team) -> None:
             s = store.strat(rows[0]["id"]) or {}
             s = {**rows[0], "data": s.get("data") if isinstance(s.get("data"), dict) else {}}
             link = site() + url_for("strat_edit", tid=t.id, sid=s["id"])
-            return reply(db.strat_text(s, sbk.card(s), link))
+            text = db.strat_text(s, sbk.card(s), link)
+            text += f"\n▶ In 3D (walk it, play it step by step): <{site()}{url_for('strat_3d', tid=t.id, sid=s['id'])}>"    # 5.69
+            return reply(text)
+        if name == "vote":                                   # 5.69: the map bans, voted with buttons
+            q = db.option(data, "opponent").lower().strip()
+            pj = ext.get("premier")
+            teams = ((pj.scout_index(t.id).get("teams") or {}) if pj else {})
+            hit = next((x for x in teams.values() if q and (q in str(x.get("name", "")).lower() or q == str(x.get("tag", "")).lower())), None)
+            if hit is None or not db.VOTE.match(f"vb:{t.id}:{hit['id']}:Ascent"):
+                return reply(f"No scouted team called “{q}”. Scout them under Premier first.", private=True)
+            return jsonify(type=db.MESSAGE, data=vote_msg(t, hit["id"]))
         if name == "prep":
             q = db.option(data, "opponent").lower().strip()
             boards = [b for b in ext["prepared"](t.id) if q and (q in b["team"].lower() or q == b["tag"].lower())]
@@ -388,6 +436,8 @@ def register(app, store, get_team) -> None:
                     return unlink(t, inter)
                 if cid.startswith("ci:"):
                     return checkin_press(t, inter)
+                if cid.startswith("vb:"):                     # 5.69
+                    return vote_press(t, inter)
                 return press(t, inter)
             if inter.get("type") == db.COMMAND:
                 return command(t, inter)

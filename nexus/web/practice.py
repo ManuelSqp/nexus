@@ -548,14 +548,10 @@ def register(app, store, sr, get_team) -> None:
 
     app.extensions["nexus"]["cal_url"] = cal_url
 
-    @app.get("/teams/<int:tid>/calendar/<token>.ics")
-    def team_calendar_feed(tid: int, token: str):
-        """No login (calendar apps can't): the secret token in the link is the key; a wrong one is a 404."""
-        import hmac
+    def cal_events(t) -> list[dict]:
+        """The team's calendar: practice, the Premier days (your match days, practice) and the team's events.
+        5.69: also what goes to Google Calendar (web/gcal.py)."""
         from ..stats import teamcal
-        t = store.team(tid)
-        if t is None or not cal_token(t) or not hmac.compare_digest(cal_token(t).encode(), (token or "").encode()):
-            abort(404)
         ext = app.extensions["nexus"]
         practice = cfg_of(t) if t.sync_info.get("practice") else None          # only what the team has set
         start = date.today() - timedelta(days=CAL_DAYS_BACK)
@@ -565,8 +561,21 @@ def register(app, store, sr, get_team) -> None:
         except Exception:
             app.logger.exception("calendar: Premier days")
             cols = []
-        evts += teamcal.from_columns([c for c in cols if (c["kind"] != "match" or c["ours"]) and c["kind"] != "team"], t.name, MATCH_MINUTES)
+        evts += teamcal.from_columns([c for c in cols if (c["kind"] != "match" or c["ours"]) and c["kind"] != "team"
+                                      and not str(c.get("id") or "").startswith("g")], t.name, MATCH_MINUTES)
         evts.sort(key=lambda e: e["start"])
+        return evts
+    app.extensions["nexus"]["cal_events"] = cal_events
+
+    @app.get("/teams/<int:tid>/calendar/<token>.ics")
+    def team_calendar_feed(tid: int, token: str):
+        """No login (calendar apps can't): the secret token in the link is the key; a wrong one is a 404."""
+        import hmac
+        from ..stats import teamcal
+        t = store.team(tid)
+        if t is None or not cal_token(t) or not hmac.compare_digest(cal_token(t).encode(), (token or "").encode()):
+            abort(404)
+        evts = cal_events(t)
         body = teamcal.ics(evts, f"{t.name} (Nexus)", f"t{t.id}", url=url_for("team_practice", tid=tid, _external=True))
         r = app.response_class(body, mimetype="text/calendar")
         r.headers["Content-Type"] = "text/calendar; charset=utf-8"

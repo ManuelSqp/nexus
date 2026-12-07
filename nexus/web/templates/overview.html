@@ -44,6 +44,7 @@
     <dl class="kv" style="margin-top:10px">
       <dt>Last 24 h</dt><dd>{{ h.day }} requests{% if h.errors_hour %} · {{ h.errors_hour }} errors in the last hour{% endif %}</dd>
       <dt>What for</dt><dd>{% for k, n in h.by_kind %}{{ k }} {{ n }}{{ ' · ' if not loop.last }}{% else %}–{% endfor %}</dd>
+      {% if h.waits and h.waits[0][1] is not none %}<dt>Wait right now</dt><dd>{% for what, s in h.waits %}{{ what }}: {{ 'no wait' if s == 0 else 'about ' ~ dur(s) }}{{ ' · ' if not loop.last }}{% endfor %}</dd>{% endif %}{# 5.69 #}
       {% if h.limits %}<dt>Rate limit</dt><dd>{% for k, v in h.limits|dictsort %}{{ k }} {{ v }}{{ ' · ' if not loop.last }}{% endfor %} <span class="muted">({{ dur(h.limits_age_s) }} ago)</span></dd>{% endif %}
     </dl>
     <p class="small muted" style="margin:10px 0 0">Counted since the server started. How many requests a minute your key allows depends on the key; imports, scouting and reviews wait by themselves when the limit is reached.</p>

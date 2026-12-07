@@ -156,10 +156,19 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
     box.hidden = false; box.innerHTML = '<div class="small muted">loading…</div>';
     const j = await (await fetch(base)).json();
     box.innerHTML = j.versions.length ? j.versions.map(v => `<div class="hv"><span><b>${when(v.saved_at)}</b> <span class="muted">${esc(v.by || '')}</span><br><span class="muted">${v.steps} steps · ${v.items} things</span></span>
-      <button class="btn sm ghost" data-v="${v.id}">Restore</button></div>`).join('') : '<div class="small muted">No earlier versions yet: one is kept every 10 minutes of editing, and whenever someone else edits.</div>';
+      <span><button class="btn sm ghost" data-d="${v.id}">Changes</button> <button class="btn sm ghost" data-v="${v.id}">Restore</button></span></div><div class="small hd" id="hd-${v.id}" hidden></div>`).join('') : '<div class="small muted">No earlier versions yet: one is kept every 10 minutes of editing, and whenever someone else edits.</div>';
   };
   box.addEventListener('click', async e => {
     e.stopPropagation();
+    const d = e.target.closest('button[data-d]');            // 5.69: what changed after this version
+    if (d) {
+      const out = document.getElementById(`hd-${d.dataset.d}`);
+      if (!out.hidden) { out.hidden = true; return; }
+      const j = await (await fetch(`${base}/${d.dataset.d}/diff`)).json();
+      out.innerHTML = (j.lines || []).length ? `<div class="muted">From this version to ${esc(j.to)}:</div>` + j.lines.map(l => `<div>${esc(l)}</div>`).join('') : '<div class="muted">No changes.</div>';
+      out.hidden = false;
+      return;
+    }
     const b = e.target.closest('button[data-v]'); if (!b) return;
     if (!confirm('Restore this version? What the board looks like now stays in History.')) return;
     if (window.nexusStrat) await window.nexusStrat.save();

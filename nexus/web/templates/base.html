@@ -280,6 +280,9 @@
 })();
 </script>{% endif %}
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+document.querySelectorAll('form[action="{{ url_for('logout') }}"]').forEach(f => f.addEventListener('submit', () => {   // 5.69: match-day pages kept offline go
+  try { if (window.caches) caches.delete('Nexus-matchday'); } catch (e) {}
+}));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.vcInstall = e; document.dispatchEvent(new Event('vc-installable')); });</script>
 {% if user and not embed %}{# 5.1: keyboard shortcuts, g + letter (ui.js builds the addresses from the two ids) #}
 {% set kb = [('h', 'Home'), ('i', 'Notifications')] %}

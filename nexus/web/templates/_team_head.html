@@ -13,6 +13,7 @@
   </div>{% endif %}
 </div>
 {# 5.46: who of the team is online, and "Review now?" (web/online.py) #}
+{% if g.team_spectator %}<div class="card small" style="margin-top:10px;border-color:var(--accent)">You're watching this team as a spectator: you see everything and change nothing.</div>{% endif %}{# 5.69 #}
 <div class="team-online" id="team-online" data-tid="{{ t.id }}" hidden></div>
 {% if premier_status and premier_status.status in ('queued', 'running', 'error') %}
 <div class="card" style="margin-top:12px" data-key="premier:{{ t.id }}" data-state="{{ premier_status.status }}">

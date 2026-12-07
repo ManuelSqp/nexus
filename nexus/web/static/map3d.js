@@ -996,7 +996,7 @@
     g.clearRect(0, 0, w, h);
     g.lineJoin = 'round';
     if (opt.labels && VP) {
-      g.textAlign = 'center'; g.font = `600 ${Math.round(13 * dpr)}px system-ui, sans-serif`;
+      g.textAlign = 'center'; g.font = `600 ${Math.round(13 * dpr * (window.NX3D ? window.NX3D.scale : 1))}px system-ui, sans-serif`;
       for (const c of M.callouts) {
         if (c.y === null) continue;
         const p = [c.x, c.y + 1.4, c.z, 1], q = [0, 0, 0, 0];
@@ -1050,7 +1050,7 @@
       g.fillRect(((i + 0.5) * M.cell - me.x) * k - M.cell * k / 2, ((j + 0.5) * M.cell - me.z) * k - M.cell * k / 2, M.cell * k + 0.6, M.cell * k + 0.6);
     }
     if (opt.labels) {
-      g.fillStyle = '#fff'; g.font = '10px system-ui, sans-serif'; g.textAlign = 'center';
+      g.fillStyle = '#fff'; g.font = `${Math.round(10 * (window.NX3D ? window.NX3D.scale : 1))}px system-ui, sans-serif`; g.textAlign = 'center';
       for (const c of M.callouts) {
         const x = (c.x - me.x) * k, y = (c.z - me.z) * k;
         if (Math.abs(x) > S / 2 || Math.abs(y) > S / 2) continue;

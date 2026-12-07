@@ -11,7 +11,8 @@
   if (!C || !C.replay) return;
   const $ = id => document.getElementById(id);
   const T = s => (window.vcT ? window.vcT(s) : s);
-  const OURS = '#3ee6c1', THEIRS = '#ff5d6c', SPIKE = '#ffd166';
+  const A11 = window.NX3D || {col: (n, f) => f, scale: 1};     // 5.69: colour-blind colours, bigger labels
+  const OURS = A11.col('us', '#3ee6c1'), THEIRS = A11.col('them', '#ff5d6c'), SPIKE = '#ffd166';
   const S = {round: null, d: null, t: 0, playing: false, speed: 1, mode: 'free', follow: null, names: true, util: true,
              comments: [], loading: 0, ui: true, report: false, tab: 'round', sight: null,
              cam: {x: 0, y: 40, z: 0, yaw: 0, pitch: -1.1}, keys: new Set()};
@@ -130,7 +131,7 @@
     const y = u.y !== null ? u.y : 0;
     const s = project(u.x, y + (u.type === 'smoke' ? R_UTIL.smoke * 0.95 + 2.6 : 2.2), u.z);
     if (!s) return;
-    g.font = `600 ${Math.round(10.5 * dpr)}px system-ui, sans-serif`; g.textAlign = 'center';
+    g.font = `600 ${Math.round(10.5 * dpr * A11.scale)}px system-ui, sans-serif`; g.textAlign = 'center';
     g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(u.agent, s.x, s.y);
     g.fillStyle = '#fff'; g.fillText(u.agent, s.x, s.y);
   }
@@ -204,7 +205,7 @@
       const r = 8 * dpr; g.fillStyle = SPIKE; g.strokeStyle = '#000'; g.lineWidth = 1.5 * dpr;
       g.beginPath(); g.moveTo(s.x, s.y - r); g.lineTo(s.x + r, s.y); g.lineTo(s.x, s.y + r); g.lineTo(s.x - r, s.y); g.closePath(); g.fill(); g.stroke();
     }
-    g.textAlign = 'center'; g.font = `650 ${Math.round(12 * dpr)}px system-ui, sans-serif`;
+    g.textAlign = 'center'; g.font = `650 ${Math.round(12 * dpr * A11.scale)}px system-ui, sans-serif`;
     const list = [];
     for (const [i, path] of Object.entries(d.paths)) {
       if (!aliveAt(+i, t)) continue;
@@ -404,7 +405,7 @@
     g.save(); g.lineWidth = 3 * dpr; g.strokeStyle = clear ? '#ff5a6a' : 'rgba(255,255,255,.45)';
     if (!clear) g.setLineDash([8 * dpr, 6 * dpr]);
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore();
-    g.font = `650 ${Math.round(12 * dpr)}px system-ui, sans-serif`; g.textAlign = 'center';
+    g.font = `650 ${Math.round(12 * dpr * A11.scale)}px system-ui, sans-serif`; g.textAlign = 'center';
     const label = clear ? T('in sight') : T('no line of sight');
     g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(label, (a.x + b.x) / 2, (a.y + b.y) / 2 - 8 * dpr);
     g.fillStyle = '#fff'; g.fillText(label, (a.x + b.x) / 2, (a.y + b.y) / 2 - 8 * dpr);

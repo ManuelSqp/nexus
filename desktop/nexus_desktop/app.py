@@ -316,15 +316,18 @@ class App:
         config.save(self.s)
 
     def load_players(self) -> None:
-        """No player picked yet (or it's gone): the account's first one."""
+        """No player picked yet (or it's gone): the same one the website shows as yours (5.69: before, the account's
+        first one, so with more than one player the app's trainer, sens finder and scores could go to another player
+        than the website's)."""
         try:
             players = self.api.me().get("players", []) if self.api else []
         except ApiError as e:
             self.say(f"Nexus: {e}")
             return
         ids = {p["id"] for p in players}
-        if players and self.s.player_id not in ids:
-            self.s.player_id, self.s.player_name = players[0]["id"], players[0]["riot_id"]
+        main = next((p for p in players if p.get("main")), players[0] if players else None)
+        if main and (self.s.player_id not in ids or (not self.s.player_picked and self.s.player_id != main["id"])):
+            self.s.player_id, self.s.player_name = main["id"], main["riot_id"]
             config.save(self.s)
 
     # ------------------------------------------------------------------ state for "This PC"
@@ -375,6 +378,7 @@ class App:
             if type(value) is not int or value <= 0:
                 return {"error": "That isn't a player."}
             s.player_id = value
+            s.player_picked = True
         else:
             return {"error": "That can't be changed here."}
         config.save(s)

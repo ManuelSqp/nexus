@@ -143,8 +143,10 @@ def register(app, store, uploads, check_login) -> None:
 
     @app.get("/api/companion/me")
     def companion_me():
-        players = [{"id": p.id, "name": p.name, "tag": p.tag, "riot_id": f"{p.name}#{p.tag}"}
-                   for p in store.profiles(g.user.id)]
+        ps = store.profiles(g.user.id)
+        dn = (g.user.display_name or "").lower()          # 5.69: the player the website shows as yours (its menu)
+        main = next((p for p in ps if p.riot_id.lower() == dn), ps[0] if ps else None)
+        players = [{"id": p.id, "name": p.name, "tag": p.tag, "riot_id": f"{p.name}#{p.tag}", "main": p is main} for p in ps]
         return jsonify(user=g.user.display_name or g.user.username, version=__version__, players=players,
                        chunk=CHUNK_BYTES, max_upload_gb=float(store.get("max_upload_gb") or 20))
 

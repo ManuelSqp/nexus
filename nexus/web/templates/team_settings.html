@@ -104,6 +104,23 @@
 </form>
 
 {# 4.98: the Discord app for this team: buttons and slash commands #}
+{# 5.69: two-way Google Calendar sync (web/gcal.py) #}
+{% set gi = t.sync_info.gcal %}
+<section class="card" id="gcal" style="margin-top:22px">
+  <h2 style="margin-top:0">Google Calendar</h2>
+  <p class="small muted" style="margin-top:-4px">Both ways, every hour: the team's match days, practice and events go into a Google calendar, and events you add there (with a time) come into Nexus as team events everyone can answer.</p>
+  {% if gi %}
+  <p class="small">Connected by <b>{{ gi.by }}</b>{% if gi.last %} · last sync {{ gi['last']|epoch }} ({{ gi.pushed or 0 }} sent, {{ gi.pulled or 0 }} in){% endif %}{% if gi.error %} · <span class="err">{{ gi.error }}</span>{% endif %}</p>
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_gcal', tid=t.id) }}" class="row" style="gap:6px;flex-wrap:wrap">
+    <input type="hidden" name="act" value="calendar">
+    <select name="calendar" aria-label="Calendar">{% for c in gi.calendars or [] %}<option value="{{ c.id }}" {{ 'selected' if c.id == gi.calendar }}>{{ c.name }}</option>{% endfor %}</select>
+    <button class="btn sm">Use this calendar</button></form>
+  <form method="post" action="{{ url_for('team_gcal', tid=t.id) }}" class="row" style="gap:6px;margin-top:6px">
+    <button class="btn sm" name="act" value="sync">Sync now</button><button class="btn sm ghost danger" name="act" value="disconnect">Disconnect</button></form>{% endif %}
+  {% elif g.team_owner %}
+  <form method="post" action="{{ url_for('team_gcal', tid=t.id) }}"><button class="btn sm primary" name="act" value="connect">Connect Google Calendar</button></form>
+  {% endif %}
+</section>
 <form method="post" action="{{ url_for('team_discord_bot', tid=t.id) }}" class="card" id="discord-bot" style="margin-top:22px">
   <h2>Discord bot</h2>
   <p class="small muted" style="margin-top:-4px">With the Discord app set up (Settings › Discord app, by the Nexus admin), the reminders and the match-day ping come with <b>Yes / Maybe / No</b> buttons, and <b>/next</b>, <b>/availability</b>, <b>/strat</b>, <b>/prep</b> work in your server. Players link their Discord account to their player themselves with <b>/me</b> (or the first time they press a button). New commands from a Nexus update are added to your server on their own within a few minutes.
@@ -178,7 +195,8 @@
       <label class="sr-only" for="tr-{{ u.id }}">What {{ u.label }} may do</label>
       <select id="tr-{{ u.id }}" name="role" style="width:auto" onchange="this.form.submit()">
         <option value="member" {{ 'selected' if access_roles.get(u.id, 'member') == 'member' }}>Can view</option>
-        <option value="manager" {{ 'selected' if access_roles.get(u.id) == 'manager' }}>Can manage</option></select>
+        <option value="manager" {{ 'selected' if access_roles.get(u.id) == 'manager' }}>Can manage</option>
+        <option value="spectator" {{ 'selected' if access_roles.get(u.id) == 'spectator' }}>Spectator (read only)</option></select>
       <noscript><button class="btn sm">Save</button></noscript></form></td>
     <td style="text-align:right"><form method="post" action="{{ url_for('team_access_edit', tid=t.id) }}"><button class="btn sm ghost danger" name="remove" value="{{ u.id }}">Remove</button></form></td></tr>{% endfor %}</table>
   {% else %}<p class="muted">Nobody yet.</p>{% endif %}

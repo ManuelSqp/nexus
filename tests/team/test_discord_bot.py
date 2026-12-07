@@ -42,7 +42,7 @@ def test_pure():
     assert db.day_line(s) == "**Match Sat 05.12. 20:00** on Lotus · 1/5 · ✓ Ka · ✗ Obi · – Rico"
     assert db.snowflake(" 111111111111111111 ") == GUILD and db.snowflake("abc") == ""
     assert db.role_ping(ROLE) == f"<@&{ROLE}>" and db.role_ping("x") == ""
-    assert {c["name"] for c in db.COMMANDS} == {"next", "availability", "strat", "prep", "me", "today"}
+    assert {c["name"] for c in db.COMMANDS} == {"next", "availability", "strat", "prep", "me", "today", "vote"}
     t = db.prep_text("Rivals", [{"id": 4, "name": "vs RV: their hit", "map": "Ascent", "side": "defense", "team_id": "x", "tid": 2}], "https://n")
     assert "Prepared against Rivals" in t and "https://n/teams/2/strats/4" in t
 
@@ -166,3 +166,34 @@ def test_prepared(app, monkeypatch):  # noqa: F811 (fixture)
     assert "Prepared against Rivals" in r["data"]["content"]
     import nexus
     assert tuple(map(int, nexus.__version__.split("."))) >= (4, 98, 0)
+
+
+def test_vote(app, monkeypatch):  # noqa: F811 (fixture)
+    """5.69: /vote: ban buttons per pool map, saved as the player's veto vote; /strat links the 3D view."""
+    c = setup_admin(app)
+    store, tid, pids, sent = _setup(app, c, monkeypatch)
+    sd = app.extensions["nexus"]["stats"].team_dir(tid) / "scout"
+    sd.mkdir(parents=True, exist_ok=True)
+    (sd / "index.json").write_text(json.dumps({"teams": {"t1": {"id": "t1", "name": "Rivals", "tag": "RV", "maps": {"Ascent": [1, 2]}}}}))
+    store.update_team(tid, maps=["Ascent", "Bind", "Haven"])
+    t = store.team(tid)
+    store.update_team(tid, members=[dict(m, discord_id=KA) if m["pid"] == pids[0] else m for m in t.member_list])
+    base = {"guild_id": GUILD, "channel_id": CHAN, "member": {"user": {"id": KA}}}
+    r = signed(c, {**base, "type": 2, "data": {"name": "vote", "options": [{"name": "opponent", "value": "nobody"}]}}).get_json()
+    assert r["data"]["flags"] == 64
+    r = signed(c, {**base, "type": 2, "data": {"name": "vote", "options": [{"name": "opponent", "value": "riv"}]}}).get_json()
+    assert "Map bans against Rivals#RV" in r["data"]["content"]
+    btns = [b for row in r["data"]["components"] for b in row["components"]]
+    assert [b["custom_id"] for b in btns] == [f"vb:{tid}:t1:Ascent", f"vb:{tid}:t1:Bind", f"vb:{tid}:t1:Haven"]
+    for m in ("Bind", "Haven", "Ascent"):                            # the third ban pushes the first out
+        r = signed(c, {**base, "type": 3, "data": {"custom_id": f"vb:{tid}:t1:{m}"}, "message": {"content": "x"}}).get_json()
+    assert r["type"] == 7 and "Haven: █ 1" in r["data"]["content"] and "Bind" not in r["data"]["content"].split("\n", 1)[1].split("<")[0]
+    uid = store.profile(pids[0]).owner_id
+    assert store.team(tid).sync_info["veto_votes"]["t1"]["votes"][str(uid)]["bans"] == ["Haven", "Ascent"]
+    r = signed(c, {**base, "member": {"user": {"id": "999999999999999999"}}, "type": 3,
+                   "data": {"custom_id": f"vb:{tid}:t1:Bind"}, "message": {"content": "x"}}).get_json()
+    assert r["data"]["flags"] == 64 and "/me" in r["data"]["content"]
+    assert db.toggle_ban(["A"], "A") == [] and db.parse_vote("vb:1:x/y:Ascent") is None
+    sid = store.create_strat(tid, uid, "Ascent", "attack", "A split", {"steps": [{"name": "Go", "call": "go", "items": []}]})
+    r = signed(c, {**base, "type": 2, "data": {"name": "strat", "options": [{"name": "name", "value": "split"}]}}).get_json()
+    assert f"/strats/{sid}/3d" in r["data"]["content"] or "In 3D" in r["data"]["content"]
