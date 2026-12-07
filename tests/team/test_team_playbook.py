@@ -166,10 +166,11 @@ def test_german_and_version(app):
     for url in (f"/teams/{tid}/playbook", f"/profiles/{a}/edit"):
         html = i18n.translate_html(admin.get(url).data.decode(), "de")
         main = html.split("<main", 1)[1].split("</main>", 1)[0]
-        text = re.sub(r"<script.*?</script>|<style.*?</style>|<textarea.*?</textarea>|<code>.*?</code>|<div class=\"flash.*?</div>",
-                      "", main, flags=re.S)
-        left = [x.strip() for x in re.sub(r"<[^>]+>", "\n", text).splitlines()
-                if x.strip() and re.search(r"\b(the|team's|his|own|player|playbook)\b", x.strip())]
+        from helpers import text_lines
+        lines = text_lines(main, ("script", "style", "textarea", "code"),
+                           lambda tag, a: tag == "div" and (a.get("class") or "").startswith("flash"))
+        left = [x for x in lines
+                if re.search(r"\b(the|team's|his|own|player|playbook)\b", x.strip())]
         assert not left, (url, left)
     de = json.loads((ROOT / "nexus/i18n/de.json").read_text())
     assert all("ß" not in v for k, v in de.items() if "playbook" in k.lower())

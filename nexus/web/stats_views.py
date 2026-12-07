@@ -1585,6 +1585,7 @@ def register_team_extras(app, store, sr: StatsRunner, helpers: dict) -> None:
         if f.get("lang") in LANGS:
             info["lang"] = f.get("lang")
         info["weekly"] = bool(f.get("weekly"))
+        info["stage_wrap"] = bool(f.get("stage_wrap"))           # 5.59
         try:
             info["weekly_day"] = max(0, min(6, int(f.get("weekly_day", 0))))
             info["weekly_hour"] = max(0, min(23, int(f.get("weekly_hour", 18))))

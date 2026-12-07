@@ -4,6 +4,20 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.59.0
+- **Comms per speaker.** *Comms review* takes a zip with one track per person (Craig's multi-track download): every
+  line says who said it, and *Who said what* shows each one's talk share, words per round, first calls (the first line
+  of a round before its first kill) and who goes quiet when it's tight. The search shows the speaker too.
+- **Stage wrap-up.** A few days after a Premier stage ends, its review goes to the team's Discord by itself (record,
+  points, place, maps, the strats that worked, what kept coming back, and each player's stage: ACS, K/D, main agent),
+  once per stage. *Settings › Discord › Post the stage wrap-up* switches it off.
+- **Vote for the strat of the week.** Everyone in the team votes on the strat book; the most votes wins (unless one
+  is set by hand) and the practice plan drills it.
+- **Your week by email.** *Account › Email me my week*: on Mondays, per player of yours, the last 7 days against the
+  4 weeks before, your practice days and streak, and the start of the coach's letter, in your language.
+- **Code scanning.** Two tests read pages with an HTML parser instead of regular expressions (CodeQL's "Bad HTML
+  filtering regexp").
+
 ## 5.58.0
 - **Strats in 3D.** *3D* on a strat: the board's steps on the 3D map. The agents run from one step to the next in a
   straight line at running speed, so you see how long the execute takes; smokes, mollies, walls, paths and texts are

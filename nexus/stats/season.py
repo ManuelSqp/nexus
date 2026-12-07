@@ -114,7 +114,30 @@ def review(reviews: list[dict], sched: dict | None, placement: dict | None, stra
             "matches": ms[::-1]}
 
 
-def discord_text(team: str, rv: dict, stage: str = "") -> str:
+def players(members: list[tuple[str, list[dict]]], sched: dict | None) -> list[dict]:
+    """5.59: each player's Premier games of the stage: [{name, games, won, acs, kd, agent}], the most games first."""
+    weeks = (sched or {}).get("weeks") or []
+    if not weeks:
+        return []
+    first = weeks[0]["starts"]
+    last = max([w["ends"] for w in weeks] + [((sched.get("playoffs") or {}).get("ends") or "")])
+    out = []
+    for name, rows in members:
+        rs = [r for r in rows if r.get("queue") == "premier" and first <= str(r.get("started_at") or "")[:10] <= last]
+        if not rs:
+            continue
+        agents: dict[str, int] = defaultdict(int)
+        for r in rs:
+            agents[r.get("agent") or "?"] += 1
+        deaths = sum(r.get("deaths", 0) for r in rs)
+        out.append({"name": name, "games": len(rs), "won": sum(1 for r in rs if r.get("won")),
+                    "acs": round(sum(r.get("acs", 0) for r in rs) / len(rs)),
+                    "kd": round(sum(r.get("kills", 0) for r in rs) / deaths, 2) if deaths else None,
+                    "agent": max(agents, key=lambda a: agents[a])})
+    return sorted(out, key=lambda x: (-x["games"], -x["acs"]))
+
+
+def discord_text(team: str, rv: dict, stage: str = "", players_: list[dict] | None = None) -> str:
     lines = [f"🏁 **{team}: the Premier stage{(' ' + stage) if stage else ''}**",
              f"{rv['won']}–{rv['lost']} in {rv['games']} matches · {rv['points']} points"
              + (f" · place {rv['place']} in division {rv['division']}" if rv.get("place") and rv.get("division") else "")]
@@ -124,4 +147,8 @@ def discord_text(team: str, rv: dict, stage: str = "") -> str:
         lines.append("**Strats that worked:** " + ", ".join(f"{s['name']} ({s['pct']} % of {s['ran']})" for s in rv["strats_best"]))
     if rv["back"]:
         lines.append("**What kept coming back:** " + "; ".join(b["text"] for b in rv["back"][:3]))
+    if players_:                                          # 5.59: the stage wrap-up
+        lines.append("**Players:** " + " · ".join(
+            f"{p['name']} {p['acs']} ACS" + (f", {p['kd']} K/D" if p["kd"] is not None else "") + f" ({p['agent']}, {p['games']} games)"
+            for p in players_[:7]))
     return "\n".join(lines)[:1900]

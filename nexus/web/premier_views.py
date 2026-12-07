@@ -423,6 +423,62 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                                                              pchart=season.chart(pts) if pts and pts["matches"] else None,
                                                              stage=(sched or {}).get("id") or "", discord=bool(t.discord_info.get("prep_url") or t.discord_info.get("focus_url"))))
 
+    def stage_players(t, sched) -> list[dict]:
+        """5.59: each member's Premier games of the stage (for the wrap-up)."""
+        members = []
+        for m in t.member_list:
+            p = store.profile(m.get("pid"))
+            if p is None:
+                continue
+            try:
+                members.append((p.name, sr.games(p.id).rows()))
+            except Exception:                               # noqa: BLE001 (no stats yet)
+                continue
+        return season.players(members, sched)
+
+    WRAP_DAYS = 4                                         # the wrap-up goes out within this many days after the stage
+    last_wrap = [0.0]
+
+    def tick_stage_wrap(now: datetime | None = None, force: bool = False) -> list[int]:
+        """5.59: once a Premier stage is over (the playoffs too), its wrap-up goes to the team's Discord by itself:
+        the season review (record, points, place, maps, strats that worked, what kept coming back) and each player's
+        stage. Once per stage and team; off with "Post the stage wrap-up" in the team's Discord settings."""
+        if not force and time.time() - last_wrap[0] < 3600:
+            return []
+        last_wrap[0] = time.time()
+        from ..discord import post as dpost
+        from ..stats.premier_schedule import stage_end
+        today = (now or datetime.now()).date()
+        done = []
+        for t in store.all_teams():
+            info = t.discord_info
+            url = info.get("prep_url") or info.get("focus_url")
+            if not url or info.get("stage_wrap") is False or not t.premier_info.get("tag"):
+                continue
+            try:
+                sched = pj.schedule_for(t)
+            except Exception:                               # noqa: BLE001
+                continue
+            end = stage_end(sched)
+            if not end:
+                continue
+            days = (today - datetime.fromisoformat(end).date()).days
+            key = f"stagewrap:{t.id}:{(sched or {}).get('id') or end}"
+            if not 1 <= days <= WRAP_DAYS or store.get(key):
+                continue
+            store.set(key, today.isoformat())
+            try:
+                rv, _s = season_review(t)
+                if not rv["games"]:
+                    continue
+                dpost(url, season.discord_text(t.name, rv, (sched or {}).get("id") or "", stage_players(t, sched)))
+                done.append(t.id)
+            except Exception:                               # noqa: BLE001 (one team never stops the others)
+                app.logger.exception("stage wrap-up")
+        return done
+    app.extensions["nexus"].setdefault("ticks", []).append(tick_stage_wrap)
+    app.extensions["nexus"]["stage_wrap_tick"] = tick_stage_wrap
+
     @app.post("/teams/<int:tid>/premier/season-review/post")
     def team_season_post(tid: int):
         from ..discord import post as dpost
@@ -433,7 +489,7 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         else:
             rv, sched = season_review(t)
             try:
-                dpost(url, season.discord_text(t.name, rv, (sched or {}).get("id") or ""))
+                dpost(url, season.discord_text(t.name, rv, (sched or {}).get("id") or "", stage_players(t, sched)))
                 flash("Posted the season review to Discord.", "ok")
             except Exception as e:
                 flash(f"Discord: {e}", "error")

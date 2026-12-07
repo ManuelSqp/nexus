@@ -626,7 +626,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 old_prefs = {}
             if f.get("lang") in i18n.LANGS:
                 prefs["lang"] = f.get("lang")
-            for k in ("home_seen", "home_prev", "notify", "lang", "avail", "login_mail", "hide_online", "quiet"):   # 4.91, 5.42, 5.53
+            for k in ("home_seen", "home_prev", "notify", "lang", "avail", "login_mail", "hide_online", "quiet", "week_mail"):   # 4.91, 5.42, 5.53
                 if old_prefs.get(k) and k not in prefs:
                     prefs[k] = old_prefs[k]
             from .ui import NAVS, WIDTHS
@@ -662,6 +662,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             except ValueError:
                 prefs = {}
             prefs["login_mail"] = bool(request.form.get("login_mail"))          # 5.9
+            prefs["week_mail"] = bool(request.form.get("week_mail"))            # 5.59
             prefs["hide_online"] = not request.form.get("show_online")            # 5.42: who's online
             store.update_user(g.user.id, display_name=request.form["display_name"].strip()[:40], email=email,
                               prefs=json.dumps(prefs))
@@ -685,6 +686,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from .push import KINDS, available as push_ok, wants
         return render_template("account.html", navs=NAVS, widths=WIDTHS, push_kinds={k: v for k, v in KINDS.items() if k != "admin" or g.user.is_admin}, push_ok=push_ok(),
                                login_mail=wants_login_mail(g.user),
+                               week_mail=__import__("nexus.web.weekmail", fromlist=["wants"]).wants(g.user),
+                               mail_on=__import__("nexus.web.mail", fromlist=["configured"]).configured(store),
                                hide_online=__import__("nexus.web.online", fromlist=["hidden"]).hidden(g.user),
                                passkey_n=len(app.extensions["nexus"]["passkeys_of"](g.user.id)),
                                my_profiles=store.profiles(g.user.id),
@@ -1797,6 +1800,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_online(app, store)                              # 5.42: who's online
     from .reaction import register as register_reaction
     register_reaction(app, store, app.extensions["nexus"]["stats"], app.extensions["nexus"]["view_profile"])   # 5.55
+    from .weekmail import register as register_weekmail
+    register_weekmail(app, store, app.extensions["nexus"]["stats"])   # 5.59: your week by email
     from .apitokens import register as register_apitokens
     register_apitokens(app, store)                           # 5.48: personal access tokens (read only)
     from .teamlog import register as register_teamlog

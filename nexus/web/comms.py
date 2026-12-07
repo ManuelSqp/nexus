@@ -23,7 +23,7 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 from ..safepath import valid_match_id
 from ..stats import comms as cm
 
-AUDIO = {".mp3", ".wav", ".m4a", ".ogg", ".opus", ".webm", ".flac", ".mp4", ".mkv"}
+AUDIO = {".mp3", ".wav", ".m4a", ".ogg", ".opus", ".webm", ".flac", ".mp4", ".mkv", ".zip"}   # 5.59: .zip = a track per speaker
 
 
 def _offset(s: str) -> float | None:
@@ -108,13 +108,24 @@ def register(app, store, sr, get_team) -> None:
         try:
             d["status"] = "transcribing"
             save(tid, d)
-            segs = app.extensions["nexus"].get("comms_transcribe", cm.transcribe)(str(audio))
+            tr = app.extensions["nexus"].get("comms_transcribe", cm.transcribe)
+            if audio.suffix.lower() == ".zip":              # 5.59: one track per speaker (Craig): who said what
+                tmp = cdir(tid) / f"{cid}-tracks"
+                try:
+                    tracks = cm.tracks_from_zip(audio, tmp)
+                    d["speakers_n"] = len(tracks)
+                    segs = cm.merge([(who, tr(path)) for path, who in tracks])
+                finally:
+                    import shutil
+                    shutil.rmtree(tmp, ignore_errors=True)
+            else:
+                segs = tr(str(audio))
             t = store.team(tid)
             match, side = match_and_team(t, d["match_id"])
             rounds = cm.rounds_of(match, side)
             al = cm.align(segs, rounds, d["offset"])
             d.update(status="done", map=match.map_name, rounds=al, summary=cm.summary(al), segments=len(segs),
-                     segs=segs[:4000])                       # 5.37: kept, to line them up again
+                     segs=segs[:4000], speakers=cm.speakers(al))     # 5.37: kept, to line them up again
             sug = cm.suggest_offset(segs, rounds, guess=d["offset"])
             d["suggest"] = sug if sug and sug["sure"] and abs(sug["offset"] - d["offset"]) >= 8 else None
         except Exception as e:                               # noqa: BLE001 (shown on the page)
@@ -242,7 +253,7 @@ def register(app, store, sr, get_team) -> None:
             return redirect(url_for("team_comms_view", tid=tid, cid=cid))
         match, side = match_and_team(t, d["match_id"])
         al = cm.align(d["segs"], cm.rounds_of(match, side), off)
-        d.update(offset=off, rounds=al, summary=cm.summary(al), suggest=None)
+        d.update(offset=off, rounds=al, summary=cm.summary(al), suggest=None, speakers=cm.speakers(al))
         save(tid, d)
         flash(f"Lined up again: round 1 at {int(off // 60)}:{int(off % 60):02d}.", "ok")
         return redirect(url_for("team_comms_view", tid=tid, cid=cid))
