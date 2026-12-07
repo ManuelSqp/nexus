@@ -883,9 +883,31 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                             "main": main, "also": [x for x in allowed if x not in main], "from": src, "roles": m.get("roles") or []})
         maps = t.map_list or [m["map"] for m in by_map([r for rs in c["rows_by"].values() for r in rs])][:7]
         res = checkin_igl(t, team_roles(members, local_meta(filter_rows(owner_rows(t.owner_id), t.queue)), maps)) if members else None
+        from ..stats import records as rec
+        for p in (res or {}).get("players", []):                 # 5.54: how learning the suggested agent goes
+            first = (p.get("learn_list") or [None])[0] or p.get("learn")
+            p["learn_prog"] = rec.learn_progress((first or {}).get("agent"), p["rows"])
         return render_template("team_roles.html", t=t, tab="roles", res=res, team_roles=TEAM_ROLES, is_owner=g.team_owner,
                                desc=DESCRIPTION, queues=QUEUE_TABS, premier_status=sr.status(f"premier:{tid}"),
                                classes=classes, agent_classes=AGENT_CLASSES)
+
+    @app.get("/teams/<int:tid>/records")
+    def team_records(tid: int):
+        """5.54: the team's record book (games of two or more of you) and each player's."""
+        from ..stats import records as rec
+        t = get_team(tid)
+        c = team_context(t)
+        matches: dict[str, dict] = {}
+        for pid, rows in c["rows_by"].items():
+            for r in rows:
+                m = matches.setdefault(r.get("match_id"), {"won": r.get("won"), "score": r.get("score", ""), "map": r.get("map", ""),
+                                                           "started_at": r.get("started_at", ""), "by": {}})
+                m["by"][pid] = r
+        together = {k: m for k, m in matches.items() if k and len(m["by"]) >= 2}
+        names = {pid: c["byid"][pid].name for pid in c["rows_by"]}
+        players = [{"name": names[pid], "records": rec.player_records(rows)} for pid, rows in c["rows_by"].items() if rows]
+        return render_template("team_records.html", t=t, tab="records", team=rec.team_records(together, names), players=players,
+                               page_title="Records")
 
     @app.get("/teams/<int:tid>/roles/days")
     def team_roles_days(tid: int):

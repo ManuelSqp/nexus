@@ -68,6 +68,20 @@
   <p class="small muted" style="margin:8px 0 0">{% if rank_src == 'rr' %}Rank and RR after each ranked game (HenrikDev's rank history, kept here so older games stay). Green = RR won, red = lost. Hover for the game; ringed dots have a coaching report (click).{% else %}From the rank shown in each ranked match (no RR yet: press <i>Import</i> on Stats &amp; maps to load the RR history).{% endif %}</p>
 </section>
 {% endif %}
+{% if rank or can_edit %}<section class="card" style="margin-bottom:14px">
+  {# 5.54: the rank you aim for #}
+  <div id="rank-goal">
+    {% if goal %}<p style="margin:0 0 6px"><b>Goal: {{ goal.tier }}</b>{% if goal.by %} <span class="muted">by {{ goal.by }}</span>{% endif %} ·
+      {% if goal.reached %}<b class="good">reached</b>{% else %}<span>{{ goal.gap }} points to go</span>
+        {% if goal.games %}<span>, about {{ goal.games }} ranked games at your pace (+{{ goal.pace }} a game)</span>{% elif goal.pace is not none %}<span class="bad"> (your last games went {{ goal.pace }} a game: not towards it yet)</span>{% endif %}
+        {% if goal.per_day %}<span>: {{ goal.per_day }} a day until then</span>{% elif goal.days_left is not none and goal.days_left <= 0 %}<span class="muted"> (the day has passed)</span>{% endif %}{% endif %}</p>{% endif %}
+    {% if can_edit %}<form method="post" action="{{ url_for('rank_goal', pid=p.id) }}" class="row" style="gap:8px;align-items:end">
+      <label class="small" style="display:flex;flex-direction:column;gap:3px">Rank goal<select name="tier"><option value="">none</option>
+        {% for x in tiers %}<option {{ 'selected' if goal and goal.tier == x }}>{{ x }}</option>{% endfor %}</select></label>
+      <label class="small" style="display:flex;flex-direction:column;gap:3px">by (optional)<input type="date" name="by" value="{{ goal.by if goal else '' }}"></label>
+      <button class="btn sm">Save</button></form>{% endif %}
+  </div>
+</section>{% endif %}
 
 {% if when %}
 <section class="card" id="when" style="margin-bottom:14px">
@@ -145,6 +159,26 @@
   <div class="tablewrap"><table class="small"><thead><tr><th>Week</th><th>Reports</th><th>Abilities per round</th><th>Before the first fight</th><th>Deaths with nothing used, per match</th></tr></thead>
     <tbody>{% for w in util.reports %}<tr><td>{{ w.week.strftime('%d.%m.') }}</td><td>{{ w.matches }}</td><td>{{ w.avg if w.avg is not none else '–' }}</td><td>{{ w.pre_pct ~ '%' if w.pre_pct is not none else '–' }}</td><td>{{ w.dry_deaths }}</td></tr>{% endfor %}</tbody></table></div>
   {% endif %}
+</section>
+{% endif %}
+{% if records %}{# 5.54: the record book #}
+<section class="card" id="records" style="margin-top:14px">
+  <h2 style="margin-top:0">Record book</h2>
+  <div class="tablewrap"><table class="small"><tbody>{% for r in records %}<tr><td>{{ r.what }}</td><td><b>{{ r.value }}</b></td>
+    <td class="muted">{% if r.agent %}<span translate="no">{{ r.agent }}</span>{% endif %}{% if r.map %} · <span translate="no">{{ r.map }}</span>{% endif %}</td><td class="muted">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+{% if days %}{# 5.54: day by day for this player #}
+<section class="card" id="my-days" style="margin-top:14px">
+  <h2 style="margin-top:0">Day by day</h2>
+  <p class="small muted" style="margin:-4px 0 8px">Each day you played: your agents, the role your games looked like, and your numbers against your usual.</p>
+  <div class="tablewrap"><table class="small"><thead><tr><th>Day</th><th>Agents</th><th>Played like</th><th>Games</th><th>ACS</th><th>KAST</th><th>Won</th><th>Different from usual</th></tr></thead>
+    <tbody>{% for d in days %}{% set q = d.players[0] %}<tr><td>{{ d.day.strftime('%d.%m.') }}</td>
+      <td translate="no">{{ q.agents|map(attribute='agent')|join(', ') }}</td>
+      <td>{{ q.like.role if q.like else '–' }}</td><td>{{ q.perf.games }}</td>
+      <td>{{ q.perf.acs|round|int }}{% if q.usual.acs and q.perf.acs >= q.usual.acs * 1.1 %} <span class="up">▲</span>{% elif q.usual.acs and q.perf.acs <= q.usual.acs * 0.9 %} <span class="down">▼</span>{% endif %}</td>
+      <td>{{ q.perf.kast|pct }}</td><td>{{ q.perf.wins|round|int }}/{{ q.perf.games }}</td>
+      <td>{% for x in q.tendencies %}<div>{{ x }}</div>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
 </section>
 {% endif %}
 {% endblock %}

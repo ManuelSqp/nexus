@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{# 5.54: the team's record book and each player's (stats/records.py) #}
+{% block title %}Records · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<section class="card" id="team-records">
+  <h2 style="margin-top:0">The team's records</h2>
+  <p class="small muted" style="margin:-4px 0 8px">From the games two or more of you played together.</p>
+  {% if team %}<div class="tablewrap"><table class="small"><tbody>{% for r in team %}<tr><td>{{ r.what }}</td><td><b>{{ r.value }}</b></td>
+    <td class="muted">{% if r.agent %}<span translate="no">{{ r.agent }}</span>{% endif %}{% if r.map %} · <span translate="no">{{ r.map }}</span>{% endif %}</td><td class="muted">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="muted small">No game of two or more of you yet. Press <i>Update everyone's stats</i> on the team page.</p>{% endif %}
+</section>
+<section class="card" id="player-records" style="margin-top:14px">
+  <h2 style="margin-top:0">Everyone's records</h2>
+  <div class="grid2" style="align-items:start">{% for p in players if p.records %}<div>
+    <h3 style="margin:0 0 6px;font-size:15px" translate="no">{{ p.name }}</h3>
+    <table class="small"><tbody>{% for r in p.records %}<tr><td>{{ r.what }}</td><td><b>{{ r.value }}</b></td><td class="muted">{{ r.when }}</td></tr>{% endfor %}</tbody></table>
+  </div>{% else %}<p class="muted small">No games yet.</p>{% endfor %}</div>
+</section>
+{% endblock %}

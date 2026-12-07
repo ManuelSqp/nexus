@@ -4,6 +4,18 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.54.0
+- **Rank goal.** *Progress › Rank over time*: pick a rank (and a day if you like); it shows the points to go and how
+  many ranked games that is at your pace (your last 20), and per day until the day.
+- **Points target.** *Premier › This week › Points this stage*: a target for the stage, as a line on the chart, with
+  the points a week so far, the weeks left, what a week it takes, and whether you're on pace.
+- **Record book.** *Progress* has your records (most kills, best ACS, K/D and ADR, longest win streak, best daily
+  range challenge and range session); *Team › Records* the team's (longest win streak together, biggest win, most
+  kills by one of you) and everyone's.
+- **Agent to learn, tracked.** On *Roles*, under the agent to learn: your games on it and its KAST, wins and ACS
+  against your mains, and when it's ready to play.
+- **Day by day for one player** on his *Progress*.
+
 ## 5.53.0
 - **Answer from the notification.** Availability reminders on your phone or PC have *Yes*, *Maybe* and *No*
   buttons: the answer is saved without opening Nexus.
