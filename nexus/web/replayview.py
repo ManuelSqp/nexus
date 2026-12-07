@@ -199,6 +199,7 @@ def register(app, store, view_profile) -> None:
         return jsonify(ok=True)
 
     app.extensions["nexus"]["replay_ctx"] = ctx              # for tests
+    app.extensions["nexus"]["replay_me"] = me_in             # 5.58: clutch drills
 
 
 def _public(items: list[dict]) -> list[dict]:

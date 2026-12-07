@@ -4,6 +4,19 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.58.0
+- **Strats in 3D.** *3D* on a strat: the board's steps on the 3D map. The agents run from one step to the next in a
+  straight line at running speed, so you see how long the execute takes; smokes, mollies, walls, paths and texts are
+  placed on the floor. Free camera or behind one agent.
+- **Clutch drills.** *Aim on maps › Clutches*: every round you were the last one alive against one or more enemies, from
+  your replays (won or lost, 1vX). *Play it* makes it one of your own spots: you where you stood, each enemy where he
+  was, rushing, peeking or holding by what he did next; they can shoot back.
+- **Defaults from replays.** *Replay scouting* shows how many rounds each setup won, and *Your defaults* (or *Who
+  stands where* for another team): each player's usual spots with the rounds won on each, against the rounds he stood
+  elsewhere; a clear difference becomes a hint.
+- **Round clips.** *● Clip* in the 3D replay records the view as a video (8 s before the moment to 4 s after) to save
+  and share.
+
 ## 5.57.0
 - **Take a break?** When tonight's games end on 2 losses or more in a row, a push says so, with your win rate after 2
   losses in a row against your usual one (*Account › Notifications › Take a break?*). With the Nexus app, your games

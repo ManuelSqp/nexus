@@ -1234,6 +1234,109 @@ def register(app, store, sr, view_profile) -> None:
                           {"myspot": spot, "edit": url_for("aim_create_map", pid=pid, map_name=spot["map"], id=sid) if can_edit else ""})
         return render_template("drill_view.html", p=p, active_pid=pid, d={"map": spot["map"], "where": spot["name"]}, boot=boot)
 
+    # ---------------------------------------------------------------- 5.58: your real clutches as drills
+    CLUTCH_MATCHES = 12
+    CLUTCH_BUDGET_S = 4.0
+
+    def clutches_of(mid: str, p) -> dict | None:
+        """The 1vX situations of one match with a replay (each round), kept in clutches.json by the replay's date."""
+        from ..stats import clutches as cl
+        ext = app.extensions["nexus"]
+        try:
+            stamp = replayfile.data_file(replays_dir(store), mid).stat().st_mtime_ns
+        except (OSError, replayfile.ReplayError):
+            return None
+        cache = cl.read_cache(stats_dir(p.id))
+        hit = cache.get(mid)
+        if hit and hit.get("stamp") == stamp:
+            return hit
+        ctx = ext["replay_ctx"](mid, p.region) if ext.get("replay_ctx") else None
+        if ctx is None:
+            return None
+        me = ext["replay_me"](ctx, p)
+        players = ctx.players(me)
+        me_i = next((x["i"] for x in players if x["me"]), None)
+        rounds = ctx.rounds(me)
+        out = []
+        if me_i is not None:
+            for r in rounds:
+                if not r["has"]:
+                    continue
+                try:
+                    rv = ctx.round_view(r["i"])
+                except Exception:                         # noqa: BLE001 (one round's data never stops the rest)
+                    log.exception("clutch: round %s of %s", r["i"], mid)
+                    continue
+                sit = cl.situation(rv, players, me_i) if rv else None
+                if sit:
+                    out.append({**sit, "round": r["i"], "n": r["n"], "won": r["won"], "score": r["score"], "side": r["side"]})
+        res = {"stamp": stamp, "at": time.time(), "map": ctx.match.map_name, "started": ctx.match.started_at or "",
+               "clutches": out}
+        cache[mid] = res
+        cl.write_cache(stats_dir(p.id), cache)
+        return res
+
+    @app.get("/profiles/<int:pid>/aim/clutches")
+    def aim_clutches(pid: int):
+        """5.58: the rounds you were last alive against one or more enemies, from your replays; each one plays as a
+        drill (one of your own spots: you where you stood, them where they were)."""
+        from ..stats import clutches as cl
+        p, can_edit = view_profile(pid)
+        mids = my_matches(p, CLUTCH_MATCHES)
+        cached = cl.read_cache(stats_dir(pid))
+        t0 = time.time()
+        rows, left = [], 0
+        maps3d = {m.lower(): m for m in lineup_maps()}
+        for mid in mids:
+            if mid not in cached and time.time() - t0 > CLUTCH_BUDGET_S:
+                left += 1
+                continue
+            try:
+                res = clutches_of(mid, p)
+            except Exception:                             # noqa: BLE001
+                log.exception("clutches of %s", mid)
+                res = None
+            if not res:
+                continue
+            for c in res["clutches"]:
+                rows.append({**c, "mid": mid, "map": res["map"], "started": res["started"],
+                             "playable": res["map"].lower() in maps3d})
+        rows.sort(key=lambda c: (c["started"], c["round"]), reverse=True)
+        won = sum(1 for c in rows if c["won"])
+        by_x: dict[int, list[int]] = {}
+        for c in rows:
+            by_x.setdefault(c["x"], [0, 0])
+            by_x[c["x"]][0] += 1
+            by_x[c["x"]][1] += 1 if c["won"] else 0
+        return render_template("aim_clutches.html", p=p, active_pid=pid, can_edit=can_edit, rows=rows, left=left,
+                               matches=len(mids), won=won, by_x=sorted(by_x.items()))
+
+    @app.post("/profiles/<int:pid>/aim/clutches/<mid>/<int:rnd>")
+    def aim_clutch_play(pid: int, mid: str, rnd: int):
+        from ..stats import clutches as cl
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        mid = mid.lower()
+        if mid not in my_matches(p, 400):
+            abort(404)
+        res = clutches_of(mid, p)
+        sit = next((c for c in (res or {}).get("clutches", []) if c["round"] == rnd), None)
+        maps3d = {m.lower(): m for m in lineup_maps()}
+        if sit is None or res["map"].lower() not in maps3d:
+            abort(404)
+        name = cl.name_of(sit, maps3d[res["map"].lower()], sit["n"], sit["won"])
+        spot = ms.clean(cl.spot_of(sit, maps3d[res["map"].lower()], name), list(maps3d.values()))
+        if spot is None:
+            abort(404)
+        have = next((x for x in ms.read(stats_dir(pid)) if x.get("src") == f"{mid}:{rnd}"), None)
+        if have is not None:
+            sid = have["id"]
+        else:
+            with _lock:
+                sid = ms.save(stats_dir(pid), {**spot, "src": f"{mid}:{rnd}"})
+        return redirect(url_for("aim_custom", pid=pid, sid=sid, skill=request.form.get("skill", "gold")))
+
     @app.route("/api/aim/keys", methods=["GET", "POST"])
     def aim_keys():
         if request.method == "GET":

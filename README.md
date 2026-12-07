@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.57.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.58.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -268,7 +268,8 @@ on his portrait picks him, a click on the view the next one, a right click the p
 sightline between you and your killer), the **utility check** (per player casts per key C/Q/E/X, rounds with utility,
 deaths without having used any, when the first ability comes) and *Team review*, comments at a moment of a round that
 everyone who can open the match sees. The timeline shows the rounds (won, lost, the side swap) and the round's
-kills, deaths, ultimates and the spike; a click on one jumps 3 s before it.
+kills, deaths, ultimates and the spike; a click on one jumps 3 s before it. *● Clip* records the view as a video
+(WebM, from 8 s before the moment you're at to 4 s after) to save and share.
 
 **3D maps from the game's files (4.48):** with VALORANT's own map and agent files on the server (see *3D maps from the
 game's files* below) the 3D maps and the replay viewer use the real maps: every wall, floor, ramp and box at its real
@@ -572,7 +573,9 @@ mollies and zones as circles, and lines like Fault Line, Rolling Thunder, Armage
 they're cast; drag the yellow handle to aim and stretch them (within the ability's real range). Sizes are in
 `web/abilityshapes.py`; the ones marked approx are estimates and every size can be changed on the board. Everyone in the team can edit; it saves by itself. *PNG* downloads the current step, *Post to Discord* sends
 it to #match-prep. Shortcuts: `V` select, `A` arrow, `P` path, `W` wall, `T` text, `Del`, `Ctrl+D` copy,
-`Ctrl+Z` undo, `←`/`→` steps, `Ctrl`+wheel zoom.
+`Ctrl+Z` undo, `←`/`→` steps, `Ctrl`+wheel zoom. *3D* plays the steps on the 3D map: the agents run from one step
+to the next at running speed (so you see how long an execute takes), smokes, mollies and walls stand where you drew
+them; free camera or behind one agent.
 
 **Discord.** Paste a webhook URL per channel (channel settings → Integrations → Webhooks → New Webhook):
 #match-prep gets the top 3 comps per map and the game plans (*Post to Discord* on the Game plans tab),
@@ -834,7 +837,9 @@ the jump buttons.
   or more of you played; the same roster met again or a scrim partner is grouped) or your own team, a map and a
   moment (10, 20, 30 or 45 s into the round). Per side: the usual setup (how many in which zone, e.g. "A 2 · Mid 1 ·
   B 2"), the spots taken most, the utility thrown most (type, place, usual time), where they plant, all on the map
-  (`stats/replayprep.py`, worked out once per match as `<match id>.prep.json`).
+  (`stats/replayprep.py`, worked out once per match as `<match id>.prep.json`). Each setup shows how many of those
+  rounds were won, and *Who stands where* each player's usual spots with the rounds won on each, against the rounds
+  he stood elsewhere.
   **Write counter-plans** (4.19, for a team you played) gives the coach those habits with your numbers, comp and
   roles: 3 game plans for that map built to punish them (e.g. hit the site they leave light, take the space before
   their usual smoke), each saying which habit it uses. They replace the map's plans under *Game plans*, marked
@@ -974,7 +979,9 @@ beats your score (*Range challenge* under notifications) and a post of the day's
 it's on the team's aim board and in the monthly report too. Every range session is kept to watch again (the last 30),
 *Where you die on this map* puts all their deaths on one picture, and *Challenge a friend* makes a 6-letter code for
 exactly the session you played (same map, settings and enemies) with a table of everyone who entered it.
-**Your own spots (5.20)** can be shared with a code since 5.25 (*Creator › Share*), and your aim routines since 5.36
+**Clutches** (*Aim on maps › Clutches*): the rounds you were the last one alive against one or more enemies, from your
+replays; *Play it* turns one into one of your own spots (you where you stood, each enemy where he was, rushing,
+peeking or holding by what he did next). **Your own spots (5.20)** can be shared with a code since 5.25 (*Creator › Share*), and your aim routines since 5.36
 (*Practice › Aim*: *Share* on one of yours in the library; a friend types the code under *A routine from a friend* and
 gets a copy; *Stop sharing* ends it).
 

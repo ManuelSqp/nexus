@@ -70,7 +70,11 @@ form.counter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 
   <div class="legend"><span><i class="sw" style="background:#9aa4b2;display:inline-block;width:10px;height:10px;border-radius:50%"></i>agent icons: where players stood {{ at }} s in (one icon per player and round)</span>{% for typ in ('smoke', 'damage', 'slow', 'wall', 'recon', 'trap') %}<span><i class="sw" style="background:{{ type_col[typ] }};display:inline-block;width:10px;height:10px;border-radius:50%"></i>{{ type_name[typ] }}</span>{% endfor %}</div>
 
   {% if s.setups %}<div class="rh">Setup at {{ at }} s</div>
-  <ul class="rlist">{% for p, c in s.setups %}<li><b>{{ p }}</b><span class="c">{{ c }} of {{ s.with_pos }} rounds</span></li>{% endfor %}</ul>{% endif %}
+  <ul class="rlist">{% for p, c in s.setups %}<li><b>{{ p }}</b><span class="c">{{ c }} of {{ s.with_pos }} rounds{% if s.setup_won and p in s.setup_won %} · {{ s.setup_won[p] }} won{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+  {% if s.players %}<div class="rh">{{ 'Your defaults' if who == 'us' else 'Who stands where' }} at {{ at }} s</div>{# 5.58 #}
+  <ul class="rlist">{% for pl in s.players %}<li><b translate="no">{{ pl.name }}</b>
+    <span>{% for x in pl.spots %}{{ x.area }} <span class="muted small">{{ pct(x.share) }} · {{ x.won }}/{{ x.n }} won</span>{{ ', ' if not loop.last }}{% endfor %}</span>
+    {% if pl.other_n %}<span class="c">{{ pl.spots[0].area }}: {{ pl.usual_won }}/{{ pl.usual_n }} won · elsewhere {{ pl.other_won }}/{{ pl.other_n }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
   {% if s.spots %}<div class="rh">Spots taken most</div>
   <ul class="rlist">{% for x in s.spots %}<li>{% for ag in x.agents %}{{ ai(ag) }}{% endfor %}<span>{{ x.area }}</span> <span class="muted small">{{ x.zone }}</span><span class="c">{{ pct(x.share) }} of rounds{% if x.players >= 1.5 %} · usually {{ x.players|round|int }}{% endif %}</span></li>{% endfor %}</ul>{% endif %}
   {% if s.util %}<div class="rh">Utility thrown most</div>
