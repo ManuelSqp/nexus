@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.75.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.76.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -509,6 +509,9 @@ scouted team did differently against you.
 
 **Practice, part 2 (5.75):** today's aim targets from your form, strat rehearsal against the clock, a team callout
 speed table, and a utility timing drill in the 3D strat.
+
+**Team life (5.76):** the month in one grid, weekly rotating duties, win and loss runs and milestones in Discord,
+and birthdays.
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can
