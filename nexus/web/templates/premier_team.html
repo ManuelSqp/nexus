@@ -75,6 +75,25 @@
     </div>
     {% endfor %}
     <p class="small muted" style="margin:8px 0 0">"You" counts matches with 3+ of your starters together. "Start on": the side where you're relatively stronger against them (round win rates).</p>
+    {# 5.63: the team votes, the owner sets it #}
+    <div id="veto" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+      {% if votes.lock %}<p style="margin:0 0 6px"><b>Set:</b> {% if votes.lock.bans %}ban <b translate="no">{{ votes.lock.bans|join(', then ') }}</b>{% endif %}{% if votes.lock.pick %}{{ ', ' if votes.lock.bans }}pick <b translate="no">{{ votes.lock.pick }}</b>{% endif %} <span class="muted small">({{ votes.lock.by }}, {{ votes.lock.at }})</span></p>{% endif %}
+      <p class="small" style="margin:0 0 6px"><b>The team's votes</b> <span class="muted">({{ votes.n }})</span>:
+        {% if votes.bans %}ban {% for m, who in votes.bans %}<span translate="no">{{ m }}</span> {{ who|length }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+        {% if votes.picks %} · pick {% for m, who in votes.picks %}<span translate="no">{{ m }}</span> {{ who|length }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+        {% if not votes.n %}<span class="muted">nobody yet</span>{% endif %}</p>
+      <form method="post" action="{{ url_for('team_veto_vote', tid=t.id, team_id=s.id) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+        <span class="small">Your vote: ban</span>
+        {% for m in pool_maps %}<label class="small"><input type="checkbox" name="ban" value="{{ m }}" {{ 'checked' if m in (votes.mine.bans or []) }}> <span translate="no">{{ m }}</span></label>{% endfor %}
+        <label class="small">pick <select name="pick" aria-label="Pick"><option value="">–</option>{% for m in pool_maps %}<option {{ 'selected' if votes.mine.pick == m }}>{{ m }}</option>{% endfor %}</select></label>
+        <button class="btn sm">Vote</button></form>
+      {% if g.team_owner %}<form method="post" action="{{ url_for('team_veto_vote', tid=t.id, team_id=s.id) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <input type="hidden" name="act" value="lock"><span class="small">Set it: ban</span>
+        <select name="lock_ban" aria-label="First ban"><option value="">–</option>{% for m in pool_maps %}<option {{ 'selected' if votes.lock and votes.lock.bans[:1] == [m] }}>{{ m }}</option>{% endfor %}</select>
+        <select name="lock_ban" aria-label="Second ban"><option value="">–</option>{% for m in pool_maps %}<option {{ 'selected' if votes.lock and votes.lock.bans[1:2] == [m] }}>{{ m }}</option>{% endfor %}</select>
+        <span class="small">pick</span><select name="lock_pick" aria-label="Pick"><option value="">–</option>{% for m in pool_maps %}<option {{ 'selected' if votes.lock and votes.lock.pick == m }}>{{ m }}</option>{% endfor %}</select>
+        <button class="btn sm">Set</button></form>{% endif %}
+    </div>
   </section>
 </div>
 

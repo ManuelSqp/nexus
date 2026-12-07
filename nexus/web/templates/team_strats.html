@@ -43,6 +43,7 @@
   </form>
   <p class="hint">Everyone in the team can open and change strats. On the <a href="{{ url_for('team_plans', tid=t.id) }}">Game plans</a> tab, <i>Draw it</i> turns a plan into a strat with its steps as notes.</p>
 </section>
+{% include "_pool.html" %}
 {# 4.96: one strat to drill this week, and the tools #}
 <section class="card wk" id="week">
   <div class="row between"><div>{% if week %}<span class="muted small">Strat of the week{{ '' if week.picked else (' (' ~ week.voted ~ (' vote' if week.voted == 1 else ' votes') ~ ')' if week.voted else ' (suggested: the one you ran least on this week\'s map)') }}</span><br>
