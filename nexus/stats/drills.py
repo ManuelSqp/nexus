@@ -785,6 +785,28 @@ DAILY = {"bots": 3, "roles": ["hold", "peek", "strafe", "rush", "jiggle", "late"
          "gun": "Vandal", "side": "Classic", "strict": False}
 
 
+# 5.55: drills for your team role (Roles): the tabs of Aim on maps and why
+ROLE_DRILLS = {
+    "Entry": [("entry", "Entry", "first onto the site against defenders who hold where they held in your replays"),
+              ("clear", "Clear a site", "check every corner of a site in order, fast"),
+              ("attack", "Attacking", "take fights while you move in")],
+    "Second entry": [("attack", "Attacking", "the next angle right behind your entry"),
+                     ("place", "Crosshair placement", "your crosshair on the next angle while you walk"),
+                     ("entry", "Entry", "when your entry dies, you're first")],
+    "Lurker": [("place", "Crosshair placement", "walk the flanks with your crosshair where they come from"),
+               ("hold", "Hold an angle", "wait on a flank and win the first peek"),
+               ("postplant", "Post-plant", "play the spike from a lurk spot")],
+    "Anchor": [("hold", "Hold an angle", "hold your site's angles and win the first duel"),
+               ("retake", "Retake", "come back in when the site falls"),
+               ("track", "Tracking", "stay on a moving target while you delay")],
+    "Support": [("retake", "Retake", "the round after your utility: trade and retake"),
+                ("postplant", "Post-plant", "the spike down: hold and trade"),
+                ("track", "Tracking", "follow up on what your flash and recon show")],
+    "Operator": [("hold", "Hold an angle", "the first pick from a long angle (pick the Operator)"),
+                 ("place", "Crosshair placement", "your crosshair on the angle before they show")],
+}
+
+
 # 5.50: the gun of the day (Monday … Sunday)
 DAILY_GUNS = ("Sheriff", "Phantom", "Vandal", "Spectre", "Operator", "Vandal", "Guardian")
 

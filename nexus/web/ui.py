@@ -45,7 +45,8 @@ def ui_prefs(raw: dict | None) -> dict:
     width = raw.get("width") if raw.get("width") in WIDTHS else "auto"
     from ..i18n import DEFAULT, LANGS
     lang = raw.get("lang") if raw.get("lang") in LANGS else DEFAULT
-    return {"style": style, "nav": nav, "width": width, "lang": lang, "explicit_lang": raw.get("lang") in LANGS,
+    contrast = raw.get("contrast") if raw.get("contrast") in ("high", "auto") else ""        # 5.55: high contrast
+    return {"style": style, "nav": nav, "width": width, "lang": lang, "explicit_lang": raw.get("lang") in LANGS, "contrast": contrast,
             "anim": {k: bool(anim.get(k, True)) for k in ANIMATIONS}}
 
 

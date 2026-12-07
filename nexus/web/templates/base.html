@@ -22,7 +22,7 @@
 {% set ep = '' if error_page is defined and error_page else (request.endpoint or '') %}
 {% set embed = request.args.get('embed') == '1' %}
 {% set cur_tid = t.id if (t is defined and t and t.id is defined) else None %}
-<body class="skin-{{ ui.style if ui else 'classic' }}{{ ' nav-top' if user and ui and ui.nav == 'top' }}{{ ' w-' ~ ui.width if user and ui and ui.width != 'auto' }}{% if ui %}{% for k, v in ui.anim.items() if v %} a-{{ k }}{% endfor %}{% endif %}{{ ' no-side' if not user }}{{ ' no-side embed' if embed }}" {% if user %}data-search="{{ url_for('search_index') }}"{% endif %}>
+<body class="skin-{{ ui.style if ui else 'classic' }}{{ ' hc' if ui and ui.contrast == 'high' }}{{ ' hc-auto' if ui and ui.contrast == 'auto' }}{{ ' nav-top' if user and ui and ui.nav == 'top' }}{{ ' w-' ~ ui.width if user and ui and ui.width != 'auto' }}{% if ui %}{% for k, v in ui.anim.items() if v %} a-{{ k }}{% endfor %}{% endif %}{{ ' no-side' if not user }}{{ ' no-side embed' if embed }}" {% if user %}data-search="{{ url_for('search_index') }}"{% endif %}>
 {% if user and not embed %}
 <aside class="vc-side" id="side" aria-label="Main">
   <div class="side-top">
@@ -87,6 +87,7 @@
         ('callouts', 'Callouts', ('callouts',), 'p', ''),
         ('maps3d', '3D maps', ('maps3d',), 'p', ''),
         ('sound_trainer', 'Sound', ('sound_trainer',), 'p', ''),
+        ('reaction', 'Reaction', ('reaction',), 'p', ''),
         ('pros', 'Pros & videos', ('pros',), 'p', '')]),
       ('Ask the coach', [
         ('ask_coach', 'Ask the coach', ('ask_coach',), 'p', '')])]),

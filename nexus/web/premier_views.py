@@ -446,6 +446,15 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         data, fetched = pj.read_seasons(t.premier_info.get("region") or "eu")
         return jsonify(fetched_at=fetched, data=data)
 
+    def h2h(tid: int, team_id: str, name: str = "") -> list[dict]:
+        """5.55: your reviewed matches against a team (its id, or its name), newest first."""
+        out = []
+        for r in pj.reviews(tid):
+            if (team_id and r.get("opponent_id") == team_id) or (name and (r.get("opponent") or "").lower() == name.lower()):
+                out.append({"won": bool(r.get("won")), "score": r.get("score", ""), "map": r.get("map", ""),
+                            "day": (r.get("started_at") or "")[:10], "match_id": r.get("match_id")})
+        return out
+
     @app.get("/teams/<int:tid>/premier/division")
     def team_division(tid: int):
         t = get_team(tid)
@@ -456,7 +465,7 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         for tm in div.get("teams") or []:
             s = scouted.get(tm["id"]) or {}
             rows.append({**tm, "scouted_at": s.get("scouted_at"), "matches": s.get("matches"), "maps": s.get("maps") or {},
-                         "ours": tm["id"] == div.get("ours")})
+                         "ours": tm["id"] == div.get("ours"), "h2h": h2h(tid, tm["id"], tm.get("name", ""))})
         others = [s for k, s in scouted.items() if k not in {r["id"] for r in rows}]
         return render_template("premier_division.html", **ctx(t, "division", div=div, rows=rows, others=others,
                                                                status=sr.status(f"scout:{tid}"), wm=week_map(t)[0]))
@@ -515,6 +524,7 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                     rec = prepresult.record(rates.get(p["id"]), p)
                     boards.setdefault(p["map"], []).append({**p, "rec": rec["vs"]})
         return render_template("premier_team.html", **ctx(t, "division", s=s, v=v, lines=general_lines(s), mlines=mlines, wm=wm, boards=boards,
+                                                           h2h=h2h(tid, team_id, s.get("name", "")),
                                                            counters=counters, setup_text=setup_text, style_names=compstyle.STYLES, team_id=team_id,
                                                            status=sr.status(f"scout:{tid}"), replays=replays_of(t, s, wm)))
 

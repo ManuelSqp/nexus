@@ -165,11 +165,19 @@ def role_games(rows: list[dict], role: str) -> int:
     return sum(1 for r in rows if roles.role_of(r.get("agent", "")) == role)
 
 
-def sub_options(agent: str | None, candidates: list[dict], rows_by: dict[int, list[dict]]) -> list[dict]:
-    """Rank available players for an open slot: games on that agent first, then on its role."""
+def team_role_fits(rows: list[dict]) -> dict[str, int]:
+    """5.55: a player's fit (0-100) for each team role (Roles tab), {} with too little round data."""
+    from ..stats.teamroles import metrics, scores
+    return {r: v["score"] for r, v in scores(metrics(rows)).items()}
+
+
+def sub_options(agent: str | None, candidates: list[dict], rows_by: dict[int, list[dict]], team_role: str | None = None) -> list[dict]:
+    """Rank available players for an open slot: games on that agent first, then on its role; 5.55: and how well
+    they fit the team role of the one who can't play (Entry, Lurker, …)."""
     role = roles.role_of(agent) if agent else None
     out = []
     for c in candidates:
+        fit = team_role_fits(rows_by.get(c["pid"], [])).get(team_role) if team_role else None
         rows = rows_by.get(c["pid"], [])
         n, wr = agent_games(rows, agent) if agent else (0, None)
         rn = role_games(rows, role) if role else 0
@@ -181,8 +189,8 @@ def sub_options(agent: str | None, candidates: list[dict], rows_by: dict[int, li
             why = f"hasn't played {agent} or {role}s"
         else:
             why = f"{len(rows)} games"
-        out.append({**c, "agent_games": n, "role_games": rn, "why": why,
-                    "score": n * 3 + rn + (0.5 if c["state"] == "yes" else 0)})
+        out.append({**c, "agent_games": n, "role_games": rn, "why": why, "role_fit": fit,
+                    "score": n * 3 + rn + (0.5 if c["state"] == "yes" else 0) + (fit or 0) / 10})
     out.sort(key=lambda x: -x["score"])
     return out
 
@@ -201,8 +209,12 @@ def day_summary(day: dict, members: list[dict], marks: dict, plan: list[dict], r
         if st == "no":
             cands = [{**m, "state": state[m["pid"]]} for m in members
                      if m["pid"] not in planned and state[m["pid"]] in ("yes", "maybe")]
+            tr = next((r for r in byid.get(p["pid"], {}).get("roles") or [] if r not in ("IGL", "Operator")), None)
+            if tr is None:                                    # 5.55: no role set: the one his games fit best
+                fits = team_role_fits(rows_by.get(p["pid"], []))
+                tr = max((r for r in fits if r not in ("IGL", "Operator", "Flex")), key=lambda r: fits[r], default=None)
             out_slots.append({"pid": p["pid"], "name": byid.get(p["pid"], {}).get("name", "?"), "agent": p.get("agent"),
-                              "subs": sub_options(p.get("agent"), cands, rows_by)[:3]})
+                              "team_role": tr, "subs": sub_options(p.get("agent"), cands, rows_by, tr)[:3]})
     n_yes = len(yes)
     level = "ok" if n_yes >= 5 else ("maybe" if n_yes + len(maybe) >= 5 else "short")
     notes = [{"name": m["name"], "note": (marks.get((m["pid"], day["day"])) or {}).get("note")} for m in members
@@ -303,7 +315,7 @@ def register(app, store, get_team, h: dict):
     def members_of(t) -> tuple[list[dict], dict]:
         c = h["team_context"](t)
         ms = [{"pid": m["pid"], "name": c["byid"][m["pid"]].name, "riot_id": c["byid"][m["pid"]].riot_id,
-               "kind": m.get("kind", "sub"), "user_id": m.get("user_id"),
+               "kind": m.get("kind", "sub"), "user_id": m.get("user_id"), "roles": m.get("roles") or [],
                "discord_id": str(m.get("discord_id") or "")}
               for m in c["members"] if m.get("kind") in ("starter", "sub")]
         ms.sort(key=lambda m: (m["kind"] != "starter", m["name"].lower()))

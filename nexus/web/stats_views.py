@@ -1064,7 +1064,15 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             ans = data.get(mm["id"]) or data.get(f"day:{(mm.get('when') or '')[:10]}") or {}    # 5.13: from Discord
             matches.append({**mm, "mine": ans.get(str(who)) if who else None, "sum": ck.summary(ans) if ans else None})
         igl = ck.igl(data, names)
+        results = {r.get("match_id"): r.get("won") for rows in d["rows_by"].values() for r in rows if r.get("match_id")}
+        for mid, ans in list(data.items()):                    # 5.55: check-ins from Discord are by day
+            if mid.startswith("day:"):
+                day = mid[4:]
+                same = [r.get("won") for rows in d["rows_by"].values() for r in rows if (r.get("started_at") or "")[:10] == day]
+                if same:
+                    results[mid] = sum(same) / len(same)
         return render_template("team_checkin.html", t=t, tab="checkin", matches=matches, names=names, me=me, who=who,
+                               mood=ck.mood_results(data, results),
                                as_pid=as_pid, igl=igl, min_votes=ck.MIN_VOTES, scale=ck.SCALE, queues=QUEUE_TABS,
                                open_id=request.args.get("m", ""), premier_status=sr.status(f"premier:{tid}"))
 

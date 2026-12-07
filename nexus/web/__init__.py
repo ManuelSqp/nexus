@@ -632,6 +632,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             from .ui import NAVS, WIDTHS
             prefs["nav"] = f.get("nav") if f.get("nav") in NAVS else (old_prefs.get("nav") if old_prefs.get("nav") in NAVS else "side")
             prefs["width"] = f.get("width") if f.get("width") in WIDTHS else (old_prefs.get("width") if old_prefs.get("width") in WIDTHS else "auto")
+            if f.get("contrast") in ("high", "auto"):                 # 5.55
+                prefs["contrast"] = f.get("contrast")
             store.update_user(g.user.id, prefs=json.dumps(prefs))
             flash(f"Style: {STYLES[prefs['style']][0]}.", "ok")
             return redirect(url_for("account") + "#look")
@@ -712,7 +714,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             for ep, lbl in (("agents_roles", "agents & roles"), ("rounds_page", "rounds & economy"), ("teammates_page", "teammates"), ("habits", "habits"), ("aim", "aim & warm-up"), ("ask_coach", "ask the coach"), ("progress", "rank & progress"), ("training", "training"),
                             ("quiz", "quiz"), ("pros", "pros & videos"), ("profile", "matches & reports"), ("today", "today"),
                             ("trainer", "aim trainer"), ("aim_maps", "aim on maps · your deaths as drills · hold an angle · tracking · clear a site"), ("aim_insights", "aim insights"), ("gear_check", "mouse & monitor"),
-                            ("callouts", "callouts"), ("maps3d", "3d maps"), ("sound_trainer", "sound"), ("replay_files", "replay files · upload")):
+                            ("callouts", "callouts"), ("maps3d", "3d maps"), ("sound_trainer", "sound"), ("reaction", "reaction time"), ("replay_files", "replay files · upload")):
                 if ep not in app.view_functions:
                     continue
                 add("player", f"{p.name} · {lbl}", url_for(ep, pid=p.id))
@@ -1786,6 +1788,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_security(app, store, admin_required)           # 5.8: the security log, two-factor for admins
     from .online import register as register_online
     register_online(app, store)                              # 5.42: who's online
+    from .reaction import register as register_reaction
+    register_reaction(app, store, app.extensions["nexus"]["stats"], app.extensions["nexus"]["view_profile"])   # 5.55
     from .apitokens import register as register_apitokens
     register_apitokens(app, store)                           # 5.48: personal access tokens (read only)
     from .teamlog import register as register_teamlog

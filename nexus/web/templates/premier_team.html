@@ -40,6 +40,11 @@
   <form method="post" action="{{ url_for('team_scout', tid=t.id) }}"><input type="hidden" name="id" value="{{ s.id }}"><button class="btn sm ghost">Scout again</button></form>
 </div>
 
+{% if h2h %}<section class="card" id="h2h" style="margin-bottom:14px">{# 5.55: you played them before #}
+  <h2 style="margin-top:0">You played them before</h2>
+  {% set w = h2h|selectattr('won')|list|length %}<p class="small" style="margin:0 0 6px"><b>{{ w }}–{{ h2h|length - w }}</b> <span class="muted">against them</span></p>
+  <ul class="small" style="margin:0">{% for x in h2h %}<li><a href="{{ url_for('team_review_page', tid=t.id, match_id=x.match_id) }}"><b class="{{ 'good' if x.won else 'bad' }}">{{ 'Won' if x.won else 'Lost' }} {{ x.score }}</b></a> <span translate="no">{{ x.map }}</span> <span class="muted">{{ x.day }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
 <div class="sgrid">
   <section class="card">
     <h2>How to play them</h2>

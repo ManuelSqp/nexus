@@ -84,6 +84,10 @@
     <label class="navopt"><input type="radio" name="width" value="{{ key }}" {{ 'checked' if ui.width == key }} class="sr-only">
       <span class="widthpic {{ key }}" aria-hidden="true"><i></i></span>
       <span><b>{{ label }}</b><span class="small muted">{{ desc }}</span></span></label>{% endfor %}</div>
+  <h2 style="margin-top:18px">Contrast</h2>{# 5.55 #}
+  <div class="navopts">{% for key, label, desc in [('', 'Normal', 'The style as it is.'), ('high', 'High contrast', 'Brighter text, stronger lines and outlines, no faint grey: easier to read.'), ('auto', 'Like your system', 'High contrast when your computer or phone asks for more contrast.')] %}
+    <label class="navopt"><input type="radio" name="contrast" value="{{ key }}" {{ 'checked' if ui.contrast == key }} class="sr-only">
+      <span><b>{{ label }}</b><span class="small muted">{{ desc }}</span></span></label>{% endfor %}</div>
   <h2 style="margin-top:18px">Animations</h2>
   <div class="anims">{% for key, (label, desc) in animations.items() %}
     <label class="switch"><input type="checkbox" name="anim_{{ key }}" value="1" {{ 'checked' if ui.anim[key] }}><span class="tr" aria-hidden="true"></span>
