@@ -128,6 +128,33 @@ def test_labels_and_scoring():
     assert q.total([])["findings_pct"] is None
 
 
+def test_scoring_splits_kindless_labels_and_reports_noise():
+    """Freeze (stricter scoring): a label without a kind is found by any finding in its round, so labels with a kind
+    are counted apart, and findings per match / issues per report show the noise behind "found"."""
+    labels, _ = q.parse_labels("7: untraded: entry died alone\n9: other: bad call\n11: retake: no retake")
+    fs = [{"id": "F1", "round": 7, "kind": "untraded", "tags": []},
+          {"id": "F2", "round": 9, "kind": "buy", "tags": []},          # any finding in round 9 "finds" the other label
+          {"id": "F3", "round": 13, "kind": "isolated", "tags": []}]
+    s = q.score(labels, fs, None)
+    assert s["found_by_findings"] == 2 and s["labels_kind"] == 2 and s["found_by_findings_kind"] == 1
+    assert s["findings"] == 3 and s["issues"] == 0 and s["coached"] is False
+    coaching = {"issues": [{"findings": ["F2"], "rounds": [9]}, {"findings": ["F3"], "rounds": [13]}], "dropped": []}
+    s2 = q.score(labels, fs, coaching)
+    assert s2["found_by_coaching"] == 1 and s2["found_by_coaching_kind"] == 0 and s2["issues"] == 2 and s2["coached"]
+
+    t = q.total([s, s2])
+    assert t["labels_kind"] == 4 and t["labels_other"] == 2
+    assert t["findings_pct"] == 67 and t["findings_kind_pct"] == 50 and t["findings_other_pct"] == 100
+    assert t["coaching_kind_pct"] == 0 and t["coaching_other_pct"] == 50
+    assert t["findings_per_match"] == 3.0 and t["issues_per_report"] == 2.0     # only coached rows count for issues
+
+    # rows saved before the stricter scoring (no new fields) still add up
+    old = {"labels": 2, "found_by_findings": 1, "found_by_coaching": 0, "claims": 0, "made_up": 0}
+    t_old = q.total([old])
+    assert t_old["findings_pct"] == 50 and t_old["labels_other"] == 2 and t_old["findings_kind_pct"] is None
+    assert t_old["findings_per_match"] is None and t_old["issues_per_report"] is None
+
+
 def test_quality_pages_and_eval(app, monkeypatch, capsys):  # noqa: F811 (fixture)
     c = setup_admin(app)
     store = app.extensions["nexus"]["store"]
@@ -142,12 +169,14 @@ def test_quality_pages_and_eval(app, monkeypatch, capsys):  # noqa: F811 (fixtur
     assert "Not run yet" in c.get("/quality").data.decode()
     r = c.post("/quality", follow_redirects=True).data.decode()
     assert "Checked 1 matches" in r and "Findings alone" in r and "%</b> of 2 labelled issues" in r
+    assert "% of 1 · without a kind:" in r and "findings a match" in r
     last = json.loads(store.get("quality_last"))
     assert last["total"]["labels"] == 2 and last["rows"][0]["map"]
     from nexus import cli
     cli.main(["eval", "--data", str(store.data_dir), "--no-llm"])
     out = capsys.readouterr().out
-    assert "1 matches, 2 labelled issues" in out and "found by the findings" in out
+    assert "1 matches, 2 labelled issues (1 with a kind, 1 without)" in out and "found by the findings" in out
+    assert "with a kind" in out and "findings a match" in out
     c.post(f"/jobs/{j.id}/labels", data={"labels": ""})
     assert store.quality_labels(MATCH_ID) == []
 

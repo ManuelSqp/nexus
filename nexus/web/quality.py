@@ -168,6 +168,7 @@ def table(results: dict, ratings: dict | None = None) -> list[dict]:
         rows.append({"name": name, "base": base, "variant": r.get("variant", ""), "choice": r.get("choice", ""),
                      "found": t.get("coaching_pct"),
                      "found_n": t.get("found_by_coaching", 0), "labels": t.get("labels", 0),
+                     "found_kind": t.get("coaching_kind_pct"), "issues": t.get("issues_per_report"),
                      "made_up": t.get("made_up_pct"), "made_up_n": t.get("made_up", 0), "claims": t.get("claims", 0),
                      "matches": t.get("matches", 0), "secs": r.get("secs"), "at": r.get("at", ""),
                      "liked": liked.get(base, {}).get("pct"), "liked_n": liked.get(base, {}).get("n", 0),

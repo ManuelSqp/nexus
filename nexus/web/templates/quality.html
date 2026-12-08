@@ -44,6 +44,9 @@
   {% if res and res.total.labels %}{% set t = res.total %}
   <p style="margin:0"><b style="font-size:22px">{{ t.findings_pct if title == 'Findings alone' else t.coaching_pct }}%</b> of {{ t.labels }} labelled issues found
     ({{ t.found_by_findings if title == 'Findings alone' else t.found_by_coaching }}) in {{ t.matches }} match{{ 'es' if t.matches != 1 }}.</p>
+  {% if t.labels_kind is defined %}{% set k = t.findings_kind_pct if title == 'Findings alone' else t.coaching_kind_pct %}{% set o = t.findings_other_pct if title == 'Findings alone' else t.coaching_other_pct %}
+  <p class="small" style="margin:6px 0 0">With a kind: {{ k if k is not none else '–' }}% of {{ t.labels_kind }} · without a kind: {{ o if o is not none else '–' }}% of {{ t.labels_other }}</p>
+  <p class="small muted" style="margin:2px 0 0">{% if title == 'Findings alone' %}{{ t.findings_per_match if t.findings_per_match is not none else '–' }} findings a match{% else %}{{ t.issues_per_report if t.issues_per_report is not none else '–' }} issues a report{% endif %}{% if t.labels_other > t.labels_kind %} · <span>most labels have no kind, so "found" is loose</span>{% endif %}</p>{% endif %}
   {% if title != 'Findings alone' %}<p class="small" style="margin:6px 0 0">Made up: <b>{{ t.made_up }}</b> of {{ t.claims }} claims{% if t.made_up_pct is not none %} ({{ t.made_up_pct }}%){% endif %}, dropped by the check.{% if res.model %} Model: <span translate="no">{{ res.model }}</span>.{% endif %}</p>{% endif %}
   <p class="small muted" style="margin:6px 0 0">{{ res.at }}</p>
   {% else %}<p class="small muted" style="margin:0">{{ 'Not run yet.' if title == 'Findings alone' else 'Not run yet: Compare models below, or on the server: nexus eval --data data --model NAME.' }}</p>{% endif %}
@@ -63,7 +66,7 @@
     <tr><th>Model</th><th>Found</th><th>Made up</th><th>Per match</th><th class="hide-sm">Your 👍</th><th class="hide-sm">Matches · when</th>{% if user.is_admin %}<th></th>{% endif %}</tr>
     {% for r in cmp %}<tr>
       <td><b translate="no">{{ r.name }}</b>{% if r.name == default_model %} <span class="pill done">default</span>{% endif %}</td>
-      <td class="{{ 'best' if r.best_found }}">{% if r.found is not none %}<b>{{ r.found }}%</b> <span class="muted small">{{ r.found_n }}/{{ r.labels }}</span>{% else %}–{% endif %}</td>
+      <td class="{{ 'best' if r.best_found }}">{% if r.found is not none %}<b>{{ r.found }}%</b> <span class="muted small">{{ r.found_n }}/{{ r.labels }}</span>{% if r.found_kind is not none %}<br><span class="muted small">with a kind {{ r.found_kind }}%</span>{% endif %}{% else %}–{% endif %}</td>
       <td class="{{ 'best' if r.best_made_up }}">{% if r.made_up is not none %}<b>{{ r.made_up }}%</b> <span class="muted small">{{ r.made_up_n }}/{{ r.claims }}</span>{% else %}–{% endif %}</td>
       <td class="{{ 'best' if r.best_secs }}">{{ (r.secs|string ~ ' s') if r.secs is not none else '–' }}</td>
       <td class="hide-sm">{% if r.liked is not none %}{{ r.liked }}% <span class="muted small">({{ r.liked_n }})</span>{% else %}<span class="muted">–</span>{% endif %}</td>

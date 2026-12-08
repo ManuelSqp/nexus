@@ -9,9 +9,15 @@ A run of the coach on those matches is then scored on two numbers:
   by the coaching (what the model kept).
 - **made up**: how many of the model's claims had no finding behind them (dropped by the check).
 
+"found" is generous in two ways, so the scoring also reports (freeze, stricter scoring):
+- **with a kind / without**: a label without a kind ("other") counts as found by *any* finding in one of its rounds,
+  and with several findings per round that happens by chance. Labels with a kind are the number to trust.
+- **noise**: findings per match and issues per report. More findings find more labels by chance; a change that
+  raises "found" by also raising these a lot hasn't made the coaching better.
+
 `nexus eval` runs it for every labelled match (with the model, or `--no-llm` for the findings only); Coach › Quality
-shows the labels and the last results. A change to findings, prompts or the model should raise "found" and not
-raise "made up"."""
+shows the labels and the last results. A change to findings, prompts or the model should raise "found" (with a kind)
+without raising "made up" or the noise much."""
 from __future__ import annotations
 
 from ..analysis.findings import KINDS
@@ -83,19 +89,41 @@ def score(labels: list[dict], findings: list[dict], coaching: dict | None) -> di
                 break
     kept = len((coaching or {}).get("issues") or [])
     dropped = len((coaching or {}).get("dropped") or [])
+
+    def kinded(labs: list[dict]) -> int:
+        return sum(1 for lab in labs if lab["kind"] != "other")
     return {"labels": len(labels), "found_by_findings": len(by_findings), "found_by_coaching": len(by_coaching),
             "claims": kept + dropped, "made_up": dropped,
-            "missed": [lab["text"] for lab in labels if lab not in by_findings]}
+            "missed": [lab["text"] for lab in labels if lab not in by_findings],
+            # labels with a kind vs "other" (scored loosely), and the noise behind the numbers
+            "labels_kind": kinded(labels), "found_by_findings_kind": kinded(by_findings),
+            "found_by_coaching_kind": kinded(by_coaching),
+            "findings": len(findings), "issues": kept, "coached": coaching is not None}
+
+
+def _pct(part: int, whole: int) -> int | None:
+    return round(100 * part / whole) if whole else None
 
 
 def total(rows: list[dict]) -> dict:
-    """All matches together (percentages of all labels / all claims)."""
+    """All matches together (percentages of all labels / all claims), labels with a kind apart, and the noise.
+    Rows saved before the stricter scoring lack the new fields: they count as 0 / unknown there."""
     n = sum(r["labels"] for r in rows)
     c = sum(r["claims"] for r in rows)
+    nk = sum(r.get("labels_kind", 0) for r in rows)
+    ff, fc = sum(r["found_by_findings"] for r in rows), sum(r["found_by_coaching"] for r in rows)
+    ffk = sum(r.get("found_by_findings_kind", 0) for r in rows)
+    fck = sum(r.get("found_by_coaching_kind", 0) for r in rows)
+    counted = [r["findings"] for r in rows if r.get("findings") is not None]
+    coached = [r.get("issues", 0) for r in rows if r.get("coached")]
     return {"matches": len(rows), "labels": n,
-            "found_by_findings": sum(r["found_by_findings"] for r in rows),
-            "found_by_coaching": sum(r["found_by_coaching"] for r in rows),
+            "found_by_findings": ff, "found_by_coaching": fc,
             "claims": c, "made_up": sum(r["made_up"] for r in rows),
-            "findings_pct": round(100 * sum(r["found_by_findings"] for r in rows) / n) if n else None,
-            "coaching_pct": round(100 * sum(r["found_by_coaching"] for r in rows) / n) if n else None,
-            "made_up_pct": round(100 * sum(r["made_up"] for r in rows) / c) if c else None}
+            "findings_pct": _pct(ff, n), "coaching_pct": _pct(fc, n), "made_up_pct": _pct(sum(r["made_up"] for r in rows), c),
+            "labels_kind": nk, "labels_other": n - nk,
+            "found_by_findings_kind": ffk, "found_by_coaching_kind": fck,
+            "found_by_findings_other": ff - ffk, "found_by_coaching_other": fc - fck,
+            "findings_kind_pct": _pct(ffk, nk), "coaching_kind_pct": _pct(fck, nk),
+            "findings_other_pct": _pct(ff - ffk, n - nk), "coaching_other_pct": _pct(fc - fck, n - nk),
+            "findings_per_match": round(sum(counted) / len(counted), 1) if counted else None,
+            "issues_per_report": round(sum(coached) / len(coached), 1) if coached else None}

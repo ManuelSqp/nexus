@@ -202,20 +202,34 @@ def cmd_eval(cfg: Config, args) -> None:
         if not store.quality_labels():
             raise SystemExit("No labelled matches yet: label some on their report's job page (Label this match).")
         res = compare(store, models, log=print)
-        print("\nmodel                         found   made up   s/match")
+        print("\nmodel                         found  w/ kind   made up  issues   s/match")
         for r in table({k: v for k, v in res.items() if v.get("choice") in models}):
-            print(f"{r['name'][:28]:28}  {str(r['found']) + '%':>6}  {str(r['made_up']) + '%':>8}  {r['secs'] if r['secs'] is not None else '-':>8}")
+            print(f"{r['name'][:28]:28}  {str(r['found']) + '%':>6}  {str(r['found_kind']) + '%':>7}  "
+                  f"{str(r['made_up']) + '%':>8}  {r['issues'] if r['issues'] is not None else '-':>6}  "
+                  f"{r['secs'] if r['secs'] is not None else '-':>8}")
         return
     res = evaluate(store, use_llm=not args.no_llm, model=models[0] if models else "")
     t = res["total"]
     if not t["matches"]:
         raise SystemExit("No labelled matches yet: label some on their report's job page (Label this match).")
-    print(f"\n{t['matches']} matches, {t['labels']} labelled issues")
-    print(f"  found by the findings: {t['found_by_findings']} ({t['findings_pct']}%)")
+    def pct(x) -> str:
+        return f"{x}%" if x is not None else "-"
+    print(f"\n{t['matches']} matches, {t['labels']} labelled issues "
+          f"({t['labels_kind']} with a kind, {t['labels_other']} without)")
+    print(f"  found by the findings: {t['found_by_findings']} ({pct(t['findings_pct'])})  "
+          f"with a kind {t['found_by_findings_kind']}/{t['labels_kind']} ({pct(t['findings_kind_pct'])}), "
+          f"without {t['found_by_findings_other']}/{t['labels_other']} ({pct(t['findings_other_pct'])})")
     if res["with_model"]:
-        print(f"  found by the coaching: {t['found_by_coaching']} ({t['coaching_pct']}%) with {res['model']}")
+        print(f"  found by the coaching: {t['found_by_coaching']} ({pct(t['coaching_pct'])})  "
+              f"with a kind {t['found_by_coaching_kind']}/{t['labels_kind']} ({pct(t['coaching_kind_pct'])}), "
+              f"without {t['found_by_coaching_other']}/{t['labels_other']} ({pct(t['coaching_other_pct'])})"
+              f"  with {res['model']}")
         print(f"  made up (dropped):     {t['made_up']} of {t['claims']} claims"
               + (f" ({t['made_up_pct']}%)" if t["made_up_pct"] is not None else ""))
+    print(f"  noise: {t['findings_per_match'] if t['findings_per_match'] is not None else '-'} findings a match"
+          + (f", {t['issues_per_report']} issues a report" if t["issues_per_report"] is not None else ""))
+    if t["labels_other"] > t["labels_kind"]:
+        print("  Most labels have no kind, so 'found' is loose: give labels a kind where one fits.")
 
 
 def cmd_worker(cfg: Config, args) -> None:
