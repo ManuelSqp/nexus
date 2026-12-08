@@ -133,6 +133,8 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         cs = customs()
         extra = extra_of(cs)
         skill_plans = {f"skill_{k}_{m}": tr.plan_skill(k, m, runs, extra) for k in tr.SKILLS for m in tr.SESSION_MINUTES}
+        quick = tr.quick_plans(runs, extra)                   # 5.87: short on time, before ranked, the micro drill
+        skill_plans.update(quick)
         if request.args.get("mix"):                           # 5.81: your own routine from several skills
             try:
                 mins = int(request.args.get("min", "15"))
@@ -161,7 +163,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             if others and any(c.values()):
                 movable = {"to": [(x.id, f"{x.name}#{x.tag}") for x in others], **c}
         return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None, movable=movable,
-                               all_plans={**pl, **skill_plans},
+                               all_plans={**pl, **skill_plans}, quick=quick,
                                skills=tr.skill_ratings(runs, extra), skill_plans=skill_plans, minutes=tr.SESSION_MINUTES,
                                skills_meta=[(k, v["name"]) for k, v in tr.SKILLS.items()],
                                sandbox=sandbox,

@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.87.0
+
+- **Short on time?** The aim trainer has warm-ups of 5, 10 and 15 minutes; they tick off like the normal warm-up.
+- **Before ranked · 7 min**: the warm-up, then your weakest skill. Also on Today.
+- **5-minute drill** on your weakest skill (from your trainer ratings).
+- Already there: the team's aim race (Team › Aim board, weekly challenge), crosshair placement on the real maps (Aim › Map prep) and the sens check against the game (the trainer shows "Different here" with "Use the game's").
+
 ## 5.86.0
 
 - **Rounds you threw** (Team › Rounds): rounds you lost after being 2+ players up (5v3, 4v2), by side, with who died next: where to look in the replay.
