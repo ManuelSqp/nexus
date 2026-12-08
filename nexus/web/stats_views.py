@@ -1070,6 +1070,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                    "caught": trd.caught(items, names, area_of, calibrate), "utility": [],
                    "spike": trd.spike(items, names),                                        # 5.71
                    "wins": __import__("nexus.stats.deeper", fromlist=["win_conditions"]).win_conditions(items)}   # 5.80
+            from ..stats import roundsplus as rp                     # 5.86: thrown advantages, utility timing, weapons
+            out.update(thrown=rp.thrown(items), util_timing=rp.utility_timing(items), weapons=rp.weapons(items))
             tr_fn = app.extensions["nexus"].get("team_replays")          # 5.65: what your utility led to
             if tr_fn:
                 try:

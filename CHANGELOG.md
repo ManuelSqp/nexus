@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.86.0
+
+- **Rounds you threw** (Team › Rounds): rounds you lost after being 2+ players up (5v3, 4v2), by side, with who died next: where to look in the replay.
+- **Dying with your utility**: per player, how often he died in a round without having used a single ability, and how many of those in the first 30 seconds.
+- **Weapons and buys**: round win rate on pistol, eco, force and full buy rounds, by your main gun, and your kills by weapon.
+- Duos (who plays well with whom) were already there: the team overview.
+
 ## 5.85.0
 
 - **German**: the pages from 5.79–5.84 are now fully translated (agent pool, Stats › Deeper, peek drill, overtime plan, crosshair codes, practice and check-in labels, pistol rounds).
