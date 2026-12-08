@@ -233,3 +233,14 @@ def test_cli_command_runs(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit, match="no previous vrfkit"):
         monkeypatch.setattr(vu, "target_path", lambda s: tmp_path / "vrfkit")
         cli.main(["vrfkit-update", "--data", str(tmp_path), "--rollback"])
+
+
+def test_overview_shows_the_update_state(app):
+    """Admin › Overview showed "not set up" even with a state file (r.update was the dict's update method)."""
+    import json as _json
+    c = setup_admin(app)
+    store = app.extensions["nexus"]["store"]
+    (store.data_dir / "vrfkit_update.json").write_text(_json.dumps(
+        {"checked": 1796741493, "result": "up to date", "commit": "868dcda75f0fe0213edfff2d356d4a22e99ad98e", "error": ""}))
+    adm = c.get("/admin/overview").data.decode()
+    assert "not set up (README" not in adm and "up to date" in adm and "868dcda" in adm

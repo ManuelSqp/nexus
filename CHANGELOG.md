@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## Unreleased
+
+Collected here until the week's release.
+
+- **Fix:** Admin › Overview › vrfkit update always said "not set up", even when the updater ran (the page read the wrong value). It now shows the last result, when it ran and the commit.
+
 ## 5.91.0
 
 - **Wrapped** (Stats › Wrapped): your year in big cards: games and hours, your agent, kills, your best game, most played and best map, longest win streak, headshots, most kills in one game, practice days and trainer rounds. Every year with 5+ games.
