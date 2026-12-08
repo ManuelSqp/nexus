@@ -376,7 +376,7 @@ def register(app, store, sr, get_team) -> None:
     def team_timeline(tid: int):
         """The team's story: founded, roster changes, milestones, clips of the week, stages."""
         t = get_team(tid)
-        ev = [{"at": t.created_at[:10], "icon": "🌱", "what": f"{t.name} was made in Nexus"}]
+        ev = [{"at": t.created_at[:10], "icon": "🌱", "what": "Team made in Nexus", "who": t.name}]
         for r in store.team_log(tid, "roster", 500):
             ev.append({"at": str(r.get("at") or r.get("created_at") or "")[:10], "icon": "👥", "what": r.get("what", ""), "who": r.get("who")})
         for x in t.sync_info.get("timeline") or []:

@@ -51,4 +51,4 @@ def test_away_timeline(app):
     assert m.post(f"/teams/{tid}/away", data={"pid": str(pa), "from": d1.isoformat(), "to": d1.isoformat()}).status_code == 400
     page = a.get(f"/teams/{tid}/month").data.decode()
     assert "🏖 Mate" in page and "exams" in page
-    assert "was made in Nexus" in a.get(f"/teams/{tid}/timeline").data.decode()
+    assert "Team made in Nexus" in a.get(f"/teams/{tid}/timeline").data.decode()

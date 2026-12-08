@@ -137,7 +137,7 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
       <h2>Overtime</h2>
       {% if ot_plan %}<p style="font-size:18px;margin:0 0 6px;white-space:pre-wrap"><b>{{ ot_plan }}</b></p>{% endif %}
       {% for x in ot_tips %}<p class="small" style="margin:2px 0">{{ x }}</p>{% endfor %}
-      {% if g.team_owner %}<details class="small"><summary>Our overtime plan for {{ sel }}</summary><form method="post" action="{{ url_for('team_ot_plan', tid=t.id) }}">
+      {% if g.team_owner %}<details class="small"><summary>Our overtime plan · <span translate="no">{{ sel }}</span></summary><form method="post" action="{{ url_for('team_ot_plan', tid=t.id) }}">
         <input type="hidden" name="map" value="{{ sel }}"><textarea name="plan" rows="2" maxlength="400" style="width:100%" aria-label="Overtime plan">{{ ot_plan }}</textarea><button class="btn sm">Save</button></form></details>{% endif %}
     </section>
     {% if star %}<section class="card" id="md-star"><h2>Their star</h2>

@@ -5,7 +5,7 @@
 .pp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .pbar{display:flex;align-items:center;gap:10px;font-size:14px}.pbar .t{width:180px;height:8px;border-radius:99px;background:var(--panel3);overflow:hidden}
 .pbar .t i{display:block;height:100%;background:var(--win);border-radius:99px;transition:width .2s}
-.pdays{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;align-items:start}
+.pdays{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px;align-items:start}
 .pday{margin:0}.pday header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
 .pday h2{margin:0;font-size:22px;font-weight:800;font-stretch:72%}.pday header span{font-size:13px;color:var(--muted)}
 .pday.today{border-color:var(--accent)}.pday .tday{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:4px;font-family:var(--font);font-stretch:100%}
@@ -26,9 +26,9 @@
 .days input{position:absolute;opacity:0;pointer-events:none}
 .days span{min-width:46px;text-align:center;font-size:13px;font-weight:650;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);color:var(--muted)}
 .days input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.pdr{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.pdr .pi{display:block;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.pdr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:10px}.pdr .pi{display:block;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .pdr .pi.done{border-color:var(--win)}
-.pers{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
 .pers .card{margin:0;padding:14px 16px}.pers h3{margin:0 0 6px;display:flex;justify-content:space-between}.pers h3 a{font-size:12.5px;font-weight:500;color:var(--muted)}
 .pers li{font-size:13.5px;margin:4px 0}.pers ul{margin:0;padding-left:18px}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px}
@@ -165,10 +165,10 @@
 {% if streaks %}
 <section class="card" id="streaks" style="margin-top:14px">
   <h2 style="margin-top:0">Practice streaks <span class="muted small">any practice counts, even one or two scenarios</span></h2>
-  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Streak</th><th>Best</th><th>Last 14 days</th><th style="text-align:left">Days</th></tr>
+  <div class="tablewrap"><table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Streak</th><th>Best</th><th>Last 14 days</th><th style="text-align:left">Days</th></tr>
   {% for s in streaks %}<tr><td><b translate="no">{{ s.name }}</b>{% if s.today %} ✓{% endif %}</td><td style="text-align:center">{{ s.now }}{% if s.now >= 3 %} 🔥{% endif %}</td><td style="text-align:center">{{ s.best }}</td>
     <td style="text-align:center;white-space:nowrap">{% for d in s['last'] %}<span title="{{ d.day[8:10] }}.{{ d.day[5:7] }}.{% if d.what %}: {{ d.what|join(', ') }}{% endif %}" style="display:inline-block;width:9px;height:9px;margin:0 1px;border-radius:2px;background:{{ 'var(--win)' if d.what else 'var(--line)' }}"></span>{% endfor %}</td>
-    <td>{{ s.days14 }}/14</td></tr>{% endfor %}</table>
+    <td>{{ s.days14 }}/14</td></tr>{% endfor %}</table></div>
 </section>
 {% endif %}
 {# 5.67: the coach's drill playlists #}
@@ -192,7 +192,7 @@
 <section class="card" id="callout-board" style="margin-top:14px">
   <h2 style="margin-top:0">Callout speed <span class="muted small">best score in the callouts quiz (fast right answers score more)</span></h2>
   <div class="grid2">{% for b in callout_board %}<div><b>{{ b['map'] }}</b>
-    <table class="small" style="width:100%">{% for r in b['rows'] %}<tr><td>{{ loop.index }}. <span translate="no">{{ r.name }}</span></td><td style="text-align:right"><b>{{ r.best }}</b></td><td class="muted" style="text-align:right">{{ (r.ms / 1000)|round(1) ~ ' s' if r.ms else '' }}</td></tr>{% endfor %}</table></div>{% endfor %}</div>
+    <div class="tablewrap"><table class="small" style="width:100%">{% for r in b['rows'] %}<tr><td>{{ loop.index }}. <span translate="no">{{ r.name }}</span></td><td style="text-align:right"><b>{{ r.best }}</b></td><td class="muted" style="text-align:right">{{ (r.ms / 1000)|round(1) ~ ' s' if r.ms else '' }}</td></tr>{% endfor %}</table></div></div>{% endfor %}</div>
 </section>
 {% endif %}
 {# 5.81: map of the month #}
