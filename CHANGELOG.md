@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.73.0
+
+- **Round notes** on the match screen: type it or say it (🎙, "note: …"); saved to the round and listed on the review evening page.
+- **Timeout card**: one tap shows the last 3 rounds and one thing to say.
+- **Warmed up today**: which starters already practised today, on the match screen.
+- **Last match in three numbers**: rounds you died first, deaths traded within 5 s, rounds won after planting, against your average, with a line where it was clearly worse.
+- **Veto check**: on an opponent's page, each match you played them shows whether the map was the veto's pick, a map it says to ban, or where it ranks.
+
 ## 5.72.0
 
 - **Check my lineup** (Lineups): ask a teammate to try a lineup in a custom game; he answers "it works" or "it doesn't" with a line, and you both get a notification.

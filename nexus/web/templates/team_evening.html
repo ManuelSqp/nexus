@@ -23,6 +23,11 @@
 <p class="ev-intro">Go through one match round by round with the whole team, on a shared screen or each on his own.
   Everyone marks his own rounds: <b>my fault</b>, <b>good</b> or <b>talk about it</b>. At the end you get the rounds to talk
   about, each player's rounds and what keeps coming up, and that goes straight into the practice plan.</p>
+{% if round_notes %}{# 5.73: notes from the match screen #}
+<section class="card" id="round-notes" style="margin-bottom:12px"><h2 style="margin-top:0">Round notes from your matches</h2>
+  {% for day, notes in round_notes %}<p class="small" style="margin:4px 0 2px"><b>{{ day[8:10] }}.{{ day[5:7] }}.</b></p>
+  <ul class="small" style="margin:0">{% for n in notes %}<li>R{{ n.round }} · {{ n.by }}: {{ n.text }}</li>{% endfor %}</ul>{% endfor %}</section>
+{% endif %}
 {% if habits %}{# 5.70: from the check-ins after matches #}
 <section class="card" id="habits" style="margin-bottom:12px"><h2 style="margin-top:0">Worst habits you named</h2>
   <ul class="small" style="margin:0">{% for h, n in habits %}<li>{{ h }}{% if n > 1 %} <span class="muted">({{ n }}×)</span>{% endif %}</li>{% endfor %}</ul>

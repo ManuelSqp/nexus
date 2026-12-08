@@ -116,3 +116,31 @@ def clean_comp(agents: list, known: set[str]) -> list[str]:
         if a in known and a not in out:
             out.append(a)
     return out[:MAX_COMP]
+
+
+# ---------------------------------------------------------------- 5.73: the timeout card
+def timeout(rounds: list[dict], start: str) -> dict | None:
+    """When someone calls a timeout: the last 3 rounds, the losing run and one thing to say. None before round 2."""
+    from .buycalc import state
+    if len(rounds) < 1:
+        return None
+    st = state(rounds, start)
+    last = ["W" if r.get("won") else "L" for r in rounds[-3:]]
+    run = 0
+    for r in reversed(rounds):
+        if r.get("won"):
+            break
+        run += 1
+    if run >= 3:
+        say = "Breathe. Forget the last rounds: one simple plan, trade the first contact, play together."
+    elif run == 2:
+        say = "Two in a row: change one thing (the site, the timing or the setup), not everything."
+    elif last and last[-1] == "W":
+        say = "Keep doing what works; tell them what worked in one line."
+    else:
+        say = "One lost round: same plan, better trades."
+    if st["side"] == "attack" and run >= 2:
+        say += " Attack: hit the site they don't expect, with all the utility."
+    elif st["side"] == "defense" and run >= 2:
+        say += " Defense: change one setup and play for info, not kills."
+    return {"last": last, "run": run, "say": say, "side": st["side"], "round": st["round"]}

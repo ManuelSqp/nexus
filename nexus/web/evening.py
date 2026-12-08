@@ -371,6 +371,7 @@ def register(app, store, sr, get_team) -> None:
         pre = request.args.get("match", "")
         return render_template("team_evening.html", t=t, tab="evening", premier_status=None, evenings=evenings(tid)[:12],
                                attendance=attendance(tid), agenda=agenda(t), habits=habits_of(tid),
+                               round_notes=sorted(((app.extensions["nexus"].get("round_notes") or (lambda _t: {}))(tid)).items(), reverse=True)[:5],
                                matches=candidates(t), pre=pre if pipeline.valid_match_id(pre) else "")
 
     def habits_of(tid: int) -> list:

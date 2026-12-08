@@ -2,6 +2,7 @@
 your division (scouted in advance), one team's scouting page with the map veto for playoffs."""
 from __future__ import annotations
 
+import json
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -904,12 +905,52 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         names = {x["pid"]: (store.profile(x["pid"]).name if store.profile(x["pid"]) else "?") for x in t.member_list}
         half = 1 if n <= 12 else 2
         cid = (md.get("caller") or {}).get(str(half))
-        return {"round": n, "comp": md.get("comp") or [], "ults": mdy.ults(md.get("comp") or [], md.get("used") or {}, n),
+        ext = app.extensions["nexus"]
+        warm = []                                         # 5.73: who did his warm-up / practice today
+        if "practice_streak" in ext:
+            for x in t.member_list:
+                if x.get("kind", "starter") != "starter":
+                    continue
+                try:
+                    warm.append({"name": names.get(x["pid"], "?"), "done": bool(ext["practice_streak"](x["pid"])["today"])})
+                except Exception:                     # noqa: BLE001
+                    pass
+        return {"round": n, "comp": md.get("comp") or [], "warm": warm, "notes": (md.get("notes") or [])[-12:],
+                "timeout": mdy.timeout(bt["rounds"], bt["start"]), "ults": mdy.ults(md.get("comp") or [], md.get("used") or {}, n),
                 "comp_info": mdy.comp_info(s, m or "", md["comp"]) if s and md.get("comp") else None,
                 "half": mdy.halftime(bt["rounds"], bt["start"], mdy.their_lines(map_lines(s, m)) if s and m else None),
                 "caller": {"half": half, "pid": cid, "name": names.get(cid, "")},
                 "ready": [names.get(p, "?") for p in md.get("ready") or []],
                 "members": [[pid, nm] for pid, nm in names.items()]}
+
+    def post_numbers(t) -> dict | None:
+        """5.73: the last team match's three numbers against your average (stats/postmatch.py)."""
+        from ..stats import postmatch
+        try:
+            return postmatch.compare(team_data(t)["matches"])
+        except Exception:                                 # noqa: BLE001
+            return None
+    app.extensions["nexus"]["post_numbers"] = post_numbers
+
+    def keep_note(tid: int, day: str, note: dict) -> None:
+        """5.73: round notes stay after the day (data/teams/<tid>/roundnotes.json: {day: [note]}) for the review."""
+        p = sr.team_dir(tid) / "roundnotes.json"
+        try:
+            d = json.loads(p.read_text())
+        except (OSError, ValueError):
+            d = {}
+        d.setdefault(day, []).append(note)
+        d = dict(sorted(d.items())[-60:])
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, ensure_ascii=False))
+        tmp.replace(p)
+    def round_notes(tid: int) -> dict:
+        try:
+            return json.loads((sr.team_dir(tid) / "roundnotes.json").read_text())
+        except (OSError, ValueError):
+            return {}
+    app.extensions["nexus"]["round_notes"] = round_notes
 
     @app.route("/api/teams/<int:tid>/matchday", methods=["GET", "POST"])
     def team_matchday(tid: int):
@@ -944,8 +985,16 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                 rd = set(md.get("ready") or [])
                 rd ^= {me}
                 md["ready"] = sorted(rd)
+            elif act == "note":                              # 5.73: a round note (typed or said)
+                text = str(b.get("text") or "").strip()[:200]
+                if not text:
+                    abort(400)
+                note = {"round": len(buy_track(t)["rounds"]) + 1, "text": text, "by": g.user.label}
+                md.setdefault("notes", []).append(note)
+                md["notes"] = md["notes"][-60:]
+                keep_note(tid, md["day"], note)
             elif act == "reset":
-                md = {"day": md["day"], "comp": [], "used": {}, "caller": {}, "ready": md.get("ready") or []}
+                md = {"day": md["day"], "comp": [], "used": {}, "caller": {}, "ready": md.get("ready") or [], "notes": md.get("notes") or []}
             else:
                 abort(400)
             info = store.team(tid).sync_info
@@ -1018,7 +1067,7 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                                                          pistol=((t.sync_info.get("pistol") or {}).get(m) or {}),          # 5.70
                                                          opp_pistols=[x for x in ((pj.scouted(tid, oid) or {}).get("economy") or {}).get("lines", [])
                                                                       if x.startswith("Pistol")][:2] if oid else [],
-                                                         agents=sorted(agent_set()),
+                                                         agents=sorted(agent_set()), post=post_numbers(t),          # 5.73
                                                          warm=(app.extensions["nexus"].get("aim") or {}).get("card", lambda *_: None)(t, g.user.id),
                                                          side=request.args.get("side") if request.args.get("side") in ("attack", "defense") else "attack"))
 
