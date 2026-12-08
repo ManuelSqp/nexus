@@ -1335,7 +1335,7 @@ def test_premier_scouting_veto_reviews_and_brief(app, monkeypatch):
     c.post(f"/teams/{tid}/premier/settings", data={"on": "1", "days": ["4"], "time": "20:00", "before": "60"})
     cfg = store.team(tid).sync_info["brief"]
     assert cfg["on"] and cfg["days"] == [4] and cfg["time"] == "20:00"
-    tick = app.extensions["nexus"]["ticks"][0]
+    tick = next(f for f in app.extensions["nexus"]["ticks"] if f.__name__ == "tick_brief")
     assert tick(datetime(2026, 10, 30, 18, 30)) == []                 # Friday, too early
     assert tick(datetime(2026, 10, 30, 19, 15)) == [tid]              # 45 min before
     assert tick(datetime(2026, 10, 30, 19, 40)) == []                 # once a day

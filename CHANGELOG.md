@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.89.0
+
+- **Personal bests in Discord**: a new best in the aim trainer posts one line in the team's channel ("new best on Grid flicks: 82, before: 75"), three a day per player at most.
+- **Who can play this week?** Every Sunday from 18:00 the team's channel gets the coming week's days nobody answered yet, with Yes / Maybe / No buttons when the bot is set up.
+- Both can be switched off under Team settings › Discord.
+- Already there: /strat and /availability in Discord, and the match-day brief before the match (Premier › Brief: how many minutes before, who plays, the plan).
+
 ## 5.88.0
 
 - **👍 / 👎 and a word** on every strat (Strats) and on the comp of each map (Comps): the team says what it thinks; the same thumb again takes it back.

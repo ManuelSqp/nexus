@@ -97,6 +97,35 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             out["focus"] = focus
         return out
 
+    pb_sent: dict = {}
+
+    def pb_post(pid: int, run: dict, res: dict) -> int:
+        """A new personal best in the trainer: one line in each of the player's teams' channel (3 a day at most)."""
+        from ..discord import post as dpost
+        p = store.profile(pid)
+        name = (tr.SCENARIOS.get(run["s"]) or {}).get("name")
+        if not p or not name:
+            return 0
+        day = date.today().isoformat()
+        if pb_sent.get((pid, day), 0) >= 3:
+            return 0
+        sent = 0
+        for t in store.all_teams():
+            if not any(m.get("pid") == pid for m in t.member_list):
+                continue
+            url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
+            if not url or "pb" in (t.sync_info.get("posts_off") or []):
+                continue
+            try:
+                dpost(url, f"🎯 **{p.name}**: new best on {name}: **{round(run['score'])}** (before: {round(res['best_before'])})")
+                sent += 1
+            except Exception:                                 # noqa: BLE001
+                app.logger.exception("personal best post")
+        if sent:
+            pb_sent[(pid, day)] = pb_sent.get((pid, day), 0) + 1
+        return sent
+    app.extensions["nexus"]["pb_post"] = pb_post
+
     @app.post("/profiles/<int:pid>/trainer/move")
     def trainer_move(pid: int):
         """5.70: move this player's trainer runs, sens finder and KovaaK's scores to another player of yours."""
@@ -320,6 +349,8 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             d = _read(path(pid), {})
             res = tr.add_run(d, run)
             _write(path(pid), d)
+            if res.get("is_best") and res.get("best_before") is not None:      # 5.89: a new best, to the team's Discord
+                pb_post(pid, run, res)
             kind = b.get("plan_done")
             if kind in tr.PLANS or kind == "focus":                 # a whole warm-up or training: ticked off on the Aim page
                 total = tr._num(b.get("plan_score"), 0, 10**6, 0)

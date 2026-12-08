@@ -632,6 +632,48 @@ def register(app, store, get_team, h: dict):
               "Usual days cleared.", "ok")
         return redirect(url_for("team_availability", tid=tid) + "#usual")
 
+    # ------------------------------------------------------------------ 5.89: the weekly ask, Sundays from 18:00
+    def poll_tick(now: datetime | None = None) -> list[int]:
+        """Who can play this coming week: the same message as "remind" (with Yes / Maybe / No buttons through the bot),
+        once a week, for the days nobody answered yet."""
+        from ..discord import post as dpost
+        now = now or datetime.now()
+        if now.weekday() != 6 or now.hour < 18:
+            return []
+        wk = list(now.date().isocalendar()[:2])
+        ext = app.extensions["nexus"]
+        done = []
+        for t in store.all_teams():
+            info = t.sync_info
+            url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
+            bot = bool(ext.get("discord_ready") and ext["discord_ready"](t))
+            if (not url and not bot) or "poll" in (info.get("posts_off") or []) or info.get("poll_week") == wk:
+                continue
+            try:
+                days = columns(t)[:7]
+                sums, members, _ = summaries(t, days)
+                with app.test_request_context():
+                    link = url_for("team_availability", tid=t.id, _external=True)
+                text, ping = reminder_text(sums, {m["pid"]: m["discord_id"] for m in members if m["discord_id"]}, t.name, link)
+                if text:
+                    text = "🗓 **Who can play this week?**\n" + text
+                    if bot:
+                        from ..discordbot import buttons
+                        rows = [buttons(t.id, s["day"], f"{s.get('what') or ''} {s.get('label') or ''}".strip())
+                                for s in sums if s["unknown"]][:5]
+                        ext["discord_send"](t, text, rows, mentions=ping)
+                    else:
+                        dpost(url, text, mentions=ping)
+                info["poll_week"] = wk
+                store.update_team(t.id, sync=info)
+                done.append(t.id)
+            except Exception:                                 # noqa: BLE001
+                app.logger.exception("weekly availability ask")
+        return done
+    ext_ = app.extensions["nexus"]
+    ext_.setdefault("ticks", []).append(poll_tick)
+    ext_["poll_tick"] = poll_tick
+
     @app.post("/teams/<int:tid>/premier/availability/remind")
     def team_availability_remind(tid: int):
         """Post 'no answer yet' to Discord (pings players whose Discord ID is set)."""

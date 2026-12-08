@@ -107,6 +107,10 @@
     <span><b>Post a result card after each team game</b><span class="muted small">Score, your MVP and the three numbers, only about your team (Premier games have their own review).</span></span></label>
   <label class="choice"><input type="checkbox" name="post_digest" value="1" {{ '' if 'digest' in off else 'checked' }}>
     <span><b>Post the weekly digest</b><span class="muted small">Mondays: last week's games together, practice days, this week's duties, what's next.</span></span></label>
+  <label class="choice"><input type="checkbox" name="post_pb" value="1" {{ '' if 'pb' in off else 'checked' }}>
+    <span><b>Post personal bests from the aim trainer</b><span class="muted small">"New best on Grid flicks", three a day per player at most.</span></span></label>
+  <label class="choice"><input type="checkbox" name="post_poll" value="1" {{ '' if 'poll' in off else 'checked' }}>
+    <span><b>Ask who can play, every Sunday evening</b><span class="muted small">The coming week's days nobody answered yet, with Yes / Maybe / No buttons when the bot is set up.</span></span></label>
   <p class="small muted" style="margin:4px 0 0">Reminders are set under Premier › Availability; pushes to phones, each under his own Account › Notifications.</p>
   <div class="field" style="margin-top:10px"><label for="dlang">Language of the posts</label>
     <select id="dlang" name="lang" style="width:auto">{% for key, label in langs.items() %}<option value="{{ key }}" {{ 'selected' if (discord.lang or 'en') == key }}>{{ label }}</option>{% endfor %}</select>
