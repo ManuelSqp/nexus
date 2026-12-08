@@ -116,6 +116,128 @@ def register(app, store, sr, get_team) -> None:
         return render_template("team_goals.html", t=t, tab="goals", pool=gp.pool(items), mine=gp.mine(items, g.user.id),
                                writers=len({x.get("uid") for x in items}), page_title="Goals")
 
+    # ------------------------------------------------------------------ 5.76: the month, duties, streaks, milestones
+    def people_of(t) -> list[tuple[int, str]]:
+        out = []
+        for m in t.member_list:
+            if m.get("kind", "starter") != "starter":
+                continue
+            p = store.profile(m["pid"])
+            if p:
+                out.append((m["pid"], p.name))
+        return out
+
+    @app.route("/teams/<int:tid>/month", methods=["GET", "POST"])
+    def team_month(tid: int):
+        import datetime as _dt
+        from ..stats import teamlife as tl
+        t = get_team(tid)
+        if request.method == "POST":
+            info = t.sync_info
+            act = request.form.get("act")
+            if act == "duties":
+                if not g.team_owner:
+                    abort(403)
+                info["duties"] = [x.strip()[:40] for x in request.form.get("duties", "").splitlines() if x.strip()][:tl.DUTIES_MAX]
+            elif act == "life":
+                if not g.team_owner:
+                    abort(403)
+                info["life_off"] = not request.form.get("on")
+            elif act == "birthday":
+                try:
+                    pid = int(request.form.get("pid", ""))
+                except ValueError:
+                    abort(400)
+                m = next((x for x in t.member_list if x["pid"] == pid), None)
+                p = store.profile(pid) if m else None
+                if p is None or not (g.team_owner or p.owner_id == g.user.id or m.get("user_id") == g.user.id):
+                    abort(403)
+                b = tl.clean_birthday(request.form.get("birthday", ""))
+                bd = info.setdefault("birthdays", {})
+                if b:
+                    bd[str(pid)] = b
+                else:
+                    bd.pop(str(pid), None)
+            else:
+                abort(400)
+            store.update_team(tid, sync=info)
+            return redirect(url_for("team_month", tid=tid, m=request.args.get("m", "")))
+        today = _dt.date.today()
+        try:
+            y, mo = (int(x) for x in (request.args.get("m") or today.strftime("%Y-%m")).split("-"))
+            _dt.date(y, mo, 1)
+        except ValueError:
+            y, mo = today.year, today.month
+        first = _dt.date(y, mo, 1)
+        start = first - _dt.timedelta(days=first.weekday())
+        cols = ext["avail_cols"](t, start, 42) if "avail_cols" in ext else []
+        names = dict(people_of(t))
+        for pid, b in (t.sync_info.get("birthdays") or {}).items():
+            try:
+                bd = _dt.date(y, int(b[:2]), int(b[3:]))
+            except ValueError:
+                continue
+            for yy in (y - 1, y, y + 1):
+                try:
+                    d = bd.replace(year=yy)
+                except ValueError:
+                    continue
+                if start <= d < start + _dt.timedelta(days=42):
+                    cols.append({"date": d.isoformat(), "kind": "birthday", "what": f"🎂 {names.get(int(pid), '?')}", "time": ""})
+        prev = (first - _dt.timedelta(days=1)).strftime("%Y-%m")
+        nxt = (first + _dt.timedelta(days=32)).strftime("%Y-%m")
+        return render_template("team_month.html", t=t, tab="month", weeks=tl.month_grid(y, mo, cols), title=first.strftime("%B %Y"),
+                               prev=prev, nxt=nxt, duties=t.sync_info.get("duties") or [],
+                               this_week=tl.duties_for(t.sync_info.get("duties") or [], people_of(t), today),
+                               people=people_of(t), birthdays=t.sync_info.get("birthdays") or {}, page_title="Month")
+
+    def life_tick(now=None) -> list[str]:
+        """Streak messages, milestones and birthdays to the team's Discord (once each)."""
+        import datetime as _dt
+        from ..discord import post as dpost
+        from ..stats import teambadges as tb
+        from ..stats import teamlife as tl
+        today = _dt.date.today()
+        sent = []
+        for t in store.all_teams():
+            url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
+            if not url or t.sync_info.get("life_off"):
+                continue
+            info = t.sync_info
+            rows = {}
+            for m in t.member_list:
+                try:
+                    rows[m["pid"]] = sr.games(m["pid"]).rows()
+                except Exception:                       # noqa: BLE001
+                    rows[m["pid"]] = []
+            games = tb.together(rows, 3)
+            results = [bool(x["won"]) for x in games]
+            msgs = []
+            seen = int(info.get("life_seen") or 0)
+            if seen and len(results) > seen:
+                m1 = tl.streak_message(t.name, results, results[:seen])
+                if m1:
+                    msgs.append(m1)
+            pw = sum(1 for r in (ext["premier"].reviews(t.id) if ext.get("premier") else []) if r.get("won"))
+            if seen:
+                msgs += [f"**{t.name}**: {x}" for x in tl.milestones(len(results), seen, pw, int(info.get("life_premier") or 0))]
+            if info.get("life_bday") != today.isoformat():
+                ppl = [(n, (info.get("birthdays") or {}).get(str(pid), "")) for pid, n in people_of(t)]
+                for n in tl.birthdays_today(ppl, today):
+                    msgs.append(f"🎂 Happy birthday, **{n}**! From {t.name}.")
+                info["life_bday"] = today.isoformat()
+            info["life_seen"], info["life_premier"] = len(results), pw
+            store.update_team(t.id, sync=info)
+            for x in msgs:
+                try:
+                    dpost(url, x)
+                    sent.append(x)
+                except Exception:                       # noqa: BLE001
+                    app.logger.exception("team life to Discord")
+        return sent
+    ext.setdefault("ticks", []).append(life_tick)
+    ext["life_tick"] = life_tick
+
     # ------------------------------------------------------------------ 5.74: clip of the week
     @app.route("/teams/<int:tid>/clips", methods=["GET", "POST"])
     def team_clips(tid: int):

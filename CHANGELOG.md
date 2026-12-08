@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.76.0
+
+- **Month** (Team › Month): the whole month in one grid: matches, Premier practice, team practice, scrims and events, birthdays.
+- **Duties**: the owner lists them (book scrims, scout, run the review); each one moves to the next starter every Monday.
+- **Runs in Discord**: a message when a run of 3+ wins or losses grows or ends (calm for losses).
+- **Milestones**: 50, 100, 250… games together and the first Premier win, in Discord.
+- **Birthdays**: day and month per player; on the day, the team's Discord says happy birthday. Runs, milestones and birthdays can be switched off on the Month page.
+- Already there: the stage summary (Premier › Season review, posted to Discord after each stage).
+
 ## 5.75.0
 
 - **Today's aim targets** (Practice › Today): for your three most played trainer scenarios, a score to beat today that follows your form.
