@@ -140,11 +140,18 @@ def register(app, store, sr, get_team) -> None:
         due = bool(sg.get("goals")) and len(played) - last_n >= 5
         recent = played[last_n:]
         mine = {}
+        tally: dict[str, dict[str, int]] = {}
         if sg.get("checks"):
-            mine = (sg["checks"][-1].get("votes") or {}).get(str(g.user.id)) or {}
+            votes = sg["checks"][-1].get("votes") or {}
+            mine = votes.get(str(g.user.id)) or {}
+            # counted here, not in the template: Jinja's map(attribute=...) reads an all-digit goal id ("482913",
+            # about 1 in 16 of token_hex(3)) as a list index, and those goals then showed 0 votes
+            for x in sg.get("goals") or []:
+                vs = [v.get(x["id"]) for v in votes.values()]
+                tally[x["id"]] = {"up": vs.count(1), "down": vs.count(-1)}
         return {"goals": sg.get("goals") or [], "checks": sg.get("checks") or [], "played": len(played),
                 "won": sum(played), "due": due, "recent": f"{sum(recent)}–{len(recent) - sum(recent)}", "mine": mine,
-                "next_in": max(0, 5 - (len(played) - last_n))}
+                "next_in": max(0, 5 - (len(played) - last_n)), "tally": tally}
 
     @app.post("/teams/<int:tid>/season-goals")
     def team_season_goals(tid: int):

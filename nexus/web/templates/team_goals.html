@@ -9,7 +9,7 @@
   {% if season.goals %}<p class="small muted">{{ season.played }} games together since you set them ({{ season.won }} won). {% if season.due %}<b>5 more games played: time to look at them.</b>{% else %}Next look in {{ season.next_in }} games.{% endif %}</p>
   <form method="post" action="{{ url_for('team_season_goals', tid=t.id) }}"><input type="hidden" name="act" value="check">
   {% for x in season.goals %}{% set last = season.checks[-1] if season.checks else None %}
-    {% set ups = last.votes.values()|map(attribute=x.id)|select('equalto', 1)|list|length if last else 0 %}{% set downs = last.votes.values()|map(attribute=x.id)|select('equalto', -1)|list|length if last else 0 %}
+    {% set ups = season.tally.get(x.id, {}).get('up', 0) %}{% set downs = season.tally.get(x.id, {}).get('down', 0) %}
     <div class="row wrap" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);align-items:center"><span style="flex:1">{{ x.text }}</span>
       {% if last %}<span class="small muted">last look: {{ ups }} on track · {{ downs }} not</span>{% endif %}
       {% if season.due or season.checks %}<label class="small"><input type="radio" name="g_{{ x.id }}" value="1" {{ 'checked' if season.mine.get(x.id) == 1 }}> on track</label>

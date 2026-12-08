@@ -52,3 +52,21 @@ def test_season_goals(app, monkeypatch):
     c = store.team(tid).sync_info["season_goals"]["checks"]
     assert len(c) == 1 and c[0]["games"] == 6 and c[0]["votes"][str(me.id)] == {gid: 1}
     assert "1 on track" in a.get(f"/teams/{tid}/goals").data.decode()
+
+
+def test_season_goal_votes_with_an_all_digit_id(app, monkeypatch):
+    """A goal id is token_hex(3); about 1 in 16 is all digits ("482913"). Jinja's map(attribute=...) read such an id as
+    a list index, so the goal showed 0 votes on the goals page and the season report (and test_season_goals failed
+    now and then). The votes are counted in season_view now."""
+    a, store, me, tid = _team(app)
+    import nexus.web.teamtogether as tt
+    with monkeypatch.context() as mp:
+        mp.setattr(tt.secrets, "token_hex", lambda n=None: "482913")
+        a.post(f"/teams/{tid}/season-goals", data={"act": "add", "text": "Reach Contender"})
+    gid = store.team(tid).sync_info["season_goals"]["goals"][0]["id"]
+    assert gid == "482913"
+    m = lambda i, won: (NS(started_at=f"2099-01-0{i}", rounds=[NS(winning_team="Red" if won else "Blue")] * 3), "Red")   # noqa: E731
+    app.extensions["nexus"]["team_data"] = lambda t: {"matches": [m(i, i % 2) for i in range(1, 7)]}
+    a.post(f"/teams/{tid}/season-goals", data={"act": "check", f"g_{gid}": "1"})
+    assert "last look: 1 on track · 0 not" in a.get(f"/teams/{tid}/goals").data.decode()
+    assert "1 on track · 0 not yet" in a.get(f"/teams/{tid}/season-report").data.decode()
