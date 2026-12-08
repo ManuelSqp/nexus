@@ -191,6 +191,8 @@ section.card[id]{scroll-margin-top:60px}
     <div class="field"><label>Max VOD upload size (GB)</label><input type="number" step="0.5" name="max_upload_gb" value="{{ s.max_upload_gb }}" min="0.1" max="64">
       <div class="hint">Uploads are also refused if less than 1 GB of disk would stay free.</div></div>
   </div>
+  <label class="choice"><input type="checkbox" name="status_public" value="1" {{ 'checked' if s.status_public == '1' }}>{# 5.90 #}
+    <span><b>Share the status page</b><span class="muted small">{{ url_for('status_page', _external=True) }} shows anyone whether Nexus, background work, match data, backups and the database work. Only that: no names, no numbers.</span></span></label>
   <label class="choice"><input type="checkbox" name="allow_signup" value="1" {{ 'checked' if s.allow_signup == '1' }}>
     <span><b>Allow sign-up</b><span class="muted small">Anyone who can reach this page can create an account (as a normal user). Off: only admins create accounts under Users.</span></span></label>
 </section>
@@ -227,6 +229,15 @@ section.card[id]{scroll-margin-top:60px}
   <form method="post" action="{{ url_for('backup_verify') }}"><button class="btn ghost">Test the newest backup</button></form>
   <form method="post" action="{{ url_for('backup_new_download') }}"><button class="btn ghost" title="A fresh backup of everything, downloaded">Export everything</button></form>
 </div>
+{% if backups %}<form method="post" action="{{ url_for('backup_restore_part') }}" class="card" id="restore-part" style="margin-top:18px">{# 5.90 #}
+  <h2>Bring back one player or one team</h2>
+  <p class="hint" style="margin-top:-6px">From a backup: that player's trainer runs, aim, callouts and other practice data, or that team's files and settings (goals, calls, duties…). Everything else stays as it is now. Nexus makes a fresh backup first, so you can go back.</p>
+  <div class="row wrap" style="gap:8px">
+    <select name="name" style="width:auto">{% for b in backups %}<option>{{ b.name }}</option>{% endfor %}</select>
+    <select name="what" style="width:auto">{% for p in restore_players %}<option value="player:{{ p.id }}">Player: {{ p.name }}#{{ p.tag }}</option>{% endfor %}
+      {% for t in restore_teams %}<option value="team:{{ t.id }}">Team: {{ t.name }}</option>{% endfor %}</select>
+    <button class="btn" onclick="return confirm('Put this back from the backup? Its current data is replaced.')">Bring it back</button></div>
+</form>{% endif %}
 <form method="post" action="{{ url_for('settings_mail') }}" class="card" id="mail" style="margin-top:18px" autocomplete="off">{# 5.5 #}
   <h2>Email (password reset)</h2>
   <p class="small muted" style="margin-top:-4px">Only for "Forgot your password?": Nexus mails a reset link to the address in the person's Account.

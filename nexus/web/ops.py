@@ -368,6 +368,27 @@ def register(app, store, admin_required) -> None:
         bad = summary(items) == "bad"
         return jsonify(ok=not bad), (503 if bad else 200)
 
+    # 5.90: a status page to share (Settings › Server › Status page): only whether each part works, no details
+    STATUS_PARTS = [("Website", None), ("Background work", ("ticks",)), ("Match data (HenrikDev)", ("henrik",)),
+                    ("Backups", ("backup", "restore")), ("Database", ("database",)), ("Coaching reports", ("report_errors", "reports"))]
+
+    @app.get("/status")
+    def status_page():
+        if store.get("status_public") != "1" and not (g.get("user") and g.user.is_admin):
+            abort(404)
+        items = {c["key"]: c["state"] for c in checks(app, store)}
+        rank = {"ok": 0, "warn": 1, "bad": 2}
+        parts = []
+        for name, keys in STATUS_PARTS:
+            states = [items[k] for k in (keys or ()) if k in items]
+            st = max(states, key=lambda s: rank.get(s, 0)) if states else "ok"
+            if keys and not states:
+                continue
+            parts.append({"name": name, "state": st})
+        overall = max((p["state"] for p in parts), key=lambda s: rank.get(s, 0))
+        return render_template("status.html", parts=parts, overall=overall, now=time.time(),
+                               public=store.get("status_public") == "1")
+
     @app.post("/settings/backup-verify")
     @admin_required
     def backup_verify():
