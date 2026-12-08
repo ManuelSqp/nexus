@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{# 5.75: strat rehearsal (stats/rehearse.py) #}
+{% block title %}Rehearse {{ s.name }} · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<section class="card" style="max-width:720px">
+  <div class="row between"><h2 style="margin:0">Rehearse: {{ s.name }} <span class="muted small">{{ s['map'] }} {{ s.side }}</span></h2>
+    <form method="get"><select name="agent" onchange="this.form.submit()" aria-label="Your agent">{% for a in agents %}<option {{ 'selected' if a == agent }}>{{ a }}</option>{% endfor %}</select></form></div>
+  {% if not steps or not agent %}<p class="muted small">This strat has no agents on the board yet.</p>{% else %}
+  {% if job %}<p class="small" style="margin:6px 0 0">Your job: <b>{{ job }}</b></p>{% endif %}
+  <p class="small muted" style="margin:6px 0">Each step: say out loud what you do next before the time runs out, then look and say whether you knew it.</p>
+  <div id="rh" style="margin-top:10px">
+    <p style="font-size:22px;margin:0" id="rh-step"></p>
+    <p style="font-size:40px;margin:6px 0" id="rh-count" aria-live="polite"></p>
+    <div id="rh-show" hidden><p style="margin:0" id="rh-call"></p><p style="margin:4px 0 0" id="rh-mine"></p>
+      <div class="row" style="gap:6px;margin-top:8px"><button class="btn primary" type="button" data-k="1">I knew it</button><button class="btn" type="button" data-k="0">I didn't</button></div></div>
+    <button class="btn primary" type="button" id="rh-go">Start</button>
+    <p class="small" id="rh-res"></p>
+  </div>
+  {% endif %}
+</section>
+{% if steps and agent %}
+<script>
+(function () {
+  const T = s => (window.vcT ? window.vcT(s) : s), $ = id => document.getElementById(id);
+  const STEPS = {{ steps|tojson }}, SID = {{ s.id }}, SAVE = {{ save|tojson }}, SECS = 5;
+  let i = 0, right = 0, timer = null;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  function step() {
+    if (i >= STEPS.length) return done();
+    const st = STEPS[i];
+    $('rh-step').textContent = `${T('Step')} ${st.n}/${STEPS.length}: ${st.name}`;
+    $('rh-show').hidden = true; let left = SECS; $('rh-count').textContent = left;
+    clearInterval(timer);
+    timer = setInterval(() => { left -= 1; $('rh-count').textContent = left > 0 ? left : ''; if (left <= 0) { clearInterval(timer); reveal(); } }, 1000);
+  }
+  function reveal() {
+    const st = STEPS[i];
+    $('rh-call').innerHTML = st.call ? `${T('Call')}: <b>${esc(st.call)}</b>` : '';
+    $('rh-mine').innerHTML = st.mine.length ? `${T('You')}: ${st.mine.map(esc).join(', ')}` : `<span class="muted">${T('Nothing for you in this step.')}</span>`;
+    $('rh-show').hidden = false;
+  }
+  async function done() {
+    $('rh-step').textContent = ''; $('rh-count').textContent = '';
+    $('rh-res').textContent = `${right}/${STEPS.length} ${T('known')}.`;
+    $('rh-go').hidden = false; $('rh-go').textContent = T('Again');
+    try { await fetch(SAVE, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({answers: [{sid: SID, right: right === STEPS.length}]})}); } catch (e) {}
+  }
+  document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { right += +b.dataset.k; i += 1; step(); }));
+  $('rh-go').addEventListener('click', () => { i = 0; right = 0; $('rh-res').textContent = ''; $('rh-go').hidden = true; step(); });
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -450,6 +450,24 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
         return render_template("strat_quiz.html", t=t, tab="strats", premier_status=None, qs=qs, board=board, maps=maps,
                                sel=m, save=url_for("strat_quiz_save", tid=tid))
 
+    @app.get("/teams/<int:tid>/strats/<int:sid>/rehearse")
+    def strat_rehearse(tid: int, sid: int):
+        """5.75: say your moves step by step (stats/rehearse.py); "I knew it" counts in the strat quiz table."""
+        from ..stats import rehearse as rh
+        from ..stats import stratbook as sbk
+        t = get_team(tid)
+        s = store.strat(sid)
+        if s is None or s["team_id"] != tid:
+            abort(404)
+        data = s["data"] if isinstance(s.get("data"), dict) else {}
+        agents = rh.agents_of(data)
+        agent = request.args.get("agent") or (agents[0] if agents else "")
+        if agent not in agents:
+            agent = agents[0] if agents else ""
+        return render_template("strat_rehearse.html", t=t, tab="strats", s=s, agents=agents, agent=agent,
+                               steps=rh.steps_for(data, agent), job=sbk.clean_jobs(data.get("jobs")).get(agent, ""),
+                               save=url_for("strat_quiz_save", tid=tid))
+
     @app.post("/api/teams/<int:tid>/strats/quiz")
     def strat_quiz_save(tid: int):
         t = get_team(tid)

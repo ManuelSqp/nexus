@@ -203,6 +203,7 @@ def register(app, store, sr, get_team) -> None:
         streaks.sort(key=lambda x: (-x["now"], -x["days14"], x["name"].lower()))
         return render_template("team_practice.html", t=t, tab="practice", premier_status=None, plan=plan, cfg=cfg_of(t), ahead=ahead,
                                streaks=streaks, playlists=t.sync_info.get("playlists") or [], maps=list(t.map_list),
+                               callout_board=ext["callout_board"](t) if "callout_board" in ext else [],          # 5.75
                                wstrat=wstrat, pool=app.extensions["nexus"]["pool_view"](t) if "pool_view" in app.extensions["nexus"] else None,
                                cal=cal_url(t),
                                weekday=pr.WEEKDAY, done=done, total=total, links=links(t, plan), pids=pids, today_iso=date.today().isoformat(),

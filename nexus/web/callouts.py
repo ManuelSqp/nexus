@@ -18,6 +18,16 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str]) -
     def path(pid: int) -> Path:
         return sr.games(pid).path.parent / "callouts.json"
 
+    def team_board(t) -> list[dict]:
+        """5.75: the team's callout table (stats/callouts.board)."""
+        ps = []
+        for m in t.member_list:
+            p = store.profile(m["pid"])
+            if p:
+                ps.append((p.name, _read(path(p.id), {})))
+        return co.board(ps, list(t.map_list))
+    app.extensions["nexus"]["callout_board"] = team_board
+
     def can_save(p, can_edit: bool) -> bool:
         if can_edit:
             return True

@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.75.0
+
+- **Today's aim targets** (Practice › Today): for your three most played trainer scenarios, a score to beat today that follows your form.
+- **Strat rehearsal** (a strat › Rehearse): pick your agent; each step counts down while you say your move out loud, then shows the call and what you do. "I knew it" counts in the strat quiz table.
+- **Callout speed** (Team › Practice plan): each map of the pool with everyone's best callout-quiz score and fastest answers.
+- **Utility timing drill** (a strat in 3D › Timing drill): the strat plays; press U when your agent's utility should go out; early or late per throw.
+- Already there: the review evening's items go into the practice plan.
+
 ## 5.74.0
 
 - **The same mistake again?** The worst habits named in check-ins now go into each player's habit tracker (Habits), which measures them in the matches after: better since, no change, or worse.
