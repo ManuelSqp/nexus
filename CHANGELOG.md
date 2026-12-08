@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.91.0
+
+- **Wrapped** (Stats › Wrapped): your year in big cards: games and hours, your agent, kills, your best game, most played and best map, longest win streak, headshots, most kills in one game, practice days and trainer rounds. Every year with 5+ games.
+- **Trophy shelf** (Team › More › Trophies): tournaments, cups, promotions, with a place, a date and a line; the team's milestones below.
+- **Season report** (Team › More › Season report): the season on one page: games together and won, season goals with the last look, trophies, everyone's numbers and what happened. "Print or save as PDF".
+- Badges and achievements were already there: Stats › Badges for players, Team › Records for the team.
+
 ## 5.90.0
 
 - **Bring back one player or one team** (Settings › Backups): from a backup, put back just one player's practice data (trainer runs, aim, callouts…) or one team's files and settings, without touching anything else. Nexus makes a fresh backup first, so it can be undone. Two backups in the same minute no longer overwrite each other.

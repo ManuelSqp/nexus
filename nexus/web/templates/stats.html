@@ -49,6 +49,7 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
       {{ 'Import match history' if not data.games else 'Load new games' }}</button>
   </form>{% else %}<span class="muted small">A teammate's stats, view only</span>{% endif %}
   <a class="btn sm ghost" href="{{ url_for('stats_deeper', pid=p.id) }}">Deeper</a>{# 5.80 #}
+  <a class="btn sm ghost" href="{{ url_for('wrapped', pid=p.id) }}">Wrapped</a>{# 5.91 #}
 {% endcall %}
 
 {% include "_player_tabs.html" %}
