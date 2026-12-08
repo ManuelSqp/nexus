@@ -20,6 +20,8 @@ shows the labels and the last results. A change to findings, prompts or the mode
 without raising "made up" or the noise much."""
 from __future__ import annotations
 
+import re
+
 from ..analysis.findings import KINDS
 
 LABEL_KINDS = [*KINDS, "other"]
@@ -127,3 +129,67 @@ def total(rows: list[dict]) -> dict:
             "findings_other_pct": _pct(ff - ffk, n - nk), "coaching_other_pct": _pct(fc - fck, n - nk),
             "findings_per_match": round(sum(counted) / len(counted), 1) if counted else None,
             "issues_per_report": round(sum(coached) / len(coached), 1) if coached else None}
+
+
+# ---------------------------------------------------------------------------- both engines, one yardstick
+# "Round by round" writes free text without citing findings, so the strict check above (findings cited, kinds
+# matched) can't score it. This one works for both engines alike: a claim is something the coaching says went wrong,
+# with the rounds it names. A labelled issue counts as found when a claim names one of its rounds; a claim counts as
+# unbacked when code found nothing in any of its rounds (or it names no round at all).
+_ROUND_RE = re.compile(r"\b(?:R|rounds?\s*)(\d{1,2})((?:\s*(?:,|and|&|/)\s*R?\d{1,2})*)", re.I)
+
+
+def rounds_in(text: str) -> set[int]:
+    """'R7, R12' / 'rounds 3, 7 and 9' / 'Round 14' -> {numbers}."""
+    out: set[int] = set()
+    for m in _ROUND_RE.finditer(text or ""):
+        out.add(int(m.group(1)))
+        out.update(int(x) for x in re.findall(r"\d{1,2}", m.group(2) or ""))
+    return {n for n in out if 1 <= n <= 40}
+
+
+def claims_of_rounds(report: dict) -> list[dict]:
+    """Every claim of a "round by round" report: each round's mistakes (that round) and the match review's issues
+    (the rounds their evidence names)."""
+    out = []
+    for r in report.get("rounds") or []:
+        fb = r.get("feedback") or {}
+        for side in ("team", "player"):
+            for text in ((fb.get(side) or {}).get("mistakes") or []):
+                if str(text).strip():
+                    out.append({"text": str(text), "rounds": {int(r["number"])}})
+    mr = report.get("match_review") or {}
+    for key in ("team_issues", "player_issues"):
+        for it in mr.get(key) or []:
+            text = f"{it.get('issue', '')} {it.get('evidence', '')}"
+            out.append({"text": it.get("issue", ""), "rounds": rounds_in(text)})
+    return out
+
+
+def claims_of_findings(coaching: dict | None, findings: list[dict]) -> list[dict]:
+    """Every claim of a "findings first" coaching: kept issues (their rounds and their findings' rounds) and the
+    dropped ones (they cited no finding, so they count with no rounds)."""
+    fmap = {f["id"]: f for f in findings}
+    out = []
+    for it in (coaching or {}).get("issues") or []:
+        rs = {int(x) for x in it.get("rounds") or []} | {int(fmap[i]["round"]) for i in it.get("findings") or [] if i in fmap}
+        out.append({"text": it.get("title") or it.get("issue") or "", "rounds": rs})
+    for it in (coaching or {}).get("dropped") or []:
+        out.append({"text": (it or {}).get("issue", "") if isinstance(it, dict) else str(it), "rounds": set()})
+    return out
+
+
+def same_yardstick(labels: list[dict], findings: list[dict], claims: list[dict]) -> dict:
+    found_rounds = {int(f["round"]) for f in findings}
+    found = sum(1 for lab in labels if any(set(lab["rounds"]) & c["rounds"] for c in claims))
+    unbacked = sum(1 for c in claims if not (c["rounds"] & found_rounds))
+    return {"labels": len(labels), "found": found, "claims": len(claims), "unbacked": unbacked}
+
+
+def same_total(rows: list[dict]) -> dict:
+    n = sum(r["labels"] for r in rows)
+    c = sum(r["claims"] for r in rows)
+    return {"matches": len(rows), "labels": n, "claims": c,
+            "found_pct": round(100 * sum(r["found"] for r in rows) / n) if n else None,
+            "unbacked_pct": round(100 * sum(r["unbacked"] for r in rows) / c) if c else None,
+            "claims_per_match": round(c / len(rows), 1) if rows else None}

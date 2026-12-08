@@ -18,7 +18,7 @@ Fitting one of the three is not enough on its own: almost anything can be argued
 | Import | `henrik.py`, `replayfile.py`, `video/` | match data (HenrikDev), the game's replay file, the recording |
 | Timeline | `timeline.py` | one shape for a match: rounds, events, every player's track, each sample with its source and quality |
 | Findings | `analysis/findings.py` | code finds what cost rounds ("F3 R7 0:42 B Main: died untraded, nearest teammate 24 m away"); reads only the timeline |
-| Coaching | `coach/` | "Findings first" (`findings_coach.py`): the model ranks the findings and writes the text, every issue cites findings, code drops what cites none. "Round by round" (`engine.py`, the default for now) is the older way |
+| Coaching | `coach/` | "Findings first" (`findings_coach.py`): the model ranks the findings and writes the text, every issue cites findings, code drops what cites none. "Round by round" (`engine.py`, the default for now) is the older way. `nexus eval --engine both` scores the two on the same labelled matches: when findings first finds as much with fewer unbacked claims, it becomes the default and round by round is deleted |
 | Report | `report.py`, `web/templates/report*.html` | what the player and the team read |
 | Evidence | `stats/evidence.py` | how much a number counts: recent games, patch, buy state, lobby strength, sample size |
 
