@@ -4,6 +4,11 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.85.0
+
+- **German**: the pages from 5.79–5.84 are now fully translated (agent pool, Stats › Deeper, peek drill, overtime plan, crosshair codes, practice and check-in labels, pistol rounds).
+- **Phones**: wide tables (agent pool, Deeper, check-in, team practice) scroll sideways instead of stretching the page, and the practice cards fit narrow screens.
+
 ## 5.84.0
 
 - **Practice offline**: the aim trainer, strafe and peek drills and the callouts quiz open without a connection once you've opened them before. Results wait on your device and go out by themselves when you're back online, counted on the day you played.
