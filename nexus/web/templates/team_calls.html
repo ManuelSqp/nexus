@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{# 5.88: the call library #}
+{% block title %}Calls · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<section class="card" style="max-width:860px">
+  <div class="row between wrap" style="gap:8px"><h2 style="margin:0">Calls</h2>
+    <div class="subtabs" style="margin:0"><a class="{{ 'on' if not sel }}" href="{{ url_for('team_calls', tid=t.id) }}">All</a>{% for m in maps %}<a class="{{ 'on' if sel == m }}" href="{{ url_for('team_calls', tid=t.id, map=m) }}" translate="no">{{ m }}</a>{% endfor %}</div></div>
+  <p class="small muted">Short, the same words every time. ▶ reads it out so everyone says it the same way. The call cards for a map (every strat's call, printable): <a href="{{ url_for('strat_cards', tid=t.id, map=sel) if sel else url_for('strat_cards', tid=t.id) }}">Strats › Call cards</a>.</p>
+  {% for c in calls %}<div class="row" style="gap:10px;padding:6px 0;border-top:1px solid var(--line);align-items:center">
+    <button type="button" class="btn sm" data-say="{{ c.text }}" title="Say it">▶</button>
+    <b style="min-width:120px" translate="no">{{ c.text }}</b>
+    <span class="small" style="flex:1">{{ c.means }}{% if c.map %} <span class="muted" translate="no">· {{ c.map }}</span>{% endif %}</span>
+    {% if c.starter or c.uid == user.id or g.team_owner %}<form method="post"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn ghost sm" title="Remove">✕</button></form>{% endif %}
+  </div>{% endfor %}
+  <form method="post" class="row wrap" style="gap:6px;margin-top:12px"><input type="hidden" name="act" value="add">
+    <input name="text" maxlength="40" required placeholder="The call, e.g. Heaven crunch" style="flex:1;min-width:160px">
+    <input name="means" maxlength="200" placeholder="What it means" style="flex:2;min-width:200px">
+    <select name="map" style="width:auto"><option value="">Every map</option>{% for m in maps %}<option {{ 'selected' if sel == m }} translate="no">{{ m }}</option>{% endfor %}</select>
+    <button class="btn primary">Add</button></form>
+  {% if hidden %}<form method="post" style="margin-top:8px"><input type="hidden" name="act" value="restore"><button class="btn ghost sm">Bring back the {{ hidden }} removed starter calls</button></form>{% endif %}
+</section>
+<script>
+document.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => {
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(b.dataset.say); u.lang = 'en-US'; u.rate = 1.05;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}));
+</script>
+{% endblock %}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import threading
 import time
@@ -114,7 +115,96 @@ def register(app, store, sr, get_team) -> None:
             return redirect(url_for("team_goals", tid=tid))
         items = _read(goals_file(tid), [])
         return render_template("team_goals.html", t=t, tab="goals", pool=gp.pool(items), mine=gp.mine(items, g.user.id),
-                               writers=len({x.get("uid") for x in items}), page_title="Goals")
+                               writers=len({x.get("uid") for x in items}), page_title="Goals", season=season_view(t))
+
+    # ------------------------------------------------------------------ 5.88: season goals, looked at every 5 games
+    def games_together(t) -> list[tuple[str, bool]]:
+        fn = app.extensions["nexus"].get("team_data")
+        if not fn:
+            return []
+        try:
+            items = fn(t)["matches"]
+        except Exception:                                   # noqa: BLE001
+            return []
+        out = [(str(getattr(m, "started_at", "") or ""), sum(1 for r in m.rounds if r.winning_team == tm) * 2 > len(m.rounds))
+               for m, tm in items]
+        return sorted(out)
+
+    def season_view(t) -> dict:
+        info = t.sync_info
+        sg = info.get("season_goals") or {"goals": [], "checks": []}
+        games = games_together(t)
+        since = sg.get("since") or ""
+        played = [w for at, w in games if at >= since] if since else []
+        last_n = (sg["checks"][-1]["games"] if sg.get("checks") else 0)
+        due = bool(sg.get("goals")) and len(played) - last_n >= 5
+        recent = played[last_n:]
+        mine = {}
+        if sg.get("checks"):
+            mine = (sg["checks"][-1].get("votes") or {}).get(str(g.user.id)) or {}
+        return {"goals": sg.get("goals") or [], "checks": sg.get("checks") or [], "played": len(played),
+                "won": sum(played), "due": due, "recent": f"{sum(recent)}–{len(recent) - sum(recent)}", "mine": mine,
+                "next_in": max(0, 5 - (len(played) - last_n))}
+
+    @app.post("/teams/<int:tid>/season-goals")
+    def team_season_goals(tid: int):
+        t = get_team(tid)
+        info = t.sync_info
+        sg = info.setdefault("season_goals", {"goals": [], "checks": []})
+        act = request.form.get("act")
+        if act in ("add", "remove"):
+            if t.owner_id != g.user.id:
+                abort(403)
+            if act == "add":
+                text = " ".join((request.form.get("text") or "").split())[:160]
+                if text and len(sg["goals"]) < 5:
+                    if not sg["goals"]:
+                        sg["since"] = time.strftime("%Y-%m-%d")
+                    sg["goals"].append({"id": secrets.token_hex(3), "text": text})
+            else:
+                sg["goals"] = [x for x in sg["goals"] if x["id"] != request.form.get("id")]
+        elif act == "check":                        # everyone: on track or not, per goal, every 5 games
+            v = season_view(t)
+            if not v["due"] and not sg.get("checks"):
+                abort(400)
+            if v["due"]:
+                sg.setdefault("checks", []).append({"at": time.strftime("%Y-%m-%d"), "games": v["played"], "record": v["recent"], "votes": {}})
+            votes = {x["id"]: (1 if request.form.get(f"g_{x['id']}") == "1" else -1) for x in sg["goals"]
+                     if request.form.get(f"g_{x['id']}") in ("1", "-1")}
+            sg["checks"][-1]["votes"][str(g.user.id)] = votes
+            sg["checks"] = sg["checks"][-30:]
+        else:
+            abort(400)
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_goals", tid=tid) + "#season")
+
+    # ------------------------------------------------------------------ 5.88: the call library
+    @app.route("/teams/<int:tid>/calls", methods=["GET", "POST"])
+    def team_calls(tid: int):
+        from ..stats import calls as cl
+        t = get_team(tid)
+        info = t.sync_info
+        c = info.get("calls") or {"items": [], "hidden": []}
+        if request.method == "POST":
+            act = request.form.get("act")
+            if act == "add":
+                if not cl.add(c["items"], request.form.get("text", ""), request.form.get("means", ""), request.form.get("map", ""), g.user.id):
+                    flash("Write the call first (80 calls at most).", "error")
+            elif act == "remove":
+                cid = request.form.get("id", "")
+                if cid.startswith("s"):
+                    c["hidden"] = sorted(set(c["hidden"]) | {cid})
+                else:
+                    c["items"] = [x for x in c["items"] if not (x["id"] == cid and (x.get("uid") == g.user.id or t.owner_id == g.user.id))]
+            elif act == "restore":
+                c["hidden"] = []
+            info["calls"] = c
+            store.update_team(tid, sync=info)
+            return redirect(url_for("team_calls", tid=tid, map=request.args.get("map", "")))
+        maps = list(t.map_list) or ["Abyss", "Ascent", "Bind", "Breeze", "Corrode", "Fracture", "Haven", "Icebox", "Lotus", "Pearl", "Split", "Sunset"]
+        sel = request.args.get("map", "") if request.args.get("map", "") in maps else ""
+        return render_template("team_calls.html", t=t, tab="calls", calls=cl.view(c["items"], c["hidden"], sel), maps=maps,
+                               sel=sel, hidden=len(c["hidden"]), page_title="Calls")
 
     # ------------------------------------------------------------------ 5.76: the month, duties, streaks, milestones
     def people_of(t) -> list[tuple[int, str]]:
@@ -258,6 +348,48 @@ def register(app, store, sr, get_team) -> None:
     ext["life_tick"] = life_tick
 
     # ------------------------------------------------------------------ 5.82: kudos, feedback, away, the timeline
+    # ------------------------------------------------------------------ 5.88: thumbs and a word on strats and comps
+    def rate_of(t, key: str) -> dict:
+        r = (t.sync_info.get("ratings") or {}).get(key) or {}
+        names = {}
+        out = {"key": key, "up": 0, "down": 0, "mine": 0, "notes": []}
+        for uid, x in r.items():
+            v = int(x.get("v") or 0)
+            if v:
+                out["up" if v > 0 else "down"] += 1
+            if str(g.user.id) == uid:
+                out["mine"] = v
+            if x.get("c"):
+                if uid not in names:
+                    u = store.user(int(uid))
+                    names[uid] = (u.display_name or u.username) if u else "?"
+                out["notes"].append({"who": names[uid], "text": x["c"], "v": v})
+        return out
+    app.jinja_env.globals["rate_of"] = rate_of
+
+    @app.post("/teams/<int:tid>/rate")
+    def team_rate(tid: int):
+        from .urls import safe_next
+        t = get_team(tid)
+        key = (request.form.get("key") or "")[:80]
+        if not re.fullmatch(r"(strat:\d+|comp:[A-Za-z ]{2,20})", key):
+            abort(400)
+        try:
+            v = max(-1, min(1, int(request.form.get("v", "0"))))
+        except ValueError:
+            v = 0
+        info = t.sync_info
+        rs = info.setdefault("ratings", {})
+        mine = rs.setdefault(key, {}).get(str(g.user.id)) or {}
+        if v == mine.get("v") and "c" not in request.form:        # the same thumb again: take it back
+            v = 0
+        c = (request.form.get("c") if "c" in request.form else mine.get("c", "")) or ""
+        rs[key][str(g.user.id)] = {"v": v, "c": " ".join(c.split())[:300], "at": time.time()}
+        if not v and not rs[key][str(g.user.id)]["c"]:
+            rs[key].pop(str(g.user.id))
+        store.update_team(tid, sync=info)
+        return redirect(safe_next(request.form.get("back"), url_for("team_strats", tid=tid)))
+
     def is_mine(t, pid: int) -> bool:
         m = next((x for x in t.member_list if x["pid"] == pid), None)
         if m is None:

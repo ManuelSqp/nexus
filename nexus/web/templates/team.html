@@ -224,6 +224,7 @@
   {% if m.main.web and m.main.web.sources %}<p class="small" style="margin-top:-4px">Sources: {% for src in m.main.web.sources %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
   {% if m.main.missing_roles %}<p class="warnc">Missing {{ m.main.missing_roles|join(', ') }}: nobody in the lineup plays {{ 'one' if m.main.missing_roles|length == 1 else 'them' }} yet. Worth practicing for this map.</p>{% endif %}
 
+  {% with key='comp:' ~ sel, back=url_for('team', tid=t.id, map=sel) ~ '#detail' %}{% include "_rate.html" %}{% endwith %}
   {% if ours %}<p class="small" style="margin:6px 0 0"><span class="pill done">Our comp</span>
     {% if ours.main %}<span>This is your comp on {{ sel }}</span>{% else %}<span>Your comp on {{ sel }} is the draft</span>{% endif %}
     <a href="{{ url_for('team_drafts', tid=t.id, map=sel, d=ours.id) }}">{{ ours.name }}</a></p>{% endif %}

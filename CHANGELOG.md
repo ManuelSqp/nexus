@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.88.0
+
+- **👍 / 👎 and a word** on every strat (Strats) and on the comp of each map (Comps): the team says what it thinks; the same thumb again takes it back.
+- **Calls** (Team › More › Calls): the team's call library. Short calls with what they mean, per map or for every map, and ▶ reads each one out so everyone says it the same way. Starts with twelve common calls you can remove or add to.
+- **Season goals** (Team › Goals): up to five, set by the owner. Every 5 games together Nexus asks everyone: on track or not yet? Every look is kept.
+- The printable call sheet per map was already there: Strats › Call cards.
+
 ## 5.87.0
 
 - **Short on time?** The aim trainer has warm-ups of 5, 10 and 15 minutes; they tick off like the normal warm-up.
