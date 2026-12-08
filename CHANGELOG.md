@@ -9,6 +9,7 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 Collected here until the week's release.
 
 - **`nexus eval --engine both`**: both coaching engines (round by round and findings first) coach every labelled match with the same model and are scored on the same yardstick: how many labelled issues a claim names a round of, and how many claims have no finding in their rounds. `--engine rounds` scores the older engine alone.
+- **Settings › Usage › Nobody opened these**: every page nobody opened in 7 or 30 days, not just the named ones, with a warning while the 30 days aren't counted yet. **Where the coaching's positions came from**: how many of the last reports used the replay file, the VOD minimap or match data only.
 - **Fix:** Admin › Overview › vrfkit update always said "not set up", even when the updater ran (the page read the wrong value). It now shows the last result, when it ran and the commit.
 
 ## 5.91.0

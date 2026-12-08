@@ -81,3 +81,19 @@ def test_usage_counts_the_windows_app(app):
     day = json.loads(store.get("usage_counts"))
     counts = list(day.values())[-1]
     assert counts["app:running"][0] == 2 and "companion_login" not in counts and "app:companion_login" not in counts
+
+
+def test_cut_list_and_sources(app):
+    """Settings › Usage: every page nobody opened (not only the named ones), and where positions came from."""
+    from helpers import setup_admin
+
+    from nexus.stats import usage as us
+    data = {"2026-12-01": {"team_strats": [3, 1]}}
+    days = ["2026-12-02", "2026-12-01"]
+    eps = ["team_strats", "team_calls", "api_stats", "settings", "static", "trainer", "companion_status"]
+    assert us.pages(eps) == ["team_calls", "team_strats", "trainer"]
+    assert us.cut_list(data, days, eps) == ["team calls", "Aim trainer"]
+    assert us.counting_since(data) == "2026-12-01"
+    c = setup_admin(app)
+    page = c.get("/settings/usage").data.decode()
+    assert "Nobody opened these" in page and "Where the coaching" in page and "Not decided yet" in page
