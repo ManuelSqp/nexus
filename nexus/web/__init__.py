@@ -717,7 +717,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             for ep, lbl in (("agents_roles", "agents & roles"), ("rounds_page", "rounds & economy"), ("teammates_page", "teammates"), ("habits", "habits"), ("aim", "aim & warm-up"), ("ask_coach", "ask the coach"), ("progress", "rank & progress"), ("training", "training"),
                             ("quiz", "quiz"), ("pros", "pros & videos"), ("profile", "matches & reports"), ("today", "today"),
                             ("trainer", "aim trainer"), ("aim_maps", "aim on maps · your deaths as drills · hold an angle · tracking · clear a site"), ("aim_insights", "aim insights"), ("gear_check", "mouse & monitor"),
-                            ("callouts", "callouts"), ("maps3d", "3d maps"), ("sound_trainer", "sound"), ("reaction", "reaction time"), ("replay_files", "replay files · upload")):
+                            ("callouts", "callouts"), ("maps3d", "3d maps"), ("sound_trainer", "sound"), ("reaction", "reaction time"), ("replay_files", "replay files · upload"),
+                            ("strafe_drill", "counter-strafe")):                                  # 5.77
                 if ep not in app.view_functions:
                     continue
                 add("player", f"{p.name} · {lbl}", url_for(ep, pid=p.id))
@@ -727,7 +728,10 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     ("team_plans", "game plans"), ("team_strats", "strat book"), ("team_lineups", "lineups"),
                     ("team_focus", "weekly focus"), ("team_overview", "player overview"), ("team_roles_page", "roles"),
                     ("team_notes", "notes"), ("team_checkin", "check-in"), ("team_scrims", "scrims"),
-                    ("team_recordings", "recordings"), ("team_aimboard", "aim board")]
+                    ("team_recordings", "recordings"), ("team_aimboard", "aim board"),
+                    ("team_rounds", "rounds · retakes · spike"), ("team_month", "month · duties · birthdays"), ("team_goals", "goal pool"),   # 5.77
+                    ("team_clips", "clip of the week"), ("team_welcome", "welcome tour"), ("team_comms_drill", "comms drill"),
+                    ("team_records", "records · badges"), ("team_lineup_quiz", "lineup quiz")]
             if t.owner_id == g.user.id:
                 tabs.append(("team_settings", "members, maps & discord"))
             add("team", t.name, url_for("team", tid=t.id), "comps")
@@ -753,6 +757,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     seen.add(pid)
                     add("player", p.riot_id, url_for("stats", pid=pid), f"{t.name} · stats")
                     add("player", f"{p.name} · progress", url_for("progress", pid=pid), t.name)
+        for ep, lbl in (("scrim_board", "Find a scrim"), ("sub_pool", "Find a sub")):          # 5.77: server-wide pages
+            if ep in app.view_functions:
+                add("page", lbl, url_for(ep))
         for p in store.profiles(g.user.id):                               # 5.52: your newest reports
             for j in store.jobs(p.id, limit=25):
                 if j.status == "done":

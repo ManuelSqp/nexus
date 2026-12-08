@@ -1386,6 +1386,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_scrimboard(app, store, get_team, KNOWN_MAPS)
     from .subpool import register as register_subpool            # 5.72: the substitute pool on this server
     register_subpool(app, store, sr)
+    from .usage import register as register_usage                # 5.77: which pages get used
+    register_usage(app, store)
     from .teamtogether import register as register_together      # 5.68: welcome tour, goal pool, notes per opponent
     register_together(app, store, sr, get_team)
     from .player_views import register as register_player

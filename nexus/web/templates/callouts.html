@@ -57,7 +57,7 @@
 <div class="co-maps" role="tablist" aria-label="Map">{% for m in maps %}<a href="{{ url_for('callouts', pid=p.id, map=m) }}" class="{{ 'on' if m == cur }} {{ 'pl' if m in played }}" translate="no">{{ m }}</a>{% endfor %}</div>
 <div class="co-top">
   <div class="co-board" id="co-board">
-    <img id="co-img" alt="" src="/map-image/{{ cur|urlencode }}" onerror="this.remove()">
+    <img id="co-img" alt="" loading="lazy" src="/map-image/{{ cur|urlencode }}" onerror="this.remove()">
     <svg id="co-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Minimap"></svg>
   </div>
   <section class="card co-panel" style="margin:0">

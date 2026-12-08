@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.77.0
+
+- **Search (Ctrl+K) finds the newer pages** (rounds, month, goals, clips, welcome tour, comms drill, records, lineup quiz, counter-strafe, find a scrim, find a sub) and the notes on opponents.
+- **The server's week for admins**: the Monday email of an admin has a part on the health checks (what's red or yellow), accounts, teams, players and the pages used most.
+- **Usage** (Settings › Usage, admins): which pages get opened, how often and by how many accounts, and which weren't opened at all. Only counts: nothing about who or what.
+- **Phones**: the last images that loaded right away now load lazily.
+- Already there: search with Ctrl+K and the keyboard shortcuts (press ?), gzip and long caching of the app's files.
+
 ## 5.76.0
 
 - **Month** (Team › Month): the whole month in one grid: matches, Premier practice, team practice, scrims and events, birthdays.
