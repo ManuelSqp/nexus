@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.83.0
+
+- **/stats** in Discord: your last 10 games in one message (wins and losses, ACS, K/D, agents). Link yourself with /me first.
+- **/lineup** in Discord: the team's lineups for a map (and an agent), with their clips.
+- **Result card** after each team game that isn't a Premier review (those have their own): the score, your MVP and the three numbers against your average. Only about your team: nothing about the other team's players.
+- **Weekly digest** on Mondays: last week's games together, everyone's practice days, this week's duties, what's next.
+- Both can be switched off under Team settings › Discord. The first run only remembers your old games, it doesn't post them.
+
 ## 5.82.0
 
 - **Player of the match** in the check-in (not yourself); shown per match and as a table on the check-in page.

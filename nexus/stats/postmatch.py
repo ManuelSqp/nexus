@@ -51,3 +51,28 @@ def compare(items: list) -> dict | None:
     us = sum(1 for r in last_m.rounds if r.winning_team == team)
     return {"last": last, "avg": avg, "map": last_m.map_name, "score": f"{us}–{len(last_m.rounds) - us}",
             "won": us > len(last_m.rounds) - us, "lines": lines, "match_id": last_m.match_id}
+
+
+
+# ---------------------------------------------------------------- 5.83: the result card in your Discord
+def card(m, team: str, avg: dict, kind: str = "") -> dict:
+    """A Discord embed for one of your matches: the score, your MVP (your best ACS) and the three numbers against
+    your average. Only your team's players: nothing about the other team's."""
+    us = sum(1 for r in m.rounds if r.winning_team == team)
+    them = len(m.rounds) - us
+    n = numbers(m, team)
+    ours = sorted(m.players_on(team), key=lambda p: -(p.score or 0))
+    rounds = max(1, len(m.rounds))
+    lines = []
+    if ours:
+        p = ours[0]
+        lines.append(f"**MVP:** {p.name} ({p.agent}) {p.kills}/{p.deaths}/{p.assists}, ACS {round((p.score or 0) / rounds)}")
+    lab = {"first_death": "Rounds you died first", "traded": "Deaths traded (5 s)", "postplant": "Won after planting"}
+    for k, name in lab.items():
+        if n[k] is not None:
+            a = avg.get(k)
+            lines.append(f"{name}: **{n[k]}%**" + (f" (usually {a}%)" if a is not None else ""))
+    won = us > them
+    return {"title": f"{'WIN' if won else 'LOSS' if us < them else 'DRAW'} {us}–{them} on {m.map_name}" + (f" · {kind}" if kind else ""),
+            "description": "\n".join(lines)[:3800], "color": 0x35D0A0 if won else 0xFF4655,
+            "footer": {"text": "Nexus · your team only"}}

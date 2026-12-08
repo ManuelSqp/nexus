@@ -40,6 +40,10 @@ COMMANDS = [
     {"name": "me", "description": "Link your Discord account to your player in Nexus", "type": 1},
     {"name": "vote", "description": "Vote on the map bans against an opponent, with buttons", "type": 1,
      "options": [{"type": 3, "name": "opponent", "description": "Part of their name or tag", "required": True}]},
+    {"name": "stats", "description": "Your last 10 games in one message (link yourself with /me first)", "type": 1},
+    {"name": "lineup", "description": "Find one of the team's lineups", "type": 1,
+     "options": [{"type": 3, "name": "map", "description": "The map", "required": True},
+                 {"type": 3, "name": "agent", "description": "The agent (optional)", "required": False}]},
     {"name": "today", "description": "The team's 10 minutes for today: warm-up, the week's map, the strat of the week", "type": 1},
 ]
 SELECT = 3                                                    # a string select menu (component type)
@@ -243,6 +247,34 @@ def toggle_ban(bans: list[str], m: str) -> list[str]:
     if m in bans:
         return [x for x in bans if x != m]
     return (bans + [m])[-MAX_BANS:]
+
+
+def stats_text(name: str, rows: list[dict], link: str = "") -> str:
+    """5.83: /stats: the last 10 games (newest first in the line of results)."""
+    rs = sorted([r for r in rows if r.get("won") is not None], key=lambda r: str(r.get("started_at") or ""))[-10:]
+    if not rs:
+        return f"No games for **{name}** yet."
+    w = sum(1 for r in rs if r["won"])
+    acs = round(sum(r.get("acs") or 0 for r in rs) / len(rs))
+    k, d = sum(r.get("kills") or 0 for r in rs), sum(r.get("deaths") or 0 for r in rs)
+    from collections import Counter
+    ag = ", ".join(a for a, _ in Counter(r.get("agent") for r in rs if r.get("agent")).most_common(3))
+    line = " ".join("🟩" if r["won"] else "🟥" for r in reversed(rs))
+    out = [f"📊 **{name}**: last {len(rs)} games", line, f"{w}–{len(rs) - w} · ACS {acs} · K/D {k / max(1, d):.2f} · {ag}"]
+    if link:
+        out.append(f"<{link}>")
+    return "\n".join(out)
+
+
+def lineup_text(rows: list[dict], map_name: str, agent: str, link_of) -> str:
+    """5.83: /lineup."""
+    if not rows:
+        return f"No lineups on {map_name}" + (f" for {agent}" if agent else "") + " yet."
+    out = [f"🎯 **Lineups: {map_name}" + (f", {agent}" if agent else "") + "**"]
+    for r in rows[:6]:
+        out.append(f"• **{r['title']}** ({r['agent']}{', ' + r['site'] if r.get('site') else ''}){': <' + r['url'] + '>' if r.get('url') else ''}")
+    out.append(f"<{link_of(map_name)}>")
+    return "\n".join(out)[:1900]
 
 
 def today_text(team: str, steps: list[dict], link: str = "") -> str:
