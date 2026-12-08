@@ -42,7 +42,7 @@ def test_pure():
     assert db.day_line(s) == "**Match Sat 05.12. 20:00** on Lotus · 1/5 · ✓ Ka · ✗ Obi · – Rico"
     assert db.snowflake(" 111111111111111111 ") == GUILD and db.snowflake("abc") == ""
     assert db.role_ping(ROLE) == f"<@&{ROLE}>" and db.role_ping("x") == ""
-    assert {c["name"] for c in db.COMMANDS} == {"next", "availability", "strat", "prep", "me", "today", "vote"}
+    assert {c["name"] for c in db.COMMANDS} == {"next", "availability", "strat", "prep", "me", "today", "vote", "stats", "lineup"}
     t = db.prep_text("Rivals", [{"id": 4, "name": "vs RV: their hit", "map": "Ascent", "side": "defense", "team_id": "x", "tid": 2}], "https://n")
     assert "Prepared against Rivals" in t and "https://n/teams/2/strats/4" in t
 
@@ -197,3 +197,23 @@ def test_vote(app, monkeypatch):  # noqa: F811 (fixture)
     sid = store.create_strat(tid, uid, "Ascent", "attack", "A split", {"steps": [{"name": "Go", "call": "go", "items": []}]})
     r = signed(c, {**base, "type": 2, "data": {"name": "strat", "options": [{"name": "name", "value": "split"}]}}).get_json()
     assert f"/strats/{sid}/3d" in r["data"]["content"] or "In 3D" in r["data"]["content"]
+
+
+def test_stats_and_lineup(app, monkeypatch):  # noqa: F811 (fixture)
+    """5.83: /stats (your last 10 games) and /lineup."""
+    c = setup_admin(app)
+    store, tid, pids, sent = _setup(app, c, monkeypatch)
+    me = store.user_by_name("manuel")
+    t = store.team(tid)
+    store.update_team(tid, maps=["Bind"], members=[dict(m, discord_id=KA) if m["pid"] == pids[0] else m for m in t.member_list])
+    base = {"guild_id": GUILD, "channel_id": CHAN, "member": {"user": {"id": KA}}}
+    r = signed(c, {**base, "type": 2, "data": {"name": "stats"}}).get_json()
+    assert "last" in r["data"]["content"] or "No games" in r["data"]["content"]
+    store.add_lineup(tid, me.id, map="Bind", agent="Viper", title="Wall B long", site="B", url="https://youtu.be/abcdefghijk")
+    r = signed(c, {**base, "type": 2, "data": {"name": "lineup", "options": [{"name": "map", "value": "bi"}, {"name": "agent", "value": "vip"}]}}).get_json()
+    assert "Wall B long" in r["data"]["content"] and "Lineups: Bind, Viper" in r["data"]["content"]
+    r = signed(c, {**base, "type": 2, "data": {"name": "lineup", "options": [{"name": "map", "value": "zz"}]}}).get_json()
+    assert r["data"]["flags"] == 64
+    txt = db.stats_text("A", [{"won": 1, "acs": 200, "kills": 20, "deaths": 10, "agent": "Jett", "started_at": "2"},
+                              {"won": 0, "acs": 100, "kills": 10, "deaths": 10, "agent": "Jett", "started_at": "1"}])
+    assert "1–1 · ACS 150 · K/D 1.50 · Jett" in txt and txt.splitlines()[1] == "🟩 🟥"

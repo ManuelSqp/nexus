@@ -285,6 +285,22 @@ def register(app, store, get_team) -> None:
             mine = next((m for m in members if m.get("discord_id") == db.user_of(inter)), None)
             link = site() + (url_for("today", pid=mine["pid"]) if mine and mine.get("pid") else url_for("team_practice", tid=t.id))
             return reply(db.today_text(t.name, rt.routine(_dt.date.today(), mp, s, calls), link))
+        if name == "stats":                                   # 5.83
+            members, _rows = ext["avail_members"](t)
+            mine = next((m for m in members if m.get("discord_id") == db.user_of(inter)), None)
+            p = store.profile(mine["pid"]) if mine else None
+            if p is None:
+                return reply("Link yourself first with /me.", private=True)
+            sr = ext["stats"]
+            return reply(db.stats_text(p.name, sr.games(p.id).rows(), site() + url_for("stats", pid=p.id)))
+        if name == "lineup":                                  # 5.83
+            mp = db.option(data, "map").strip().lower()
+            ag = db.option(data, "agent").strip().lower()
+            m = next((x for x in t.map_list if x.lower().startswith(mp)), "") if mp else ""
+            if not m:
+                return reply(f"No map “{mp}” in the pool.", private=True)
+            rows = [r for r in store.lineups(t.id, m) if not ag or r["agent"].lower().startswith(ag)]
+            return reply(db.lineup_text(rows, m, rows[0]["agent"] if ag and rows else ag, lambda x: site() + url_for("team_lineups", tid=t.id, map=x)))
         if name == "strat":
             from ..stats import stratbook as sbk
             q = db.option(data, "name").lower().strip()

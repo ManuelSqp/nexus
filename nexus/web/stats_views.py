@@ -1791,7 +1791,7 @@ def register_team_extras(app, store, sr: StatsRunner, helpers: dict) -> None:
             pass
         store.update_team(tid, discord=info)
         sy = store.team(tid).sync_info                            # 5.78: the newer posts, switched here too
-        sy["posts_off"] = [k for k in ("clip", "life") if not f.get(f"post_{k}")]
+        sy["posts_off"] = [k for k in ("clip", "life", "results", "digest") if not f.get(f"post_{k}")]
         sy["life_off"] = "life" in sy["posts_off"]
         store.update_team(tid, sync=sy)
         if f.get("test"):

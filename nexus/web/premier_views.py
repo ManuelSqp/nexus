@@ -971,6 +971,97 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
             return None
     app.extensions["nexus"]["post_numbers"] = post_numbers
 
+    # ------------------------------------------------------------------ 5.83: result cards and the weekly digest
+    res_last = [0.0]
+
+    def results_tick(now: float | None = None, force: bool = False) -> int:
+        """Every team match that isn't a Premier review (those post their own): a card in the team's channel, once."""
+        from ..discord import post as dpost
+        from ..stats import postmatch
+        if not force and time.time() - res_last[0] < 1800:
+            return 0
+        res_last[0] = time.time()
+        sent = 0
+        for t in store.all_teams():
+            url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
+            info = t.sync_info
+            if not url or "results" in (info.get("posts_off") or []):
+                continue
+            try:
+                items = sorted(team_data(t)["matches"], key=lambda mt: str(getattr(mt[0], "started_at", "") or ""))
+            except Exception:                             # noqa: BLE001
+                continue
+            reviewed = {r.get("match_id") for r in pj.reviews(t.id)}
+            seen = set(info.get("result_posted") or [])
+            if not seen:                                 # first run: don't post the whole history
+                info["result_posted"] = [m.match_id for m, _ in items][-200:]
+                store.update_team(t.id, sync=info)
+                continue
+            new = [(m, tm) for m, tm in items if m.match_id not in seen and m.match_id not in reviewed][-3:]
+            for m, tm in new:
+                prev = [postmatch.numbers(x, y) for x, y in items if x.match_id != m.match_id][-20:]
+                avg = {k: (round(sum(p[k] for p in prev if p[k] is not None) / max(1, sum(1 for p in prev if p[k] is not None)))
+                           if any(p[k] is not None for p in prev) else None) for k in ("first_death", "traded", "postplant")}
+                try:
+                    dpost(url, "", embeds=[postmatch.card(m, tm, avg, (m.queue or "").replace("_", " "))])
+                    sent += 1
+                except Exception:                         # noqa: BLE001
+                    app.logger.exception("result card")
+            info["result_posted"] = (list(seen) + [m.match_id for m, _ in items if m.match_id not in seen])[-400:]
+            store.update_team(t.id, sync=info)
+        return sent
+    app.extensions["nexus"].setdefault("ticks", []).append(results_tick)
+    app.extensions["nexus"]["results_tick"] = results_tick
+
+    def digest_tick(now: datetime | None = None) -> list[int]:
+        """Mondays from 10:00: last week in one message: games together, practice, goals, what's next."""
+        from ..discord import post as dpost
+        from ..stats import teamlife as tl
+        now = now or datetime.now()
+        if now.weekday() != 0 or now.hour < 10:
+            return []
+        wk = now.date().isocalendar()[:2]
+        done = []
+        ext = app.extensions["nexus"]
+        for t in store.all_teams():
+            url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
+            info = t.sync_info
+            if not url or "digest" in (info.get("posts_off") or []) or info.get("digest_week") == list(wk):
+                continue
+            since = (now - timedelta(days=7)).isoformat()
+            try:
+                games = [(m, tm) for m, tm in team_data(t)["matches"] if str(getattr(m, "started_at", "")) >= since[:10]]
+            except Exception:                             # noqa: BLE001
+                games = []
+            won = sum(1 for m, tm in games if sum(1 for r in m.rounds if r.winning_team == tm) * 2 > len(m.rounds))
+            prac = []
+            for x in t.member_list:
+                p = store.profile(x["pid"])
+                if p and "practice_days" in ext:
+                    days = ext["practice_days"](p.id)
+                    prac.append((p.name, sum(1 for d in days if d >= since[:10])))
+            cols = ext["avail_cols"](t, now.date(), 7) if "avail_cols" in ext else []
+            nxt = cols[0] if cols else None
+            lines = [f"🗓 **{t.name}: last week**",
+                     f"Games together: **{len(games)}** ({won} won)" if games else "No games together last week.",
+                     "Practice days: " + ", ".join(f"{n} {k}" for n, k in sorted(prac, key=lambda x: -x[1])) if prac else ""]
+            duties = tl.duties_for(info.get("duties") or [], [(x["pid"], (store.profile(x["pid"]).name if store.profile(x["pid"]) else "?"))
+                                                              for x in t.member_list if x.get("kind", "starter") == "starter"], now.date())
+            if duties:
+                lines.append("This week: " + ", ".join(f"{d['duty']}: {d['name']}" for d in duties))
+            if nxt:
+                lines.append(f"Next: {nxt.get('what', '')} {nxt.get('date', '')} {nxt.get('time') or ''}".strip())
+            try:
+                dpost(url, "\n".join(x for x in lines if x))
+                info["digest_week"] = list(wk)
+                store.update_team(t.id, sync=info)
+                done.append(t.id)
+            except Exception:                             # noqa: BLE001
+                app.logger.exception("weekly digest")
+        return done
+    app.extensions["nexus"].setdefault("ticks", []).append(digest_tick)
+    app.extensions["nexus"]["digest_tick"] = digest_tick
+
     def keep_note(tid: int, day: str, note: dict) -> None:
         """5.73: round notes stay after the day (data/teams/<tid>/roundnotes.json: {day: [note]}) for the review."""
         p = sr.team_dir(tid) / "roundnotes.json"
