@@ -8,7 +8,8 @@ Read this before changing anything. It's the spec every change is checked agains
 
 That's the coaching core. Everything else in Nexus exists to feed it (better data about a match), to act on it
 (practice, strats, prep), or to get the team to use it (accounts, availability, Discord). A new feature names which of
-those three it serves, or it replaces something.
+those three it serves **and** what it replaces or removes, and it isn't on the list under "What Nexus does not build".
+Fitting one of the three is not enough on its own: almost anything can be argued to.
 
 ### The core (changes here need the quality check, see below)
 
@@ -40,6 +41,30 @@ Modules may use the core's output. The core never imports from a module. Positio
 (`timeline.of(match)`): the analysis reads the snapshot at a kill or plant (`TRound.snapshot`), new findings read
 the tracks. The replay viewer (`coach/replay.py`) still builds from the replay/VOD path dictionaries directly.
 
+## What Nexus does not build
+
+Requests for these are declined, also when they'd be quick to add. Something already in Nexus that's on this list
+stays only while the team uses it weekly (Settings › Usage); otherwise it's removed.
+
+- **Aim, reaction or hardware training:** Aim Lab, KovaaK's and the Range already do this.
+- **Game visuals:** first-person views, guns, arms, animations, cosmetic 3D. 3D is for showing positions, not for looks.
+- **Personal life tracking:** sleep, mood, birthdays.
+- **Gamification:** badges, trophies, Wrapped, streaks, records for their own sake.
+- **Opponent scouting** beyond what our own matches against them show.
+
+Adjust the list as a team, in its own pull request, never inside a feature PR.
+
+## Limits
+
+- **Usage:** a page or Discord command nobody used in 30 days (Settings › Usage) is removed: the code, templates,
+  tests, strings and docs, not just the menu entry. Hiding a feature behind a setting doesn't count as removing it.
+- **Size:** a pull request adds at most ~400 lines. Bigger work is split into steps that each work on their own.
+- **Review:** someone other than the author reads the diff before it's merged. The PR template
+  (`.github/pull_request_template.md`) asks the questions above.
+- **Pace:** one release per week. Fixes for something broken may go out as a patch release any day.
+- **Trade:** every new feature replaces or removes something of similar size.
+- **Coding agents** work from open issues only, not from free prompts. An idea goes into an issue first.
+
 ## Hard rules
 
 - **Coaching quality:** a change to findings, prompts or the model is checked with `nexus eval` (add `--no-llm` for the
@@ -51,7 +76,8 @@ the tracks. The replay viewer (`coach/replay.py`) still builds from the replay/V
   published. They live in `data/game/` on the server.
 - **Never commit** `data/` (database with keys and password hashes) or `config.toml`.
 - **Version:** the same number in `pyproject.toml`, `nexus/__init__.py`, `desktop/nexus_desktop/__init__.py` and the
-  README's `**Version X**` line. Never tag by hand (the release workflow does).
+  README's `**Version X**` line, changed in the weekly release PR only (not in feature PRs). Never tag by hand (the
+  release workflow does).
 - **Data changes** go through a new numbered migration in `nexus/web/migrations.py` (never a bare `ALTER TABLE`,
   never an edit to an old migration). Per-player and per-team state documents go through `nexus/docstore.py`
   (`read`/`write`), which keeps them in the database.
@@ -77,4 +103,5 @@ pytest -q -n auto                        # everything, as CI runs it (about 7 mi
 
 - `nexus web` serves the site. `nexus worker` runs coaching jobs and the scheduled work in its own process
   (`NEXUS_WORKER=external` on the web side), so restarting the site never kills a coaching run.
-- Releases: when something is finished. One topic per pull request; `CHANGELOG.md` gets a line for what people notice.
+- Releases: once a week, with whatever is merged and finished (see Limits). One topic per pull request;
+  `CHANGELOG.md` gets a line for what people notice, collected into the week's release.
