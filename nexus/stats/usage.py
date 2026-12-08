@@ -1,5 +1,11 @@
 """5.77: which parts of Nexus get used (Settings › Usage, admins). Per day and page kind: visits and how many
-different accounts. Only counts, never which account or what was on the page. Kept for USAGE_DAYS days."""
+different accounts. Only counts, never which account or what was on the page. Kept for USAGE_DAYS days.
+
+Besides website pages (keyed by endpoint), two more kinds of use are counted (freeze), so features used outside the
+website don't look unused in the review:
+- the Windows app: "app:<feature>" (APP), counted per Nexus account;
+- the Discord bot: "discord:/<command>" for slash commands, "discord:btn:<kind>" for buttons, counted per Discord
+  account (an account there is a Discord user, not a Nexus one)."""
 from __future__ import annotations
 
 USAGE_DAYS = 60
@@ -19,7 +25,59 @@ FEATURES = {
 }
 
 
-def add(data: dict, day: str, endpoint: str, uid: int) -> dict:
+# the Windows app's endpoints -> one feature each (its heartbeats together as "running"); login/logout aren't use
+APP = {
+    "companion_status": ("app:running", "App: running"), "companion_me": ("app:running", "App: running"),
+    "companion_inbox": ("app:running", "App: running"), "api_companion_playing": ("app:running", "App: running"),
+    "companion_upload_begin": ("app:recordings", "App: recording uploads"),
+    "companion_replay": ("app:replays", "App: replay files"),
+    "companion_clip": ("app:clips", "App: clips"),
+    "companion_game_settings": ("app:settings", "App: game settings"),
+    "companion_game_log": ("app:game_log", "App: game log"),
+    "companion_kovaaks": ("app:kovaaks", "App: KovaaK's"), "companion_playlists": ("app:kovaaks", "App: KovaaK's"),
+    "companion_matches": ("app:matches", "App: match list"),
+}
+APP_SKIP = {"companion_login", "companion_logout", "companion_upload_chunk", "companion_replays_check"}
+APP_NAMES = {key: name for key, name in APP.values()}
+
+# Discord button kinds (the custom_id's first part) -> what people know them as
+DISCORD_BUTTONS = {"av": "availability", "lbl": "availability", "ci": "check-in", "vb": "votes", "who": "linking",
+                   "me": "linking"}
+
+
+def app_key(endpoint: str) -> str | None:
+    """The usage key for a Windows app request, or None if it isn't counted."""
+    if endpoint in APP_SKIP:
+        return None
+    return APP[endpoint][0] if endpoint in APP else "app:" + endpoint
+
+
+def discord_key(interaction: dict) -> str | None:
+    """The usage key for a Discord interaction: a slash command (type 2) or a button (type 3)."""
+    data = interaction.get("data") or {}
+    if interaction.get("type") == 2 and data.get("name"):
+        return "discord:/" + str(data["name"])[:32]
+    if interaction.get("type") == 3:
+        kind = str(data.get("custom_id") or "").split(":", 1)[0]
+        return "discord:btn:" + (DISCORD_BUTTONS.get(kind) or kind[:16] or "other")
+    return None
+
+
+def feature_name(key: str) -> str:
+    if key in FEATURES:
+        return FEATURES[key]
+    if key in APP_NAMES:
+        return APP_NAMES[key]
+    if key.startswith("discord:/"):
+        return "Discord " + key[len("discord:"):]
+    if key.startswith("discord:btn:"):
+        return "Discord buttons: " + key[len("discord:btn:"):]
+    if key.startswith("app:"):
+        return "App: " + key[4:].replace("_", " ")
+    return key.replace("_", " ")
+
+
+def add(data: dict, day: str, endpoint: str, uid: int | str) -> dict:
     """data: {day: {endpoint: [visits, [uids]]}} (the uid list only to count accounts; it's dropped after the day)."""
     d = data.setdefault(day, {})
     e = d.setdefault(endpoint, [0, []])
@@ -43,13 +101,16 @@ def table(data: dict, days: list[str]) -> list[dict]:
     agg: dict[str, dict] = {}
     for day in days:
         for ep, (n, who) in (data.get(day) or {}).items():
-            a = agg.setdefault(ep, {"endpoint": ep, "feature": FEATURES.get(ep, ep.replace("_", " ")), "visits": 0, "accounts": 0, "days": 0})
+            a = agg.setdefault(ep, {"endpoint": ep, "feature": feature_name(ep), "visits": 0, "accounts": 0, "days": 0})
             a["visits"] += n
             a["days"] += 1
             a["accounts"] = max(a["accounts"], len(who) if isinstance(who, list) else int(who))
     return sorted(agg.values(), key=lambda a: -a["visits"])
 
 
-def unused(data: dict, days: list[str]) -> list[str]:
+def unused(data: dict, days: list[str], discord_commands: list[str] | None = None) -> list[str]:
+    """Known features nobody used in `days`. discord_commands: the bot's slash commands, when a bot is set up."""
     seen = {ep for d in days for ep in (data.get(d) or {})}
-    return sorted(name for ep, name in FEATURES.items() if ep not in seen)
+    known = dict(FEATURES)
+    known.update({"discord:/" + c: feature_name("discord:/" + c) for c in discord_commands or []})
+    return sorted(name for ep, name in known.items() if ep not in seen)

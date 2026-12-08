@@ -12,6 +12,7 @@ import requests
 from flask import g, abort, flash, jsonify, redirect, request, url_for
 
 from .. import discordbot as db
+from ..stats import usage as us
 
 PENDING_S = 900                    # 5.7: an answer pressed before linking waits this long for "Which player are you?"
 
@@ -439,6 +440,9 @@ def register(app, store, get_team) -> None:
             abort(400)
         if inter.get("type") == db.PING:
             return jsonify(type=db.PONG)
+        key = us.discord_key(inter)                          # freeze: Settings › Usage counts the bot too
+        if key and "usage_count" in app.extensions["nexus"]:
+            app.extensions["nexus"]["usage_count"](key, "d" + (db.user_of(inter) or "?"))
         t = team_of(inter)
         g.discord_team = t                                 # 5.13: answers in the team's language (after_request)
         if t is None:
