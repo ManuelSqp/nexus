@@ -13,7 +13,7 @@
   </div>
   {% if season.goals %}<h2>Season goals</h2>
     {% set last = season.checks[-1] if season.checks else None %}
-    {% for x in season.goals %}{% set ups = last.votes.values()|map(attribute=x.id)|select('equalto', 1)|list|length if last else 0 %}{% set downs = last.votes.values()|map(attribute=x.id)|select('equalto', -1)|list|length if last else 0 %}
+    {% for x in season.goals %}{% set ups = season.tally.get(x.id, {}).get('up', 0) %}{% set downs = season.tally.get(x.id, {}).get('down', 0) %}
     <div class="row between" style="padding:4px 0;border-top:1px solid var(--line)"><span>{{ x.text }}</span>{% if last %}<span class="small muted">{{ ups }} on track · {{ downs }} not yet</span>{% endif %}</div>{% endfor %}{% endif %}
   {% if trophies %}<h2>Trophies</h2>{% for x in trophies %}<div>{{ x.icon }} <b>{{ x.title }}</b>{% if x.place %} · {{ x.place }}{% endif %} <span class="muted small">· {{ x.at }}</span></div>{% endfor %}{% endif %}
   {% if cards %}<h2>Players</h2>
