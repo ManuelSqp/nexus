@@ -237,6 +237,13 @@
 <p class="small muted" style="margin:-8px 0 16px">Your sens, crosshair and keys can come straight from VALORANT: the <a href="{{ url_for('this_pc') }}">Nexus app</a> reads them on your PC.</p>
 {% endif %}
 
+{# 5.87: short on time #}
+{% if quick %}<div class="row wrap" id="quick" style="gap:6px;align-items:center;margin:0 0 12px">
+  <span class="small muted">Short on time? Warm-up:</span>
+  {% for k in ('quick5', 'quick10', 'quick15') %}<button type="button" class="btn sm" data-plan="{{ k }}">{{ quick[k].minutes }} min</button>{% endfor %}
+  <button type="button" class="btn sm primary" data-plan="ranked" title="Warm-up, then your weakest skill">Before ranked · 7 min</button>
+  <button type="button" class="btn sm" data-plan="micro" title="{{ quick.micro['items'][0].why if quick.micro['items'] else '' }}">5-min drill: {{ quick.micro.weak|lower }}</button>
+</div>{% endif %}
 <div class="tr-plans">
   {% for k, pl in plans.items() %}
   <section class="tr-plan">

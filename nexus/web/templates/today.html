@@ -69,6 +69,7 @@
       <a class="btn ghost" href="{{ url_for('aim', pid=p.id) }}#warmup">Warm-up & routines</a></div>
     {% else %}<p class="small muted" style="margin:0">No warm-up yet.</p>
     <div class="btns"><a class="btn" href="{{ url_for('trainer', pid=p.id, plan='warmup') }}">Trainer warm-up</a></div>{% endif %}
+    <div class="btns"><a class="btn ghost" href="{{ url_for('trainer', pid=p.id, plan='ranked') }}#quick">Before ranked · 7 min</a></div>
   </section>
 
   {% for x in prep %}

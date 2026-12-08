@@ -906,3 +906,41 @@ def plan_mix(skills: list[str], minutes: int, runs: list[dict], extra: dict | No
         items += plan_skill(s, each, runs, extra)["items"]
     return {"kind": "mix", "name": "Your routine: " + " + ".join(SKILLS[s]["name"] for s in skills),
             "minutes": math.ceil(sum(i["seconds"] + 5 for i in items) / 60), "items": items, "adaptive": True}
+
+
+
+# ---------------------------------------------------------------- 5.87: short on time, before ranked, the micro drill
+QUICK = {"quick5": 5, "quick10": 10, "quick15": 15}
+
+
+def _fit_time(items: list[dict], minutes: float) -> list[dict]:
+    """The first items that fit in the minutes (5 s between rounds), at least one."""
+    out, total = [], 0
+    for it in items:
+        if out and total + it["seconds"] + 5 > minutes * 60:
+            break
+        out.append(it)
+        total += it["seconds"] + 5
+    return out
+
+
+def quick_plans(runs: list[dict], extra: dict | None = None) -> dict:
+    """{quick5, quick10, quick15, ranked, micro}: a warm-up for the time you have (it ticks off like the warm-up),
+    7 minutes before ranked (warm-up, then your weakest skill) and a 5-minute drill on your weakest skill."""
+    weak = weakest_skill(runs) or "flicks"
+    warm = warmup_items(runs)
+    out = {}
+    for k, mins in QUICK.items():
+        items = list(warm)
+        if mins > 5:
+            more = plan_mix([weak, "tracking" if weak != "tracking" else "flicks"], mins - 2, runs, extra) or {"items": []}
+            items += more["items"]
+        items = _fit_time(items, mins)
+        out[k] = {"kind": "warmup", "name": f"Warm-up: {mins} min", "minutes": mins, "items": items, "adaptive": True}
+    rk = _fit_time(warm + plan_skill(weak, 10, runs, extra)["items"][1:], 7)
+    out["ranked"] = {"kind": "warmup", "name": "Before ranked: 7 min", "minutes": 7, "items": rk, "adaptive": True}
+    mi = _fit_time(plan_skill(weak, 10, runs, extra)["items"], 5)
+    out["micro"] = {"kind": "training", "name": f"5-minute drill: {SKILLS[weak]['name'].lower()}", "minutes": 5,
+                    "items": [dict(i, why=f"your weakest skill: {SKILLS[weak]['name'].lower()}") for i in mi], "adaptive": True,
+                    "weak": SKILLS[weak]["name"]}
+    return out
