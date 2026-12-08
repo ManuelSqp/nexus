@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "_ui.html" as vc %}
+{# 5.81: the peek timing drill (stats/peek.py) #}
+{% block title %}Peek timing · {{ p.name }} · Nexus{% endblock %}
+{% block content %}
+{{ vc.pagehead('Peek timing', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Aim trainer', url_for('trainer', pid=p.id))],
+               ctx='Wide swing to win the duel, or jiggle for info and get back in time') }}
+<section class="card" style="max-width:820px">
+  <div class="row" style="gap:6px"><button type="button" class="btn sm primary" data-mode="wide">Wide swing</button><button type="button" class="btn sm ghost" data-mode="jiggle">Jiggle</button></div>
+  <p class="small muted" id="pk-how" style="margin:6px 0">Hold <b>D</b> to swing out past the wall, then <b>click</b> the enemy before he reacts (about {{ react[0] }}–{{ react[1] }} ms, a bit slower against a fast swing).</p>
+  <canvas id="pk" width="760" height="220" style="width:100%;background:var(--panel2);border-radius:10px" tabindex="0" aria-label="Peek drill: click to start"></canvas>
+  <p id="pk-st" style="margin:8px 0 0" aria-live="polite">Click the box to start.</p>
+  <p id="pk-res" class="small" style="margin:4px 0 0"></p>
+</section>
+{% if hist %}<section class="card" style="max-width:820px;margin-top:12px"><h2 style="margin-top:0">Your last sessions</h2>
+  {% for h in hist %}<div class="small">{{ h.d }}:{% if h.wide %} wide swing <b>{{ h.wide.won }}%</b> won, shot after {{ h.wide.ms }} ms;{% endif %}{% if h.jiggle %} jiggle <b>{{ h.jiggle.won }}%</b> safe, out for {{ h.jiggle.ms }} ms{% endif %}</div>{% endfor %}</section>{% endif %}
+<script>
+(function () {
+  const T = s => (window.vcT ? window.vcT(s) : s), $ = id => document.getElementById(id);
+  const cv = $('pk'), g = cv.getContext('2d'), REACT = {{ react|list|tojson }}, BONUS = {{ bonus }}, N = {{ peeks }};
+  const SAVE = {{ can_save|tojson }}, URL = {{ url_for('peek_drill', pid=p.id)|tojson }}, WALL = 300, SPEED = 0.9;
+  let mode = 'wide', on = false, x = 220, d = false, out = null, react = 0, shot = null, done = false, peeks = [], last = performance.now(), msg = '';
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.className = 'btn sm ' + (x === b ? 'primary' : 'ghost'));
+    $('pk-how').textContent = mode === 'wide' ? T('Hold D to swing out past the wall, then click the enemy before he reacts.') : T('Tap D to peek out and let go to get back behind the wall before he reacts: info without a duel.');
+    on = false; peeks = []; $('pk-st').textContent = T('Click the box to start.');
+  }));
+  const rnd = () => REACT[0] + Math.random() * (REACT[1] - REACT[0]);
+  function reset() { x = 220; out = null; shot = null; done = false; react = rnd() + (mode === 'wide' ? BONUS : 0); }
+  function finish(won, rec) {
+    done = true; peeks.push(rec);
+    msg = won ? T(mode === 'wide' ? 'You won the duel' : 'Safe: info without a duel') : T(mode === 'wide' ? 'He shot first' : 'Too long out: he saw you');
+    $('pk-st').textContent = `${peeks.length}/${N} · ${msg}`;
+    if (peeks.length >= N) end(); else setTimeout(reset, 700);
+  }
+  async function end() {
+    on = false;
+    const w = peeks.filter(p => mode === 'jiggle' ? p.exposed < p.react : (p.shot != null && p.shot < p.react)).length;
+    $('pk-res').textContent = `${Math.round(100 * w / N)}% ${T(mode === 'wide' ? 'won' : 'safe')}. ${T('Click to go again.')}`;
+    if (SAVE) { try { await fetch(URL, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({peeks})}); } catch (e) {} }
+  }
+  cv.addEventListener('mousedown', e => {
+    e.preventDefault(); cv.focus();
+    if (!on) { on = true; peeks = []; reset(); $('pk-st').textContent = T('Go.'); return; }
+    if (done || mode !== 'wide' || out == null) return;
+    shot = performance.now() - out;
+    finish(shot < react, {mode, exposed: Math.round(shot), shot: Math.round(shot), react: Math.round(react)});
+  });
+  cv.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'd') { e.preventDefault(); d = true; } });
+  cv.addEventListener('keyup', e => {
+    if (e.key.toLowerCase() !== 'd') return; d = false;
+  });
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (on && !done) {
+      x += (d ? 1 : -1) * SPEED * 600 * dt; x = Math.max(220, Math.min(460, x));
+      if (x > WALL && out == null) out = now;
+      if (out != null) {
+        const t = now - out;
+        if (mode === 'jiggle' && x <= WALL) finish(t < react, {mode, exposed: Math.round(t), shot: null, react: Math.round(react)});
+        else if (t >= react) finish(false, {mode, exposed: Math.round(t), shot: null, react: Math.round(react)});
+      }
+    }
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#3a4152'; g.fillRect(WALL - 40, 30, 40, 170);
+    g.fillStyle = out != null && on && !done ? '#ff4655' : '#8a93a6'; g.beginPath(); g.arc(640, 110, 16, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#35d0a0'; g.beginPath(); g.arc(x, 110, 14, 0, Math.PI * 2); g.fill();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+{% endblock %}

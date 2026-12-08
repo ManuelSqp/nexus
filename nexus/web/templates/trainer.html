@@ -183,6 +183,7 @@
   <a class="btn ghost" href="{{ url_for('aim_insights', pid=p.id) }}">Aim insights</a>
   <a class="btn ghost" href="{{ url_for('gear_check', pid=p.id) }}">Check mouse & monitor</a>
   <a class="btn ghost" href="{{ url_for('strafe_drill', pid=p.id) }}">Counter-strafe</a>{# 5.71 #}
+  <a class="btn ghost" href="{{ url_for('peek_drill', pid=p.id) }}">Peek timing</a>{# 5.81 #}
 {% endcall %}
 {% if movable %}{# 5.70: practice that went to the wrong player (the app before 5.69) #}
 <details class="card small" id="move-runs" style="margin-bottom:12px"><summary>Not your runs? Move them to another of your players</summary>
@@ -257,6 +258,20 @@
   {% endfor %}
 </div>
 
+{# 5.81: build your own routine from several skills #}
+<section class="card" id="mix" style="margin-bottom:14px">
+  <h2 style="margin-top:0">Build your routine</h2>
+  <form method="get" class="row" style="gap:8px;flex-wrap:wrap;align-items:center" id="mix-form">
+    {% for k, s in skills_meta %}<label class="small"><input type="checkbox" value="{{ k }}" data-mix> {{ s }}</label>{% endfor %}
+    <select name="min" aria-label="Minutes">{% for m in (10, 15, 20, 30) %}<option {{ 'selected' if m == 15 }}>{{ m }}</option>{% endfor %}</select> <span class="small">min</span>
+    <input type="hidden" name="mix" id="mix-val"><button class="btn sm primary">Make it</button></form>
+  {% if skill_plans.mix %}<p class="small" style="margin:8px 0 0"><b>{{ skill_plans.mix.name }}</b> · {{ skill_plans.mix.minutes }} min · <button type="button" class="btn sm primary" data-plan="mix">Start</button></p>{% endif %}
+  <script>document.getElementById('mix-form').addEventListener('submit', e => {
+    const v = [...document.querySelectorAll('[data-mix]:checked')].map(x => x.value);
+    if (!v.length) { e.preventDefault(); return; }
+    document.getElementById('mix-val').value = v.join(',');
+  });</script>
+</section>
 <section class="card tr-skills" id="tr-skills">
   <h2>Train one skill</h2>
   <p class="small muted" style="margin:-4px 0 12px;max-width:80ch">Pick what you want to get better at. A session starts where you are on that

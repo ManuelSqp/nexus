@@ -141,3 +141,25 @@ def win_conditions(items: list) -> list[dict]:
              "two_down": "Two kills down early"}
     out = [{"what": names[k], "rounds": n, "win": _pct(w, n)} for k, (n, w) in cond.items() if n >= 5]
     return sorted(out, key=lambda x: -(x["win"] or 0))
+
+
+# ---------------------------------------------------------------- 5.81: the team's agent pool
+def agent_pool(players: list[tuple[str, list[dict]]], days: int = 90, now: datetime | None = None) -> dict:
+    """Who plays which agent how well, the last `days`: {agents: [...], rows: [{name, cells: {agent: {games, win,
+    level}}}]}. level: main (10+ games, half won or more), plays (3+), tried."""
+    now = now or datetime.now(timezone.utc)
+    since = now - timedelta(days=days)
+    rows, agents = [], Counter()
+    for name, rs in players:
+        by: dict[str, list] = defaultdict(list)
+        for r in rs:
+            d = _when(r)
+            if d and d >= since and r.get("agent") and r.get("won") is not None:
+                by[r["agent"]].append(r)
+        cells = {}
+        for a, xs in by.items():
+            w = _pct(sum(1 for x in xs if x["won"]), len(xs))
+            cells[a] = {"games": len(xs), "win": w, "level": "main" if len(xs) >= 10 and (w or 0) >= 50 else "plays" if len(xs) >= 3 else "tried"}
+            agents[a] += len(xs)
+        rows.append({"name": name, "cells": cells})
+    return {"agents": [a for a, _ in agents.most_common()], "rows": rows}

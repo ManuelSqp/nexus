@@ -204,11 +204,43 @@ def register(app, store, sr, get_team) -> None:
         return render_template("team_practice.html", t=t, tab="practice", premier_status=None, plan=plan, cfg=cfg_of(t), ahead=ahead,
                                streaks=streaks, playlists=t.sync_info.get("playlists") or [], maps=list(t.map_list),
                                callout_board=ext["callout_board"](t) if "callout_board" in ext else [],          # 5.75
+                               month_map=ext["month_map"](t) if "month_map" in ext else "", my_pid=next((x["pid"] for x in t.member_list if (store.profile(x["pid"]) and store.profile(x["pid"]).owner_id == g.user.id)), None),
+                               month_strats=[s for s in store.strats(t.id) if s["map"] == (ext["month_map"](t) if "month_map" in ext else "")],
+                               crosshairs=[(m["pid"], (store.profile(m["pid"]).name if store.profile(m["pid"]) else "?"),
+                                            (t.sync_info.get("crosshairs") or {}).get(str(m["pid"])) or {},
+                                            bool(g.team_owner or (store.profile(m["pid"]) and store.profile(m["pid"]).owner_id == g.user.id)
+                                                 or m.get("user_id") == g.user.id)) for m in t.member_list],   # 5.81
                                wstrat=wstrat, pool=app.extensions["nexus"]["pool_view"](t) if "pool_view" in app.extensions["nexus"] else None,
                                cal=cal_url(t),
                                weekday=pr.WEEKDAY, done=done, total=total, links=links(t, plan), pids=pids, today_iso=date.today().isoformat(),
                                discord=bool(t.discord_info.get("focus_url") or t.discord_info.get("prep_url")),
                                my_pids={p.id for p in store.profiles(g.user.id)})
+
+    @app.post("/teams/<int:tid>/crosshairs")
+    def team_crosshairs(tid: int):
+        """5.81: the team's crosshair codes (VALORANT › Settings › Crosshair › Export): one click to copy."""
+        import re as _re
+        t = get_team(tid)
+        try:
+            pid = int(request.form.get("pid", ""))
+        except ValueError:
+            abort(400)
+        m = next((x for x in t.member_list if x["pid"] == pid), None)
+        p = store.profile(pid) if m else None
+        if p is None or not (g.team_owner or p.owner_id == g.user.id or m.get("user_id") == g.user.id):
+            abort(403)
+        code = " ".join(request.form.get("code", "").split())[:400]
+        if code and not _re.fullmatch(r"[0-9A-Za-z;.\-]+", code):
+            flash("That doesn't look like a crosshair code (VALORANT › Settings › Crosshair › Export).", "error")
+            return redirect(url_for("team_practice", tid=tid) + "#crosshairs")
+        info = t.sync_info
+        cx = info.setdefault("crosshairs", {})
+        if code:
+            cx[str(pid)] = {"code": code, "note": request.form.get("note", "").strip()[:40]}
+        else:
+            cx.pop(str(pid), None)
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_practice", tid=tid) + "#crosshairs")
 
     @app.post("/teams/<int:tid>/playlists")
     def team_playlists(tid: int):

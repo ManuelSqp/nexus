@@ -890,3 +890,19 @@ def warmup_items(runs: list[dict]) -> list[dict]:
     return [{"id": s, "name": SCENARIOS[s]["name"], "seconds": 30, "why": why} for s in ["grid", *ladder]]
 
 
+
+
+# ---------------------------------------------------------------- 5.81: your own routine from several goals
+def plan_mix(skills: list[str], minutes: int, runs: list[dict], extra: dict | None = None) -> dict | None:
+    """One session for several skills: each skill's own session for its share of the minutes, one after the other
+    (warm-up round first), so a 15-minute "flicks + tracking" routine is about 7 minutes of each."""
+    skills = [s for s in skills if s in SKILLS][:4]
+    if not skills:
+        return None
+    minutes = max(5, min(45, int(minutes)))
+    each = max(4, minutes // len(skills))
+    items = []
+    for s in skills:
+        items += plan_skill(s, each, runs, extra)["items"]
+    return {"kind": "mix", "name": "Your routine: " + " + ".join(SKILLS[s]["name"] for s in skills),
+            "minutes": math.ceil(sum(i["seconds"] + 5 for i in items) / 60), "items": items, "adaptive": True}

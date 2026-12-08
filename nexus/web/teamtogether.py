@@ -245,6 +245,39 @@ def register(app, store, sr, get_team) -> None:
     ext.setdefault("ticks", []).append(life_tick)
     ext["life_tick"] = life_tick
 
+    # ------------------------------------------------------------------ 5.81: the agent pool, map of the month
+    @app.get("/teams/<int:tid>/agents")
+    def team_agent_pool(tid: int):
+        from ..stats import deeper as dp
+        t = get_team(tid)
+        ps = []
+        for m in t.member_list:
+            p = store.profile(m["pid"])
+            if p:
+                try:
+                    ps.append((p.name, sr.games(p.id).rows()))
+                except Exception:                       # noqa: BLE001
+                    ps.append((p.name, []))
+        return render_template("team_agents.html", t=t, tab="agents", pool=dp.agent_pool(ps), page_title="Agent pool")
+
+    @app.post("/teams/<int:tid>/month-map")
+    def team_month_map(tid: int):
+        import datetime as _dt
+        t = get_team(tid, manage=True)
+        m = request.form.get("map", "")
+        if m and m not in t.map_list:
+            abort(400)
+        info = t.sync_info
+        info["month_map"] = {"month": _dt.date.today().strftime("%Y-%m"), "map": m} if m else {}
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_practice", tid=tid) + "#month-map")
+
+    def month_map(t) -> str:
+        import datetime as _dt
+        mm = t.sync_info.get("month_map") or {}
+        return mm.get("map", "") if mm.get("month") == _dt.date.today().strftime("%Y-%m") else ""
+    ext["month_map"] = month_map
+
     # ------------------------------------------------------------------ 5.74: clip of the week
     @app.route("/teams/<int:tid>/clips", methods=["GET", "POST"])
     def team_clips(tid: int):

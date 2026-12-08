@@ -4,6 +4,15 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.81.0
+
+- **Build your routine** (Aim trainer): pick skills and minutes; one session with each skill's scenarios, adapting as you go.
+- **Crosshairs** (Team › Practice plan): everyone's crosshair code with a copy button.
+- **Peek timing drill** (Aim trainer › Peek timing): wide swing to win the duel before the defender reacts, or jiggle and get back in time.
+- **Agent pool** (Team › More): who played which agent in the last 90 days, mains and agents they play.
+- **Map of the month** (Team › Practice plan): the owner picks it; callouts, walking it in 3D, lineups and the lineup quiz, its strats to rehearse. /today uses it when there's no Premier map that week.
+- Already there: the weekly aim challenge with a leaderboard (Team › Aim board), and the learning path for a new agent (Training).
+
 ## 5.80.0
 
 - **Stats › Deeper**: abilities used per round by agent, where you defend now against a month ago, your agents' win rate and ACS per patch, and how you do in stronger and weaker lobbies.

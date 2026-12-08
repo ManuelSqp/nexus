@@ -133,6 +133,15 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         cs = customs()
         extra = extra_of(cs)
         skill_plans = {f"skill_{k}_{m}": tr.plan_skill(k, m, runs, extra) for k in tr.SKILLS for m in tr.SESSION_MINUTES}
+        if request.args.get("mix"):                           # 5.81: your own routine from several skills
+            try:
+                mins = int(request.args.get("min", "15"))
+            except ValueError:
+                mins = 15
+            mx = tr.plan_mix(request.args.get("mix", "").split(","), mins, runs, extra)
+            if mx:
+                skill_plans["mix"] = mx
+                start = "mix"
         csum = {x["id"]: x for x in tr.summary(runs, extra) if x["id"] in extra}
         sandbox = {"types": {k: {"label": v["label"], "kind": v["kind"], "about": v["about"],      # lists: the page keeps the order
                                  "params": [[pk, *pv] for pk, pv in v["params"].items()]} for k, v in sbx.TYPES.items()},
@@ -154,6 +163,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None, movable=movable,
                                all_plans={**pl, **skill_plans},
                                skills=tr.skill_ratings(runs, extra), skill_plans=skill_plans, minutes=tr.SESSION_MINUTES,
+                               skills_meta=[(k, v["name"]) for k, v in tr.SKILLS.items()],
                                sandbox=sandbox,
                                groups=tr.GROUPS, part_names=tr.PARTS, rec=rec, sens_normal=bool(d.get("sens_normal")),
                                sens_runs=sum(1 for r in runs if "sens" in r), step=tr.sens_step(setup.get("sens"), rec["sens"]) if rec else None,
@@ -261,6 +271,27 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         hist = (_read(aim_path(pid), {}).get("strafe") or [])[-10:]
         return render_template("strafe.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), hist=hist[::-1],
                                shots=sf.SHOTS, accurate=sf.ACCURATE, slow=sf.SLOW_MS)
+
+    @app.route("/profiles/<int:pid>/peek", methods=["GET", "POST"])
+    def peek_drill(pid: int):
+        """5.81: the peek timing drill (stats/peek.py); each session's summary in aim.json "peek"."""
+        from ..stats import peek as pk
+        p, can_edit = view_profile(pid)
+        if request.method == "POST":
+            if not can_save(p, can_edit):
+                abort(403)
+            peeks = pk.clean((request.get_json(silent=True) or {}).get("peeks") or [])
+            if len(peeks) < 3:
+                abort(400)
+            s = pk.summary(peeks)
+            with _lock:
+                a = _read(aim_path(pid), {})
+                a["peek"] = (a.get("peek") or [])[-(pk.MAX_KEEP - 1):] + [{**s, "t": int(time.time()), "d": date.today().isoformat()}]
+                _write(aim_path(pid), a)
+            return jsonify(ok=True, **s)
+        hist = (_read(aim_path(pid), {}).get("peek") or [])[-10:]
+        return render_template("peek.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), hist=hist[::-1],
+                               react=pk.REACT, bonus=pk.WIDE_BONUS, peeks=pk.PEEKS)
 
     @app.get("/profiles/<int:pid>/gear")
     def gear_check(pid: int):

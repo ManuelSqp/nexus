@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{# 5.81: the team's agent pool (stats/deeper.agent_pool) #}
+{% block title %}Agent pool · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<section class="card">
+  <h2 style="margin-top:0">Who plays what <span class="muted small">last 90 days</span></h2>
+  {% if pool.agents %}<div style="overflow-x:auto"><table class="small" style="width:100%">
+    <tr class="muted"><th style="text-align:left">Player</th>{% for a in pool.agents %}<th>{{ a }}</th>{% endfor %}</tr>
+    {% for r in pool['rows'] %}<tr><td><b translate="no">{{ r.name }}</b></td>{% for a in pool.agents %}{% set c = r.cells.get(a) %}
+      <td style="text-align:center" {% if c %}title="{{ c.games }} games, {{ c.win }}% won"{% endif %}>{% if c %}<span style="display:inline-block;padding:1px 6px;border-radius:6px;background:{{ 'rgba(53,208,160,.3)' if c.level == 'main' else 'rgba(80,140,255,.22)' if c.level == 'plays' else 'transparent' }}">{{ c.games }}</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</table></div>
+  <p class="small muted" style="margin:6px 0 0">The number is games on that agent. Green: a main (10+ games, half or more won). Blue: plays it (3+). Who should learn which agent next: Roles.</p>
+  {% else %}<p class="small muted">No games in the last 90 days yet.</p>{% endif %}
+</section>
+{% endblock %}
