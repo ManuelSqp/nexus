@@ -58,13 +58,14 @@ def _score(v) -> int | None:
 
 
 def record(team_dir: Path, match_id: str, pid: int, caller: int | None, comms, mood, note: str = "",
-           members: set[int] | None = None, habit: str = "") -> dict:
+           members: set[int] | None = None, habit: str = "", potm: int | None = None) -> dict:
     """Saves one player's check-in (replacing his earlier one for this match)."""
     data = load(team_dir)
     if members is not None and caller not in members:
         caller = None
     entry = {"caller": caller or 0, "comms": _score(comms), "mood": _score(mood),
-             "note": (note or "").strip()[:NOTE_MAX], "habit": (habit or "").strip()[:HABIT_MAX], "at": time.time()}
+             "note": (note or "").strip()[:NOTE_MAX], "habit": (habit or "").strip()[:HABIT_MAX], "at": time.time(),
+             "potm": potm if (potm is not None and potm != pid and (members is None or potm in members)) else None}
     data.setdefault(str(match_id), {})[str(pid)] = entry
     save(team_dir, data)
     return entry
@@ -239,3 +240,24 @@ def mood_dropping(weeks: list[dict], min_n: int = 2) -> bool:
     """The mood went down two weeks in a row (3 weeks with enough answers, each lower than the one before)."""
     ws = [w for w in weeks if w["mood"] is not None and w["n"] >= min_n][-3:]
     return len(ws) == 3 and ws[0]["mood"] > ws[1]["mood"] > ws[2]["mood"]
+
+
+
+# ---------------------------------------------------------------- 5.82: player of the match
+def potm(answers: dict) -> tuple[int, int] | None:
+    """(pid, votes) with the most votes (a tie: none)."""
+    c = Counter(a.get("potm") for a in answers.values() if a.get("potm") is not None)
+    top = c.most_common(2)
+    if not top or (len(top) > 1 and top[0][1] == top[1][1]):
+        return None
+    return int(top[0][0]), top[0][1]
+
+
+def potm_table(data: dict) -> list[tuple[int, int]]:
+    """How often each player was player of the match: [(pid, times)], most first."""
+    c = Counter()
+    for answers in data.values():
+        w = potm(answers)
+        if w:
+            c[w[0]] += 1
+    return c.most_common()

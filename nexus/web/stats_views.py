@@ -295,6 +295,12 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         out += checkin_said(p)                                  # 5.74: the worst habits named in the team's check-ins
         return sorted(out, key=lambda c: c.get("date") or "", reverse=True)
 
+    def _int_or_none(v):
+        try:
+            return int(v) if v not in (None, "") else None
+        except ValueError:
+            return None
+
     def checkin_said(p) -> list[dict]:
         """5.74: "what was our worst habit tonight?" from the check-ins of the player's teams, as things to fix: the
         habit tracker then measures them in the matches after (the same mistake again or not)."""
@@ -1273,7 +1279,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         matches = []
         for mm in checkin_matches(t, d)[:12]:
             ans = data.get(mm["id"]) or data.get(f"day:{(mm.get('when') or '')[:10]}") or {}    # 5.13: from Discord
-            matches.append({**mm, "mine": ans.get(str(who)) if who else None, "sum": ck.summary(ans) if ans else None})
+            matches.append({**mm, "mine": ans.get(str(who)) if who else None, "sum": ck.summary(ans) if ans else None,
+                            "potm": ck.potm(ans) if ans else None})                                 # 5.82
         igl = ck.igl(data, names)
         results = {r.get("match_id"): r.get("won") for rows in d["rows_by"].values() for r in rows if r.get("match_id")}
         for mid, ans in list(data.items()):                    # 5.55: check-ins from Discord are by day
@@ -1284,6 +1291,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                     results[mid] = sum(same) / len(same)
         return render_template("team_checkin.html", t=t, tab="checkin", matches=matches, names=names, me=me, who=who,
                                mood=ck.mood_results(data, results), mood_weeks=ck.weekly(data),       # 5.72
+                               potm_table=ck.potm_table(data),                                         # 5.82
                                as_pid=as_pid, igl=igl, min_votes=ck.MIN_VOTES, scale=ck.SCALE, queues=QUEUE_TABS,
                                open_id=request.args.get("m", ""), premier_status=sr.status(f"premier:{tid}"))
 
@@ -1301,7 +1309,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         if not any(m["id"] == mid for m in checkin_matches(t, team_data(t))):
             abort(404)
         ck.record(sr.team_dir(tid), mid, who, f.get("caller", type=int), f.get("comms"), f.get("mood"), f.get("note", ""),
-                  members, f.get("habit", ""))
+                  members, f.get("habit", ""), _int_or_none(f.get("potm")))
         flash("Check-in saved. Thanks!", "ok")
         return redirect(url_for("team_checkin", tid=tid, **({"as": who} if who != my_pid(t) else {})))
 

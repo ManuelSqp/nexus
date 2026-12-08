@@ -65,6 +65,9 @@
                 {% for pid, n in names.items() %}<option value="{{ pid }}" {{ 'selected' if mine.caller == pid }}>{{ n }}</option>{% endfor %}</select></div>
             <div><div class="q">Comms</div><div class="scale">{% for v in range(1, 6) %}<label><input type="radio" name="comms" value="{{ v }}" {{ 'checked' if mine.comms == v }}>{{ v }}<small>{{ scale[v] }}</small></label>{% endfor %}</div></div>
             <div><div class="q">Mood in the team</div><div class="scale">{% for v in range(1, 6) %}<label><input type="radio" name="mood" value="{{ v }}" {{ 'checked' if mine.mood == v }}>{{ v }}<small>{{ scale[v] }}</small></label>{% endfor %}</div></div>
+            <div><div class="q">Player of the match</div>{# 5.82 #}
+              <select name="potm" style="width:auto"><option value="">–</option>
+                {% for pid, n in names.items() %}<option value="{{ pid }}" {{ 'selected' if mine.potm == pid }}>{{ n }}</option>{% endfor %}</select></div>
             <div><div class="q">What was our worst habit tonight? (optional)</div><input type="text" name="habit" maxlength="120" value="{{ mine.habit or '' }}" placeholder="e.g. peeking alone after the first kill" style="width:100%"></div>{# 5.70 #}
             <div><div class="q">One line (optional)</div><input type="text" name="note" maxlength="300" value="{{ mine.note or '' }}" placeholder="e.g. we never fell back on B after the first death" style="width:100%"></div>
             <div><button class="btn sm primary">{{ 'Update' if m.mine else 'Save' }}</button></div>
@@ -78,6 +81,7 @@
             <div><span class="small muted">Mood</span><br><span class="big">{{ '%.1f'|format(m.sum.mood) if m.sum.mood is not none else '–' }}</span></div>
             <div><span class="small muted">Caller</span><br><span class="big" style="font-size:16px">{{ names.get(m.sum.caller, '–') if m.sum.caller else '–' }}</span></div>
           </div>
+          {% if m.potm %}<p class="small" style="margin:4px 0">⭐ <b>Player of the match:</b> <span translate="no">{{ names.get(m.potm[0], '?') }}</span> ({{ m.potm[1] }} votes)</p>{% endif %}
           {% if m.sum.habits %}<p class="small" style="margin:4px 0"><b>Worst habits:</b> {% for pid, text in m.sum.habits %}{{ text }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
           {% if m.sum.notes %}<ul>{% for pid, text in m.sum.notes %}<li><b>{{ names.get(pid, '?') }}</b>: {{ text }}</li>{% endfor %}</ul>{% endif %}
           {% else %}<p class="muted small">No answers for this match yet.</p>{% endif %}
@@ -110,4 +114,6 @@
   <p class="small muted" style="margin:6px 0 0">1 to 5, the average of everyone's check-ins that week. When the mood falls two weeks in a row, the team's owner gets a note.</p>
 </section>
 {% endif %}
+{% if potm_table %}{# 5.82 #}<section class="card" id="potm" style="margin-top:14px"><h2 style="margin-top:0">Player of the match</h2>
+  {% for pid, n in potm_table %}<span style="margin-right:14px">⭐ <b translate="no">{{ names.get(pid, '?') }}</b> {{ n }}×</span>{% endfor %}</section>{% endif %}
 {% endblock %}

@@ -185,12 +185,21 @@ def register(app, store, sr, get_team) -> None:
                     continue
                 if start <= d < start + _dt.timedelta(days=42):
                     cols.append({"date": d.isoformat(), "kind": "birthday", "what": f"🎂 {names.get(int(pid), '?')}", "time": ""})
+        for a in t.sync_info.get("away") or []:                       # 5.82: away days
+            d = max(_dt.date.fromisoformat(a["from"]), start)
+            while d <= min(_dt.date.fromisoformat(a["to"]), start + _dt.timedelta(days=41)):
+                cols.append({"date": d.isoformat(), "kind": "away", "what": f"🏖 {names.get(a['pid'], '?')}", "time": ""})
+                d += _dt.timedelta(days=1)
         prev = (first - _dt.timedelta(days=1)).strftime("%Y-%m")
         nxt = (first + _dt.timedelta(days=32)).strftime("%Y-%m")
         return render_template("team_month.html", t=t, tab="month", weeks=tl.month_grid(y, mo, cols), title=first.strftime("%B %Y"),
                                prev=prev, nxt=nxt, duties=t.sync_info.get("duties") or [],
                                this_week=tl.duties_for(t.sync_info.get("duties") or [], people_of(t), today),
-                               people=people_of(t), birthdays=t.sync_info.get("birthdays") or {}, page_title="Month")
+                               people=people_of(t), birthdays=t.sync_info.get("birthdays") or {}, page_title="Month",
+                               away=[dict(a, name=names.get(a["pid"], "?"), can=g.team_owner or is_mine(t, a["pid"])) for a in t.sync_info.get("away") or []
+                                     if a["to"] >= today.isoformat()],
+                               kudos=list(reversed((t.sync_info.get("kudos") or [])[-12:])), names=names,
+                               mine_pids=[pid for pid, _n in people_of(t) if is_mine(t, pid)])
 
     life_last = [0.0]
 
@@ -208,7 +217,8 @@ def register(app, store, sr, get_team) -> None:
         sent = []
         for t in store.all_teams():
             url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
-            if not url or t.sync_info.get("life_off") or "life" in (t.sync_info.get("posts_off") or []):
+            quiet = not url or t.sync_info.get("life_off") or "life" in (t.sync_info.get("posts_off") or [])
+            if quiet and not t.member_list:
                 continue
             info = t.sync_info
             rows = {}
@@ -227,7 +237,9 @@ def register(app, store, sr, get_team) -> None:
                     msgs.append(m1)
             pw = sum(1 for r in (ext["premier"].reviews(t.id) if ext.get("premier") else []) if r.get("won"))
             if seen:
-                msgs += [f"**{t.name}**: {x}" for x in tl.milestones(len(results), seen, pw, int(info.get("life_premier") or 0))]
+                ms = tl.milestones(len(results), seen, pw, int(info.get("life_premier") or 0))
+                msgs += [f"**{t.name}**: {x}" for x in ms]
+                info["timeline"] = (info.get("timeline") or [])[-199:] + [{"at": today.isoformat(), "icon": "🏅", "what": x} for x in ms]   # 5.82
             if info.get("life_bday") != today.isoformat():
                 ppl = [(n, (info.get("birthdays") or {}).get(str(pid), "")) for pid, n in people_of(t)]
                 for n in tl.birthdays_today(ppl, today):
@@ -235,7 +247,7 @@ def register(app, store, sr, get_team) -> None:
                 info["life_bday"] = today.isoformat()
             info["life_seen"], info["life_premier"] = len(results), pw
             store.update_team(t.id, sync=info)
-            for x in msgs:
+            for x in ([] if quiet else msgs):                 # 5.82: the timeline gets milestones even without Discord
                 try:
                     dpost(url, x)
                     sent.append(x)
@@ -244,6 +256,135 @@ def register(app, store, sr, get_team) -> None:
         return sent
     ext.setdefault("ticks", []).append(life_tick)
     ext["life_tick"] = life_tick
+
+    # ------------------------------------------------------------------ 5.82: kudos, feedback, away, the timeline
+    def is_mine(t, pid: int) -> bool:
+        m = next((x for x in t.member_list if x["pid"] == pid), None)
+        if m is None:
+            return False
+        if m.get("user_id"):                          # linked to an account: that account's player only
+            return int(m["user_id"]) == g.user.id
+        p = store.profile(pid)
+        return bool(p and p.owner_id == g.user.id)
+
+    def pid_user(t, pid: int) -> int | None:
+        m = next((x for x in t.member_list if x["pid"] == pid), None)
+        if m and m.get("user_id"):
+            return int(m["user_id"])
+        p = store.profile(pid)
+        return p.owner_id if p else None
+
+    @app.post("/teams/<int:tid>/kudos")
+    def team_kudos(tid: int):
+        from . import push
+        t = get_team(tid)
+        try:
+            pid = int(request.form.get("pid", ""))
+        except ValueError:
+            abort(400)
+        text = " ".join(request.form.get("text", "").split())[:140]
+        if not text or not any(x["pid"] == pid for x in t.member_list) or is_mine(t, pid):
+            abort(400)
+        info = t.sync_info
+        info["kudos"] = (info.get("kudos") or [])[-199:] + [{"pid": pid, "from": me_label(), "text": text, "at": time.time()}]
+        store.update_team(tid, sync=info)
+        uid = pid_user(t, pid)
+        if uid:
+            push.send(store, uid, f"Kudos from {me_label()}", text, url=f"/teams/{tid}/month#kudos", tag=f"kudos-{tid}", kind="checkin")
+        flash("Sent.", "ok")
+        from .urls import safe_next
+        return redirect(safe_next(request.form.get("back"), url_for("team_month", tid=tid) + "#kudos"))
+
+    def kudos_for(pid: int, days: int = 14) -> list[dict]:
+        since = time.time() - days * 86400
+        out = []
+        for t in store.teams_for_user(g.user.id):
+            out += [dict(k, team=t.name) for k in t.sync_info.get("kudos") or [] if k["pid"] == pid and k["at"] >= since]
+        return sorted(out, key=lambda k: -k["at"])[:5]
+    ext["kudos_for"] = kudos_for
+
+    def fb_file(tid: int) -> Path:
+        return tdir(tid) / "feedback.json"
+
+    @app.route("/teams/<int:tid>/feedback", methods=["GET", "POST"])
+    def team_feedback(tid: int):
+        """Once a month, each player leaves one anonymous tip for each teammate; you see only the tips for you."""
+        import datetime as _dt
+        t = get_team(tid)
+        month = _dt.date.today().strftime("%Y-%m")
+        if request.method == "POST":
+            try:
+                pid = int(request.form.get("pid", ""))
+            except ValueError:
+                abort(400)
+            text = " ".join(request.form.get("tip", "").split())[:280]
+            if not text or not any(x["pid"] == pid for x in t.member_list) or is_mine(t, pid):
+                abort(400)
+            with _lock:
+                d = _read(fb_file(tid), {})
+                mo = d.setdefault(month, {"tips": {}, "given": {}})
+                given = mo["given"].setdefault(str(g.user.id), [])
+                if pid in given:
+                    flash("You already left a tip for him this month.", "error")
+                else:
+                    given.append(pid)
+                    mo["tips"].setdefault(str(pid), []).append(text)
+                    d = dict(sorted(d.items())[-12:])
+                    _write(fb_file(tid), d)
+                    flash("Sent, without your name.", "ok")
+            return redirect(url_for("team_feedback", tid=tid))
+        d = _read(fb_file(tid), {})
+        mine = [x["pid"] for x in t.member_list if is_mine(t, x["pid"])]
+        names = {x["pid"]: (store.profile(x["pid"]).name if store.profile(x["pid"]) else "?") for x in t.member_list}
+        for_me = [(m, [tip for pid in mine for tip in (d.get(m) or {}).get("tips", {}).get(str(pid), [])]) for m in sorted(d, reverse=True)[:4]]
+        given = (d.get(month) or {}).get("given", {}).get(str(g.user.id), [])
+        return render_template("team_feedback.html", t=t, tab="feedback", month=month, for_me=[x for x in for_me if x[1]],
+                               mates=[(pid, n) for pid, n in names.items() if pid not in mine], given=given, page_title="Feedback")
+
+    @app.post("/teams/<int:tid>/away")
+    def team_away(tid: int):
+        """Days a player can't play (holidays, exams): shown on Month and Availability."""
+        import datetime as _dt
+        t = get_team(tid)
+        info = t.sync_info
+        away = list(info.get("away") or [])
+        if request.form.get("act") == "remove":
+            x = next((a for a in away if a["id"] == request.form.get("id")), None)
+            if x is None or not (g.team_owner or is_mine(t, x["pid"])):
+                abort(404)
+            away.remove(x)
+        else:
+            try:
+                pid = int(request.form.get("pid", ""))
+                a, b = _dt.date.fromisoformat(request.form.get("from", "")), _dt.date.fromisoformat(request.form.get("to", ""))
+            except ValueError:
+                abort(400)
+            if not (g.team_owner or is_mine(t, pid)) or b < a or (b - a).days > 120:
+                abort(400)
+            away = [x for x in away if x["to"] >= _dt.date.today().isoformat()][-99:]
+            away.append({"id": secrets.token_hex(4), "pid": pid, "from": a.isoformat(), "to": b.isoformat(),
+                         "note": request.form.get("note", "").strip()[:60]})
+        info["away"] = away
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_month", tid=tid) + "#away")
+
+    def away_on(t, day: str) -> list[dict]:
+        return [a for a in t.sync_info.get("away") or [] if a["from"] <= day <= a["to"]]
+    ext["away_on"] = away_on
+
+    @app.get("/teams/<int:tid>/timeline")
+    def team_timeline(tid: int):
+        """The team's story: founded, roster changes, milestones, clips of the week, stages."""
+        t = get_team(tid)
+        ev = [{"at": t.created_at[:10], "icon": "🌱", "what": f"{t.name} was made in Nexus"}]
+        for r in store.team_log(tid, "roster", 500):
+            ev.append({"at": str(r.get("at") or r.get("created_at") or "")[:10], "icon": "👥", "what": r.get("what", ""), "who": r.get("who")})
+        for x in t.sync_info.get("timeline") or []:
+            ev.append(x)
+        for w in t.sync_info.get("clip_winners") or []:
+            ev.append({"at": w.get("week", ""), "icon": "🎬", "what": f"Clip of the week: {w.get('by')}, {w.get('map')}"})
+        ev = sorted([e for e in ev if e.get("at")], key=lambda e: e["at"], reverse=True)
+        return render_template("team_timeline.html", t=t, tab="timeline", events=ev[:300], page_title="Timeline")
 
     # ------------------------------------------------------------------ 5.81: the agent pool, map of the month
     @app.get("/teams/<int:tid>/agents")

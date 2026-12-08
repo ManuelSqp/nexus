@@ -30,6 +30,8 @@
   <a class="btn sm ghost" href="{{ url_for('month_report', pid=p.id) }}">Monthly report</a>
 </section>
 {% endif %}
+{% if kudos %}{# 5.82 #}<section class="card small" id="kudos" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:15px">Kudos for you</h3>
+  {% for k in kudos %}<div>👏 {{ k.text }} <span class="muted">· {{ k['from'] }}, {{ k.team }}</span></div>{% endfor %}</section>{% endif %}
 {% if aim_targets %}{# 5.75: today's aim targets #}
 <section class="card small" id="aim-targets" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:15px">Today's targets</h3>
   {% for x in aim_targets %}<div class="row between" style="padding:2px 0"><span>{{ x.name }}</span>
