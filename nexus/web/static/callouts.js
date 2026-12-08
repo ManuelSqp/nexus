@@ -152,8 +152,9 @@
     const best = $('co-best');
     if (!C.can_save) { best.textContent = T('Not saved (only the player or their owner can).'); return; }
     try {
-      const r = await fetch(C.save, {method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'same-origin',
-                                     body: JSON.stringify({map: C.map, mode, asked: q.asked})});
+      const r = window.nxSend ? await window.nxSend(C.save, {map: C.map, mode, asked: q.asked})     // 5.84: offline too
+        : await fetch(C.save, {method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'same-origin',
+                               body: JSON.stringify({map: C.map, mode, asked: q.asked})});
       const d = await r.json();
       if (!r.ok) { best.textContent = d.error || T('Not saved.'); return; }
       M.weights = d.weights || M.weights; M.weak = d.weak || M.weak;

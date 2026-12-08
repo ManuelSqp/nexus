@@ -1591,7 +1591,8 @@
       ${plan ? '' : '<button type="button" class="btn ghost" data-a="quit">Back</button>'}${xhBtn()}</div>`);
     if (!C.can_save) { $('tr-best').textContent = 'Not saved (only the player or their owner can).'; return; }
     try {
-      const r = await fetch(C.urls.run, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+      const r = window.nxSend ? await window.nxSend(C.urls.run, body)            // 5.84: waits on the device when offline
+        : await fetch(C.urls.run, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
       const d = await r.json();
       const b = $('tr-best');
       if (!r.ok) { b.textContent = d.error || 'Not saved.'; return; }

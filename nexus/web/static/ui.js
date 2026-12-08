@@ -353,3 +353,34 @@
   load();
   setInterval(load, 60000);
 })();
+
+
+// 5.84: practice offline. Pages that save results (the aim trainer, the callouts quiz) send through nxSend: without a
+// connection the result waits on this device (localStorage) and goes out by itself when you're back online.
+(function () {
+  const KEY = 'nx-outbox';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const write = q => { try { localStorage.setItem(KEY, JSON.stringify(q.slice(-200))); } catch (e) {} };
+  window.nxSend = async function (url, body) {
+    try {
+      return await fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    } catch (e) {
+      const q = read(); q.push({url, body: Object.assign({offline_at: Date.now()}, body)}); write(q);
+      return {ok: false, offline: true, json: async () => ({error: (window.vcT ? vcT('No connection: saved on this device, it goes out when you\'re back online.') : 'Saved on this device.')})};
+    }
+  };
+  async function flush() {
+    let q = read();
+    if (!q.length || !navigator.onLine) return;
+    const left = [];
+    for (const x of q) {
+      try {
+        const r = await fetch(x.url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(x.body)});
+        if (r.status >= 500) left.push(x);                // the server had a problem: try again later; 4xx: drop it
+      } catch (e) { left.push(x); }
+    }
+    write(left);
+  }
+  window.addEventListener('online', flush);
+  window.addEventListener('load', () => setTimeout(flush, 1500));
+})();

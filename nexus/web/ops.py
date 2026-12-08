@@ -195,6 +195,16 @@ def checks(app, store, now: float | None = None) -> list[dict]:
             add("backup_remote", "bad", "The off-site copy of the backup failed", str(rl.get("error") or "")[:240])
         elif rl.get("ok"):
             add("backup_remote", "ok", f"Off-site copy {_age(now - float(rl['at']))}", str(store.get("backup_remote")))
+    dbm = store.get("db_maint")                       # 5.84: the monthly database check
+    try:
+        dbm = json.loads(dbm) if dbm else {}
+    except ValueError:
+        dbm = {}
+    if dbm.get("check") and dbm["check"] != "ok":
+        add("database", "bad", "The database check found a problem", str(dbm["check"])[:240] + " · restore the newest backup.")
+    elif dbm.get("at"):
+        add("database", "ok", f"Database checked {_age(now - float(dbm['at']))}",
+            f"Tidied up (VACUUM): {dbm.get('before', 0) // 1024} KB → {dbm.get('after', 0) // 1024} KB." if dbm.get("after") else "")
     llm = (store.get("ollama_url") or "").strip()
     if llm:
         from .overview import model_usage
@@ -407,3 +417,39 @@ def register(app, store, admin_required) -> None:
                          download_name=f"nexus-{g.user.username}-{datetime.now().strftime('%Y-%m-%d')}.zip")
 
     ext["health_checks"] = lambda: checks(app, store)
+
+    def db_tick(now: float | None = None, force: bool = False) -> dict | None:
+        """5.84: once a month, at night (03:00–05:00): PRAGMA integrity_check, then VACUUM if it's fine. VACUUM rewrites
+        the database file without the space left by deleted rows; the data stays the same."""
+        import os
+        import sqlite3
+        from datetime import datetime as _dt
+        now = now or time.time()
+        try:
+            last = json.loads(store.get("db_maint") or "{}")
+        except ValueError:
+            last = {}
+        hour = _dt.fromtimestamp(now).hour
+        if not force and (now - float(last.get("at") or 0) < 28 * 86400 or not 3 <= hour < 5):
+            return None
+        out = {"at": now}
+        try:
+            before = os.path.getsize(store.db_path)
+            con = sqlite3.connect(store.db_path, timeout=60, isolation_level=None)
+            try:
+                out["check"] = str(con.execute("PRAGMA integrity_check").fetchone()[0])
+                if out["check"] == "ok":
+                    con.execute("VACUUM")
+            finally:
+                con.close()
+            out.update(before=before, after=os.path.getsize(store.db_path))
+        except (OSError, sqlite3.Error) as e:
+            out["check"] = f"{e.__class__.__name__}: {str(e)[:200]}"
+        store.set("db_maint", json.dumps(out))
+        if out["check"] != "ok":
+            for u in store.users():
+                if u.is_admin:
+                    store.add_inbox(u.id, "The database check found a problem", out["check"][:500], kind="alert")
+        return out
+    ext.setdefault("ticks", []).append(db_tick)
+    ext["db_tick"] = db_tick

@@ -6,6 +6,9 @@ STEPS = [
     # id, title, why
     ("player", "Add your player", "Your Riot ID, so Nexus can load your matches."),
     ("key", "Add the HenrikDev API key", "Without it no matches can be loaded (Settings, admins only)."),
+    ("backup", "Switch on nightly backups", "Settings › Backups: point them at your NAS so a dead disk can't take everything (admins only)."),
+    ("discord", "Connect Discord", "Settings › Discord: the bot for /stats, /lineup and match day posts (admins only)."),
+    ("google", "Connect Google Calendar", "Settings › Google: matches and events in everyone's calendar (admins only, optional)."),
     ("team", "Create or join your team", "Premier, availability, strats and the review evening are per team."),
     ("app", "Install the Nexus app on your PC", "It uploads your matches out of Medal, your replay files and your game settings."),
     ("notify", "Turn on notifications", "Match day, reminders and reports, on your phone or as Windows notifications."),

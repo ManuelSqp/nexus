@@ -150,6 +150,11 @@
   <div class="side-bottom">
     <a class="si {{ 'on' if ep == 'this_pc' }}" href="{{ url_for('this_pc') }}" title="This PC" data-app-only hidden>{{ nav_ico('pc') }}This PC</a>
     <a class="si {{ 'on' if ep == 'inbox_page' }}" href="{{ url_for('inbox_page') }}" title="Notifications" data-bell>{{ nav_ico('bell') }}Notifications<span class="badge hot" data-bell-n {{ 'hidden' if not nav_inbox }}>{{ nav_inbox }}</span></a>
+    <details class="fb-box"><summary class="si" title="Feedback">{{ nav_ico('spark') }}Feedback</summary>
+      <form method="post" action="{{ url_for('feedback_send') }}" class="stack" style="padding:6px 8px">
+        <input type="hidden" name="page" value="{{ request.path }}">
+        <textarea name="text" rows="3" maxlength="2000" required placeholder="A bug or an idea? It goes to the admin."></textarea>
+        <button class="btn small primary">Send</button></form></details>
     <a class="si {{ 'on' if ep == 'changelog' }}" href="{{ url_for('changelog') }}" title="What's new">{{ nav_ico('spark') }}What's new{% if new_version %}<span class="badge hot">new</span>{% endif %}</a>
     {% if user.is_admin or user.can('overview') %}<div class="admin">
       {% if user.can('overview') %}<a class="si {{ 'on' if ep == 'overview' }}" href="{{ url_for('overview') }}" title="Server">{{ nav_ico('server') }}Server</a>{% endif %}
