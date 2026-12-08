@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.84.0
+
+- **Practice offline**: the aim trainer, strafe and peek drills and the callouts quiz open without a connection once you've opened them before. Results wait on your device and go out by themselves when you're back online, counted on the day you played.
+- **Feedback** on every page (sidebar): something broken or an idea goes straight to the admins' notifications, with the page it came from.
+- **Database check every month**: at night Nexus checks the database (integrity check) and tidies it up (VACUUM: the file is rewritten without the space deleted rows left behind; nothing changes in your data). Server health shows the result; a problem goes to the admins.
+- **Server setup steps** in Getting started for admins, in order: API key, backups, Discord, Google Calendar.
+
 ## 5.83.0
 
 - **/stats** in Discord: your last 10 games in one message (wins and losses, ACS, K/D, agents). Link yourself with /me first.

@@ -8,7 +8,7 @@ is taken over into the trainer's setup and the user's keys."""
 from __future__ import annotations
 
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
@@ -310,6 +310,10 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         run = tr.clean_run(b, extra)
         if run is None:
             return jsonify(error="That run doesn't add up."), 400
+        at = b.get("offline_at")                              # 5.84: played offline, sent later: its own day
+        if isinstance(at, (int, float)) and time.time() - 7 * 86400 < at / 1000 <= time.time():
+            run["t"] = round(at / 1000, 3)
+            run["d"] = datetime.fromtimestamp(at / 1000).date().isoformat()
         with _lock:
             d = _read(path(pid), {})
             res = tr.add_run(d, run)

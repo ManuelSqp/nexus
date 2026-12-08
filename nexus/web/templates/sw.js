@@ -3,7 +3,7 @@
 // Pages and data are never cached: they're private and always loaded fresh.
 const CACHE = 'Nexus-{{ version }}';
 const DAY = 'Nexus-matchday';                            // 5.69: kept across versions, emptied on logout
-const MATCHDAY = /^\/teams\/\d+\/(match|strats\/cards)$/;
+const MATCHDAY = /^\/teams\/\d+\/(match|strats\/cards)$|^\/profiles\/\d+\/(trainer|callouts|strafe|peek)$/;   // 5.84: practice offline too
 const SHELL = ['/offline', '/static/app.css?v={{ version }}', '/static/ui.js?v={{ version }}',
                '/static/fonts/archivo-latin.woff2', '/static/icons/icon-192.png'];
 

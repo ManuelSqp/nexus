@@ -65,7 +65,7 @@ def test_invite_and_wizard(app):  # noqa: F811 (fixture)
     page = c.get(f"/teams/{tid}/settings").data.decode()
     assert 'id="invites"' in page and f"/teams/{tid}/invite/{mate}" in page
     made = c.post(f"/teams/{tid}/invite/{mate}").data.decode()
-    token = re.search(r"/invite/([A-Za-z0-9_\-]+)", made).group(1)
+    token = re.search(r"/invite/([A-Za-z0-9_\-]{16,})", made).group(1)
     anon = app.test_client()
     page = anon.get(f"/invite/{token}").data.decode()
     assert "Join Peek911" in page and "m1stake#2go" in page
