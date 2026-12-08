@@ -96,4 +96,27 @@
   <table class="small" style="width:100%">{% for w in r.wins %}<tr><td>{{ w.what }}</td><td style="text-align:right"><b>{{ w.win }}%</b> won</td><td class="muted" style="text-align:right">{{ w.rounds }} rounds</td></tr>{% endfor %}</table>
   <p class="small muted" style="margin:6px 0 0">Your win rate in rounds where that happened. The big gaps show what to play for.</p>
 </section>{% endif %}
+
+{# 5.86: thrown advantages, utility timing, weapons and buys #}
+{% if r.thrown and r.thrown.rounds %}<section class="card" id="thrown" style="margin-top:14px">
+  <h2 style="margin-top:0">Rounds you threw</h2>
+  <p>You were 2+ players up in <b>{{ r.thrown.rounds }}</b> rounds and lost <b>{{ r.thrown.thrown }}</b> of them ({{ r.thrown.pct }}%){% if r.thrown.by_side %}: {% for s, n in r.thrown.by_side.items() %}{{ n }} on {{ s }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}.</p>
+  {% if r.thrown.last %}<div class="tablewrap"><table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Map</th><th>Round</th><th>Best</th><th>Spike</th><th style="text-align:left">Died next</th></tr>
+  {% for x in r.thrown.last %}<tr><td translate="no">{{ x.map }}</td><td style="text-align:center">{{ x.round }}</td><td style="text-align:center">{{ x.best }}</td><td style="text-align:center">{{ x.spike }}</td><td translate="no">{{ x.first_after or '–' }}</td></tr>{% endfor %}</table></div>{% endif %}
+  <p class="small muted" style="margin:6px 0 0">Up in numbers: play together, trade, don't chase. The one who died next is where to look in the replay.</p>
+</section>{% endif %}
+{% if r.util_timing %}<section class="card" id="util-timing" style="margin-top:14px">
+  <h2 style="margin-top:0">Dying with your utility</h2>
+  <div class="tablewrap"><table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Deaths</th><th>No utility used</th><th>Of those in the first 30 s</th></tr>
+  {% for x in r.util_timing %}<tr><td translate="no">{{ x.name }}</td><td style="text-align:center">{{ x.deaths }}</td><td style="text-align:center"><b>{{ x.pct }}%</b></td><td style="text-align:center">{{ x.early_unused }}</td></tr>{% endfor %}</table></div>
+  <p class="small muted" style="margin:6px 0 0">Deaths in rounds where he hadn't used a single ability yet. High: use it earlier, or before taking the duel.</p>
+</section>{% endif %}
+{% if r.weapons and (r.weapons.buys or r.weapons.kills) %}<section class="card" id="weapons" style="margin-top:14px">
+  <h2 style="margin-top:0">Weapons and buys</h2>
+  <div class="grid2" style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))">
+  {% if r.weapons.buys %}<div><b class="small">Round win rate by buy</b><table class="small" style="width:100%">{% for b in r.weapons.buys %}<tr><td>{{ b.kind }}</td><td style="text-align:right"><b>{{ b.win }}%</b></td><td class="muted" style="text-align:right">{{ b.rounds }} rounds</td></tr>{% endfor %}</table></div>{% endif %}
+  {% if r.weapons.guns %}<div><b class="small">Round win rate by your main gun</b><table class="small" style="width:100%">{% for g in r.weapons.guns %}<tr><td translate="no">{{ g.weapon }}</td><td style="text-align:right"><b>{{ g.win }}%</b></td><td class="muted" style="text-align:right">{{ g.rounds }}</td></tr>{% endfor %}</table></div>{% endif %}
+  {% if r.weapons.kills %}<div><b class="small">Your kills by weapon</b><table class="small" style="width:100%">{% for k in r.weapons.kills %}<tr><td translate="no">{{ k.weapon }}</td><td style="text-align:right">{{ k.kills }}</td><td class="muted" style="text-align:right">{{ k.pct }}%</td></tr>{% endfor %}</table></div>{% endif %}
+  </div>
+</section>{% endif %}
 {% endblock %}
