@@ -222,6 +222,7 @@ class App:
         self.fullscreen_on = False
         self.window = None
         self.tray = None
+        self.game_running = False
         try:
             set_autostart(self.s.autostart)            # also moves the old companion's autostart entry over
         except OSError:
@@ -517,6 +518,9 @@ class App:
             now = time.time()
             if st["running"] and not was:
                 self.on_game_start()
+            if st["running"] != was:                          # 5.90: the tray says whether Nexus sees the game
+                self.game_running = bool(st["running"])
+                self.tray_status()
             if self.logged_in() and self.s.send_playing and (st["running"] != was or (st["running"] and now - sent_at >= PLAYING_EVERY_S)):
                 try:
                     self.api.send_playing(st["running"], st["match_at"], self.s.player_id or None)
@@ -554,12 +558,28 @@ class App:
             self.window.show()
             self.window.restore()
 
+    def status_text(self) -> str:
+        """5.90: one line for the tray: does Nexus see VALORANT (it reads only the game's files on this PC)."""
+        if self.game_running:
+            return "● Nexus sees your game: VALORANT is running"
+        return "○ VALORANT isn't running"
+
+    def tray_status(self) -> None:
+        if not self.tray:
+            return
+        try:
+            self.tray.title = f"{TITLE} · {'sees VALORANT' if self.game_running else 'VALORANT not running'}"
+            self.tray.update_menu()
+        except Exception:
+            pass
+
     def _tray(self):
         try:
             import pystray
         except Exception:
             return None
-        menu = pystray.Menu(pystray.MenuItem("Open", lambda: self.show(), default=True),
+        menu = pystray.Menu(pystray.MenuItem(lambda _i: self.status_text(), None, enabled=False),   # 5.90
+                            pystray.MenuItem("Open", lambda: self.show(), default=True),
                             pystray.MenuItem("Sync now", lambda: self.sync_now()),
                             pystray.MenuItem("Change server…", lambda: (self.show_setup(), self.show())),
                             pystray.MenuItem("Quit", lambda: self.quit()))

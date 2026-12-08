@@ -49,7 +49,8 @@ PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shar
                     "healthz",                               # 5.2: an uptime monitor; says only ok or not
                     "forgot", "reset_password", "invite",    # 5.5: password reset and invite links
                     "login_code", "passkey_login_options", "passkey_login",   # 5.14
-                    "discord_login", "discord_login_callback", "player_card"}                            # 5.6: the two-factor step (password already checked)
+                    "discord_login", "discord_login_callback", "player_card",
+                    "status_page"}                                                               # 5.90: only when switched on                            # 5.6: the two-factor step (password already checked)
 MAX_LOGIN_FAILS = 5
 LOCKOUT_S = 600
 MAX_CACHE_ENTRIES = 200                # match-list cache (one entry per player / queue / page)
@@ -1530,6 +1531,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 except ValueError as e:
                     errors.append(f"{key}: {e}")
             store.set("allow_signup", "1" if f.get("allow_signup") else "0")
+            if "backup_keep" in f:
+                store.set("status_public", "1" if f.get("status_public") else "0")      # 5.90
             if "backup_keep" in f:                      # Backups
                 store.set("backup_on", "1" if f.get("backup_on") else "0")
                 bd = f.get("backup_dir", "").strip()
@@ -1650,7 +1653,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                                backup_verify=_backups.last_verify(store), backup_remote_last=_backups.last_remote(store),
                                mailcfg={k: store.get(k) or "" for k in ("smtp_host", "smtp_port", "smtp_user", "smtp_password",
                                                                         "smtp_from", "smtp_security")},
-                               backup_folder=str(_backups.backup_dir(store)))
+                               backup_folder=str(_backups.backup_dir(store)),
+                               restore_players=[p for u in store.users() for p in store.profiles(u.id)],
+                               restore_teams=store.all_teams())
 
     @app.post("/settings/backup-now")
     @admin_required
@@ -1659,6 +1664,21 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         flash(f"Backup saved: {res['file']} ({res['size'] / 1048576:.1f} MB)." if res["ok"] else f"Backup failed: {res['error']}",
               "ok" if res["ok"] else "error")
         return redirect(url_for("settings") + "#backup")
+
+    @app.post("/settings/restore-part")
+    @admin_required
+    def backup_restore_part():
+        """5.90: one player or one team back from a backup (a fresh backup is made first)."""
+        kind, _, raw = request.form.get("what", "").partition(":")
+        try:
+            oid = int(raw)
+        except ValueError:
+            oid = 0
+        res = _backups.restore_part(store, request.form.get("name", ""), kind, oid) if oid else {"ok": False, "error": "pick one"}
+        flash(f"Back from {request.form.get('name')}: {res['docs']} documents and {res['files']} files. "
+              "The backup made just before has the state from before, if you need it." if res["ok"] else f"Not restored: {res['error']}",
+              "ok" if res["ok"] else "error")
+        return redirect(url_for("settings") + "#restore-part")
 
     @app.post("/settings/test/<what>")
     @admin_required

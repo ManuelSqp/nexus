@@ -115,6 +115,8 @@ def make_backup(store) -> Path:
     dest = backup_dir(store)
     dest.mkdir(parents=True, exist_ok=True)
     name = f"{PREFIX}{datetime.now().strftime('%Y-%m-%d_%H%M')}.tar.gz"
+    if (dest / name).exists():                     # 5.90: a second one in the same minute keeps the first
+        name = f"{PREFIX}{datetime.now().strftime('%Y-%m-%d_%H%M%S')}.tar.gz"
     out = dest / name
     tmp = dest / (name + ".part")
     with tempfile.TemporaryDirectory() as td:
@@ -321,3 +323,75 @@ def tick(store, now: datetime | None = None) -> bool:
         run(store, verify_after=True)
         return True
     return False
+
+
+# ---------------------------------------------------------------- 5.90: bring back one player or one team
+def restore_part(store, name: str, kind: str, oid: int) -> dict:
+    """From one backup, put back one player's (profiles/<id>/) or one team's (teams/<id>/) documents and files, and for
+    a team its settings (the teams row's sync column: goals, calls, ratings...). Everything else stays as it is.
+    A fresh backup is made first, so this can be undone. -> {ok, docs, files, error}"""
+    if kind not in ("player", "team"):
+        return {"ok": False, "error": "player or team"}
+    known = next((b["name"] for b in list_backups(store) if b["name"] == name), None)   # the server's own file name
+    if known is None:
+        return {"ok": False, "error": "no such backup"}
+    oid = int(oid)
+    prefix = f"{'profiles' if kind == 'player' else 'teams'}/{oid}/"
+    archive = backup_dir(store) / known
+    out = {"ok": False, "docs": 0, "files": 0}
+    try:
+        import shutil
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "src.tar.gz"
+            shutil.copyfile(archive, src)              # first: the undo backup below may get the same name (same minute)
+            run(store)                                 # undo point
+            out.update(_restore_from(store, src, prefix, kind, oid, Path(td)))
+        out["ok"] = True
+    except (OSError, tarfile.TarError, EOFError, ValueError, sqlite3.Error) as e:
+        out["error"] = f"{e.__class__.__name__}: {str(e)[:200]}"
+    return out
+
+
+def _restore_from(store, archive: Path, prefix: str, kind: str, oid: int, td: Path) -> dict:
+    out = {"docs": 0, "files": 0}
+    data = Path(store.data_dir).resolve()
+    with tarfile.open(archive, "r:gz") as tar:
+        db = None
+        for ti in tar:
+            if ti.name == "nexus.db" and ti.isfile():
+                f = tar.extractfile(ti)
+                db = Path(td) / "nexus.db"
+                with open(db, "wb") as w:
+                    while chunk := f.read(1 << 20):
+                        w.write(chunk)
+            elif ti.isfile() and ti.name.startswith(prefix) and ".." not in Path(ti.name).parts:
+                dest = (data / ti.name).resolve()
+                if not str(dest).startswith(str(data) + "/"):
+                    continue
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                f = tar.extractfile(ti)
+                with open(dest, "wb") as w:
+                    while chunk := f.read(1 << 20):
+                        w.write(chunk)
+                out["files"] += 1
+        if db is None:
+            raise ValueError("the archive has no nexus.db")
+        old = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        live = sqlite3.connect(store.db_path, timeout=30)
+        try:
+            try:
+                rows = old.execute("SELECT key, body, updated FROM docs WHERE key LIKE ?", (prefix + "%",)).fetchall()
+            except sqlite3.Error:
+                rows = []
+            with live:
+                live.execute("DELETE FROM docs WHERE key LIKE ?", (prefix + "%",))
+                live.executemany("INSERT OR REPLACE INTO docs (key, body, updated) VALUES (?, ?, ?)", rows)
+                if kind == "team":
+                    r = old.execute("SELECT sync FROM teams WHERE id = ?", (oid,)).fetchone()
+                    if r:
+                        live.execute("UPDATE teams SET sync = ? WHERE id = ?", (r[0], oid))
+            out["docs"] = len(rows)
+        finally:
+            old.close()
+            live.close()
+    return out

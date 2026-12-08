@@ -1,0 +1,11 @@
+<!doctype html>
+{# 5.90: the status page to share: whether each part of Nexus works, nothing more #}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="60"><meta name="robots" content="noindex">
+<title>Status · Nexus</title><link rel="stylesheet" href="/static/app.css">
+<style>body{display:grid;place-items:start center;min-height:100vh;background:var(--bg);padding:40px 12px}.box{width:min(520px,100%)}
+.st{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.ok{color:var(--win)}.warn{color:#e5a50a}.bad{color:var(--red)}</style></head>
+<body class="no-side"><div class="box"><div class="authlogo"><span class="logo"><span class="logo-mark" aria-hidden="true"></span>nexus</span></div>
+<h1 style="font-size:26px" class="{{ overall }}">{{ 'Everything works' if overall == 'ok' else 'Some things need a look' if overall == 'warn' else 'Something is broken' }}</h1>
+<div class="card">{% for p in parts %}<div class="st"><span>{{ p.name }}</span><b class="{{ p.state }}">{{ '● Works' if p.state == 'ok' else '● Needs a look' if p.state == 'warn' else '● Broken' }}</b></div>{% endfor %}</div>
+<p class="small muted">Updated {{ now|epoch }} · refreshes every minute{% if not public %} · only admins see this page (Settings › Server: share it){% endif %}</p></div></body></html>
