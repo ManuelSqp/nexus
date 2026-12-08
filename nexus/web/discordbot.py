@@ -274,6 +274,7 @@ def register(app, store, get_team) -> None:
                 mp = ext["week_map"](t) if "week_map" in ext and t.premier_info.get("tag") else None
             except Exception:                                 # noqa: BLE001
                 mp = None
+            mp = mp or ((ext["month_map"](t) or None) if "month_map" in ext else None)        # 5.81
             mp = mp or (list(t.map_list)[0] if t.map_list else None)
             try:
                 s = ext["week_strat"](t) if "week_strat" in ext else None

@@ -195,4 +195,35 @@
     <table class="small" style="width:100%">{% for r in b['rows'] %}<tr><td>{{ loop.index }}. <span translate="no">{{ r.name }}</span></td><td style="text-align:right"><b>{{ r.best }}</b></td><td class="muted" style="text-align:right">{{ (r.ms / 1000)|round(1) ~ ' s' if r.ms else '' }}</td></tr>{% endfor %}</table></div>{% endfor %}</div>
 </section>
 {% endif %}
+{# 5.81: map of the month #}
+<section class="card" id="month-map" style="margin-top:14px">
+  <h2 style="margin-top:0">Map of the month{% if month_map %}: {{ month_map }}{% endif %}</h2>
+  {% if month_map %}
+  <p class="small muted" style="margin:-4px 0 8px">Everyone works on this map this month. In order:</p>
+  <ol class="small" style="margin:0;padding-left:20px">
+    {% if my_pid %}<li><a href="{{ url_for('callouts', pid=my_pid, map=month_map) }}">Callouts quiz</a> until it's easy</li>
+    <li><a href="{{ url_for('maps3d', pid=my_pid, map=month_map) }}">Walk the map in 3D</a></li>{% endif %}
+    <li><a href="{{ url_for('team_lineups', tid=t.id, map=month_map) }}">Lineups</a> and the <a href="{{ url_for('team_lineup_quiz', tid=t.id, map=month_map) }}">lineup quiz</a></li>
+    <li>Strats: {% for s in month_strats %}<a href="{{ url_for('strat_rehearse', tid=t.id, sid=s.id) }}">{{ s.name }}</a> (rehearse){{ ', ' if not loop.last }}{% else %}<a href="{{ url_for('team_strats', tid=t.id) }}">write one</a>{% endfor %}</li>
+  </ol>
+  {% else %}<p class="small muted">No map of the month yet.</p>{% endif %}
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_month_map', tid=t.id) }}" class="row" style="gap:6px;margin-top:8px">
+    <select name="map" aria-label="Map of the month"><option value="">none</option>{% for m in maps %}<option {{ 'selected' if m == month_map }}>{{ m }}</option>{% endfor %}</select><button class="btn sm">Set</button></form>{% endif %}
+</section>
+{# 5.81: the team's crosshair codes #}
+<section class="card" id="crosshairs" style="margin-top:14px">
+  <h2 style="margin-top:0">Crosshairs</h2>
+  <p class="small muted" style="margin:-4px 0 8px">Each player's crosshair code: in VALORANT, Settings › Crosshair › Import, paste. Your own: Export there, paste it here.</p>
+  {% for pid, name, cx, mine in crosshairs %}<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0;border-top:1px solid var(--line)">
+    <b style="min-width:110px" translate="no">{{ name }}</b>
+    {% if cx.code %}<code class="small" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">{{ cx.code }}</code>{% if cx.note %}<span class="small muted">{{ cx.note }}</span>{% endif %}
+      <button type="button" class="btn sm" data-copy="{{ cx.code }}">Copy</button>{% else %}<span class="small muted" style="flex:1">no code yet</span>{% endif %}
+    {% if mine %}<details class="small"><summary>{{ 'Change' if cx.code else 'Add' }}</summary><form method="post" action="{{ url_for('team_crosshairs', tid=t.id) }}" class="row" style="gap:4px;margin-top:4px">
+      <input type="hidden" name="pid" value="{{ pid }}"><input type="text" name="code" value="{{ cx.code or '' }}" placeholder="0;P;c;5;h;0;…" aria-label="Crosshair code" style="width:220px">
+      <input type="text" name="note" value="{{ cx.note or '' }}" maxlength="40" placeholder="e.g. Vandal" aria-label="Note" style="width:100px"><button class="btn sm">Save</button></form></details>{% endif %}
+  </div>{% endfor %}
+  <script>document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓'; setTimeout(() => { b.textContent = (window.vcT ? vcT('Copy') : 'Copy'); }, 1500); } catch (e) {}
+  }));</script>
+</section>
 {% endblock %}
