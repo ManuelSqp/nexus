@@ -4,6 +4,13 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.79.0
+
+- **Practice ticks itself**: the warm-up (Training, Aim, Today, the streak) counts as done when Nexus sees practice that day: the Nexus trainer, drills, the callouts or sound quiz, KovaaK's scores the app sent, or a deathmatch in your match list. Only the Range, which Nexus can't see, still needs "Did it in the Range".
+- **Last time on this map** (match screen): your last 3 games together on today's map with the three numbers.
+- **Their star** (match screen, with an opponent picked): their best player from the scouting, his agent and how to play him.
+- **Overtime card**: shows at 12–12 with the overtime basics and the team's own plan per map.
+
 ## 5.78.0
 
 - **A shorter team menu**: Month, Rounds and Records stay; the rest (comms review, clips, season recap, history, goals, welcome tour, tryouts, find a scrim, find a sub) is under More.

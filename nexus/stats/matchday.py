@@ -144,3 +144,44 @@ def timeout(rounds: list[dict], start: str) -> dict | None:
     elif st["side"] == "defense" and run >= 2:
         say += " Defense: change one setup and play for info, not kills."
     return {"last": last, "run": run, "say": say, "side": st["side"], "round": st["round"]}
+
+
+# ---------------------------------------------------------------- 5.79: before and at the end of the match
+def star(scouted: dict | None) -> dict | None:
+    """Their best player (the highest ACS with 2+ games): {name, agent, acs, kd, first_duel_share, first_duels_won, line}."""
+    ps = [p for p in (scouted or {}).get("players") or [] if p.get("games", 0) >= 2]
+    if not ps:
+        return None
+    p = max(ps, key=lambda x: x.get("acs") or 0)
+    agent = (p.get("agents") or [{}])[0].get("agent", "")
+    fs, fw = p.get("first_duel_share"), p.get("first_duels_won")
+    if fs and fs >= 0.25:
+        line = f"Takes {round(fs * 100)}% of their first duels" + (f" and wins {round(fw * 100)}%" if fw is not None else "") + \
+            ": don't give him the first fight alone, trade him or play off utility."
+    else:
+        line = "Plays for the late round: track him with info utility and don't chase him."
+    return {"name": p.get("name", "?"), "agent": agent, "acs": p.get("acs"), "kd": p.get("kd"), "line": line}
+
+
+def last_on_map(items: list, map_name: str, n: int = 3) -> list[dict]:
+    """Your last n games together on this map, newest first: [{score, won, day, numbers}] (stats/postmatch)."""
+    from .postmatch import numbers
+    ms = sorted([(m, t) for m, t in items if m.map_name == map_name], key=lambda mt: str(getattr(mt[0], "started_at", "")))[-n:]
+    out = []
+    for m, t in reversed(ms):
+        us = sum(1 for r in m.rounds if r.winning_team == t)
+        out.append({"score": f"{us}–{len(m.rounds) - us}", "won": us > len(m.rounds) - us,
+                    "day": str(getattr(m, "started_at", ""))[:10], **numbers(m, t)})
+    return out
+
+
+def overtime(rounds: list[dict]) -> bool:
+    """12–12 (or later in overtime): show the overtime card."""
+    us = sum(1 for r in rounds if r.get("won"))
+    return len(rounds) >= 24 and us >= 12 and len(rounds) - us >= 12
+
+
+OT_TIPS = ["Every overtime round starts with 5,000 credits: full buy, every round, no saving.",
+           "One side each round: say before each round which default you play, nothing new.",
+           "Ults: count them now. Use them; there's no later.",
+           "Calm comms: one caller, short info."]
