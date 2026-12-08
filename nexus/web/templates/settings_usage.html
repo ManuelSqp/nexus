@@ -3,10 +3,10 @@
 {% block title %}Usage · Nexus{% endblock %}
 {% block content %}
 <div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('settings') }}">Settings</a></div><h1>Usage</h1>
-  <div class="ctx">Which pages get opened on this server: visits and accounts, nothing about who or what</div></div></div>
+  <div class="ctx">Which pages, Discord commands and Windows app features get used on this server: visits and accounts, nothing about who or what</div></div></div>
 <section class="card" style="max-width:820px">
   <p class="small"><a href="?days=7" class="btn sm {{ 'primary' if n == 7 else 'ghost' }}">7 days</a> <a href="?days=30" class="btn sm {{ 'primary' if n == 30 else 'ghost' }}">30 days</a></p>
-  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Page</th><th>Visits</th><th>Days used</th><th>Most accounts on a day</th></tr>
+  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Feature</th><th>Visits</th><th>Days used</th><th>Most accounts on a day</th></tr>
   {% for r in rows %}<tr><td>{{ r.feature }}</td><td style="text-align:center">{{ r.visits }}</td><td style="text-align:center">{{ r.days }}</td><td style="text-align:center">{{ r.accounts }}</td></tr>
   {% else %}<tr><td colspan="4" class="muted">Nothing counted yet: it starts with this version.</td></tr>{% endfor %}</table>
   {% if unused and rows %}<p class="small muted" style="margin:10px 0 0"><b>Not opened in {{ n }} days:</b> {{ unused|join(', ') }}</p>{% endif %}

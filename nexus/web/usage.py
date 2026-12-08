@@ -1,5 +1,6 @@
 """5.77: Settings › Usage (stats/usage.py): which pages your team actually opens. Counted in memory and written once
-a minute at most; only page views (GET, signed in, a page, not the API)."""
+a minute at most; page views (GET, signed in, a page, not the API), and since the freeze also the Windows app's
+requests and the Discord bot's commands and buttons (web/discordbot.py calls ext["usage_count"])."""
 from __future__ import annotations
 
 import datetime as dt
@@ -38,14 +39,28 @@ def register(app, store) -> None:
             store.set(KEY, json.dumps(us.compact(data, dt.date.today().isoformat())))
             last[0] = time.time()
 
+    def count(key: str, who) -> None:
+        """One use of `key` by `who` (a Nexus user id, or a Discord user id for the bot). Never raises."""
+        try:
+            with _lock:
+                us.add(buf, dt.date.today().isoformat(), key, who)
+            flush()
+        except Exception:                                    # noqa: BLE001 (never break a request for a counter)
+            pass
+
     @app.after_request
     def _count(resp):
         try:
-            if (request.method == "GET" and resp.status_code == 200 and request.endpoint and getattr(g, "user", None)
+            user = getattr(g, "user", None)
+            if not (request.endpoint and user):
+                return resp
+            if (request.method == "GET" and resp.status_code == 200
                     and not request.path.startswith(("/api/", "/static/")) and resp.mimetype == "text/html"):
-                with _lock:
-                    us.add(buf, dt.date.today().isoformat(), request.endpoint, g.user.id)
-                flush()
+                count(request.endpoint, user.id)
+            elif request.path.startswith("/api/companion/") and 200 <= resp.status_code < 300:
+                key = us.app_key(request.endpoint)                # the Windows app (its own device key)
+                if key:
+                    count(key, user.id)
         except Exception:                                    # noqa: BLE001 (never break a page for a counter)
             pass
         return resp
@@ -61,5 +76,10 @@ def register(app, store) -> None:
             data = {}
         n = 30 if request.args.get("days") != "7" else 7
         days = [(dt.date.today() - dt.timedelta(days=i)).isoformat() for i in range(n)]
-        return render_template("settings_usage.html", rows=us.table(data, days), unused=us.unused(data, days), n=n)
+        cmds = []
+        if store.get("discord_bot_token"):                   # the bot's commands only count as unused if there is a bot
+            from .. import discordbot as db
+            cmds = [c["name"] for c in db.COMMANDS]
+        return render_template("settings_usage.html", rows=us.table(data, days), unused=us.unused(data, days, cmds), n=n)
     app.extensions["nexus"]["usage_flush"] = flush
+    app.extensions["nexus"]["usage_count"] = count

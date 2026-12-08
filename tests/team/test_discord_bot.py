@@ -90,6 +90,11 @@ def test_interactions(app, monkeypatch):  # noqa: F811 (fixture)
     r = signed(c, {**base, "type": 3, "data": {"custom_id": btn["custom_id"]},
                    "message": {"content": "📅 head\nold", "components": r["data"]["components"]}}).get_json()
     assert r["type"] == 7 and r["data"]["content"].startswith("📅 head") and "✓ " in r["data"]["content"]
+    # freeze: the command and the button press show up in Settings › Usage
+    ext["usage_flush"](force=True)
+    used = list(json.loads(store.get("usage_counts")).values())[-1]
+    assert used["discord:/availability"][0] >= 1 and used["discord:btn:availability"][0] >= 1
+    assert "Discord /availability" in c.get("/settings/usage").data.decode()
     assert store.availability(tid, [day])[(pids[0], day)]["state"] == "yes"
     # someone Nexus doesn't know: told in private
     r = signed(c, {**base, "member": {"user": {"id": "999999999999999999"}}, "type": 3, "data": {"custom_id": btn["custom_id"]},
