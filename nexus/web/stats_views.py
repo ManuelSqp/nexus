@@ -156,6 +156,22 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         this, last = hm.split(rows, map_name)
         return {**cmp, "this": heat_map(this, map_name), "last": heat_map(last, map_name)}
 
+    @app.get("/profiles/<int:pid>/wrapped")
+    def wrapped(pid: int):
+        """5.91: your year, one big number per card."""
+        from datetime import date as _date
+
+        from ..stats import wrapped as wr
+        from .aim import _read
+        p, _can_edit = view_profile(pid)
+        rows = sr.games(pid).rows()
+        yrs = wr.years(rows)
+        year = request.args.get("year", type=int) or (yrs[0] if yrs else _date.today().year)
+        ext = app.extensions["nexus"]
+        days = ext["practice_days"](pid) if "practice_days" in ext else []
+        runs = _read(sr.games(pid).path.parent / "trainer.json", {}).get("runs", [])
+        return render_template("wrapped.html", p=p, active_pid=pid, w=wr.build(rows, year, days, runs), yrs=yrs)
+
     @app.get("/profiles/<int:pid>/deeper")
     def stats_deeper(pid: int):
         """5.80: utility per round, where you defend now and a month ago, patches, stronger and weaker lobbies."""

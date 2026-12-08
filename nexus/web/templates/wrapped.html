@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{# 5.91: your year, one big number per card #}
+{% block title %}Wrapped {{ w.year if w else '' }} · {{ p.name }} · Nexus{% endblock %}
+{% block content %}
+<style>
+.wr{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.wr .c{border-radius:18px;padding:22px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden}
+.wr .c:nth-child(6n+1){background:linear-gradient(135deg,#ff4655,#b3122c)}.wr .c:nth-child(6n+2){background:linear-gradient(135deg,#2a9d8f,#16525a)}
+.wr .c:nth-child(6n+3){background:linear-gradient(135deg,#6c5ce7,#30227a)}.wr .c:nth-child(6n+4){background:linear-gradient(135deg,#f4a261,#b5562c)}
+.wr .c:nth-child(6n+5){background:linear-gradient(135deg,#1d3557,#0b1626)}.wr .c:nth-child(6n){background:linear-gradient(135deg,#e76f51,#7a2617)}
+.wr .k{font-size:13px;opacity:.85;text-transform:uppercase;letter-spacing:.08em}.wr .v{font-size:46px;font-weight:800;line-height:1.05}.wr .s{font-size:14px;opacity:.9}
+.wr .c.big{grid-column:1/-1;min-height:200px}.wr .c.big .v{font-size:64px}
+</style>
+<div class="row between wrap" style="gap:8px;margin-bottom:12px"><h1 style="margin:0">{{ p.name }}: Wrapped {{ w.year if w else '' }}</h1>
+  <div class="subtabs" style="margin:0">{% for y in yrs %}<a class="{{ 'on' if w and y == w.year }}" href="{{ url_for('wrapped', pid=p.id, year=y) }}">{{ y }}</a>{% endfor %}</div></div>
+{% if not w %}<section class="card"><p class="muted">Not enough games yet: Wrapped needs at least 5 games in a year.</p></section>{% else %}
+<div class="wr">
+  <div class="c big"><span class="k">Your year</span><span class="v">{{ w.games }} games</span><span class="s">{{ w.wins }} won ({{ w.win_pct }}%) · about {{ w.hours }} hours in matches</span></div>
+  {% if w.agents %}<div class="c"><span class="k">Your agent</span><span class="v" translate="no">{{ w.agents[0][0] }}</span><span class="s">{{ w.agents[0][1] }} games{% if w.agents|length > 1 %} · then <span translate="no">{{ w.agents[1:]|map('first')|join(', ') }}</span>{% endif %} · {{ w.agent_count }} agents in all</span></div>{% endif %}
+  <div class="c"><span class="k">Kills</span><span class="v">{{ w.kills_fmt }}</span><span class="s">{{ w.first_kills }} of them opened the round</span></div>
+  <div class="c"><span class="k">Your best game</span><span class="v">{{ w.best_game.acs }} ACS</span><span class="s"><span translate="no">{{ w.best_game.agent }} · {{ w.best_game.map }}</span> · {{ w.best_game.kills }}/{{ w.best_game.deaths }} · {{ w.best_game.at }}</span></div>
+  {% if w.map %}<div class="c"><span class="k">Most played map</span><span class="v" translate="no">{{ w.map[0] }}</span><span class="s">{{ w.map[1] }} games{% if w.best_map %} · best win rate: <span translate="no">{{ w.best_map[0] }}</span> ({{ w.best_map[1] }}%){% endif %}</span></div>{% endif %}
+  <div class="c"><span class="k">Longest win streak</span><span class="v">{{ w.streak }}</span><span class="s">games in a row{% if w.best_month %} · best month: {{ w.best_month }}{% endif %}</span></div>
+  {% if w.hs is not none %}<div class="c"><span class="k">Headshots</span><span class="v">{{ w.hs }}%</span><span class="s">of the shots that hit</span></div>{% endif %}
+  <div class="c"><span class="k">Most kills in one game</span><span class="v">{{ w.most_kills.kills }}</span><span class="s" translate="no">{{ w.most_kills.agent }} · {{ w.most_kills.map }}</span></div>
+  {% if w.practice_days or w.trainer_runs %}<div class="c"><span class="k">Practice</span><span class="v">{{ w.practice_days }} days</span><span class="s">{{ w.trainer_runs }} rounds in the aim trainer</span></div>{% endif %}
+</div>
+<p class="small muted" style="margin-top:12px">From your games in Nexus this year. Hours: about 100 seconds a round, buy phase included.</p>
+{% endif %}
+{% endblock %}

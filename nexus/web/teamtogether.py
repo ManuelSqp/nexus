@@ -178,6 +178,51 @@ def register(app, store, sr, get_team) -> None:
         store.update_team(tid, sync=info)
         return redirect(url_for("team_goals", tid=tid) + "#season")
 
+    # ------------------------------------------------------------------ 5.91: the trophy shelf, the season report
+    TROPHY_ICONS = ["🏆", "🥇", "🥈", "🥉", "🎖️", "⭐", "🔥", "💎"]
+
+    @app.route("/teams/<int:tid>/trophies", methods=["GET", "POST"])
+    def team_trophies(tid: int):
+        t = get_team(tid)
+        info = t.sync_info
+        items = info.get("trophies") or []
+        if request.method == "POST":
+            if t.owner_id != g.user.id:
+                abort(403)
+            if request.form.get("act") == "remove":
+                items = [x for x in items if x["id"] != request.form.get("id")]
+            else:
+                title = " ".join((request.form.get("title") or "").split())[:80]
+                if title and len(items) < 60:
+                    when = (request.form.get("at") or "")[:10]
+                    items.append({"id": secrets.token_hex(3), "title": title, "place": " ".join((request.form.get("place") or "").split())[:40],
+                                  "at": when if re.fullmatch(r"\d{4}-\d{2}-\d{2}", when) else time.strftime("%Y-%m-%d"),
+                                  "icon": request.form.get("icon") if request.form.get("icon") in TROPHY_ICONS else "🏆",
+                                  "note": " ".join((request.form.get("note") or "").split())[:200]})
+            info["trophies"] = sorted(items, key=lambda x: x["at"], reverse=True)
+            store.update_team(tid, sync=info)
+            return redirect(url_for("team_trophies", tid=tid))
+        auto = [x for x in (info.get("timeline") or []) if x.get("icon") in ("🏆", "🎉", "⭐", "🥇")][-12:]
+        return render_template("team_trophies.html", t=t, tab="trophies", items=items, auto=auto[::-1], icons=TROPHY_ICONS,
+                               page_title="Trophies")
+
+    @app.get("/teams/<int:tid>/season-report")
+    def team_season_report(tid: int):
+        """A printable page for the season: record, goals, trophies, everyone's numbers, the story. Print to PDF."""
+        t = get_team(tid)
+        sv = season_view(t)
+        since = (t.sync_info.get("season_goals") or {}).get("since") or ""
+        if not since:
+            from datetime import date as _d, timedelta as _td
+            since = (_d.today() - _td(weeks=12)).isoformat()
+        games = [(at, w) for at, w in games_together(t) if at >= since]
+        cards, summary = app.extensions["nexus"]["team_recap"](t, since) if "team_recap" in app.extensions["nexus"] else ([], None)
+        tl = sorted((x for x in (t.sync_info.get("timeline") or []) if str(x.get("at", "")) >= since), key=lambda x: x["at"], reverse=True)[:20]
+        trophies = [x for x in (t.sync_info.get("trophies") or []) if x["at"] >= since]
+        return render_template("team_season_report.html", t=t, tab="recap", since=since, games=len(games),
+                               won=sum(1 for _, w in games if w), season=sv, cards=cards, summary=summary, timeline=tl,
+                               trophies=trophies, made=time.strftime("%Y-%m-%d"), page_title="Season report")
+
     # ------------------------------------------------------------------ 5.88: the call library
     @app.route("/teams/<int:tid>/calls", methods=["GET", "POST"])
     def team_calls(tid: int):

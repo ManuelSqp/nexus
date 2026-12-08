@@ -123,6 +123,12 @@ def register(app, store, sr, get_team, view_profile) -> None:
             out.append({"pid": p.id, "name": p.name, "stats": recap.player(sr.games(p.id).rows(), since, until)})
         return out
 
+    def recap_of(t, since: str = "") -> tuple[list[dict], dict | None]:
+        """5.91: for the season report: each player's numbers since `since` and the team summary."""
+        cards = cards_of(t, since, "")
+        return cards, recap.team(cards)
+    app.extensions["nexus"]["team_recap"] = recap_of
+
     @app.route("/teams/<int:tid>/recap", methods=["GET", "POST"])
     def team_recap(tid: int):
         t = get_team(tid)

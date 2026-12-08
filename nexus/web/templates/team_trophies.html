@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{# 5.91: the trophy shelf #}
+{% block title %}Trophies · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<style>.shelf{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr))}
+.tro{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;position:relative}
+.tro .i{font-size:44px;line-height:1.1}.tro .t{font-weight:700;margin-top:4px}.tro .p{color:var(--accent);font-size:13px}
+.tro form{position:absolute;top:4px;right:4px}.shelf-line{height:8px;border-radius:4px;background:linear-gradient(90deg,#7a5a2e,#c79a55,#7a5a2e);margin:4px 0 14px}</style>
+<section class="card">
+  <h2 style="margin-top:0">Trophies</h2>
+  {% if items %}<div class="shelf">{% for x in items %}<div class="tro"><div class="i">{{ x.icon }}</div><div class="t">{{ x.title }}</div>
+    {% if x.place %}<div class="p">{{ x.place }}</div>{% endif %}<div class="small muted">{{ x.at }}</div>{% if x.note %}<div class="small" style="margin-top:4px">{{ x.note }}</div>{% endif %}
+    {% if t.owner_id == user.id %}<form method="post"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn ghost sm" title="Remove">✕</button></form>{% endif %}</div>{% endfor %}</div>
+  <div class="shelf-line"></div>
+  {% else %}<p class="muted">The shelf is empty. Tournaments, cups, a promotion, the first scrim you won against a better team: put them here.</p>{% endif %}
+  {% if auto %}<h3>Milestones</h3>{% for x in auto %}<div class="small">{{ x.icon }} {{ x.what }} <span class="muted">· {{ x.at }}</span></div>{% endfor %}{% endif %}
+  {% if t.owner_id == user.id %}<form method="post" class="row wrap" style="gap:6px;margin-top:14px">
+    <select name="icon" style="width:auto">{% for i in icons %}<option>{{ i }}</option>{% endfor %}</select>
+    <input name="title" maxlength="80" required placeholder="e.g. Premier Contender, Swiss Cup" style="flex:2;min-width:180px">
+    <input name="place" maxlength="40" placeholder="Place, e.g. 1st" style="flex:1;min-width:110px">
+    <input type="date" name="at" style="width:auto">
+    <input name="note" maxlength="200" placeholder="A line about it (optional)" style="flex:2;min-width:160px">
+    <button class="btn primary">Put it on the shelf</button></form>{% endif %}
+</section>
+{% endblock %}
