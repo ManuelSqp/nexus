@@ -4,6 +4,12 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.80.0
+
+- **Stats › Deeper**: abilities used per round by agent, where you defend now against a month ago, your agents' win rate and ACS per patch, and how you do in stronger and weaker lobbies.
+- **What wins your rounds** (Team › Rounds): your win rate in rounds with the first kill, the first death (traded or not), a plant, a fast plant, two kills up or down early.
+- Already there: the clutches you lost as drills (Aim on maps › Clutches, from your replays).
+
 ## 5.79.0
 
 - **Practice ticks itself**: the warm-up (Training, Aim, Today, the streak) counts as done when Nexus sees practice that day: the Nexus trainer, drills, the callouts or sound quiz, KovaaK's scores the app sent, or a deathmatch in your match list. Only the Range, which Nexus can't see, still needs "Did it in the Range".

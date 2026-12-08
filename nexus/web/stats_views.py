@@ -156,6 +156,16 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         this, last = hm.split(rows, map_name)
         return {**cmp, "this": heat_map(this, map_name), "last": heat_map(last, map_name)}
 
+    @app.get("/profiles/<int:pid>/deeper")
+    def stats_deeper(pid: int):
+        """5.80: utility per round, where you defend now and a month ago, patches, stronger and weaker lobbies."""
+        from ..stats import deeper as dp
+        p, _can_edit = view_profile(pid)
+        rows = filter_rows(sr.games(pid).rows(), queue_arg())
+        return render_template("stats_deeper.html", p=p, active_pid=pid, util=dp.utility(rows), drift=dp.drift(rows),
+                               patches=dp.patches(rows), lobbies=dp.lobbies(rows), slots=dp.SLOTS, slot_name=dp.SLOT_NAME,
+                               page_title="Deeper")
+
     @app.get("/profiles/<int:pid>/stats")
     def stats(pid: int):
         p, can_edit = view_profile(pid)
@@ -1052,7 +1062,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             out = {"matches": len(items), "retakes": trd.retakes(items), "postplants": trd.postplants(items, area_of),
                    "trades": trd.trades(items), "overtime": trd.overtime(items), "leads": trd.leads(items),
                    "caught": trd.caught(items, names, area_of, calibrate), "utility": [],
-                   "spike": trd.spike(items, names)}                                        # 5.71
+                   "spike": trd.spike(items, names),                                        # 5.71
+                   "wins": __import__("nexus.stats.deeper", fromlist=["win_conditions"]).win_conditions(items)}   # 5.80
             tr_fn = app.extensions["nexus"].get("team_replays")          # 5.65: what your utility led to
             if tr_fn:
                 try:

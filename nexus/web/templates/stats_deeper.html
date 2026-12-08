@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_ui.html" as vc %}
+{# 5.80: deeper looks at a player's games (stats/deeper.py) #}
+{% block title %}Deeper · {{ p.riot_id }} · Nexus{% endblock %}
+{% block content %}
+{{ vc.pagehead('Deeper', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Stats', url_for('stats', pid=p.id))],
+   'Utility, where you defend, patches and lobbies') }}
+<div class="grid2" style="align-items:start">
+<section class="card" id="util"><h2 style="margin-top:0">Utility per round</h2>
+  {% if util %}<table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Agent</th>{% for s in slots %}<th>{{ slot_name[s] }}</th>{% endfor %}<th>All</th><th>Games</th></tr>
+  {% for u in util %}<tr><td>{{ u.agent }}</td>{% for s in slots %}<td style="text-align:center">{{ u.per_round[s] }}</td>{% endfor %}<td style="text-align:center"><b>{{ u.total }}</b></td><td style="text-align:center" class="muted">{{ u.games }}</td></tr>{% endfor %}</table>
+  <p class="small muted" style="margin:6px 0 0">Abilities used per round on average. Low numbers on an agent you play a lot: you're saving utility you could use.</p>
+  {% else %}<p class="small muted">Needs 3+ games on an agent with Riot's ability counts.</p>{% endif %}</section>
+<section class="card" id="drift"><h2 style="margin-top:0">Where you defend: this month and last</h2>
+  {% for d in drift %}<div class="small">{{ d['map'] }} {{ d.site }}: {{ d.before }}% → <b>{{ d.now }}%</b> of your defense rounds</div>
+  {% else %}<p class="small muted">No big changes (or too few defense rounds on a map in both months).</p>{% endfor %}
+  <p class="small muted" style="margin:6px 0 0">A change is fine when it was on purpose (a new role); otherwise check with your team.</p></section>
+<section class="card" id="patches"><h2 style="margin-top:0">Your agents per patch</h2>
+  {% for a in patches %}<div class="small" style="margin-bottom:4px"><b>{{ a.agent }}</b>: {% for r in a['rows'] %}{{ r.patch }} {{ r.win }}% won, ACS {{ r.acs }} ({{ r.games }}){{ ' → ' if not loop.last }}{% endfor %}</div>
+  {% else %}<p class="small muted">Needs 3+ games on an agent in two patches.</p>{% endfor %}</section>
+<section class="card" id="lobbies"><h2 style="margin-top:0">Stronger and weaker lobbies</h2>
+  {% for l in lobbies %}<div class="small">{{ l.label }}: <b>{{ l.win }}%</b> won, ACS {{ l.acs }} <span class="muted">({{ l.games }} games)</span></div>
+  {% else %}<p class="small muted">Needs games where Riot sent the ranks.</p>{% endfor %}</section>
+</div>
+{% endblock %}
