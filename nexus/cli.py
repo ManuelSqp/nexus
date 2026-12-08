@@ -208,7 +208,26 @@ def cmd_eval(cfg: Config, args) -> None:
                   f"{str(r['made_up']) + '%':>8}  {r['issues'] if r['issues'] is not None else '-':>6}  "
                   f"{r['secs'] if r['secs'] is not None else '-':>8}")
         return
-    res = evaluate(store, use_llm=not args.no_llm, model=models[0] if models else "")
+    if args.engine == "both" and not args.no_llm:             # the two engines on the same matches and yardstick
+        out = {}
+        for eng in ("rounds", "findings"):
+            print(f"\n== {'round by round' if eng == 'rounds' else 'findings first'}")
+            out[eng] = evaluate(store, use_llm=True, model=models[0] if models else "", engine=eng)
+        if not out["findings"]["total"]["matches"]:
+            raise SystemExit("No labelled matches yet: label some on their report's job page (Label this match).")
+        print(f"\n{out['findings']['total']['matches']} labelled matches, {out['findings']['total']['labels']} labelled issues, "
+              f"model {out['findings']['model'] or '?'}")
+        print("engine             found   unbacked   claims/match   s/match")
+        for eng, label in (("rounds", "round by round"), ("findings", "findings first")):
+            s, r = out[eng]["total"].get("same") or {}, out[eng]
+            print(f"{label:17}  {str(s.get('found_pct')) + '%':>6}  {str(s.get('unbacked_pct')) + '%':>9}  "
+                  f"{s.get('claims_per_match') if s.get('claims_per_match') is not None else '-':>13}  "
+                  f"{r['secs'] if r['secs'] is not None else '-':>8}")
+        print("\nfound: labelled issues a claim names a round of (kind not checked: round by round has none).\n"
+              "unbacked: claims with no finding in their rounds, or naming no round.")
+        return
+    res = evaluate(store, use_llm=not args.no_llm, model=models[0] if models else "",
+                   engine="findings" if args.engine == "both" else args.engine)
     t = res["total"]
     if not t["matches"]:
         raise SystemExit("No labelled matches yet: label some on their report's job page (Label this match).")
@@ -268,6 +287,8 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--model", help="the model to coach with (default: the one in Settings); several, comma-separated, "
                     "compares them (Coach › Quality › Compare models)")
     ev.add_argument("--no-llm", action="store_true", help="the findings only (seconds, no model)")
+    ev.add_argument("--engine", choices=("findings", "rounds", "both"), default="findings",
+                    help="which coaching engine to score; both: the two side by side on the same yardstick")
 
     h = sub.add_parser("history", help="list recent matches")
     h.add_argument("--size", type=int, default=10)

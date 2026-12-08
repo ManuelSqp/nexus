@@ -48,11 +48,14 @@ def runs_of(choices: list[str], variants: list[str]) -> list[str]:
 COMPARE_KEY = "quality_models"      # their latest results: {model name: {...}}
 
 
-def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None) -> dict:
+def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None, engine: str = "findings") -> dict:
     """Run the findings (and with use_llm the coaching) on every labelled match -> {rows, total, at, model, secs}.
     model: an Ollama model's name, or the model picker's "ollama:<name>" / "claude:<name>" (5.31); "" the default;
     5.34: "|think=on|off" sets the reasoning, "|pb=0" leaves the playbook out (else the coach gets it, 5.33).
-    stop (5.31): checked before each match; True ends the run there."""
+    stop (5.31): checked before each match; True ends the run there.
+    engine: "findings" (findings first) or "rounds" (round by round, the older engine). With the model both are also
+    scored on the same yardstick (coach/quality.py same_yardstick) so they can be compared: rows[i]["same"],
+    total["same"]."""
     from .. import pipeline
     from ..coach.engine import analyse, findings_of
     rows = []
@@ -102,10 +105,22 @@ def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None
                 team = match.team_of(puuid)
                 score = f"{match.team_rounds_won.get(team, 0)}-{match.team_rounds_won.get(match.other_team(team), 0)}"
                 t0 = time.time()
-                coaching = coach(llm, found, f"{me.riot_id} ({me.agent})", cfg.coach.language, score,
-                                 "" if opts.get("pb") == "0" else playbook_for(cfg, match.map_name))
+                if engine == "rounds":                  # the older engine, as a coaching job runs it
+                    from ..coach.engine import run_coach
+                    pb = opts.get("pb") != "0"
+                    rep = run_coach(an, llm, mode=p.mode, language=cfg.coach.language,
+                                    playbook_path=cfg.path(cfg.coach.playbook) if pb and cfg.coach.playbook else None,
+                                    team_playbook_path=cfg.path(cfg.coach.team_playbook) if pb and cfg.coach.team_playbook else None,
+                                    parallel=cfg.ollama.parallel, engine="rounds")
+                    claims = q.claims_of_rounds({"rounds": rep.rounds, "match_review": rep.match_review})
+                else:
+                    coaching = coach(llm, found, f"{me.riot_id} ({me.agent})", cfg.coach.language, score,
+                                     "" if opts.get("pb") == "0" else playbook_for(cfg, match.map_name))
+                    claims = q.claims_of_findings(coaching, found)
                 secs = round(time.time() - t0, 1)
             sc = q.score(s["labels"], found, coaching)
+            if use_llm:
+                sc["same"] = q.same_yardstick(s["labels"], found, claims)
             sc.update(match_id=s["match_id"], map=match.map_name, player=match.players[puuid].riot_id,
                       findings=len(found), error=(coaching or {}).get("error", ""), secs=secs)
             rows.append(sc)
@@ -114,10 +129,13 @@ def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None
         except Exception as e:                               # noqa: BLE001 (one broken match doesn't stop the check)
             log(f"! {s['match_id'][:8]}: {e}")
     timed = [r["secs"] for r in rows if r.get("secs") is not None]
-    res = {"rows": rows, "total": q.total(rows), "at": time.strftime("%Y-%m-%d %H:%M"), "model": llm_used,
+    total = q.total(rows)
+    if use_llm:
+        total["same"] = q.same_total([r["same"] for r in rows if "same" in r])
+    res = {"rows": rows, "total": total, "at": time.strftime("%Y-%m-%d %H:%M"), "model": llm_used,
            "with_model": use_llm, "secs": round(sum(timed) / len(timed), 1) if timed else None,
-           "variant": variant_label(var)}
-    store.set("quality_last" + ("_llm" if use_llm else ""), json.dumps(res))
+           "variant": variant_label(var), "engine": engine}
+    store.set("quality_last" + ("_llm" if use_llm else "") + ("_rounds" if engine == "rounds" else ""), json.dumps(res))
     return res
 
 
