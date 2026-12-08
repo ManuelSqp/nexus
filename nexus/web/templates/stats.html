@@ -48,6 +48,7 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
     <button class="btn sm {{ 'primary' if not data.games }}" {{ 'disabled' if import_status and import_status.status in ('queued','running') }}>
       {{ 'Import match history' if not data.games else 'Load new games' }}</button>
   </form>{% else %}<span class="muted small">A teammate's stats, view only</span>{% endif %}
+  <a class="btn sm ghost" href="{{ url_for('stats_deeper', pid=p.id) }}">Deeper</a>{# 5.80 #}
 {% endcall %}
 
 {% include "_player_tabs.html" %}

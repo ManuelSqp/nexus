@@ -90,4 +90,10 @@
   <p class="small muted" style="margin:4px 0 0">The match data says who plants, not who carries the spike or where it was dropped.</p>
 </section>
 {% endif %}
+{# 5.80: what wins your rounds #}
+{% if r.wins %}<section class="card" id="win-conditions" style="margin-top:14px">
+  <h2 style="margin-top:0">What wins your rounds</h2>
+  <table class="small" style="width:100%">{% for w in r.wins %}<tr><td>{{ w.what }}</td><td style="text-align:right"><b>{{ w.win }}%</b> won</td><td class="muted" style="text-align:right">{{ w.rounds }} rounds</td></tr>{% endfor %}</table>
+  <p class="small muted" style="margin:6px 0 0">Your win rate in rounds where that happened. The big gaps show what to play for.</p>
+</section>{% endif %}
 {% endblock %}
