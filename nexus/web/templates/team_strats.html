@@ -129,6 +129,7 @@
         {% if s.rate_util %}<div class="muted">{{ s.rate_util }}</div>{% endif %}
         <div class="bar" role="img" aria-label="{{ s.pct }} % won"><i style="width:{{ s.pct }}%"></i></div></div>{% endif %}
       {% if s.prep_for %}<div class="sprep small">Prep against <b>{{ s.prep_for }}</b>{% if s.prep_rec %} · {{ s.prep_rec|replace('Against ' ~ s.prep_for ~ ': ', '') }}{% else %} <span class="muted">· not tagged in a review evening yet</span>{% endif %}</div>{% endif %}</a>
+      {% with key='strat:' ~ s.id, back=url_for('team_strats', tid=t.id) %}{% include "_rate.html" %}{% endwith %}
       <form method="post" action="{{ url_for('strat_meta', tid=t.id, sid=s.id) }}" class="sstyle"><input type="hidden" name="back" value="book">
         <select name="kind" aria-label="Kind of {{ s.name }}" onchange="this.form.submit()">
           <option value="">{{ ('looks like: ' ~ kinds[s.kind]|lower) if not s.kind_set else 'kind: guess' }}</option>

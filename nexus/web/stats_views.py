@@ -1226,6 +1226,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             team_cache.clear() if len(team_cache) > 20 else None
             team_cache[key] = team_matches(cache_dir, rows_by_pu)
         return {**c, "matches": team_cache[key], "names": names}
+    app.extensions["nexus"]["team_data"] = team_data                 # 5.88: for the season goals
 
     # ------------------------------------------------------------------ post-match check-in (4.15)
     def checkin_igl(t, res: dict | None) -> dict | None:
