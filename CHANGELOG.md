@@ -4,6 +4,14 @@ The running version is shown next to the logo in the web app, in *Settings*, at 
 every report, and with `nexus --version` (`valcoach --version` up to 4.4). Update: `git pull`, `pip install -e .`,
 `sudo systemctl restart nexus` (or `docker compose up -d --build`). `data/` and `config.toml` aren't touched.
 
+## 5.82.0
+
+- **Player of the match** in the check-in (not yourself); shown per match and as a table on the check-in page.
+- **Kudos** (Team › Month): thank a teammate for a play; he gets a notification and sees it on his Today page.
+- **Feedback** (Team › More): once a month one anonymous tip for each teammate; you only see the tips for you, nobody sees who wrote them.
+- **Away** (Team › Month): days a player can't play (holidays, exams), shown in the month grid.
+- **Timeline** (Team › More): the team's story: when it came to Nexus, roster changes, milestones, clips of the week.
+
 ## 5.81.0
 
 - **Build your routine** (Aim trainer): pick skills and minutes; one session with each skill's scenarios, adapting as you go.
