@@ -254,10 +254,14 @@ def register(app, store, sr, helpers: dict) -> None:
         return store.profile_dir(pid) / "stats" / "training.json"
 
     def streak(pid: int) -> dict:
+        """5.79: every day with practice Nexus can see counts by itself (trainer, drills, KovaaK's, deathmatch,
+        callouts, sound); "Done today" is only for what it can't see (the Range)."""
         try:
-            done = set(json.loads(streak_file(pid).read_text()).get("done", []))
+            ticked = set(json.loads(streak_file(pid).read_text()).get("done", []))
         except (OSError, ValueError):
-            done = set()
+            ticked = set()
+        auto = set((app.extensions["nexus"]["practice_days"](pid) if "practice_days" in app.extensions["nexus"] else {}).keys())
+        done = ticked | auto
         today = date.today()
         d = today if today.isoformat() in done else today - timedelta(days=1)
         n = 0
@@ -266,7 +270,8 @@ def register(app, store, sr, helpers: dict) -> None:
             d -= timedelta(days=1)
         last14 = [{"day": (today - timedelta(days=i)).isoformat(), "done": (today - timedelta(days=i)).isoformat() in done,
                    "label": (today - timedelta(days=i)).strftime("%a %d.%m")} for i in range(13, -1, -1)]
-        return {"streak": n, "today": today.isoformat() in done, "last14": last14, "total": len(done)}
+        return {"streak": n, "today": today.isoformat() in done, "last14": last14, "total": len(done),
+                "auto_today": today.isoformat() in auto, "ticked_today": today.isoformat() in ticked}
 
     @app.post("/profiles/<int:pid>/training/done")
     def training_done(pid: int):

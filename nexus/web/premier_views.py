@@ -929,12 +929,38 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                 except Exception:                     # noqa: BLE001
                     pass
         return {"round": n, "comp": md.get("comp") or [], "warm": warm, "notes": (md.get("notes") or [])[-12:],
+                "overtime": mdy.overtime(bt["rounds"]),                                     # 5.79
                 "timeout": mdy.timeout(bt["rounds"], bt["start"]), "ults": mdy.ults(md.get("comp") or [], md.get("used") or {}, n),
                 "comp_info": mdy.comp_info(s, m or "", md["comp"]) if s and md.get("comp") else None,
                 "half": mdy.halftime(bt["rounds"], bt["start"], mdy.their_lines(map_lines(s, m)) if s and m else None),
                 "caller": {"half": half, "pid": cid, "name": names.get(cid, "")},
                 "ready": [names.get(p, "?") for p in md.get("ready") or []],
                 "members": [[pid, nm] for pid, nm in names.items()]}
+
+    def mdy_star(tid: int, oid: str | None) -> dict | None:
+        from ..stats import matchday as mdy
+        return mdy.star(pj.scouted(tid, oid)) if oid else None
+
+    def mdy_last(t, m: str | None) -> list[dict]:
+        from ..stats import matchday as mdy
+        if not m:
+            return []
+        try:
+            return mdy.last_on_map(team_data(t)["matches"], m)
+        except Exception:                                 # noqa: BLE001
+            return []
+
+    @app.post("/teams/<int:tid>/match/overtime")
+    def team_ot_plan(tid: int):
+        """5.79: the team's overtime plan for a map (shown at 12–12)."""
+        t = get_team(tid, manage=True)
+        m = request.form.get("map", "")
+        if m not in pool(t):
+            abort(400)
+        info = t.sync_info
+        info.setdefault("ot_plan", {})[m] = request.form.get("plan", "").strip()[:400]
+        store.update_team(tid, sync=info)
+        return redirect(url_for("team_match", tid=tid, map=m) + "#md-ot")
 
     def post_numbers(t) -> dict | None:
         """5.73: the last team match's three numbers against your average (stats/postmatch.py)."""
@@ -1081,6 +1107,8 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                                                          opp_pistols=[x for x in ((pj.scouted(tid, oid) or {}).get("economy") or {}).get("lines", [])
                                                                       if x.startswith("Pistol")][:2] if oid else [],
                                                          agents=sorted(agent_set()), post=post_numbers(t),          # 5.73
+                                                         star=mdy_star(tid, oid), last_map=mdy_last(t, m),          # 5.79
+                                                         ot_plan=((t.sync_info.get("ot_plan") or {}).get(m) or ""), ot_tips=__import__("nexus.stats.matchday", fromlist=["OT_TIPS"]).OT_TIPS,
                                                          warm=(app.extensions["nexus"].get("aim") or {}).get("card", lambda *_: None)(t, g.user.id),
                                                          side=request.args.get("side") if request.args.get("side") in ("attack", "defense") else "attack"))
 

@@ -20,13 +20,19 @@ def register(app, store, sr, view_profile) -> None:
             ticked = json.loads((store.profile_dir(pid) / "stats" / "training.json").read_text()).get("done", [])
         except (OSError, ValueError):
             ticked = []
+        try:                                                   # 5.79: deathmatch games count as practice
+            dm = sorted({str(r.get("started_at") or "")[:10] for r in sr.games(pid).rows()
+                         if "deathmatch" in str(r.get("queue") or "") and r.get("started_at")})
+        except Exception:                                      # noqa: BLE001
+            dm = []
         return {"trainer": _read(base / "trainer.json", {}).get("runs", []), "drills": dr.read_runs(base),
                 "sound": _read(base / "sound.json", {}).get("runs", []),
-                "callouts": _read(base / "callouts.json", {}).get("runs", []), "ticked": ticked}
+                "callouts": _read(base / "callouts.json", {}).get("runs", []), "ticked": ticked,
+                "kovaaks": _read(base / "aim.json", {}).get("kovaaks", []), "deathmatch": dm}
 
     def days_of(pid: int, f: dict | None = None) -> dict:
         f = f or files(pid)
-        return mo.practice_days(f["trainer"], f["drills"], f["sound"], f["callouts"], f["ticked"])
+        return mo.practice_days(f["trainer"], f["drills"], f["sound"], f["callouts"], f["ticked"], f.get("kovaaks"), f.get("deathmatch"))
 
     def streak_of(pid: int) -> dict:
         return mo.streak(days_of(pid))

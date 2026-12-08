@@ -168,7 +168,23 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
 
     def done_today(pid: int, rid: str) -> bool:
         today = date.today().isoformat()
-        return any(x.get("date") == today and x.get("routine") == rid for x in _read(player_path(pid), {}).get("log", []))
+        if any(x.get("date") == today and x.get("routine") == rid for x in _read(player_path(pid), {}).get("log", [])):
+            return True
+        return auto_done(pid, rid, today)
+
+    def auto_done(pid: int, rid: str, today: str, days: set | None = None) -> bool:
+        """5.79: ticked by itself when Nexus can see it: the Nexus trainer (runs today), KovaaK's (scores the app sent
+        today) and deathmatch routines (a deathmatch in your match list today). The Range can't be seen: tick that."""
+        if days is None:
+            days = (app.extensions["nexus"]["practice_days"](pid) if "practice_days" in app.extensions["nexus"] else {}).get(today) or set()
+        if rid.startswith("t-"):
+            return "trainer" in days
+        if rid.startswith("k-") or "kovaaks" in rid:
+            return "kovaaks" in days
+        if rid == "b-hsdm" or "dm" in rid.split("-"):
+            return "deathmatch" in days
+        return False
+    app.extensions["nexus"]["aim_auto_done"] = auto_done
 
     # ------------------------------------------------------------------ page
     @app.route("/profiles/<int:pid>/aim", methods=["GET", "POST"])
@@ -195,6 +211,8 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
         warm = warmup_of(pid, uid)
         today = date.today().isoformat()
         done = {x["routine"] for x in log if x.get("date") == today}
+        seen = (app.extensions["nexus"]["practice_days"](pid) if "practice_days" in app.extensions["nexus"] else {}).get(today) or set()
+        done |= {r["id"] for r in lib if auto_done(p.id, r["id"], today, seen)}          # 5.79: seen by Nexus, no tick needed
         teams = teams_of(pid, uid)
         team_warm = {t.id: team_warmup(t) for t in teams}
         recent = sorted(log, key=lambda x: x.get("t", 0), reverse=True)[:10]

@@ -26,9 +26,16 @@ def _day(ts) -> str | None:
 
 
 def practice_days(trainer: list[dict], drills: dict, sound: list[dict], callouts: list[dict],
-                  ticked: list[str]) -> dict[str, set[str]]:
-    """{ISO day: {what was practised}}"""
+                  ticked: list[str], kovaaks: list[dict] | None = None, deathmatch: list[str] | None = None) -> dict[str, set[str]]:
+    """{ISO day: {what was practised}}. 5.79: also KovaaK's scores (from the app) and deathmatch games (your match
+    list), so a warm-up done there counts without a tick."""
     out: dict[str, set[str]] = defaultdict(set)
+    for r in kovaaks or []:
+        d = r.get("d") or _day(r.get("t"))
+        if d:
+            out[d].add("kovaaks")
+    for d in deathmatch or []:
+        out[str(d)].add("deathmatch")
     for r in trainer or []:
         d = r.get("d") or _day(r.get("t"))
         if d:
