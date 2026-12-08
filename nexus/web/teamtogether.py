@@ -116,6 +116,67 @@ def register(app, store, sr, get_team) -> None:
         return render_template("team_goals.html", t=t, tab="goals", pool=gp.pool(items), mine=gp.mine(items, g.user.id),
                                writers=len({x.get("uid") for x in items}), page_title="Goals")
 
+    # ------------------------------------------------------------------ 5.74: clip of the week
+    @app.route("/teams/<int:tid>/clips", methods=["GET", "POST"])
+    def team_clips(tid: int):
+        import datetime as _dt
+        from ..stats import clipvote as cv
+        t = get_team(tid)
+        today = _dt.date.today()
+        wk = cv.week_key(today)
+        clips = ext["team_clips_of"](t, cv.week_start(today)) if "team_clips_of" in ext else []
+        if request.method == "POST":
+            cid = request.form.get("clip", "")
+            if cid not in {c["id"] for c in clips}:
+                abort(400)
+            info = t.sync_info
+            info.setdefault("clip_votes", {}).setdefault(wk, {})[str(g.user.id)] = cid
+            info["clip_votes"] = dict(sorted(info["clip_votes"].items())[-8:])
+            store.update_team(tid, sync=info)
+            return redirect(url_for("team_clips", tid=tid))
+        votes = (t.sync_info.get("clip_votes") or {}).get(wk) or {}
+        n = dict(cv.tally(votes))
+        last = (t.sync_info.get("clip_winners") or [])[-4:][::-1]
+        return render_template("team_clips.html", t=t, tab="clips", clips=clips, votes=n, mine=votes.get(str(g.user.id)),
+                               last=last, page_title="Clip of the week")
+
+    def clip_tick(now: float | None = None) -> list[int]:
+        """Mondays: last week's winner to #clips (once per week and team)."""
+        import datetime as _dt
+        from ..discord import DiscordError, channel, post_file
+        from ..stats import clipvote as cv
+        today = _dt.date.fromtimestamp(now or time.time())
+        if today.weekday() != 0:
+            return []
+        prev = today - _dt.timedelta(days=7)
+        wk = cv.week_key(prev)
+        done = []
+        for t in store.all_teams():
+            info = t.sync_info
+            votes = (info.get("clip_votes") or {}).get(wk) or {}
+            if not votes or any(w.get("week") == wk for w in info.get("clip_winners") or []):
+                continue
+            clips = [c for c in ext["team_clips_of"](t, cv.week_start(prev)) if c["at"] < cv.week_start(today)]
+            win = cv.winner(votes, clips)
+            if win is None:
+                continue
+            info.setdefault("clip_winners", []).append({"week": wk, **{k: win[k] for k in ("id", "mid", "by", "note", "map", "round", "votes")}})
+            info["clip_winners"] = info["clip_winners"][-20:]
+            store.update_team(t.id, sync=info)
+            url = channel(t.discord_info, "clip")
+            if url:
+                try:
+                    p = ext["clip_path"](win["mid"], win["id"], win["ext"])
+                    post_file(url, f"🏆 **Clip of the week** ({win['votes']} votes): {win['by']}, {win['map']} round {win['round'] + 1}"
+                              + (f": {win['note']}" if win["note"] else ""), f"clip-of-the-week.{win['ext']}", p.read_bytes(),
+                              content_type=f"video/{win['ext']}")
+                except (DiscordError, OSError):
+                    app.logger.exception("clip of the week to Discord")
+            done.append(t.id)
+        return done
+    ext.setdefault("ticks", []).append(clip_tick)
+    ext["clip_tick"] = clip_tick
+
     # ------------------------------------------------------------------ 5.72: export and import a team
     @app.get("/teams/<int:tid>/export")
     def team_export(tid: int):

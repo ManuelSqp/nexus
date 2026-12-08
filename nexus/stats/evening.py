@@ -218,7 +218,8 @@ def util_check(plan: list[dict], rnd: dict) -> list[dict] | None:
 
 def key_rounds(rounds: list[dict], limit: int = 8) -> list[int]:
     """Rounds worth stopping at when time is short: thrown leads, pistols, lost post-plants, swing rounds."""
-    weight = {"lead_lost": 4, "postplant_lost": 3, "first_kill_lost": 2, "pistol_lost": 2, "anti_eco_lost": 2, "retake_lost": 1}
+    weight = {"lead_lost": 4, "postplant_lost": 3, "first_kill_lost": 2, "pistol_lost": 2, "anti_eco_lost": 2, "retake_lost": 2,
+              "untraded": 1}                         # 5.74: failed retakes and untraded deaths count more
     scored = []
     for r in rounds:
         s = sum(weight.get(t, 0) for t in r["tags"])

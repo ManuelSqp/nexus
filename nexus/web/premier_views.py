@@ -612,6 +612,19 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                             "day": (r.get("started_at") or "")[:10], "match_id": r.get("match_id")})
         return out
 
+    def opp_diff(t, s: dict, hh: list[dict]) -> list[str]:
+        """5.74: what they did differently in your matches against them (stats/oppdiff.py)."""
+        from ..stats import oppdiff
+        ids = {x["match_id"] for x in hh if x.get("match_id")}
+        if not ids:
+            return []
+        try:
+            items = [(m, next(p.team for p in m.players.values() if p.team != team)) for m, team in team_data(t)["matches"]
+                     if m.match_id in ids]
+        except Exception:                                 # noqa: BLE001
+            return []
+        return oppdiff.lines(s, oppdiff.against_us(items))
+
     @app.get("/teams/<int:tid>/premier/division")
     def team_division(tid: int):
         t = get_team(tid)
@@ -727,7 +740,7 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                     boards.setdefault(p["map"], []).append({**p, "rec": rec["vs"]})
         votes = veto_votes(t, team_id, mp)                           # 5.63
         return render_template("premier_team.html", **ctx(t, "division", s=s, v=v, votes=votes, pool_maps=mp, lines=general_lines(s), mlines=mlines, wm=wm, boards=boards,
-                                                           h2h=h2h(tid, team_id, s.get("name", "")),
+                                                           h2h=(hh := h2h(tid, team_id, s.get("name", ""))), opp_diff=opp_diff(t, s, hh),
                                                            counters=counters, setup_text=setup_text, style_names=compstyle.STYLES, team_id=team_id,
                                                            status=sr.status(f"scout:{tid}"), replays=replays_of(t, s, wm),
                                                            onotes=app.extensions["nexus"]["opp_notes"](tid, team_id) if "opp_notes" in app.extensions["nexus"] else []))

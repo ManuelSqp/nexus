@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.73.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.74.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
@@ -503,6 +503,9 @@ when it falls, moving a team to another Nexus server with one file, and a demo t
 
 **Match day, part 2 (5.73):** round notes by voice or text, a timeout card, who warmed up, the last match in three
 numbers against your average, and the veto check against teams you played before.
+
+**Review, part 2 (5.74):** check-in habits measured in the habit tracker, clip of the week with a vote, and what a
+scouted team did differently against you.
 
 **Whole-team match review.** *Review the whole team* on the coach page (on by default) adds a **Your team** section to
 the report: every player of your team gets what went well, what to fix (with round links) and **how the team can

@@ -362,6 +362,27 @@ def register(app, store, view_profile) -> None:
                     posted = "Discord didn't take the clip (the server log has why)."
         return jsonify(ok=True, clip=clip_public(mid, pid, [item])[0], discord=posted)
 
+    def team_clips_of(t, since: float) -> list[dict]:
+        """5.74: the clips shared on the team's players' matches since `since`: [{mid, pid, map?, …clip}]."""
+        sr = app.extensions["nexus"]["stats"]
+        out = []
+        for m in t.member_list:
+            try:
+                rows = sr.games(m["pid"]).rows()
+            except Exception:                                  # noqa: BLE001
+                continue
+            for r in rows[-60:]:
+                mid = str(r.get("match_id") or "").lower()
+                if not valid_match_id(mid) or any(x["mid"] == mid for x in out):
+                    continue
+                for x in clip_index(mid):
+                    if x.get("at", 0) >= since:
+                        out.append({**{k: x[k] for k in ("id", "round", "note", "by", "at", "mb")}, "mid": mid, "pid": m["pid"],
+                                    "map": r.get("map", ""), "ext": x.get("ext", "webm")})
+        return sorted(out, key=lambda x: -x["at"])
+    app.extensions["nexus"]["team_clips_of"] = team_clips_of
+    app.extensions["nexus"]["clip_path"] = lambda mid, cid, ext: safe_join(clip_dir(mid), f"{cid}.{ext}")
+
     @app.get("/api/replay/<match_id>/clips/<cid>")
     def replay_clip_file(match_id: str, cid: str):
         pid = request.args.get("pid", type=int) or abort(400)

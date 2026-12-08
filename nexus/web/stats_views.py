@@ -282,7 +282,25 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                     continue
                 for r in pj.reviews(t.id)[:30]:
                     out += review_lines(r, p.name, url_for("team_review_page", tid=t.id, match_id=r.get("match_id", "")))
+        out += checkin_said(p)                                  # 5.74: the worst habits named in the team's check-ins
         return sorted(out, key=lambda c: c.get("date") or "", reverse=True)
+
+    def checkin_said(p) -> list[dict]:
+        """5.74: "what was our worst habit tonight?" from the check-ins of the player's teams, as things to fix: the
+        habit tracker then measures them in the matches after (the same mistake again or not)."""
+        import datetime as _dt
+        from ..stats import checkins as ck
+        out = []
+        for t in store.teams_for_user(g.user.id):
+            if not any(m.get("pid") == p.id for m in t.member_list):
+                continue
+            for mid, answers in ck.load(sr.team_dir(t.id)).items():
+                for a in answers.values():
+                    if a.get("habit"):
+                        out.append({"text": a["habit"], "fix": "", "source": f"Check-in ({t.name})",
+                                    "date": _dt.datetime.fromtimestamp(a.get("at") or 0, _dt.timezone.utc).isoformat(),
+                                    "url": url_for("team_checkin", tid=t.id)})
+        return out
 
     @app.get("/profiles/<int:pid>/habits")
     def habits(pid: int):
