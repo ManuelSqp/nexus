@@ -4,6 +4,8 @@
 {% block head %}
 <style>
 main.page{max-width:1760px}
+section.card.mc-col > :not(h2){display:none!important}section.card > h2[role=button]{cursor:pointer}
+section.card.mc-col > h2::after{content:" ▸";color:var(--muted);font-weight:400}
 .ms-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:18px}
 .ms-map{font-size:clamp(56px,7vw,96px);line-height:.85;font-weight:850;font-stretch:62%;font-family:var(--font-head)}
 .ms-crumbs{font-size:13px;color:var(--muted);margin-bottom:6px}.ms-crumbs a{color:var(--muted)}
@@ -334,6 +336,25 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
   document.querySelectorAll('[data-pick]').forEach(s => s.addEventListener('change', () => md({act: 'comp', agents: [...document.querySelectorAll('[data-pick]')].map(x => x.value).filter(Boolean)})));
   $('md-ults').addEventListener('click', e => { const b = e.target.closest('[data-ult]'); if (b) md({act: 'ult', agent: b.dataset.ult}); });
   md(); setInterval(() => { if (!document.hidden) md(); }, 8000);
+  // 5.78: on a phone the screen is long: tap a card's title to fold it (kept on this device)
+  const FOLD = 'nx-ms-fold';
+  let folded = {};
+  try { folded = JSON.parse(localStorage.getItem(FOLD) || '{}'); } catch (e) {}
+  document.querySelectorAll('section.card').forEach((c, i) => {
+    const h = c.querySelector(':scope > h2'); if (!h) return;
+    const key = c.id || (h.firstChild && h.firstChild.textContent || '').trim().toLowerCase().slice(0, 30) || String(i);
+    const set = on => { c.classList.toggle('mc-col', on); h.setAttribute('aria-expanded', on ? 'false' : 'true'); };
+    h.setAttribute('role', 'button'); h.tabIndex = 0; h.title = T('Tap to fold or open');
+    set(!!folded[key]);
+    const flip = e => {
+      if (e.target.closest('a, button, select, input')) return;
+      folded[key] = !c.classList.contains('mc-col'); if (!folded[key]) delete folded[key];
+      set(!!folded[key]);
+      try { localStorage.setItem(FOLD, JSON.stringify(folded)); } catch (err) {}
+    };
+    h.addEventListener('click', flip);
+    h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(e); } });
+  });
   document.addEventListener('keydown', e => {
     if (e.target.closest('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();

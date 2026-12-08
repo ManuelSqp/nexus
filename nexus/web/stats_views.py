@@ -1078,7 +1078,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         t = get_team(tid)
         team, players = team_cached("records", t, None, lambda: records_of(t))          # 5.57
         return render_template("team_records.html", t=t, tab="records", team=team, players=players, page_title="Records",
-                               badges=team_badges(t))
+                               badges=team_cached("badges", t, None, lambda: team_badges(t)))       # 5.78: cached
 
     def team_badges(t) -> list[dict]:
         """5.68: what the team did together, in levels (stats/teambadges.py)."""
@@ -1771,6 +1771,10 @@ def register_team_extras(app, store, sr: StatsRunner, helpers: dict) -> None:
         except ValueError:
             pass
         store.update_team(tid, discord=info)
+        sy = store.team(tid).sync_info                            # 5.78: the newer posts, switched here too
+        sy["posts_off"] = [k for k in ("clip", "life") if not f.get(f"post_{k}")]
+        sy["life_off"] = "life" in sy["posts_off"]
+        store.update_team(tid, sync=sy)
         if f.get("test"):
             url = info.get("prep_url") or info.get("focus_url")
             try:

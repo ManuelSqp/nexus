@@ -143,6 +143,7 @@ def register(app, store, sr, get_team) -> None:
                 if not g.team_owner:
                     abort(403)
                 info["life_off"] = not request.form.get("on")
+                info["posts_off"] = sorted(set(info.get("posts_off") or []) - {"life"} | ({"life"} if info["life_off"] else set()))
             elif act == "birthday":
                 try:
                     pid = int(request.form.get("pid", ""))
@@ -191,9 +192,15 @@ def register(app, store, sr, get_team) -> None:
                                this_week=tl.duties_for(t.sync_info.get("duties") or [], people_of(t), today),
                                people=people_of(t), birthdays=t.sync_info.get("birthdays") or {}, page_title="Month")
 
-    def life_tick(now=None) -> list[str]:
-        """Streak messages, milestones and birthdays to the team's Discord (once each)."""
+    life_last = [0.0]
+
+    def life_tick(now=None, force: bool = False) -> list[str]:
+        """Streak messages, milestones and birthdays to the team's Discord (once each). 5.78: every 30 minutes at
+        most (it reads every member's games)."""
         import datetime as _dt
+        if not force and time.time() - life_last[0] < 1800:
+            return []
+        life_last[0] = time.time()
         from ..discord import post as dpost
         from ..stats import teambadges as tb
         from ..stats import teamlife as tl
@@ -201,7 +208,7 @@ def register(app, store, sr, get_team) -> None:
         sent = []
         for t in store.all_teams():
             url = t.discord_info.get("prep_url") or t.discord_info.get("focus_url")
-            if not url or t.sync_info.get("life_off"):
+            if not url or t.sync_info.get("life_off") or "life" in (t.sync_info.get("posts_off") or []):
                 continue
             info = t.sync_info
             rows = {}
@@ -276,6 +283,8 @@ def register(app, store, sr, get_team) -> None:
         for t in store.all_teams():
             info = t.sync_info
             votes = (info.get("clip_votes") or {}).get(wk) or {}
+            if "clip" in (info.get("posts_off") or []):
+                votes = {}
             if not votes or any(w.get("week") == wk for w in info.get("clip_winners") or []):
                 continue
             clips = [c for c in ext["team_clips_of"](t, cv.week_start(prev)) if c["at"] < cv.week_start(today)]
