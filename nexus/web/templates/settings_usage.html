@@ -11,4 +11,18 @@
   {% else %}<tr><td colspan="4" class="muted">Nothing counted yet: it starts with this version.</td></tr>{% endfor %}</table>
   {% if unused and rows %}<p class="small muted" style="margin:10px 0 0"><b>Not opened in {{ n }} days:</b> {{ unused|join(', ') }}</p>{% endif %}
 </section>
+{# the cut list (AGENTS.md, Limits) and where the coaching's positions come from #}
+<section class="card" id="cut" style="max-width:820px;margin-top:14px">
+  <h2 style="margin-top:0">Nobody opened these in {{ n }} days</h2>
+  {% if not full %}<p class="small"><b>Not decided yet:</b> counting started {{ since or 'today' }}, so the {{ n }} days aren't full. Wait until then before removing anything.</p>{% endif %}
+  <p class="small muted">{{ cut|length }} of {{ pages }} pages (without settings, sign-in, the API and the Windows app). AGENTS.md: a page nobody used in 30 days is removed.</p>
+  {% if cut %}<p class="small">{{ cut|join(' · ') }}</p>{% endif %}
+</section>
+<section class="card" id="sources" style="max-width:820px;margin-top:14px">
+  <h2 style="margin-top:0">Where the coaching's positions came from</h2>
+  {% if sources.n %}<p class="small">The last {{ sources.n }} reports: <b>{{ sources.replay }}</b> from the replay file ({{ (100 * sources.replay / sources.n)|round|int }}%),
+    <b>{{ sources.vod }}</b> from the VOD minimap ({{ (100 * sources.vod / sources.n)|round|int }}%), <b>{{ sources.none }}</b> from match data only.</p>
+  <p class="small muted">If almost all come from the replay file, the minimap tracking (video/) can go and the VOD stays only for jumping to moments.</p>
+  {% else %}<p class="small muted">No finished reports yet.</p>{% endif %}
+</section>
 {% endblock %}

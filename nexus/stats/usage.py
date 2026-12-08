@@ -114,3 +114,26 @@ def unused(data: dict, days: list[str], discord_commands: list[str] | None = Non
     known = dict(FEATURES)
     known.update({"discord:/" + c: feature_name("discord:/" + c) for c in discord_commands or []})
     return sorted(name for ep, name in known.items() if ep not in seen)
+
+
+
+# ---------------------------------------------------------------- the cut list: every page, not only the named ones
+SKIP_PREFIXES = ("api_", "companion_", "static", "settings", "login", "logout", "signup", "passkey", "discord_login",
+                 "reset", "invite", "two_factor", "sw", "manifest", "healthz", "status_page", "offline", "share_",
+                 "shared_", "player_card", "account", "onboarding", "admin")
+
+
+def pages(endpoints: list[str]) -> list[str]:
+    """Every page people open on purpose: the app's GET endpoints minus API, the Windows app, files, sign-in and
+    settings."""
+    return sorted(e for e in set(endpoints) if not e.startswith(SKIP_PREFIXES) and "." not in e)
+
+
+def cut_list(data: dict, days: list[str], endpoints: list[str]) -> list[str]:
+    """The pages nobody opened in these days, by name: the candidates to remove (AGENTS.md, Limits)."""
+    seen = {ep for d in days for ep in (data.get(d) or {})}
+    return [feature_name(e) for e in pages(endpoints) if e not in seen]
+
+
+def counting_since(data: dict) -> str:
+    return min(data) if data else ""

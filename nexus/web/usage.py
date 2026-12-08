@@ -80,6 +80,28 @@ def register(app, store) -> None:
         if store.get("discord_bot_token"):                   # the bot's commands only count as unused if there is a bot
             from .. import discordbot as db
             cmds = [c["name"] for c in db.COMMANDS]
-        return render_template("settings_usage.html", rows=us.table(data, days), unused=us.unused(data, days, cmds), n=n)
+        endpoints = [r.endpoint for r in app.url_map.iter_rules() if "GET" in (r.methods or ())]
+        since = us.counting_since(data)
+        return render_template("settings_usage.html", rows=us.table(data, days), unused=us.unused(data, days, cmds), n=n,
+                               cut=us.cut_list(data, days, endpoints), pages=len(us.pages(endpoints)), since=since,
+                               full=bool(since) and since <= days[-1], sources=coaching_sources())
+
+    def coaching_sources(limit: int = 300) -> dict:
+        """Where the positions in the last coaching reports came from: the replay file, the VOD minimap or nothing
+        (match data only). Decides whether the minimap tracking (video/) is still needed."""
+        from collections import Counter
+        out = Counter()
+        jobs = sorted(store.jobs_with_status("done"), key=lambda j: j.created_at or "", reverse=True)[:limit]
+        for j in jobs:
+            p = store.resolve(j.json_path) if j.json_path else None
+            if not p:
+                continue
+            try:
+                with open(p, encoding="utf-8") as f:
+                    meta = json.load(f).get("meta") or {}
+            except (OSError, ValueError):
+                continue
+            out[meta.get("positions") or "none"] += 1
+        return {"n": sum(out.values()), "replay": out["replay"], "vod": out["vod"], "none": out["none"]}
     app.extensions["nexus"]["usage_flush"] = flush
     app.extensions["nexus"]["usage_count"] = count
