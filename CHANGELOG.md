@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Nexus can update itself** (optional): `nexus self-update` and `deploy/nexus-self-update.service` / `.timer` check once a night for a new release (a vX.Y.Z tag, never plain main commits) and install it like by hand: a backup first, `pip install -e .`, a start check, and a restart only if that worked; otherwise it goes back to the version before. It waits while a coaching job runs and doesn't touch a repo with local changes. The result shows on Admin › Server.
+
 ## 5.93.0
 
 - **Pick how the coach works per report**: next to the model on the coaching form, "Findings first" (a few checked patterns, fast) or "Round by round" (every round, slower); the default is still the setting. A finished report has "Run again round by round" / "Run again findings first" to compare the two on the same match.

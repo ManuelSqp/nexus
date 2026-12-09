@@ -1,0 +1,12 @@
+# Once a night (04:00, up to 30 minutes later at random) and after a boot that missed it. A check that finds no new
+# release is one quick `git fetch`. Releases come once a week, so once a night is soon enough.
+[Unit]
+Description=Nexus - check for a new release every night
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

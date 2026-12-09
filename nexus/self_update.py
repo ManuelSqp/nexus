@@ -1,0 +1,147 @@
+"""Nexus updates itself to the newest release (a vX.Y.Z tag), like vrfkit does (vrfkit_update.py).
+
+Run by the nexus-self-update timer (deploy/). One check:
+1. `git fetch --tags`; the newest vX.Y.Z tag newer than the running version, else "up to date". Only releases, never
+   plain main commits: what's merged but not released isn't installed.
+2. It waits while a coaching job runs (a restart would stop it) and refuses with local changes in the repo or when the
+   release isn't a fast-forward of what's checked out (someone changed the code by hand).
+3. A backup first (when backups are switched on; a failed backup stops the update).
+4. `git merge --ff-only <tag>`, `pip install -e .`, then a check that the new code starts (imports the web app and
+   reports the new version). If any of it fails, it goes back to the commit before and installs that again.
+5. On success it leaves data/.restart-needed; the service's ExecStartPost restarts nexus (and nexus-worker).
+
+The last result is in data/nexus_update.json (Admin › Server)."""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+log_ = logging.getLogger("nexus.self_update")
+STATE_FILE = "nexus_update.json"
+RESTART_FLAG = ".restart-needed"
+TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+
+
+class UpdateError(Exception):
+    pass
+
+
+def state(data_dir: Path) -> dict:
+    try:
+        return json.loads((Path(data_dir) / STATE_FILE).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _save(data_dir: Path, st: dict) -> None:
+    p = Path(data_dir) / STATE_FILE
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(st, indent=1))
+    os.replace(tmp, p)
+
+
+def _git(repo: Path, *args: str, timeout: int = 120) -> str:
+    try:
+        r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise UpdateError(f"git {args[0]}: {e}")
+    if r.returncode != 0:
+        raise UpdateError(f"git {args[0]}: {(r.stderr or r.stdout).strip()[:300]}")
+    return r.stdout.strip()
+
+
+def version_tuple(v: str) -> tuple[int, int, int] | None:
+    m = TAG_RE.match(v if v.startswith("v") else "v" + v)
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def newest_tag(tags: list[str]) -> str | None:
+    vs = [(version_tuple(t), t) for t in tags if version_tuple(t)]
+    return max(vs)[1] if vs else None
+
+
+def _pip(repo: Path) -> None:
+    try:
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-e", str(repo)], capture_output=True,
+                           text=True, timeout=1800)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise UpdateError(f"pip install: {e}")
+    if r.returncode != 0:
+        last = [ln for ln in (r.stderr or r.stdout).splitlines() if ln.strip()][-3:]
+        raise UpdateError("pip install failed: " + " · ".join(last)[:400])
+
+
+def _starts(repo: Path, want: str) -> None:
+    """The new code imports (the web app included) and says the new version, in a fresh Python."""
+    code = "import nexus, nexus.web, nexus.cli; print(nexus.__version__)"
+    try:
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, cwd=str(repo))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise UpdateError(f"the new version doesn't start: {e}")
+    if r.returncode != 0:
+        raise UpdateError("the new version doesn't start: " + ((r.stderr or "").strip().splitlines() or ["?"])[-1][:300])
+    got = ((r.stdout or "").strip().splitlines() or [""])[-1]
+    if got != want:
+        raise UpdateError(f"the new code says version {got or '?'}, not {want} (the release's version files disagree)")
+
+
+def run(repo: Path, data_dir: Path, current: str, store=None, dry_run: bool = False) -> dict:
+    """One check (see the module docstring). -> the state written to data/nexus_update.json."""
+    repo, data_dir = Path(repo), Path(data_dir)
+    st = state(data_dir)
+    now = int(time.time())
+    st.update(checked=now, current=current)
+    try:
+        _git(repo, "fetch", "--quiet", "--tags", "origin", timeout=120)
+        tag = newest_tag(_git(repo, "tag", "--list", "v*").split())
+        st.update(latest=tag or "")
+        if not tag or version_tuple(tag) <= (version_tuple(current) or (0, 0, 0)):
+            st.update(result="up to date", error="")
+            return st
+        if dry_run:
+            st.update(result=f"{tag} available, not installed (dry run)", error="")
+            return st
+        if store is not None and store.jobs_with_status("running"):
+            st.update(result=f"{tag} waits: a coaching job is running", error="")
+            return st
+        if _git(repo, "status", "--porcelain", "--untracked-files=no"):
+            raise UpdateError("the repo has local changes (git status): not touching it")
+        head = _git(repo, "rev-parse", "HEAD")
+        try:
+            _git(repo, "merge-base", "--is-ancestor", "HEAD", tag)
+        except UpdateError:
+            raise UpdateError(f"{tag} isn't a fast-forward of the checked-out code (changed by hand?)")
+        if store is not None and store.get("backup_on") == "1":
+            from .web import backup
+            b = backup.run(store)
+            if not b.get("ok"):
+                raise UpdateError(f"the backup before the update failed: {b.get('error', '')[:200]}")
+            st["backup"] = b.get("file", "")
+        try:
+            _git(repo, "merge", "--ff-only", "--quiet", tag)
+            _pip(repo)
+            _starts(repo, tag[1:])
+        except UpdateError as e:
+            log_.warning("update to %s failed, going back to %s: %s", tag, head[:7], e)
+            try:
+                _git(repo, "reset", "--hard", "--quiet", head)
+                _pip(repo)
+            except UpdateError as e2:
+                raise UpdateError(f"{e}; going back failed too: {e2}")
+            raise UpdateError(f"{e} (went back to {current})")
+        (data_dir / RESTART_FLAG).write_text(tag)
+        st.update(result=f"updated to {tag}", previous=current, updated=now, error="")
+        log_.info("Nexus updated %s -> %s", current, tag)
+    except UpdateError as e:
+        st.update(result=f"failed, {current} stays in use", error=str(e))
+        log_.warning("Nexus update failed: %s", e)
+    finally:
+        if not dry_run:
+            _save(data_dir, st)
+    return st
