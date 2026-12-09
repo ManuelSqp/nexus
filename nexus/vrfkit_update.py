@@ -18,6 +18,7 @@ It runs as its own systemd service, not inside the web app: the web app may not 
 """
 from __future__ import annotations
 
+import gzip
 import json
 import logging
 import os
@@ -35,6 +36,9 @@ REPO = "https://github.com/yakisoba0728/vrfkit"
 BRANCH = "main"
 BUILD_TIMEOUT_S = 45 * 60
 STATE_FILE = "vrfkit_update.json"
+
+
+MAX_TEST_PATCHES = 3           # a new build has to read the newest replay of each of the newest 3 patches
 
 
 class UpdateError(Exception):
@@ -111,26 +115,62 @@ def build(sha: str, root: Path, repo: str = REPO) -> Path:
     return exe
 
 
+def patch_of(replays_dir: Path, vrf: Path) -> str:
+    """The game patch a kept replay is from ("13.11"), from its stored summary; "" if unknown."""
+    try:
+        with gzip.open(Path(replays_dir) / f"{vrf.stem}.json.gz", "rt", encoding="utf-8") as f:
+            build = str(json.load(f).get("build") or "")
+    except (OSError, ValueError, EOFError):
+        return ""
+    m = replayfile.PATCH_RE.search(build)
+    return m.group(1) if m else ""
+
+
+def test_set(replays_dir: Path, most: int = MAX_TEST_PATCHES) -> list[Path]:
+    """The newest kept replay of each patch (newest patches first, `most` of them), so a new build is only taken
+    when it reads every recent patch the current one reads. Without a known patch: just the newest replay."""
+    vrfs = sorted(Path(replays_dir).glob("*.vrf"), key=lambda f: f.stat().st_mtime, reverse=True)
+    if not vrfs:
+        return []
+    by_patch: dict[str, Path] = {}
+    for v in vrfs[:400]:
+        p = patch_of(replays_dir, v)
+        if p and p not in by_patch:
+            by_patch[p] = v
+    def key(p: str) -> tuple:
+        return tuple(int(x) for x in p.split(".") if x.isdigit())
+    picked = [by_patch[p] for p in sorted(by_patch, key=key, reverse=True)[:most]]
+    if vrfs[0] not in picked:
+        picked.insert(0, vrfs[0])
+    return picked
+
+
 def test(exe: Path, replays_dir: Path, work_dir: Path) -> str:
-    """The new build must start and read the newest kept replay. -> what was tested."""
+    """The new build must start and read the newest kept replay of each recent patch (test_set). -> what was
+    tested. Testing only the newest replay let a build that can't read the newest patch through when the newest
+    upload happened to be from an older patch."""
     problem = replayfile.check_vrfkit(str(exe))
     if problem:
         raise UpdateError(f"the new build doesn't start: {problem}")
-    vrfs = sorted(Path(replays_dir).glob("*.vrf"), key=lambda f: f.stat().st_mtime, reverse=True)
+    vrfs = test_set(replays_dir)
     if not vrfs:
         return "starts (no kept replay to test with)"
-    vrf = vrfs[0]
-    out = Path(work_dir) / f"vrf-test-{os.getpid()}"
-    try:
-        replayfile.export(str(exe), vrf, out)
-        data = replayfile.extract(out, vrf.name)
-    except replayfile.ReplayError as e:
-        raise UpdateError(f"the new build couldn't read {vrf.name}: {e}")
-    finally:
-        shutil.rmtree(out, ignore_errors=True)
-    if not data.get("pos"):
-        raise UpdateError(f"the new build read {vrf.name} but found no player positions")
-    return f"starts and reads {vrf.name} ({len(data['pos'])} players)"
+    done = []
+    for vrf in vrfs:
+        out = Path(work_dir) / f"vrf-test-{os.getpid()}"
+        patch = patch_of(replays_dir, vrf)
+        label = f"{vrf.name}" + (f" ({patch})" if patch else "")
+        try:
+            replayfile.export(str(exe), vrf, out)
+            data = replayfile.extract(out, vrf.name)
+        except replayfile.ReplayError as e:
+            raise UpdateError(f"the new build couldn't read {label}: {e}")
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+        if not data.get("pos"):
+            raise UpdateError(f"the new build read {label} but found no player positions")
+        done.append(f"{vrf.name} ({patch + ', ' if patch else ''}{len(data['pos'])} players)")
+    return "starts and reads " + "; ".join(done)
 
 
 def swap(new: Path, target: Path) -> None:
@@ -142,6 +182,12 @@ def swap(new: Path, target: Path) -> None:
     shutil.copy2(new, tmp)
     os.chmod(tmp, 0o755)
     os.replace(tmp, target)
+
+
+def same_commit(have: str, sha: str) -> bool:
+    """A short commit ("868dcda7", 7+ characters) counts as the full one it starts with."""
+    have, sha = (have or "").strip().lower(), (sha or "").lower()
+    return bool(have) and len(have) >= 7 and sha.startswith(have)
 
 
 def target_path(setting: str) -> Path:
@@ -165,7 +211,7 @@ def run(data_dir: Path, setting: str = "", force: bool = False, dry_run: bool = 
         sha = latest_commit()
         have = st.get("commit") or installed_commit(str(target))
         st.update(latest=sha)
-        if have == sha and not force:
+        if same_commit(have, sha) and not force:
             st.update(result="up to date", commit=sha, error="")
             return st
         if dry_run:

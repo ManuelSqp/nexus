@@ -877,7 +877,8 @@ the jump buttons.
   newer vrfkit: run the same command with a newer commit (and `--force`), or let it update itself (next point).
 - **vrfkit updates itself** (4.43, without Docker): a systemd timer runs `nexus vrfkit-update` every 3 hours. When
   vrfkit has a new commit on GitHub it builds it into a separate folder, tests it (it has to start and read the
-  newest replay kept on the server) and only then replaces the old one, which stays as `vrfkit.prev`. A failed
+  newest kept replay of each of the newest 3 patches on the server) and only then replaces the old one, which stays
+  as `vrfkit.prev`. A failed
   build or test changes nothing. The result shows on the *Server* page and the *Replay files* page.
 
   ```bash
