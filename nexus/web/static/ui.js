@@ -384,3 +384,17 @@
   window.addEventListener('online', flush);
   window.addEventListener('load', () => setTimeout(flush, 1500));
 })();
+
+
+// feedback box: closes on a click outside or Escape, focuses the text when opened
+(function () {
+  document.querySelectorAll('[data-fb]').forEach(d => {
+    d.addEventListener('toggle', () => { if (d.open) { const t = d.querySelector('textarea'); if (t) setTimeout(() => t.focus(), 0); } });
+  });
+  document.addEventListener('click', e => {
+    document.querySelectorAll('[data-fb][open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('[data-fb][open]').forEach(d => { d.open = false; });
+  });
+})();
