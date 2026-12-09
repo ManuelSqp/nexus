@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Pick how the coach works per report**: next to the model on the coaching form, "Findings first" (a few checked patterns, fast) or "Round by round" (every round, slower); the default is still the setting. A finished report has "Run again round by round" / "Run again findings first" to compare the two on the same match.
+
 ## 5.92.0
 
 - **`nexus eval --engine both`**: both coaching engines (round by round and findings first) coach every labelled match with the same model and are scored on the same yardstick: how many labelled issues a claim names a round of, and how many claims have no finding in their rounds. `--engine rounds` scores the older engine alone.

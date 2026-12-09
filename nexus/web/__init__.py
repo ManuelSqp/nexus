@@ -1086,6 +1086,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 "anchor_round": anchor_round,
                 "anchor_kill": anchor_kill,
                 "llm": picked_model(store),
+                # how the coach works for this report; "" = the server's setting (Settings › Ollama)
+                "engine": f.get("engine") if f.get("engine") in ("findings", "rounds") else "",
             }
             jid = uuid.uuid4().hex[:12]
             store.create_job(jid, pid, match.match_id, mode, vod_path, vod_name, opts,
@@ -1107,7 +1109,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             suggested = "companion"
         notes = pipeline.read_notes(cfg, match.match_id)
         from .. import replayfile
-        return render_template("coach.html", p=p, match_id=match.match_id, s=summary, vods=vods, companion_clip=companion_clip,
+        return render_template("coach.html", coach_engine=store.get("coach_engine") or "rounds", p=p, match_id=match.match_id, s=summary, vods=vods, companion_clip=companion_clip,
                                has_replay=replayfile.has_replay(pipeline.replays_dir(cfg), match.match_id),
                                replay_source=cfg.replay.source,
                                suggested=suggested, vod_root=vod_root(g.user), notes_count=len(notes),
@@ -1161,7 +1163,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     @app.get("/jobs/<jid>")
     def job(jid: str):
         j = get_job(jid)
-        return render_template("job.html", j=j, p=store.profile(j.profile_id), active_pid=j.profile_id)
+        return render_template("job.html", j=j, p=store.profile(j.profile_id), active_pid=j.profile_id,
+                               coach_engine=store.get("coach_engine") or "rounds")
 
     @app.get("/api/jobs/<jid>")
     def job_api(jid: str):
@@ -1386,6 +1389,11 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             if err := job_quota_error(g.user.id):
                 flash(err, "error")
                 return redirect(url_for("job", jid=jid))
+            eng = request.form.get("engine")
+            if eng in ("findings", "rounds", ""):               # Run again, optionally with the other engine
+                o = j.opts
+                o["engine"] = eng
+                store.update_job(jid, options=json.dumps(o))
             store.update_job(jid, status="queued", log="", error="", started_at="", finished_at="")
             runner.submit(jid)
         return redirect(url_for("job", jid=jid))
