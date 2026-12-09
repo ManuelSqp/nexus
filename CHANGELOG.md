@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.93.0
+
 - **Pick how the coach works per report**: next to the model on the coaching form, "Findings first" (a few checked patterns, fast) or "Round by round" (every round, slower); the default is still the setting. A finished report has "Run again round by round" / "Run again findings first" to compare the two on the same match.
 
 ## 5.92.0
