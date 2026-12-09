@@ -45,3 +45,12 @@ def test_server_steps():
     from nexus.stats import onboarding as ob
     ss = ob.steps({"player": True, "key": True, "backup": False, "discord": None, "team": False}, {})
     assert [s["id"] for s in ss] == ["player", "key", "backup", "team"]
+
+
+def test_feedback_box_markup(app):
+    """The feedback box: its own icon, a box that floats in the top bar (CSS), closed by ui.js on outside clicks."""
+    c = setup_admin(app)
+    page = c.get("/changelog").data.decode()
+    assert "data-fb" in page and 'class="fb-pop"' in page and "fb-title" in page
+    css = (app.static_folder and open(app.static_folder + "/app.css", encoding="utf-8").read()) or ""
+    assert ".nav-top .fb-box>.fb-pop{position:absolute" in css
