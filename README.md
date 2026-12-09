@@ -1284,6 +1284,12 @@ journalctl -u nexus -f                         # logs
 
 After an update: `git pull`, `pip install -e .` in the venv, then `sudo systemctl restart nexus`.
 
+**Updating by itself** (optional): `deploy/nexus-self-update.service` and `.timer` check once a night for a new
+release (a `vX.Y.Z` tag, never plain main commits). A newer one is installed like by hand, with a backup first, a
+start check after `pip install -e .`, and a restart only if that worked; if anything fails it goes back to the
+version before. It waits while a coaching job runs and doesn't touch a repo with local changes. Install as described
+at the top of the service file; the result shows on *Admin › Server*. Check by hand: `nexus self-update --dry-run`.
+
 **Coaching jobs in their own process (optional, 5.10).** Normally the web app also runs the coaching jobs and the
 scheduled work, so restarting it stops a coaching run in the middle. With a second service, `nexus worker` runs them
 instead and a restart of the site doesn't touch them:

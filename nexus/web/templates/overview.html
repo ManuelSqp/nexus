@@ -22,7 +22,8 @@
 </style>
 {% endblock %}
 {% block content %}
-<div class="pagehead"><div><div class="crumbs">Admin</div><h1>Server</h1><div class="ctx">Nexus {{ version }}, up {{ dur(uptime_s) }}, Python {{ py }}</div></div>
+<div class="pagehead"><div><div class="crumbs">Admin</div><h1>Server</h1><div class="ctx">Nexus {{ version }}, up {{ dur(uptime_s) }}, Python {{ py }}
+  {% set su = self_update %}<br><span class="small">Updates: {% if su.checked %}<span>{{ su.result }}</span> <span class="muted">· {{ su.checked|epoch }}{% if su.latest %} · newest release <span translate="no">{{ su.latest }}</span>{% endif %}</span>{% if su.error %} <span style="color:var(--red)">{{ su.error }}</span>{% endif %}{% else %}<span class="muted">not set up (deploy/nexus-self-update.service)</span>{% endif %}</span></div></div>
   <div class="acts"><a class="btn ghost sm" href="{{ url_for('admin_health') }}">Health</a>{% if g.user.is_admin %}<a class="btn ghost sm" href="{{ url_for('admin_storage') }}">Storage</a>{% endif %}<a class="btn ghost sm" href="{{ url_for('overview') }}">Refresh</a></div>
 </div>
 {% set h = henrik %}

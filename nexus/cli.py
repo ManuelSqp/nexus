@@ -54,6 +54,22 @@ def cmd_vrfkit_update(cfg: Config, args) -> None:
         raise SystemExit(1)
 
 
+def cmd_self_update(cfg: Config, args) -> None:
+    """Update Nexus to the newest release (a vX.Y.Z tag); see nexus/self_update.py and deploy/nexus-self-update.*"""
+    import logging
+
+    from . import __version__
+    from . import self_update as su
+    from .web.store import Store
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    data = Path(args.data).resolve()
+    repo = Path(__file__).resolve().parent.parent
+    st = su.run(repo, data, __version__, store=Store(data), dry_run=args.dry_run)
+    print(f"Nexus: {st.get('result')}" + (f" ({st['error']})" if st.get("error") else ""))
+    if st.get("error"):
+        raise SystemExit(1)
+
+
 def cmd_build_game(cfg: Config, args) -> None:
     """4.48: build the 3D maps and agent models from the game's files in <data>/game (web/gamebuild.py)."""
     from .web.gamebuild import GameBuilder, map_of_files
@@ -330,6 +346,9 @@ def main(argv: list[str] | None = None) -> None:
     n.add_argument("--player")
     n.add_argument("--force", action="store_true")
 
+    su = sub.add_parser("self-update", help="update Nexus to the newest release (backup first, goes back on failure)")
+    su.add_argument("--data", default="data", help="the data folder of the web app")
+    su.add_argument("--dry-run", action="store_true", help="only check whether there's a newer release")
     v = sub.add_parser("vrfkit-update", help="update vrfkit when there's a new version (tested first)")
     v.add_argument("--data", default="data", help="the data folder of the web app")
     v.add_argument("--force", action="store_true", help="build and test even when it's up to date")
@@ -347,7 +366,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         {"web": cmd_web, "worker": cmd_worker, "eval": cmd_eval, "history": cmd_history, "coach": cmd_coach, "sync": cmd_sync,
          "calibrate-minimap": cmd_calibrate, "notes-template": cmd_notes,
-         "vrfkit-update": cmd_vrfkit_update, "build-game": cmd_build_game}[args.cmd](cfg, args)
+         "vrfkit-update": cmd_vrfkit_update, "self-update": cmd_self_update, "build-game": cmd_build_game}[args.cmd](cfg, args)
     except HenrikError as e:
         raise SystemExit(f"HenrikDev API: {e}")
     except OllamaError as e:

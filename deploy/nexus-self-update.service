@@ -1,0 +1,27 @@
+# Updates Nexus to the newest release (a vX.Y.Z tag on GitHub, never plain main commits): backup, git merge
+# --ff-only, pip install -e ., a start check, and only then a restart. If something fails it goes back to the
+# version before. It waits while a coaching job runs. Started once a night by nexus-self-update.timer.
+#
+# Install (check User= and the paths, same as nexus.service):
+#   sudo cp deploy/nexus-self-update.service deploy/nexus-self-update.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nexus-self-update.timer
+# Run it now:   sudo systemctl start nexus-self-update   (then: journalctl -u nexus-self-update -n 20)
+# Only check:   /home/sysadmin/valcoach-v2/.venv/bin/nexus self-update --dry-run --data /home/sysadmin/valcoach-v2/data
+
+[Unit]
+Description=Nexus - update to the newest release
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=sysadmin
+Group=sysadmin
+WorkingDirectory=/home/sysadmin/valcoach-v2
+ExecStart=/home/sysadmin/valcoach-v2/.venv/bin/nexus self-update --data /home/sysadmin/valcoach-v2/data
+# Restart only after a successful update (the "+" runs this one line as root, for systemctl). nexus-worker only if
+# it is running (try-restart), so this works with or without a separate worker.
+ExecStartPost=+/bin/sh -c 'f=/home/sysadmin/valcoach-v2/data/.restart-needed; if [ -f "$f" ]; then rm -f "$f"; systemctl try-restart nexus-worker; systemctl restart nexus; fi'
+Nice=10
+TimeoutStartSec=40min
