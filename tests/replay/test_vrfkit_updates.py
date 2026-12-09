@@ -244,3 +244,48 @@ def test_overview_shows_the_update_state(app):
         {"checked": 1796741493, "result": "up to date", "commit": "868dcda75f0fe0213edfff2d356d4a22e99ad98e", "error": ""}))
     adm = c.get("/admin/overview").data.decode()
     assert "not set up (README" not in adm and "up to date" in adm and "868dcda" in adm
+
+
+def _kept(rd, mid, build, age):
+    """A kept replay (.vrf) with its stored summary, `age` seconds old."""
+    import gzip as _gz
+    import os as _os
+    import time as _t
+    (rd / f"{mid}.vrf").write_bytes(b"x")
+    with _gz.open(rd / f"{mid}.json.gz", "wt", encoding="utf-8") as f:
+        json.dump({"build": build}, f)
+    _os.utime(rd / f"{mid}.vrf", (_t.time() - age, _t.time() - age))
+
+
+def test_new_build_must_read_every_recent_patch(tmp_path, monkeypatch):
+    """A build that can't read the newest patch isn't taken just because the newest upload is an older patch."""
+    rd = tmp_path / "replays"
+    rd.mkdir()
+    a, b, c = "a" * 8 + "-0000-0000-0000-000000000000", "b" * 8 + "-0000-0000-0000-000000000000", "c" * 8 + "-0000-0000-0000-000000000000"
+    _kept(rd, a, "++Ares-Core+release-13.11-shipping-1", 300)      # older upload, newest patch
+    _kept(rd, b, "++Ares-Core+release-13.10-shipping-9", 10)       # newest upload, older patch
+    _kept(rd, c, "++Ares-Core+release-13.10-shipping-2", 200)
+    picked = vu.test_set(rd)
+    assert [p.stem for p in picked] == [a, b] and vu.patch_of(rd, picked[0]) == "13.11"      # c: 13.10 again, older
+    monkeypatch.setattr(replayfile, "check_vrfkit", lambda p: None)
+
+    def export(vk, vrf, out):
+        if vrf.stem == a:
+            raise replayfile.UnsupportedBuild("vrfkit can't read replays of 13.11 yet.", "++Ares-Core+release-13.11")
+        return out
+    monkeypatch.setattr(replayfile, "export", export)
+    monkeypatch.setattr(replayfile, "extract", lambda out, name: {"pos": {"x": []}})
+    with pytest.raises(vu.UpdateError, match=r"couldn't read .*\(13.11\)"):
+        vu.test(tmp_path / "vk", rd, tmp_path / "w")
+    monkeypatch.setattr(replayfile, "export", lambda vk, vrf, out: out)
+    assert "(13.11, 1 players)" in vu.test(tmp_path / "vk", rd, tmp_path / "w")
+
+
+def test_short_commit_counts_as_the_full_one(tmp_path, monkeypatch):
+    assert vu.same_commit("868dcda7", "868dcda75f0fe0213edfff2d356d4a22e99ad98e")
+    assert vu.same_commit("868DCDA75F0FE0213EDFFF2D356D4A22E99AD98E", "868dcda75f0fe0213edfff2d356d4a22e99ad98e")
+    assert not vu.same_commit("868dcd", "868dcda75f0fe0213edfff2d356d4a22e99ad98e")       # too short to trust
+    assert not vu.same_commit("", "868dcda75f0fe0213edfff2d356d4a22e99ad98e")
+    target = _setup_update(tmp_path, monkeypatch, latest="b" * 40)
+    (tmp_path / "vrfkit_update.json").write_text(json.dumps({"commit": "bbbbbbbb"}))
+    assert vu.run(tmp_path)["result"] == "up to date" and target.read_text() == "OLD"
