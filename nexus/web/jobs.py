@@ -58,6 +58,8 @@ class JobRunner:
             cfg = st.build_config(profile)
             o = job.opts
             cfg.llm = str(o.get("llm") or "")            # the model picked for this run
+            if o.get("engine") in ("findings", "rounds"):   # how the coach works, picked for this run
+                cfg.coach.engine = o["engine"]
             anchor = None
             if o.get("anchor_time"):
                 anchor = pipeline.Anchor(int(o.get("anchor_round") or 1), int(o.get("anchor_kill") or 1),

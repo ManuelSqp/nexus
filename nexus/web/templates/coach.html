@@ -82,6 +82,11 @@
 
 <div class="row">
 {% include "_llm_pick.html" %}
+  <label class="llmpick" title="How the coach works for this report"><span class="sr-only">How the coach works</span><select name="engine">
+    <option value="">{{ 'Findings first' if coach_engine == 'findings' else 'Round by round' }} (setting)</option>
+    <option value="findings">Findings first: a few checked patterns, fast</option>
+    <option value="rounds">Round by round: every round, slower</option>
+  </select></label>
   <button class="btn primary" type="submit" id="go">Start coaching</button>
   <span class="muted small" id="status"></span>
 </div>
