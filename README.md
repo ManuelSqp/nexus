@@ -1,7 +1,7 @@
 # Nexus
 
 **Version 5.93.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
-next to the logo in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
+under *Help* in the web app, in *Settings*, at the top of every report, and in `nexus --version`.
 
 Local Valorant coach for **your team (IGL / macro)** and **you individually**,
 with a web app so several players can use it.

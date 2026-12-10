@@ -476,7 +476,7 @@ def test_stats_teams_and_pick_helper(app, monkeypatch):
     jett = c.get(f"/profiles/{me}/agents?agent=Jett").data.decode()
     assert "Jett in detail" in jett and "Utility per round" in jett and "Agent × map" in jett
     page = c.get(f"/profiles/{me}/rounds").data.decode()
-    assert "Rounds &amp; economy" in page and "Pistol rounds" in page and "Anti-eco" in page
+    assert ">Rounds<" in page and "Pistol rounds" in page and "Anti-eco" in page
     page = c.get(f"/profiles/{me}/teammates").data.decode()
     assert "Teammates" in page and "red-0" in page
 
@@ -2000,7 +2000,7 @@ def test_home_today_nav_and_tabs(app, monkeypatch):
     assert "Squad" in page and "Can you play?" in page
     assert f'data-pid="{pids[1]}"' in page and "Warm-up" in page and "No quiz yet" in page
     # menu: your own player is picked, everyone in the player picker
-    assert 'class="ctxpick"' in page and "Player · you" in page and all(f'data-pid="{p}"' in page for p in pids)
+    assert 'class="ctxpick"' in page and "<small>Me</small>" in page and all(f'data-pid="{p}"' in page for p in pids)
     # answer from the home page
     c.post(f"/api/teams/{tid}/availability", json={"pid": pids[1], "day": date.today().isoformat(), "state": "yes"})
     today_part = c.get("/").data.decode().split("Your teams")[0]
@@ -2023,7 +2023,7 @@ def test_home_today_nav_and_tabs(app, monkeypatch):
     assert "New since your last visit" not in c.get("/").data.decode()
     # one menu in groups; the team and player it works on are the last ones opened
     page = c.get(f"/teams/{tid}").data.decode()
-    assert "Match day" in page and "Roster &amp; setup" in page and page.index(">This week<") < page.index(">Comps<")
+    assert "Match day" in page and ">Roster<" in page and page.index(">This week<") < page.index(">Comps<")
     assert f'href="/teams/{tid}/plans"' in page and f'href="/profiles/{pids[1]}/stats"' in page   # 4.38: a topic opens its first page
     c.get(f"/profiles/{pids[2]}/stats")
     page = c.get("/").data.decode()
