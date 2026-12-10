@@ -8,6 +8,7 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Two coaching options: "Complete" and "Quick"** (Settings › Ollama, the coaching form, Run again). Complete (before: round by round) now also starts with "What cost rounds", the 2 to 5 checked issues with a fix and a drill each, on top of the round texts, the match review and the practice plan; one extra call. Quick (before: findings first) is only those issues, in one call. Existing settings and reports keep working.
 - **README**: a short front page with screenshots and a quick start; the details moved to `docs/` (install, the web app, recordings and replay files, coaching, command line, how it works). Messages that pointed to a README section point to the doc now.
 - **One spacing scale** (4, 8, 12, 16, 24, 32 px) for every page: the pages' own styles moved from the templates into `static/pages/`, and fixed inline styles became shared classes, so spacing is the same everywhere and each skin styles everything.
 - **Calmer pages**: one amber button per card (lists use plain buttons), the team header folds Month, Rounds and Records into *Team pages*, the home card shows one main and one second button, and Wrapped, 3D strat, scouted Premier team and Premier review use the same page header as every other page.

@@ -1,4 +1,5 @@
-"""5.11: the shared timeline, findings code finds, "Findings first" coaching (every claim checked), and the quality
+"""5.11: the shared timeline, findings code finds, "Findings first" (Quick) coaching (every claim checked), the same
+issues on top of round-by-round (Complete) reports, and the quality
 check (labels, scoring, Coach › Quality, nexus eval)."""
 import json
 
@@ -95,6 +96,68 @@ def test_findings_first_run(app, monkeypatch):  # noqa: F811 (fixture)
     assert "What cost rounds" in html and "Untraded deaths" in html and "1 claim dropped" in html
     assert "What the data shows" in html                        # in the round cards
     assert "Findings: " in "\n".join(store.job(j.id).log.splitlines()) and "1 dropped" in store.job(j.id).log
+
+
+def _kind(schema) -> str:
+    """Which call this is, by its JSON schema: the findings coach, the match review, or a round (and the rest)."""
+    props = (schema or {}).get("properties", {})
+    return "issues" if "issues" in props else "review" if "practice_plan" in props else "round"
+
+
+ROUND = {"summary": "s", "key_moment": {"time": "0:30", "what": "w"}, "importance": 1,
+         "player": {"went_well": [], "mistakes": ["died alone"], "better_option": "b"},
+         "team": {"went_well": [], "mistakes": ["no trade"], "better_option": "b"}}
+REVIEW = {"headline": "Trade your entries", "strengths": ["post-plants in rounds 4 and 9"],
+          "practice_plan": [{"drill": "Play the trade drill in pairs", "where": "Custom game", "minutes": 15,
+                             "fixes": "untraded deaths"},
+                            {"drill": "Review the first deaths of every round", "where": "VOD review", "minutes": 10,
+                             "fixes": "first contact"}],
+          "team_issues": [], "igl_notes": ["call the rotate earlier"], "player_issues": []}
+ISSUES = {"headline": "Lost the trades", "issues": [
+    {"title": "Untraded deaths", "findings": ["F1"], "what_happened": "in round 1", "do_instead": "play in pairs",
+     "practice": "trade drills", "confidence": "solid"}]}
+
+
+def test_complete_run_has_what_cost_rounds(app, monkeypatch):  # noqa: F811 (fixture)
+    """"Complete" (round by round): the round texts, the match review and the checked issues, one extra call."""
+    c = setup_admin(app)
+    kinds = []
+
+    def answer(n, schema):
+        kinds.append(_kind(schema))
+        return {"issues": ISSUES, "review": REVIEW}.get(kinds[-1], ROUND)
+    j, calls = _run_with_model(app, c, monkeypatch, answer)
+    assert j.status == "done", j.error
+    rep = json.loads(open(j.json_path).read())
+    assert rep["meta"]["engine"] == "rounds" and rep["coaching"]["kept"] >= 1
+    assert all(r["feedback"].get("summary") == "s" for r in rep["rounds"])
+    assert rep["match_review"]["practice_plan"] and "error" not in rep["match_review"]
+    assert kinds.count("issues") == 1 and kinds.count("review") == 1
+    # every round + the match review + the findings coach + the team review's one per player
+    assert len(calls) == len(rep["rounds"]) + 1 + 1 + len(rep["team_review"]["players"])
+    html = open(j.html_path).read()
+    assert "What cost rounds" in html and "Untraded deaths" in html and "Play the trade drill in pairs" in html
+    log = store_log(app, j.id)
+    assert log.index("coached round") < log.index("ranked the findings") < log.index("Coaching: 1 issues kept")
+
+
+def test_complete_run_without_findings_skips_the_call(app, monkeypatch):  # noqa: F811 (fixture)
+    from nexus.coach import engine
+    monkeypatch.setattr(engine, "findings_of", lambda *a, **k: [])
+    c = setup_admin(app)
+    kinds = []
+
+    def answer(n, schema):
+        kinds.append(_kind(schema))
+        return {"issues": ISSUES, "review": REVIEW}.get(kinds[-1], ROUND)
+    j, _calls = _run_with_model(app, c, monkeypatch, answer)
+    assert j.status == "done", j.error
+    rep = json.loads(open(j.json_path).read())
+    assert "issues" not in kinds and rep["coaching"] is None and rep["match_review"]["practice_plan"]
+
+
+def store_log(app, jid) -> str:
+    return app.extensions["nexus"]["store"].job(jid).log
 
 
 def test_classic_run_lists_findings(app, monkeypatch):  # noqa: F811 (fixture)

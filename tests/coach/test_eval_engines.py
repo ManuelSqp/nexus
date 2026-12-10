@@ -49,7 +49,17 @@ def test_evaluate_both_engines(app, monkeypatch):
                 "team": {"went_well": [], "mistakes": [], "better_option": "b"}}
     monkeypatch.setattr(Ollama, "check", lambda self: None)
     monkeypatch.setattr(Ollama, "chat_json", chat_json)
+    from nexus.coach import quality as q
+    real = q.claims_of_findings
+    issue_claims = []
+
+    def spy(coaching, found):
+        out = real(coaching, found)
+        issue_claims.extend(out)
+        return out
+    monkeypatch.setattr(q, "claims_of_findings", spy)
     r = quality.evaluate(store, use_llm=True, engine="rounds", log=lambda m: None)
+    assert issue_claims                     # "Complete" reports carry the checked issues, and they're scored too
     f = quality.evaluate(store, use_llm=True, engine="findings", log=lambda m: None)
     rs, fs = r["total"]["same"], f["total"]["same"]
     assert r["engine"] == "rounds" and rs["claims"] > fs["claims"] and rs["unbacked_pct"] > 0

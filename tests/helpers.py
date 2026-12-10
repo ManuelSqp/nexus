@@ -141,17 +141,21 @@ def _premier_team(app, c, monkeypatch):
 
 
 def _run_with_model(app, c, monkeypatch, answer, parallel=1):
-    """One coaching run; answer(n) is called for the n-th model request and may raise."""
+    """One coaching run; answer(n) is called for the n-th model request and may raise. An answer(n, schema) with two
+    parameters also gets the JSON schema of the request, to tell the kinds of call apart."""
+    import inspect
+
     from nexus.coach.ollama import Ollama
     pid = add_profile(c)
     ext = app.extensions["nexus"]
     store = ext["store"]
     store.set("ollama_parallel", str(parallel))
     calls = []
+    wants_schema = len(inspect.signature(answer).parameters) >= 2
 
-    def chat_json(self, *a, **k):
+    def chat_json(self, system, user, schema=None, *a, **k):
         calls.append(1)
-        return answer(len(calls))
+        return answer(len(calls), schema) if wants_schema else answer(len(calls))
     monkeypatch.setattr(Ollama, "check", lambda self: None)
     monkeypatch.setattr(Ollama, "chat_json", chat_json)
     store.create_job("j1", pid, MATCH_ID, "both", options={"team_review": True})

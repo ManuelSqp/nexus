@@ -112,7 +112,7 @@
     <div class="row flex-wrap m-b2" style="gap:6px 14px">
       <label class="choice m0"><input type="checkbox" name="variant" value="think"><span>Each with reasoning off and on</span></label>
       <label class="choice m0"><input type="checkbox" name="variant" value="playbook"><span>Each with and without the playbook</span></label></div>
-    <p class="hint m-b2">At most {{ runs_max }} runs (models × switches). This scores the <i>Findings first</i> way of coaching: the round-by-round coaching doesn't cite findings, so it can't be scored like this.</p>
+    <p class="hint m-b2">At most {{ runs_max }} runs (models × switches). This scores "Quick" (the checked issues). To compare "Complete" and "Quick" on the same matches, run <code>nexus eval --engine both</code> on the server.</p>
     <div class="row between gap2 flex-wrap"><span class="hint">{% if labelled %}Labelled matches: {{ labelled }}. Each model coaches all of them, one model after the other. A new model: pull it in Ollama first (ollama pull NAME), then it shows here. Reports being made at the same time are slower meanwhile.{% else %}Label some matches first (below): 15 to 20 give a reliable number.{% endif %}</span>
       <button class="btn primary" {{ 'disabled' if not labelled }}>Compare</button></div>
   </form>

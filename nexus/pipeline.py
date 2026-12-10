@@ -445,8 +445,8 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
         if llm.model.startswith("claude"):
             log(f"· Coaching with {llm.model} (Anthropic API, {cfg.ollama.parallel} parallel) ...")
         else:
-            log(f"· Coaching with {llm.model} (" + ("findings first, one call" if cfg.coach.engine == "findings"
-                                                    else f"{cfg.ollama.parallel} parallel") + ", "
+            log(f"· Coaching with {llm.model} (" + ("quick, one call" if cfg.coach.engine == "findings"
+                                                    else f"complete, {cfg.ollama.parallel} parallel") + ", "
                 f"reasoning {cfg.ollama.think or 'model default'}) ...")
 
     if llm is not None:                                      # 5.30: the team's playbook and/or the player's own
@@ -468,6 +468,8 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
     log(f"· Findings: {len(report.findings or [])} moments that likely cost rounds (checked against the match data)")
     if report.coaching is not None:
         c = report.coaching
+        if cfg.coach.engine != "findings":                   # "Complete": the extra call after the rounds
+            log("  ranked the findings")
         if c.get("error"):
             log(f"! The model failed on the findings ({c['error']}); the report shows the findings alone")
         else:

@@ -251,7 +251,9 @@ def test_engine_and_report(tmp_path, match, map_info, focus, sync):
     pb.write_text("principles: ['trade every entry']\nmaps:\n  Testmap:\n    defense: {setup: '2-1-2'}\n  Bind: {}\n")
     llm = FakeLLM()
     rep = run_coach(an, llm, mode="both", playbook_path=pb, notes_dir=notes, parallel=3, sync=sync)
-    assert len(llm.calls) == 9
+    # every round, the match review, and ("Complete") the findings coach last
+    assert len(llm.calls) == len(rep.rounds) + 2 == 10
+    assert "issues" in llm.calls[-1][2]["properties"] and rep.coaching is not None
     sys_prompt = llm.calls[0][0]
     assert "trade every entry" in sys_prompt and "2-1-2" in sys_prompt and "Bind" not in sys_prompt
     assert "style example note" in sys_prompt
