@@ -78,7 +78,7 @@ def check_vrfkit(path: str) -> str | None:
     try:
         r = subprocess.run([path], capture_output=True, text=True, timeout=20)
     except FileNotFoundError:
-        return f"vrfkit was not found ({path}). Install it (see the README, section Replay files) or set its path."
+        return f"vrfkit was not found ({path}). Install it (see docs/recordings-and-replays.md, section Replay files) or set its path."
     except (OSError, subprocess.TimeoutExpired) as e:
         # the details only go to the server log, never to the browser
         log_.warning("vrfkit %s can't be run: %s", path, e)

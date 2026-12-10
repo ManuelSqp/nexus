@@ -1,6 +1,6 @@
 """4.48: maps and agent models built from the game's files on the server (stats/mapmesh.py, stats/agentmesh.py).
 
-The exported files are copied to data/game/ (README › 3D maps from the game files). A background thread builds what's
+The exported files are copied to data/game/ (docs/recordings-and-replays.md › 3D maps from the game's files). A background thread builds what's
 missing or outdated, one map after the other, at startup and every 10 minutes (a map takes 15–60 s and a few hundred
 MB of memory; the agents take a few seconds together); `nexus build-game` does the same from the command line.
 A map is built again when its layout files change and when mapmesh.VERSION changes; 4.53: from the game's files

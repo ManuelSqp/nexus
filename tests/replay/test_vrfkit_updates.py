@@ -243,7 +243,7 @@ def test_overview_shows_the_update_state(app):
     (store.data_dir / "vrfkit_update.json").write_text(_json.dumps(
         {"checked": 1796741493, "result": "up to date", "commit": "868dcda75f0fe0213edfff2d356d4a22e99ad98e", "error": ""}))
     adm = c.get("/admin/overview").data.decode()
-    assert "not set up (README" not in adm and "up to date" in adm and "868dcda" in adm
+    assert "not set up (see" not in adm and "up to date" in adm and "868dcda" in adm
 
 
 def _kept(rd, mid, build, age):

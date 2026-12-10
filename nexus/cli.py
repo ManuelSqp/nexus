@@ -76,7 +76,7 @@ def cmd_build_game(cfg: Config, args) -> None:
     data = Path(args.data).resolve()
     b = GameBuilder(data, map_of_files(data))
     if not b.available():
-        raise SystemExit(f"No game files in {b.root}: copy the export there first (README › 3D maps from the game files).")
+        raise SystemExit(f"No game files in {b.root}: copy the export there first (docs/recordings-and-replays.md › 3D maps from the game's files).")
     t0 = time.time()
     b.build_all(force=args.force, only=args.map or "", say=print, agents=not args.no_agents)
     built = {k: v for k, v in b.status.items() if v != "missing"}

@@ -98,7 +98,7 @@ def test_arms_on_another_skeleton_are_skipped(tmp_path):
     assert "Breach (0%)" in lines[1] and "Jett's are shown instead" in lines[1]
     assert "first person: fp_rifle_idle: Carbine" in lines
     assert lines[-1] == "first person: no idle in the export for these, so they keep the hand-placed gun: Sheriff"
-    assert fp.summary({}) == ["first person: no first-person arms or idles in the export (README › First-person view)"]
+    assert fp.summary({}) == ["first person: no first-person arms or idles in the export (docs/recordings-and-replays.md › First-person view)"]
 
 
 def test_build_game_prints_it(tmp_path, capsys):
@@ -115,4 +115,4 @@ def test_texts_and_version():
     import nexus
     assert tuple(map(int, nexus.__version__.split("."))) >= (5, 29, 0)
     assert "## 5.29.0" in (ROOT / "CHANGELOG.md").read_text()
-    assert "FP_Core_Pistol_Idle" in (ROOT / "README.md").read_text()
+    assert "FP_Core_Pistol_Idle" in (ROOT / "docs" / "recordings-and-replays.md").read_text()   # the README links to docs/
