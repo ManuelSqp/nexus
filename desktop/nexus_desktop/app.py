@@ -69,14 +69,18 @@ def guess_medal_dir() -> str:
 
 
 def logo(size: int = 64):
-    """Nexus's diamond, drawn (no image files to ship)."""
+    """Nexus's logo, drawn (no image files to ship): the amber and coral diamond on a dark rounded square, the same
+    as the web app's icons in static/icons/."""
     from PIL import Image, ImageDraw
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    big = size * 4                               # draw large, then shrink: smooth edges
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    s = size
-    d.polygon([(s / 2, s * .06), (s * .94, s / 2), (s / 2, s * .94), (s * .06, s / 2)], fill=(45, 212, 191, 255))
-    d.polygon([(s / 2, s * .3), (s * .7, s / 2), (s / 2, s * .7), (s * .3, s / 2)], fill=(13, 20, 28, 255))
-    return img
+    s = big
+    d.rounded_rectangle((0, 0, s - 1, s - 1), radius=s * .18, fill=(18, 24, 34, 255))
+    a, b = s * .12, s * .88
+    d.polygon([(s / 2, a), (b, s / 2), (a, s / 2)], fill=(244, 183, 64, 255))
+    d.polygon([(a, s / 2), (b, s / 2), (s / 2, b)], fill=(239, 106, 91, 255))
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def origin(url) -> str:
