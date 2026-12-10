@@ -2,12 +2,11 @@
 # --ff-only, pip install -e ., a start check, and only then a restart. If something fails it goes back to the
 # version before. It waits while a coaching job runs. Started once a night by nexus-self-update.timer.
 #
-# Install (check User= and the paths, same as nexus.service):
-#   sudo cp deploy/nexus-self-update.service deploy/nexus-self-update.timer /etc/systemd/system/
-#   sudo systemctl daemon-reload
+# Install:  sudo deploy/install-services.sh nexus-self-update   (puts in your user and your Nexus folder)
+# User=nexus and /opt/nexus below are placeholders: installing by hand, change them to yours.
 #   sudo systemctl enable --now nexus-self-update.timer
 # Run it now:   sudo systemctl start nexus-self-update   (then: journalctl -u nexus-self-update -n 20)
-# Only check:   /home/sysadmin/valcoach-v2/.venv/bin/nexus self-update --dry-run --data /home/sysadmin/valcoach-v2/data
+# Only check:   .venv/bin/nexus self-update --dry-run --data data   (in the Nexus folder)
 
 [Unit]
 Description=Nexus - update to the newest release
@@ -16,12 +15,12 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-User=sysadmin
-Group=sysadmin
-WorkingDirectory=/home/sysadmin/valcoach-v2
-ExecStart=/home/sysadmin/valcoach-v2/.venv/bin/nexus self-update --data /home/sysadmin/valcoach-v2/data
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/nexus
+ExecStart=/opt/nexus/.venv/bin/nexus self-update --data /opt/nexus/data
 # Restart only after a successful update (the "+" runs this one line as root, for systemctl). nexus-worker only if
 # it is running (try-restart), so this works with or without a separate worker.
-ExecStartPost=+/bin/sh -c 'f=/home/sysadmin/valcoach-v2/data/.restart-needed; if [ -f "$f" ]; then rm -f "$f"; systemctl try-restart nexus-worker; systemctl restart nexus; fi'
+ExecStartPost=+/bin/sh -c 'f=/opt/nexus/data/.restart-needed; if [ -f "$f" ]; then rm -f "$f"; systemctl try-restart nexus-worker; systemctl restart nexus; fi'
 Nice=10
 TimeoutStartSec=40min

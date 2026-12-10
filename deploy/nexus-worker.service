@@ -1,10 +1,8 @@
 # 5.10: coaching jobs and scheduled work in their own process, so restarting the site never kills a coaching run.
 #
-# Install (check User= and the paths, the same as nexus.service):
-#   sudo cp deploy/nexus-worker.service /etc/systemd/system/nexus-worker.service
-#   sudo nano /etc/systemd/system/nexus-worker.service
+# Install:  sudo deploy/install-services.sh nexus-worker   (puts in your user and your Nexus folder)
+# User=nexus and /opt/nexus below are placeholders: installing by hand, change them to yours.
 #   sudo systemctl edit nexus        # add the two lines:  [Service]  and  Environment=NEXUS_WORKER=external
-#   sudo systemctl daemon-reload
 #   sudo systemctl enable --now nexus-worker
 #   sudo systemctl restart nexus
 # Logs:     journalctl -u nexus-worker -f
@@ -18,10 +16,10 @@ After=network-online.target ollama.service
 
 [Service]
 Type=simple
-User=sysadmin
-Group=sysadmin
-WorkingDirectory=/home/sysadmin/valcoach-v2
-ExecStart=/home/sysadmin/valcoach-v2/.venv/bin/nexus worker --data /home/sysadmin/valcoach-v2/data
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/nexus
+ExecStart=/opt/nexus/.venv/bin/nexus worker --data /opt/nexus/data
 Environment=PYTHONUNBUFFERED=1
 Restart=on-failure
 RestartSec=5
@@ -33,7 +31,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/home/sysadmin/valcoach-v2/data
+ReadWritePaths=/opt/nexus/data
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

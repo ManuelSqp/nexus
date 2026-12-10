@@ -31,7 +31,7 @@ from .security import note_login, record, required
 from .uploads import CHUNK_BYTES, UploadError
 
 DEVICE_NAME_MAX = 60
-APP_DOWNLOAD = "https://github.com/ManuelSqp/valcoach/releases/latest"
+APP_DOWNLOAD = "https://github.com/ManuelSqp/nexus/releases/latest"
 MAX_KOVAAKS_FILES = 200
 MAX_KOVAAKS_BYTES = 8 * 1024 ** 2
 _lock = threading.Lock()

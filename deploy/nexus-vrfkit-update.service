@@ -1,12 +1,11 @@
 # Updates vrfkit (the replay-file reader) when there's a new version: builds it, tests it on a kept replay and
 # only then replaces the old one (kept as vrfkit.prev). Started every 3 hours by nexus-vrfkit-update.timer.
 #
-# Install (check User= and the paths, same as nexus.service):
-#   sudo cp deploy/nexus-vrfkit-update.service deploy/nexus-vrfkit-update.timer /etc/systemd/system/
-#   sudo systemctl daemon-reload
+# Install:  sudo deploy/install-services.sh nexus-vrfkit-update   (puts in your user and your Nexus folder)
+# User=nexus and /opt/nexus below are placeholders: installing by hand, change them to yours.
 #   sudo systemctl enable --now nexus-vrfkit-update.timer
 # Run it now:   sudo systemctl start nexus-vrfkit-update   (then: journalctl -u nexus-vrfkit-update -n 20)
-# Go back:      /home/sysadmin/valcoach-v2/.venv/bin/nexus vrfkit-update --rollback --data /home/sysadmin/valcoach-v2/data
+# Go back:      .venv/bin/nexus vrfkit-update --rollback --data data   (in the Nexus folder)
 
 [Unit]
 Description=Nexus - update vrfkit (replay files)
@@ -15,11 +14,11 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-User=sysadmin
-Group=sysadmin
-WorkingDirectory=/home/sysadmin/valcoach-v2
-Environment=PATH=/home/sysadmin/.cargo/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/home/sysadmin/valcoach-v2/.venv/bin/nexus vrfkit-update --data /home/sysadmin/valcoach-v2/data
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/nexus
+Environment=PATH=%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/nexus/.venv/bin/nexus vrfkit-update --data /opt/nexus/data
 # a build uses a lot of CPU for a few minutes: let the web app go first
 Nice=15
 IOSchedulingClass=idle

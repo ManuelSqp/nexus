@@ -77,30 +77,32 @@ fetched from public addresses, never from the server itself or your LAN.
 **Option A: systemd** (simplest, uses your existing `.venv`)
 
 ```bash
-sudo cp deploy/nexus.service /etc/systemd/system/
-sudo nano /etc/systemd/system/nexus.service    # check User= and paths
-sudo systemctl daemon-reload
+sudo deploy/install-services.sh nexus         # in the Nexus folder: puts in your user and this folder
 sudo systemctl enable --now nexus
-journalctl -u nexus -f                         # logs
+journalctl -u nexus -f                        # logs
 ```
+
+The files in `deploy/` use `User=nexus` and `/opt/nexus` as placeholders; `install-services.sh` replaces them with
+the user who ran `sudo` and the folder Nexus is in (`NEXUS_USER=...` / `NEXUS_DIR=...` to pick others). Copying a
+file by hand instead, change `User=`, `Group=` and every `/opt/nexus` yourself. Running it again overwrites the
+installed file, so put your own changes in `sudo systemctl edit nexus` (they survive), not in the file.
 
 After an update: `git pull`, `pip install -e .` in the venv, then `sudo systemctl restart nexus`.
 
 **Updating by itself** (optional): `deploy/nexus-self-update.service` and `.timer` check once a night for a new
 release (a `vX.Y.Z` tag, never plain main commits). A newer one is installed like by hand, with a backup first, a
 start check after `pip install -e .`, and a restart only if that worked; if anything fails it goes back to the
-version before. It waits while a coaching job runs and doesn't touch a repo with local changes. Install as described
-at the top of the service file; the result shows on *Admin › Server*. Check by hand: `nexus self-update --dry-run`.
+version before. It waits while a coaching job runs and doesn't touch a repo with local changes. Install with
+`sudo deploy/install-services.sh nexus-self-update` and `sudo systemctl enable --now nexus-self-update.timer`; the
+result shows on *Admin › Server*. Check by hand: `nexus self-update --dry-run`.
 
 **Coaching jobs in their own process (optional, 5.10).** Normally the web app also runs the coaching jobs and the
 scheduled work, so restarting it stops a coaching run in the middle. With a second service, `nexus worker` runs them
 instead and a restart of the site doesn't touch them:
 
 ```bash
-sudo cp deploy/nexus-worker.service /etc/systemd/system/
-sudo nano /etc/systemd/system/nexus-worker.service    # User= and paths, like nexus.service
+sudo deploy/install-services.sh nexus-worker
 sudo systemctl edit nexus                             # add: [Service] and Environment=NEXUS_WORKER=external
-sudo systemctl daemon-reload
 sudo systemctl enable --now nexus-worker
 sudo systemctl restart nexus
 ```
@@ -123,8 +125,8 @@ Notifications › Server problems*).
 source .venv/bin/activate
 pip uninstall -y valcoach && pip install -e .     # the command is now `nexus`
 sudo systemctl disable --now valcoach
-sudo cp deploy/nexus.service /etc/systemd/system/  # take over User=, paths and ReadWritePaths= from valcoach.service
-sudo systemctl daemon-reload && sudo systemctl enable --now nexus
+sudo deploy/install-services.sh nexus           # then add any extra ReadWritePaths= from valcoach.service
+sudo systemctl enable --now nexus
 ```
 
 `data/valcoach.db` becomes `data/nexus.db` by itself at the first start, old backups still count, and

@@ -74,8 +74,7 @@ the jump buttons.
   build or test changes nothing. The result shows on the *Server* page and the *Replay files* page.
 
   ```bash
-  sudo cp deploy/nexus-vrfkit-update.service deploy/nexus-vrfkit-update.timer /etc/systemd/system/
-  sudo systemctl daemon-reload
+  sudo deploy/install-services.sh nexus-vrfkit-update   # puts in your user and folder, with the timer
   sudo systemctl enable --now nexus-vrfkit-update.timer
   sudo systemctl start nexus-vrfkit-update            # once now; then: journalctl -u nexus-vrfkit-update -n 20
   ```
@@ -122,7 +121,7 @@ Nexus doesn't ship any of the game's files. You export them yourself on a PC wit
    layouts itself). It stays in the data folder, which is never in git.
 4. Build once from the command line (a minute or less per map), then restart:
    ```
-   nexus build-game --data /home/sysadmin/valcoach-v2/data
+   nexus build-game --data data                 # in the Nexus folder, with the venv active
    sudo systemctl restart nexus
    ```
    Without the command the web app builds them in the background on its own (`data/maps3d/*.game.*`,

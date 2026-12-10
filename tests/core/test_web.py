@@ -410,8 +410,8 @@ def test_paths_follow_moved_data_folder(tmp_path):
     (s.data_dir / "reports" / "job1" / "r.html").write_text("<html>")
     (s.data_dir / "uploads" / "3").mkdir(parents=True)
     (s.data_dir / "uploads" / "3" / "x.mp4").write_bytes(b"0")
-    assert s.resolve("/home/sysadmin/valcoach-v2/data/reports/job1/r.html") == s.data_dir / "reports/job1/r.html"
-    assert s.resolve("/home/sysadmin/valcoach-v2/data/uploads/3/x.mp4") == s.data_dir / "uploads/3/x.mp4"
+    assert s.resolve("/opt/nexus/data/reports/job1/r.html") == s.data_dir / "reports/job1/r.html"
+    assert s.resolve("/opt/nexus/data/uploads/3/x.mp4") == s.data_dir / "uploads/3/x.mp4"
     assert s.resolve("/nope/recordings/a.mp4") is None and s.resolve("") is None
 
 
