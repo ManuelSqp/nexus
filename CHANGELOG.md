@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Self-update only installs real releases**: a version tag counts only when its commit is on `main` (the release workflow tags merged main commits). A tag pushed on any other branch is skipped and named on *Admin › Server*, never installed. `NEXUS_UPDATE_BRANCH` picks another branch.
+
 - **The core stays the core**: a test now fails when `timeline.py`, `analysis/` or `coach/` import from a module (stats, web, Discord). Ask the coach and the weekly letter did, so they moved from `coach/` to `assist/`; nothing changes in the app.
 - **License: AGPL-3.0-or-later.** Nexus now has a license (`LICENSE`): anyone may use, change and host it, and whoever runs a changed version for others has to offer them its source. *Help › Source code* links to the code of the running version (a fork sets `NEXUS_SOURCE_URL`).
 - **Files can't be left half-written anymore**: the files Nexus keeps in `data/` outside the database (your 👍/👎 votes, round notes, sync offsets, reports, records, caches and about 30 more) are now written in one step: the new version goes into a temporary file first and only a finished file replaces the old one. A crash, a full disk or two writes at once used to be able to leave such a file empty or cut off; now the old version stays until the new one is complete. Nothing changes in how Nexus looks or works.

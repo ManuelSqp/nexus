@@ -110,3 +110,18 @@ def test_overview_shows_it(app):
     su._save(app.extensions["nexus"]["store"].data_dir, {"checked": 1796800000, "result": "up to date", "latest": "v5.93.0"})
     page = c.get("/admin/overview").data.decode()
     assert "up to date" in page and "v5.93.0" in page
+
+
+def test_only_tags_on_main_are_installed(repos):
+    """A tag on a side branch (not made by the release workflow) is skipped, never installed."""
+    origin, server, data, calls = repos
+    git(origin, "switch", "-q", "-c", "evil")
+    release(origin, "9.9.9")
+    git(origin, "switch", "-q", "main")
+    st = su.run(server, data, "5.92.0")
+    assert st["result"] == "up to date (v9.9.9 not on main: skipped)" and st["skipped"] == ["v9.9.9"] and not calls
+    assert (server / "v.txt").read_text() == "5.92.0"
+    release(origin, "5.93.0")                                # a real release on main still goes in
+    st = su.run(server, data, "5.92.0")
+    assert st["result"] == "updated to v5.93.0" and st["skipped"] == ["v9.9.9"]
+    assert (server / "v.txt").read_text() == "5.93.0"
