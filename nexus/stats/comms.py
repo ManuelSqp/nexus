@@ -210,7 +210,7 @@ QUIET_RATIO = 0.6              # words per tight round under this share of his u
 
 
 def speaker_of(filename: str) -> str:
-    """"1-adv1ce.flac", "craig-AbC12-2-Mate_0.ogg", "3 Rico#1234.flac" -> "adv1ce", "Mate", "Rico"."""
+    """"1-Jett.flac", "craig-AbC12-2-Mate_0.ogg", "3 Rico#1234.flac" -> "Jett", "Mate", "Rico"."""
     import os
     stem = os.path.splitext(os.path.basename(str(filename).replace("\\", "/")))[0]
     parts = [x for x in re.split(r"[-\s]+", stem) if x]

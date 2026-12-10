@@ -3,7 +3,7 @@
 ## Set up
 
 ```bash
-git clone https://github.com/ManuelSqp/nexus.git && cd valcoach
+git clone https://github.com/ManuelSqp/nexus.git && cd nexus
 python3 -m venv .venv && source .venv/bin/activate     # Python 3.11 or newer
 pip install -e ".[dev]"
 pre-commit install                                      # ruff runs before every commit

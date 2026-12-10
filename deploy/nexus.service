@@ -1,9 +1,7 @@
 # systemd service for Nexus (no Docker).
 #
-# Install:
-#   sudo cp deploy/nexus.service /etc/systemd/system/nexus.service
-#   sudo nano /etc/systemd/system/nexus.service   # check User= and the paths below
-#   sudo systemctl daemon-reload
+# Install:  sudo deploy/install-services.sh nexus   (puts in your user and your Nexus folder)
+# User=nexus and /opt/nexus below are placeholders: installing by hand, change them to yours.
 #   sudo systemctl enable --now nexus
 # Logs:     journalctl -u nexus -f
 # Restart:  sudo systemctl restart nexus   (after an update or a "workers" change)
@@ -15,10 +13,10 @@ After=network-online.target ollama.service
 
 [Service]
 Type=simple
-User=sysadmin
-Group=sysadmin
-WorkingDirectory=/home/sysadmin/valcoach-v2
-ExecStart=/home/sysadmin/valcoach-v2/.venv/bin/nexus web --host 0.0.0.0 --port 10070 --data /home/sysadmin/valcoach-v2/data
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/nexus
+ExecStart=/opt/nexus/.venv/bin/nexus web --host 0.0.0.0 --port 10070 --data /opt/nexus/data
 Environment=PYTHONUNBUFFERED=1
 Restart=on-failure
 RestartSec=5
@@ -28,7 +26,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/home/sysadmin/valcoach-v2/data
+ReadWritePaths=/opt/nexus/data
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

@@ -19,7 +19,7 @@ import requests
 
 from . import __version__
 
-REPO = os.environ.get("NEXUS_REPO") or os.environ.get("VALCOACH_COMPANION_REPO") or "ManuelSqp/valcoach"
+REPO = os.environ.get("NEXUS_REPO") or os.environ.get("VALCOACH_COMPANION_REPO") or "ManuelSqp/nexus"
 API = "https://api.github.com/repos/{repo}/releases?per_page=30"
 TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 ASSET = "nexus-setup.exe"

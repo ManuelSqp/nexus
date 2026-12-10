@@ -2,12 +2,13 @@
 local changes are never overwritten), installs it into the server's Python and restarts the service; Roll back goes
 to the version before the last update the same way.
 
-The restart needs one line in sudoers (sudo visudo -f /etc/sudoers.d/nexus), for the user the service runs as:
-    sysadmin ALL=(root) NOPASSWD: /usr/bin/systemctl restart nexus
+The restart needs one line in sudoers (sudo visudo -f /etc/sudoers.d/nexus), for the user the service runs as (the page shows it with the right user name):
+    <user> ALL=(root) NOPASSWD: /usr/bin/systemctl restart nexus
 Without it the update is installed and Nexus says to restart it by hand. Every command is fixed (no input from the
 page goes into one)."""
 from __future__ import annotations
 
+import getpass
 import subprocess
 import sys
 import threading
@@ -19,7 +20,16 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 from .. import __version__
 
 ROOT = Path(__file__).resolve().parents[2]
-SUDOERS = "sysadmin ALL=(root) NOPASSWD: /usr/bin/systemctl restart nexus"
+SUDOERS = "{user} ALL=(root) NOPASSWD: /usr/bin/systemctl restart nexus"
+
+
+def sudoers() -> str:
+    """The sudoers line for the user this server runs as."""
+    try:
+        user = getpass.getuser()
+    except (OSError, KeyError):                 # no name for this uid (some containers)
+        user = "<user>"
+    return SUDOERS.format(user=user)
 RESTART = ["sudo", "-n", "systemctl", "restart", "nexus"]
 _busy = threading.Lock()
 
@@ -122,5 +132,5 @@ def register(app, store) -> None:
                 flash("Updating: this page shows how it goes." if act == "update" else "Rolling back.", "ok")
             return redirect(url_for("settings_update"))
         return render_template("settings_update.html", version=__version__, commit=head(), log=store.get("update_log") or "",
-                               prev=store.get("update_prev") or "", sudoers=SUDOERS, git=(ROOT / ".git").exists(),
+                               prev=store.get("update_prev") or "", sudoers=sudoers(), git=(ROOT / ".git").exists(),
                                busy=_busy.locked())

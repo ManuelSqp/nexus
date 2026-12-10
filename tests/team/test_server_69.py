@@ -139,7 +139,7 @@ def test_update_page(app, monkeypatch):
     a = setup_admin(app)
     import nexus.web.selfupdate as su
     page = a.get("/settings/update").data.decode()
-    assert "Update Nexus" in page and su.SUDOERS in page
+    assert "Update Nexus" in page and su.sudoers() in page
     ran = []
     monkeypatch.setattr(su, "run", lambda args, log, timeout=600: ran.append(args) or log("ok") or True)
     heads = iter(["aaa", "bbb", "bbb", "bbb"])

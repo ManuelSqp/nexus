@@ -8,6 +8,7 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Install on any server**: the systemd files in `deploy/` no longer carry one server's user and folders; they use `User=nexus` and `/opt/nexus` as placeholders, and `sudo deploy/install-services.sh nexus` (or `nexus-worker`, `nexus-self-update`, `nexus-vrfkit-update`) installs them with your user and your Nexus folder filled in, timers included. The sudoers line on *Settings › Update* shows the user your server runs as. Links to the desktop app point to the repo's current name.
 - **"What cost rounds" uses more of what it gets**: on matches with a replay file the coach may now talk about the utility findings it is given (it was told to ignore utility, even when there was a utility finding); your 👍/👎 on earlier report lines now shape these issues too, not only the round texts; and an issue the model wrote without a valid finding behind it gets one more try with the list of valid ids instead of being dropped straight away (the report still drops it if it can't be backed). `nexus eval` is unchanged: it scores without your votes.
 
 ## 5.94.1

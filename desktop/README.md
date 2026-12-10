@@ -26,7 +26,7 @@ updates.
 
 ## Install
 
-1. Download `nexus-setup.exe` from the newest [release](https://github.com/ManuelSqp/valcoach/releases)
+1. Download `nexus-setup.exe` from the newest [release](https://github.com/ManuelSqp/nexus/releases)
    and run it. Windows may warn that the installer is unknown (it isn't signed): *More info › Run anyway*.
    It installs for your Windows user only (no admin rights) into `%LOCALAPPDATA%\Programs\Nexus`,
    with a Start menu entry; the downloaded installer can be deleted right after. Uninstall it under
