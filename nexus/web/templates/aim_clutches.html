@@ -47,7 +47,7 @@
       {% if can_edit and c.playable %}
       <form method="post" action="{{ url_for('aim_clutch_play', pid=p.id, mid=c.mid, rnd=c.round) }}">
         <select name="skill" aria-label="They shoot back"><option value="none">They don't shoot</option><option value="silver">Silver</option><option value="gold" selected>Gold</option><option value="diamond">Diamond</option><option value="immortal">Immortal</option></select>
-        <button class="btn sm primary">Play it</button>
+        <button class="btn sm">Play it</button>
       </form>
       {% elif not c.playable %}<span class="small muted">No 3D view of this map yet</span>{% endif %}
     </div>

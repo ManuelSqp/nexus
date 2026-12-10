@@ -30,7 +30,7 @@
   {% for c in checks.for_me %}<form method="post" action="{{ url_for('lineup_check', tid=t.id, lid=c.lid) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0">
     <input type="hidden" name="id" value="{{ c.id }}"><span><b>{{ c['map'] }}: {{ c.title }}</b> <span class="muted small">from {{ c.from_name }}</span></span>
     <input type="text" name="note" maxlength="200" placeholder="What's off? (optional)" aria-label="Note">
-    <button class="btn sm primary" name="act" value="works">It works</button><button class="btn sm" name="act" value="broken">It doesn't</button></form>{% endfor %}
+    <button class="btn sm" name="act" value="works">It works</button><button class="btn sm" name="act" value="broken">It doesn't</button></form>{% endfor %}
   <p class="small muted" style="margin:4px 0 0">Try it in a custom game, then say how it went.</p></section>
 {% endif %}
 <div class="lgrid">

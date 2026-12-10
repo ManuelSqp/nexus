@@ -11,8 +11,8 @@
 .wr .k{font-size:13px;opacity:.85;text-transform:uppercase;letter-spacing:.08em}.wr .v{font-size:46px;font-weight:800;line-height:1.05}.wr .s{font-size:14px;opacity:.9}
 .wr .c.big{grid-column:1/-1;min-height:200px}.wr .c.big .v{font-size:64px}
 </style>
-<div class="row between wrap" style="gap:8px;margin-bottom:12px"><h1 style="margin:0">{{ p.name }}: Wrapped {{ w.year if w else '' }}</h1>
-  <div class="subtabs" style="margin:0">{% for y in yrs %}<a class="{{ 'on' if w and y == w.year }}" href="{{ url_for('wrapped', pid=p.id, year=y) }}">{{ y }}</a>{% endfor %}</div></div>
+<div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('stats', pid=p.id) }}">{{ p.name }}</a></div><h1>Wrapped {{ w.year if w else '' }}</h1></div>
+  <div class="subtabs m0">{% for y in yrs %}<a class="{{ 'on' if w and y == w.year }}" href="{{ url_for('wrapped', pid=p.id, year=y) }}">{{ y }}</a>{% endfor %}</div></div>
 {% if not w %}<section class="card"><p class="muted">Not enough games yet: Wrapped needs at least 5 games in a year.</p></section>{% else %}
 <div class="wr">
   <div class="c big"><span class="k">Your year</span><span class="v">{{ w.games }} games</span><span class="s">{{ w.wins }} won ({{ w.win_pct }}%) · about {{ w.hours }} hours in matches</span></div>

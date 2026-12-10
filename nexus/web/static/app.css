@@ -7,7 +7,8 @@
   --accent:#f4b740;--accent-ink:#1b1305;--accent-soft:rgba(244,183,64,.13);
   --win:#36c7a6;--win-soft:rgba(54,199,166,.13);--red:#ef6a5b;--red-soft:rgba(239,106,91,.13);--amber:#f4b740;--blue:#6aa8f7;
   --ink:#0b1017;--btn:#212b3a;--logtext:#b8c2d1;--on-accent:#1b1305;--navbg:#0e131b;
-  --radius:12px;--radius-sm:8px;--shadow:none;--focus:0 0 0 3px rgba(244,183,64,.45);
+  --radius:12px;--radius-sm:8px;--shadow:none;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--focus:0 0 0 3px rgba(244,183,64,.45);
   --font:"Archivo",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--font-head:var(--font);--font-num:var(--font);
   color-scheme:dark;
 }
@@ -96,7 +97,8 @@ h3{font-size:15px;font-weight:700;margin:0 0 8px}
 .sub{color:var(--muted)}
 p.sub{margin:0 0 22px;max-width:76ch}
 .muted{color:var(--muted)}.small{font-size:13px}.faint{color:var(--faint)}
-.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 22px}
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;margin:0 0 var(--s5)}
+.pagehead h1 .muted{font-weight:400}.pagehead h1 .wl{font-size:14px;vertical-align:middle}
 .pagehead .crumbs{font-size:13px;color:var(--muted);margin-bottom:4px}.pagehead .crumbs a{color:var(--muted)}
 .pagehead .ctx{color:var(--muted);font-size:14px}
 .pagehead .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -448,7 +450,7 @@ body.hc :focus-visible{outline:3px solid #ffd400!important;outline-offset:2px}
 .help-link:hover{background:var(--panel3)}.help-link svg{width:16px;height:16px;flex:none}.help-link .small{margin-left:auto}
 .side-bottom .badge.newdot-b{margin-left:auto;display:inline-flex;align-items:center;gap:4px}.newdot-b .newdot{position:static}
 .side-bottom .online-wrap{margin:2px 0 0}.side-bottom .online-pop{top:auto;bottom:calc(100% + 4px)}
-.side-bottom .admin.ngroup{margin:0}
+.side-bottom .admin.ngroup{margin:0}.side-bottom .ngroup:not([data-here])>.sg-head{color:var(--muted)}
 @media(min-width:901px){
   .nav-top .fb-box{position:relative}
   .nav-top .fb-box .fb-title{display:block}
@@ -456,3 +458,27 @@ body.hc :focus-visible{outline:3px solid #ffd400!important;outline-offset:2px}
     background:linear-gradient(var(--side),var(--side)),var(--bg);border:1px solid var(--line2);border-radius:var(--radius-sm);
     box-shadow:0 18px 44px rgba(0,0,0,.45)}
 }
+
+/* ---------------------------------------------------------------- spacing scale and utilities
+   Every gap in Nexus is one of six steps: 4, 8, 12, 16, 24, 32 px (--s1 … --s6). Templates use these classes
+   instead of style="…", so pages share one rhythm and a skin can change it in one place. Utilities win over
+   component rules (!important), the way the inline styles they replace did. */
+.m0{margin:0!important}.mt0{margin-top:0!important}.mb0{margin-bottom:0!important}
+.mt1{margin-top:var(--s1)!important}.mt2{margin-top:var(--s2)!important}.mt3{margin-top:var(--s3)!important}
+.mt4{margin-top:var(--s4)!important}.mt5{margin-top:var(--s5)!important}.mt6{margin-top:var(--s6)!important}
+.mb1{margin-bottom:var(--s1)!important}.mb2{margin-bottom:var(--s2)!important}.mb3{margin-bottom:var(--s3)!important}
+.mb4{margin-bottom:var(--s4)!important}.mb5{margin-bottom:var(--s5)!important}.mb6{margin-bottom:var(--s6)!important}
+.mt-n1{margin-top:calc(-1 * var(--s1))!important}.mt-n2{margin-top:calc(-1 * var(--s2))!important}
+.ml-auto{margin-left:auto!important}.mx-auto{margin-left:auto!important;margin-right:auto!important}
+.gap1{gap:var(--s1)!important}.gap2{gap:var(--s2)!important}.gap3{gap:var(--s3)!important}
+.gap4{gap:var(--s4)!important}.gap5{gap:var(--s5)!important}.gap6{gap:var(--s6)!important}
+.ta-c{text-align:center!important}.ta-l{text-align:left!important}.ta-r{text-align:right!important}
+.w-auto{width:auto!important}.w-full{width:100%!important}.grow{flex:1!important}.nowrap{white-space:nowrap!important}
+.d-inline{display:inline!important}.d-block{display:block!important}.d-flex{display:flex!important}
+.col{display:flex!important;flex-direction:column!important}.ai-start{align-items:start!important}.ai-center{align-items:center!important}
+.jc-center{justify-content:center!important}.flex-wrap{flex-wrap:wrap!important}
+.c-win{color:var(--win)!important}.c-red{color:var(--red)!important}.c-amber{color:var(--amber)!important}
+.c-muted{color:var(--muted)!important}.c-accent{color:var(--accent)!important}
+.fw4{font-weight:400!important}.fw5{font-weight:500!important}.fw6{font-weight:600!important}.fw7{font-weight:700!important}
+.fs-sm{font-size:13px!important}.fs-md{font-size:15px!important}
+.narrow{max-width:820px}.measure{max-width:80ch}

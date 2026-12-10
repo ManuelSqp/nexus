@@ -34,9 +34,9 @@
 {% block content %}
 {% include "_premier_nav.html" %}
 {% if status and status.status in ('queued', 'running') %}<div class="card statusbox" data-key="scout:{{ t.id }}" data-state="{{ status.status }}"><span class="pill running">scouting</span> <span class="small muted">{{ status.log[-1] if status.log else '' }}</span></div>{% endif %}
-<div class="row between" style="margin-bottom:12px">
-  <div><h1 style="margin:0">{{ s.name }} <span class="muted" style="font-weight:400">#{{ s.tag }}</span></h1>
-    <div class="muted small">{% if s.place %}#{{ s.place }} · {% endif %}{% if s.wins is not none %}{{ s.wins }}–{{ s.losses }} · {% endif %}{% if s.points is not none %}{{ s.points }} points · {% endif %}scouted from {{ s.matches }} Premier match{{ 'es' if s.matches != 1 }}{% if s.scouted_at %}, {{ s.scouted_at|epoch }}{% endif %}</div></div>
+<div class="pagehead">
+  <div><h1>{{ s.name }} <span class="muted">#{{ s.tag }}</span></h1>
+    <div class="ctx">{% if s.place %}#{{ s.place }} · {% endif %}{% if s.wins is not none %}{{ s.wins }}–{{ s.losses }} · {% endif %}{% if s.points is not none %}{{ s.points }} points · {% endif %}scouted from {{ s.matches }} Premier match{{ 'es' if s.matches != 1 }}{% if s.scouted_at %}, {{ s.scouted_at|epoch }}{% endif %}</div></div>
   <form method="post" action="{{ url_for('team_scout', tid=t.id) }}"><input type="hidden" name="id" value="{{ s.id }}"><button class="btn sm ghost">Scout again</button></form>
 </div>
 
