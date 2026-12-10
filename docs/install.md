@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-git clone https://github.com/ManuelSqp/valcoach.git && cd valcoach
+git clone https://github.com/ManuelSqp/nexus.git && cd nexus
 python3 -m venv .venv          # Python 3.11 or newer
 source .venv/bin/activate
 pip install -e ".[dev]"
