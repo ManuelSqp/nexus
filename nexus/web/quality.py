@@ -113,6 +113,9 @@ def evaluate(store, use_llm: bool = False, model: str = "", log=print, stop=None
                                     team_playbook_path=cfg.path(cfg.coach.team_playbook) if pb and cfg.coach.team_playbook else None,
                                     parallel=cfg.ollama.parallel, engine="rounds")
                     claims = q.claims_of_rounds({"rounds": rep.rounds, "match_review": rep.match_review})
+                    if rep.coaching:            # "Complete" starts with the checked issues too: score the whole report
+                        coaching = rep.coaching
+                        claims += q.claims_of_findings(rep.coaching, found)
                 else:
                     coaching = coach(llm, found, f"{me.riot_id} ({me.agent})", cfg.coach.language, score,
                                      "" if opts.get("pb") == "0" else playbook_for(cfg, match.map_name))

@@ -265,6 +265,7 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         from ..analysis import findings as fnd
         found = fnd.with_history(Path(notes_dir) / "findings_history.json", m.match_id, m.map_name, found)
     me = m.players[an.focus_puuid]
+    score = f"{m.team_rounds_won.get(an.team, 0)}-{m.team_rounds_won.get(m.other_team(an.team), 0)}"
     team_label = f"team {an.team} on {m.map_name}"
     who = prompts.who(mode, f"{me.riot_id} ({me.agent})", team_label)
     playbook = load_playbooks(playbook_path, team_playbook_path, m.map_name)      # 5.30: the team's, then his own
@@ -311,7 +312,6 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
     if engine == "findings":                      # 5.11: one call, every claim checked against the findings
         if llm is not None:
             from .findings_coach import coach as findings_coach
-            score = f"{m.team_rounds_won.get(an.team, 0)}-{m.team_rounds_won.get(m.other_team(an.team), 0)}"
             coaching = findings_coach(llm, found, who, language, score, playbook)
             if progress:
                 progress(len(inputs), len(inputs))
@@ -353,6 +353,10 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
                 user, mschema)
         except Exception as e:
             match_review = {"error": str(e)}
+        # "Complete" starts with "What cost rounds" too: one more call, every issue checked against the findings
+        if found:
+            from .findings_coach import coach as findings_coach
+            coaching = findings_coach(llm, found, who, language, score, playbook)
 
     # ---- assemble -----------------------------------------------------
     rounds_out = []
@@ -390,7 +394,7 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
     meta = {
         "match_id": m.match_id, "map": m.map_name, "queue": m.queue, "started_at": m.started_at,
         "player": me.riot_id, "agent": me.agent, "team": an.team,
-        "score": f"{m.team_rounds_won.get(an.team, 0)}-{m.team_rounds_won.get(m.other_team(an.team), 0)}",
+        "score": score,
         "mode": mode, "model": llm.model if llm else None, "valcoach_version": __version__,
         "engine": engine,
         "positions": an.positions or None,          # "replay" (replay file), "vod" (VOD minimap) or None
