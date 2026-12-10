@@ -7,6 +7,8 @@ name = "nexus"
 version = "5.94.1"
 description = "Local Valorant coach: HenrikDev match data + replay files + VOD sync + minimap parsing + Ollama coaching, with a web app"
 requires-python = ">=3.11"
+license = {text = "AGPL-3.0-or-later"}
+classifiers = ["License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)"]
 dependencies = [
   "requests>=2.32.4",               # 5.39: past the known fixed issues
   "numpy>=1.26",

@@ -71,6 +71,10 @@ from .security import note_login, public_origin, record as security_log, registe
 from .models import choices as model_choices, last_choice, picked as picked_model
 from .. import atomic
 
+# AGPL-3.0 section 13: everyone using this server can get the source of the version it runs. A changed version
+# (a fork) sets NEXUS_SOURCE_URL to where its code is.
+SOURCE_URL = os.environ.get("NEXUS_SOURCE_URL") or f"https://github.com/ManuelSqp/nexus/tree/v{__version__}"
+
 # one-click tags on the notes page (they add the words to the note; your own sentence is still the best part)
 NOTE_TAGS = ["died alone", "not traded", "late rotate", "over-rotated", "peeked too early", "util too early",
              "util too late", "dry peek on entry", "crosshair too low", "lost the 1v1", "good call", "bad call",
@@ -365,6 +369,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             "signup_enabled": signup_enabled(),
             "min_password": MIN_PASSWORD,
             "app_version": __version__,
+            "source_url": SOURCE_URL,
             "ui": user.ui if user else ui_prefs({}),
             "lang": getattr(g, "lang", i18n.DEFAULT),
             "langs": i18n.LANGS,

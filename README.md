@@ -62,3 +62,10 @@ and coach a match. Docker, running it as a service, and which model to pick: [In
 | [Nexus for Windows](desktop/README.md) | The desktop app: uploads from Medal, replay files and game settings |
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Rules for changes](AGENTS.md)
+
+## License
+
+Nexus is free software under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later).
+You may use, change and host it. If you run a changed version for other people over a network, you have to offer
+them its source code too (section 13); set `NEXUS_SOURCE_URL` to where your version is, and *Help › Source code*
+links there. The game's files, your `data/` folder and `config.toml` are not part of Nexus and never go into the repo.
