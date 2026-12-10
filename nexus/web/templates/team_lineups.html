@@ -2,45 +2,27 @@
 {% block title %}Lineups · {{ t.name }} · Nexus{% endblock %}
 {% macro ai(agent, size=22) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% block head %}
-<style>
-.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
-.maptabs .n{font-size:11px;font-weight:650;background:var(--line);color:var(--muted);border-radius:99px;padding:0 6px;margin-left:6px}
-.lgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
-@media(max-width:900px){.lgrid{grid-template-columns:1fr}}
-.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.agroup h3{display:flex;gap:8px;align-items:center;margin:14px 0 8px;font-size:16px}
-.lcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.lc{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
-.lc .th{display:block;aspect-ratio:16/9;background:var(--ink) center/cover no-repeat;position:relative}
-.lc .th span{position:absolute;inset:auto 8px 8px auto;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:2px 7px;border-radius:5px}
-.lc .nothumb{display:grid;place-items:center;aspect-ratio:16/9;background:var(--panel3);color:var(--muted);font-size:12px;text-decoration:none}
-.lc .b{padding:9px 11px;font-size:13px;display:flex;flex-direction:column;gap:4px;flex:1}
-.lc .t{font-weight:700}.lc .m{font-size:11.5px;color:var(--muted)}
-.lc .tags{display:flex;gap:4px;flex-wrap:wrap}.lc .tags span{font-size:10.5px;padding:1px 7px;border-radius:99px;background:var(--panel3);color:var(--muted)}
-.lc form{margin-top:auto;align-self:flex-end}
-.sugg{margin:6px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}.sugg h3{margin:8px 0;font-size:15px}
-.lc svg.mini{display:block;width:100%;aspect-ratio:16/10;background:var(--ink)}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_lineups.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
 <div class="subtabs maptabs" role="navigation" aria-label="Map">{% for mp in maps %}<a class="{{ 'on' if mp == sel }}" href="{{ url_for('team_lineups', tid=t.id, map=mp) }}">{{ mp }}{% if counts.get(mp) %}<span class="n">{{ counts[mp] }}</span>{% endif %}</a>{% endfor %}</div>
 {% if checks.for_me %}{# 5.72: lineups teammates asked you to check #}
-<section class="card" id="checks" style="margin-bottom:12px"><h2 style="margin-top:0">Check these lineups</h2>
-  {% for c in checks.for_me %}<form method="post" action="{{ url_for('lineup_check', tid=t.id, lid=c.lid) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0">
+<section class="card mb3" id="checks"><h2 class="mt0">Check these lineups</h2>
+  {% for c in checks.for_me %}<form method="post" action="{{ url_for('lineup_check', tid=t.id, lid=c.lid) }}" class="row gap2 flex-wrap ai-center py1">
     <input type="hidden" name="id" value="{{ c.id }}"><span><b>{{ c['map'] }}: {{ c.title }}</b> <span class="muted small">from {{ c.from_name }}</span></span>
     <input type="text" name="note" maxlength="200" placeholder="What's off? (optional)" aria-label="Note">
     <button class="btn sm" name="act" value="works">It works</button><button class="btn sm" name="act" value="broken">It doesn't</button></form>{% endfor %}
-  <p class="small muted" style="margin:4px 0 0">Try it in a custom game, then say how it went.</p></section>
+  <p class="small muted m-t1">Try it in a custom game, then say how it went.</p></section>
 {% endif %}
 <div class="lgrid">
   <section class="card">
-    <div class="row between"><h2 style="margin:0">{{ sel }} lineups <a class="btn sm ghost" href="{{ url_for('team_lineup_quiz', tid=t.id, map=sel) }}">Quiz</a>{# 5.71 #}</h2>
+    <div class="row between"><h2 class="m0">{{ sel }} lineups <a class="btn sm ghost" href="{{ url_for('team_lineup_quiz', tid=t.id, map=sel) }}">Quiz</a>{# 5.71 #}</h2>
       <form method="get" class="filters"><input type="hidden" name="map" value="{{ sel }}">
-        <label for="fa" class="sr-only">Agent</label><select id="fa" name="agent" style="width:auto" onchange="this.form.submit()"><option value="">all agents</option>{% for a in agents_with %}<option {{ 'selected' if a == agent }}>{{ a }}</option>{% endfor %}</select>
-        <label for="fs" class="sr-only">Side</label><select id="fs" name="side" style="width:auto" onchange="this.form.submit()"><option value="">both sides</option><option value="attack" {{ 'selected' if side == 'attack' }}>attack</option><option value="defense" {{ 'selected' if side == 'defense' }}>defense</option></select>
+        <label for="fa" class="sr-only">Agent</label><select id="fa" name="agent" class="w-auto" onchange="this.form.submit()"><option value="">all agents</option>{% for a in agents_with %}<option {{ 'selected' if a == agent }}>{{ a }}</option>{% endfor %}</select>
+        <label for="fs" class="sr-only">Side</label><select id="fs" name="side" class="w-auto" onchange="this.form.submit()"><option value="">both sides</option><option value="attack" {{ 'selected' if side == 'attack' }}>attack</option><option value="defense" {{ 'selected' if side == 'defense' }}>defense</option></select>
       </form></div>
-    {% if suggested %}<div class="sugg" id="suggested"><h3>From your replay files <span class="muted small" style="font-weight:400">thrown again and again from the same spot: add the ones worth keeping</span></h3>
+    {% if suggested %}<div class="sugg" id="suggested"><h3>From your replay files <span class="muted small fw4">thrown again and again from the same spot: add the ones worth keeping</span></h3>
       <div class="lcards">{% for x in suggested %}
         <div class="lc">
           <svg class="mini" viewBox="{{ x.box }}" role="img" aria-label="{{ x.title }}">
@@ -58,7 +40,7 @@
           </div>
         </div>{% endfor %}</div></div>{% endif %}
     {% for ag, rows in groups.items() %}
-    <div class="agroup"><h3>{{ ai(ag, 28) }} {{ ag }} <span class="muted small" style="font-weight:400">{{ rows|length }}</span></h3>
+    <div class="agroup"><h3>{{ ai(ag, 28) }} {{ ag }} <span class="muted small fw4">{{ rows|length }}</span></h3>
       <div class="lcards">{% for r in rows %}
         <div class="lc">
           {% if r.clip and r.clip.thumb %}<a class="th" href="{{ r.clip.url }}" target="_blank" rel="noopener" style="background-image:url('{{ r.clip.thumb }}')" aria-label="Watch {{ r.title }}"><span>▶ watch</span></a>
@@ -68,7 +50,7 @@
             {% if r.notes %}<span class="small">{{ r.notes }}</span>{% endif %}
             <span class="m">by {{ r.author or 'someone' }}</span>
             {% for c in checks.by_lid.get(r.id, []) %}<span class="small {{ 'ok' if c.status == 'works' else 'err' if c.status == 'broken' else 'muted' }}">{{ {'asked': 'Asked ' ~ (c.to_name or 'a teammate') ~ ' to check', 'works': '✓ works (' ~ c.by_name ~ ')', 'broken': '✗ ' ~ c.by_name ~ ': ' ~ (c.note or 'doesn\'t work')}[c.status] }}</span>{% endfor %}
-            {% if mates %}<form method="post" action="{{ url_for('lineup_check', tid=t.id, lid=r.id) }}" class="row" style="gap:4px"><input type="hidden" name="act" value="ask">
+            {% if mates %}<form method="post" action="{{ url_for('lineup_check', tid=t.id, lid=r.id) }}" class="row gap1"><input type="hidden" name="act" value="ask">
               <select name="to" aria-label="Who checks it">{% for uid, name in mates %}<option value="{{ uid }}">{{ name }}</option>{% endfor %}</select><button class="btn sm ghost">Check my lineup</button></form>{% endif %}{# 5.72 #}
             {% if r.can_delete %}<form method="post" action="{{ url_for('lineup_delete', tid=t.id, lid=r.id) }}" onsubmit="return confirm('Delete this lineup?')"><button class="btn sm ghost danger">Delete</button></form>{% endif %}
           </div>
@@ -79,13 +61,13 @@
     <h2>Add a lineup</h2>
     <input type="hidden" name="map" value="{{ sel }}">
     <div class="field"><label for="lt">Name</label><input id="lt" type="text" name="title" maxlength="80" required placeholder="e.g. A Main smoke from spawn"></div>
-    <div class="row" style="gap:8px;align-items:flex-start">
-      <div class="field" style="flex:1"><label for="la">Agent</label><select id="la" name="agent" required><option value="">—</option>{% for a in abilities %}<option {{ 'selected' if a == agent }}>{{ a }}</option>{% endfor %}</select></div>
-      <div class="field" style="flex:1"><label for="lb">Ability</label><select id="lb" name="ability"><option value="">—</option></select></div>
+    <div class="row gap2 ai-start">
+      <div class="field grow"><label for="la">Agent</label><select id="la" name="agent" required><option value="">—</option>{% for a in abilities %}<option {{ 'selected' if a == agent }}>{{ a }}</option>{% endfor %}</select></div>
+      <div class="field grow"><label for="lb">Ability</label><select id="lb" name="ability"><option value="">—</option></select></div>
     </div>
-    <div class="row" style="gap:8px">
-      <div class="field" style="flex:1"><label for="ls">Side</label><select id="ls" name="side"><option value="">either</option><option value="attack">attack</option><option value="defense">defense</option></select></div>
-      <div class="field" style="flex:1"><label for="lsi">Site</label><select id="lsi" name="site"><option value="">—</option>{% for s in sites if s %}<option>{{ s }}</option>{% endfor %}</select></div>
+    <div class="row gap2">
+      <div class="field grow"><label for="ls">Side</label><select id="ls" name="side"><option value="">either</option><option value="attack">attack</option><option value="defense">defense</option></select></div>
+      <div class="field grow"><label for="lsi">Site</label><select id="lsi" name="site"><option value="">—</option>{% for s in sites if s %}<option>{{ s }}</option>{% endfor %}</select></div>
     </div>
     <div class="field"><label for="lu">Clip link</label><input id="lu" type="url" name="url" maxlength="500" placeholder="https://youtu.be/… or a Medal / Outplayed link"></div>
     <div class="field"><label for="ln">Note</label><input id="ln" type="text" name="notes" maxlength="500" placeholder="where to stand, when to throw"></div>

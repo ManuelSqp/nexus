@@ -4,16 +4,16 @@
 {% block content %}
 {% include "_team_head.html" %}
 <section class="card" style="max-width:720px">
-  <div class="row between"><h2 style="margin:0">Rehearse: {{ s.name }} <span class="muted small">{{ s['map'] }} {{ s.side }}</span></h2>
+  <div class="row between"><h2 class="m0">Rehearse: {{ s.name }} <span class="muted small">{{ s['map'] }} {{ s.side }}</span></h2>
     <form method="get"><select name="agent" onchange="this.form.submit()" aria-label="Your agent">{% for a in agents %}<option {{ 'selected' if a == agent }}>{{ a }}</option>{% endfor %}</select></form></div>
   {% if not steps or not agent %}<p class="muted small">This strat has no agents on the board yet.</p>{% else %}
-  {% if job %}<p class="small" style="margin:6px 0 0">Your job: <b>{{ job }}</b></p>{% endif %}
-  <p class="small muted" style="margin:6px 0">Each step: say out loud what you do next before the time runs out, then look and say whether you knew it.</p>
-  <div id="rh" style="margin-top:10px">
-    <p style="font-size:22px;margin:0" id="rh-step"></p>
-    <p style="font-size:40px;margin:6px 0" id="rh-count" aria-live="polite"></p>
-    <div id="rh-show" hidden><p style="margin:0" id="rh-call"></p><p style="margin:4px 0 0" id="rh-mine"></p>
-      <div class="row" style="gap:6px;margin-top:8px"><button class="btn primary" type="button" data-k="1">I knew it</button><button class="btn" type="button" data-k="0">I didn't</button></div></div>
+  {% if job %}<p class="small m-t2">Your job: <b>{{ job }}</b></p>{% endif %}
+  <p class="small muted mt2 mb2 mx0">Each step: say out loud what you do next before the time runs out, then look and say whether you knew it.</p>
+  <div id="rh" class="mt3">
+    <p class="m0" style="font-size:22px" id="rh-step"></p>
+    <p class="mt2 mb2 mx0" style="font-size:40px" id="rh-count" aria-live="polite"></p>
+    <div id="rh-show" hidden><p class="m0" id="rh-call"></p><p class="m-t1" id="rh-mine"></p>
+      <div class="row gap2 mt2"><button class="btn primary" type="button" data-k="1">I knew it</button><button class="btn" type="button" data-k="0">I didn't</button></div></div>
     <button class="btn primary" type="button" id="rh-go">Start</button>
     <p class="small" id="rh-res"></p>
   </div>

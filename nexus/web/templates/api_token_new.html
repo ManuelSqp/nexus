@@ -6,7 +6,7 @@
   <p><b translate="no">{{ name }}</b></p>
   <p class="small muted">Copy it now: Nexus keeps only a fingerprint of it, so it can't show it again. It can only read; delete it under
     <a href="{{ url_for('account') }}#tokens">Account › Access tokens</a> when you don't need it any more.</p>
-  <p class="row" style="gap:8px;align-items:center"><input id="tok" value="{{ token }}" readonly translate="no" aria-label="Access token" style="flex:1;font-family:ui-monospace,monospace" onclick="this.select()">
+  <p class="row gap2 ai-center"><input id="tok" value="{{ token }}" readonly translate="no" aria-label="Access token" class="grow" style="font-family:ui-monospace,monospace" onclick="this.select()">
     <button type="button" class="btn sm primary" onclick="navigator.clipboard && navigator.clipboard.writeText(document.getElementById('tok').value).then(() => { this.textContent = window.vcT ? vcT('Copied') : 'Copied'; })">Copy</button></p>
   <h3>What it can read</h3>
   <p class="small muted">Send it as <code translate="no">Authorization: Bearer &lt;token&gt;</code>; every answer is JSON.</p>

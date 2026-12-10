@@ -1,0 +1,27 @@
+/* replay_files.html: this page's own styles */
+.rf-drop{border:2px dashed var(--line2);border-radius:var(--radius);padding:26px 18px;text-align:center;background:var(--panel);transition:border-color .15s,background .15s}
+.rf-drop.over{border-color:var(--accent);background:var(--panel2)}
+.rf-drop h2{margin:0 0 6px}
+.rf-drop p{margin:0 auto 14px;max-width:62ch;color:var(--muted);font-size:13.5px}
+.rf-drop input{display:none}
+.rf-list{display:grid;gap:6px;margin-top:14px;text-align:left}
+.rf-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px}
+.rf-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.rf-item .st{font-size:12.5px;color:var(--muted);grid-column:1 / -1}
+.rf-item.ok{border-left:4px solid var(--win)}.rf-item.err{border-left:4px solid var(--red)}
+.rf-bar{grid-column:1 / -1;height:4px;border-radius:2px;background:var(--panel3);overflow:hidden}
+.rf-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.rf-item.err .rf-bar{display:none}.rf-item.ok .rf-bar i{background:var(--win)}
+.rf-item.wait .rf-bar i{background:var(--amber)}
+.rf-list > a.btn{justify-self:center;margin-top:4px}
+.rf-warn{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:13.5px}
+.rf-wait{border-left:4px solid var(--amber)}.rf-wait table{width:100%;font-size:13.5px}.rf-wait td{padding:5px 8px 5px 0}
+.rf-item.wait{border-left:4px solid var(--amber)}
+.rf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:18px}
+.rf-grid .card{margin:0}
+.rf-grid table{width:100%;font-size:13.5px}
+.rf-grid td{padding:6px 6px 6px 0;vertical-align:middle}
+.rf-grid td.r{text-align:right;white-space:nowrap}
+.rf-others{margin-top:14px}.rf-others table{width:100%;font-size:13.5px}.rf-others td{padding:6px 6px 6px 0;vertical-align:middle}
+.rf-others td.r{text-align:right;white-space:nowrap}
+.res-w{color:var(--win);font-weight:700}.res-l{color:var(--red);font-weight:700}

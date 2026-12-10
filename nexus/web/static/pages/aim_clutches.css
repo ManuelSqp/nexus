@@ -1,0 +1,10 @@
+/* aim_clutches.html: this page's own styles */
+.cl-sum{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline}
+.cl-sum b{font-size:20px}
+.cl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.cl-one{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.cl-one h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
+.cl-one .w{color:var(--win)}.cl-one .l{color:var(--red)}
+.cl-foes{display:flex;flex-wrap:wrap;gap:5px}.cl-foes span{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--btn)}
+.cl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cl-row form{margin:0;display:flex;gap:6px;align-items:center}
+.cl-row select{width:auto;min-width:0;padding:3px 8px}

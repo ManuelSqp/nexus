@@ -1,15 +1,8 @@
 {% extends "base.html" %}
 {# 5.6: two-factor login: set up (QR code and key), the backup codes (shown once), and on (new codes / turn off) #}
 {% block title %}Two-factor login · Nexus{% endblock %}
-{% block head %}<style>
-.tf{max-width:680px}
-.tf-qr{display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin:14px 0}
-.tf-qr .qr{background:#fff;padding:6px;border-radius:8px;line-height:0}
-.tf-qr .qr svg{width:190px;height:190px}
-.tf-key{font-family:var(--mono, ui-monospace, monospace);font-size:15px;letter-spacing:.06em;word-break:break-all}
-.tf-codes{display:grid;grid-template-columns:repeat(2, minmax(0, 160px));gap:6px 18px;font-family:var(--mono, ui-monospace, monospace);font-size:16px;margin:12px 0}
-.tf ol{margin:6px 0 0;padding-left:20px}.tf ol li{margin:4px 0}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/two_factor.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 <div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('account') }}">Account</a> › Two-factor login</div><h1>Two-factor login</h1></div></div>
 
@@ -24,24 +17,24 @@
   <div class="tf-qr">
     {% if qr %}<div class="qr" aria-label="QR code for your authenticator app">{{ qr|safe }}</div>{% endif %}
     <div><div class="small muted">Setup key (time-based, 6 digits, 30 s)</div><div class="tf-key" translate="no">{{ key }}</div>
-      {% if not qr %}<div class="small muted" style="margin-top:6px">(No QR code: the server is missing the "segno" package. Run <code>pip install -e .</code> again.)</div>{% endif %}
-      <a class="small" href="{{ link }}" style="display:inline-block;margin-top:8px">Open in an authenticator app on this device</a></div>
+      {% if not qr %}<div class="small muted mt2">(No QR code: the server is missing the "segno" package. Run <code>pip install -e .</code> again.)</div>{% endif %}
+      <a class="small mt2" href="{{ link }}" style="display:inline-block">Open in an authenticator app on this device</a></div>
   </div>
-  <form method="post" class="row" style="align-items:flex-end;gap:8px;flex-wrap:wrap" autocomplete="off">
+  <form method="post" class="row ai-end gap2 flex-wrap" autocomplete="off">
     <div><label class="small muted" for="tf-code">Code from the app</label>
       <input id="tf-code" type="text" name="code" required autofocus inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]{6,7}" style="width:150px;font-size:1.2em;letter-spacing:.15em"></div>
     <button class="btn primary" name="action" value="on">Turn on</button>
     <a class="btn ghost" href="{{ url_for('account') }}#two-factor">Cancel</a>
   </form>
-  <p class="hint" style="margin-top:10px">Turning it on logs out your other browsers and the Nexus app; they ask for the code when you log in again.</p>
+  <p class="hint mt3">Turning it on logs out your other browsers and the Nexus app; they ask for the code when you log in again.</p>
 </section>
 
 {% elif mode == 'codes' %}
 <section class="card tf">
   <h2>{{ 'Two-factor login is on. Save these backup codes' if first else 'Your new backup codes' }}</h2>
-  <p style="margin-top:-4px">Each one logs you in once without your phone. Keep them somewhere safe (a password manager, or printed). They're shown only now{% if not first %}, and the old ones don't work any more{% endif %}.</p>
+  <p class="mt-n1">Each one logs you in once without your phone. Keep them somewhere safe (a password manager, or printed). They're shown only now{% if not first %}, and the old ones don't work any more{% endif %}.</p>
   <div class="tf-codes" id="tf-codes" translate="no">{% for c in codes %}<span>{{ c }}</span>{% endfor %}</div>
-  <div class="row" style="gap:8px;flex-wrap:wrap">
+  <div class="row gap2 flex-wrap">
     <button class="btn" type="button" id="tf-copy" data-user="{{ user.username }}">Copy</button>
     <button class="btn" type="button" onclick="window.print()">Print</button>
     <a class="btn primary" href="{{ url_for('account') }}#two-factor">I've saved them</a>
@@ -56,19 +49,19 @@
 
 {% else %}
 <section class="card tf">
-  <p style="margin:0"><span class="pill done">On</span> Logging in needs your password and the code from your authenticator app.
+  <p class="m0"><span class="pill done">On</span> Logging in needs your password and the code from your authenticator app.
     {{ left }} backup code{{ '' if left == 1 else 's' }} left.</p>
 </section>
-<div class="grid2 tf" style="margin-top:14px">
+<div class="grid2 tf mt4">
   <form method="post" action="{{ url_for('two_factor_change') }}" class="card" autocomplete="off">
     <h2>New backup codes</h2>
-    <p class="small muted" style="margin-top:-4px">Ten new ones; the old ones stop working.</p>
+    <p class="small muted mt-n1">Ten new ones; the old ones stop working.</p>
     <div class="field"><label>Code from the app</label><input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="12"></div>
     <button class="btn" name="action" value="backup">Make new backup codes</button>
   </form>
   <form method="post" action="{{ url_for('two_factor_change') }}" class="card" autocomplete="off" data-q="Turn two-factor login off?" onsubmit="return confirm(this.dataset.q)">
     <h2>Turn off</h2>
-    <p class="small muted" style="margin-top:-4px">Your other devices get logged out.</p>
+    <p class="small muted mt-n1">Your other devices get logged out.</p>
     <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
     <div class="field"><label>Code from the app (or a backup code)</label><input type="text" name="code" required autocomplete="one-time-code" maxlength="12"></div>
     <button class="btn danger ghost" name="action" value="off">Turn two-factor off</button>

@@ -1,0 +1,27 @@
+/* team_strats.html: this page's own styles */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.scard{display:block;text-decoration:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.scard:hover{border-color:var(--accent)}
+.scard-w{position:relative}.splay{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel3);border:1px solid var(--line);text-decoration:none;color:var(--text);font-size:12px}
+.splay:hover{border-color:var(--accent);color:var(--accent)}.scard b{font-size:15px}
+.side{font-size:10.5px;font-weight:800;}.side.attack{color:var(--red)}.side.defense{color:var(--blue)}
+.mapblock{margin-bottom:18px}.mapblock h3{margin:0 0 8px}
+/* 4.68: the comp style a strat fits, and what a counter style asks for */
+.sstyle{display:flex;gap:6px;align-items:center;margin-top:6px}.sstyle select{width:auto;font-size:12px;padding:2px 6px;height:auto}
+.sstyle .guess{font-size:11px;color:var(--muted)}
+.cmaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:10px}
+.cmap{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.cmap h3{margin:0 0 4px;font-size:16px}.cmap ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6}
+.cmap .miss{color:var(--amber)}
+/* 4.75: how a strat did in your reviewed rounds */
+.srate{margin-top:6px;font-size:12.5px}.srate .bar{height:4px;border-radius:2px;background:var(--line);margin-top:4px;overflow:hidden}
+.srate .bar i{display:block;height:100%;background:var(--win)}.srate .few{color:var(--muted)}
+.sprep{margin-top:6px;border-left:3px solid var(--amber);padding-left:7px}
+.sbest{font-size:12.5px;font-weight:500;color:var(--muted);margin-left:10px}.sbest b{color:var(--text)}
+/* 4.96: kinds, strat of the week, the tools */
+.kchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.kchips a{font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--muted)}
+.kchips a.on{border-color:var(--accent);color:var(--text);background:var(--accent-soft)}
+.kcount{font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}
+.skind{font-size:10.5px;font-weight:700;color:var(--muted);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
+.wk{border-color:var(--accent)}.wk .row{gap:8px;flex-wrap:wrap;align-items:center}
+.sjobs{font-size:11.5px;color:var(--muted)}

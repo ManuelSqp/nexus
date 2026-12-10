@@ -1,58 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ s.name }} · Nexus{% endblock %}
 {% block head %}
-<style>
-.page{max-width:1500px}
-.sb{display:grid;grid-template-columns:250px minmax(0,1fr) 290px;gap:14px;align-items:start}
-@media(max-width:1150px){.sb{grid-template-columns:220px minmax(0,1fr)}.sb-right{grid-column:1/-1}}
-.sb-palette,.sb-right{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:calc(100vh - 150px);overflow:auto;position:sticky;top:64px}
-.sb-role{font-size:10.5px;font-weight:700;color:var(--muted);margin:10px 2px 5px;width:100%}
-#sb-agents,#sb-abilities,#sb-shapes,.sb-abar{display:flex;flex-wrap:wrap;gap:5px}
-#sb-abilities{display:block}.sb-abar{margin-top:4px}
-.sb-pal{position:relative;width:42px;height:42px;border-radius:50%;border:2px solid var(--line2);background:var(--ink);padding:0;cursor:grab;touch-action:none;display:grid;place-items:center;color:#fff;font:700 14px/1 inherit;overflow:hidden}
-.sb-pal:hover,.sb-pal.on{border-color:var(--accent)}
-.sb-pal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.sb-pal.ab{width:58px;height:62px;border-radius:10px;align-content:start;padding-top:4px}.sb-pal.ab img{position:static;width:30px;height:30px;object-fit:contain}
-.sb-pal.ab .ini{position:absolute;top:10px}.sb-pal.ab small,.sb-pal.shape small{font:500 9.5px/1.1 inherit;color:var(--muted);padding:0 2px;text-align:center;max-height:22px;overflow:hidden}
-.sb-pal.shape{width:58px;height:54px;border-radius:10px;align-content:center;gap:2px}.sb-pal.shape i{width:22px;height:22px;border-radius:50%;display:block;margin:0 auto}
-.sb-pal.smoke i{background:#c8d0dc}.sb-pal.molly i{background:#ff8a3d}.sb-pal.zone i{background:#a78bfa}.sb-pal.mark i{background:#f2b84b}.sb-pal.num i{background:#2dd4bf}
-.sb-ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-50%);opacity:.9;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.sb-tools{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
-.sb-tool{width:38px;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--btn);color:var(--text);font-size:16px;cursor:pointer}
-.sb-tool.on{border-color:var(--accent);background:var(--accent-soft)}
-.sb-team{display:flex;gap:4px;margin:6px 0}.sb-team button{flex:1}
-.sb-center{min-width:0}
-#sb-stage{position:relative;max-width:calc(100vh - 150px);margin:0 auto}
-.sb-svg image{-webkit-user-drag:none;user-select:none}
-.sb-svg{width:100%;aspect-ratio:1/1;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:10px;touch-action:none;user-select:none}
-.sb-item{cursor:move}.sb-item.sel>*:first-child{filter:drop-shadow(0 0 6px #fff)}
-.sb-zoom{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px}
-.sb-zoom button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:rgba(23,28,37,.92);color:var(--text);font-size:16px;cursor:pointer}
-.sb-top{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-.sb-top input#sb-name{flex:1;min-width:180px;font-size:16px;font-weight:700}
-.sb-status{font-size:12px;color:var(--muted);min-width:90px}.sb-status.unsaved,.sb-status.not{color:var(--amber)}.sb-status.saved,.sb-status.posted{color:var(--win)}
-#sb-steps{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
-.sb-step{display:flex;gap:8px;align-items:center;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
-.sb-step b{color:var(--muted)}.sb-step .muted{margin-left:auto;font-size:11px}.sb-step.on{border-color:var(--accent)}
-.sb-right label{font-size:12px;color:var(--muted);margin:8px 0 3px;display:block}
-.sb-ph{display:flex;justify-content:space-between;align-items:center}
-.sb-check{display:flex!important;gap:6px;align-items:center}
-.sb-right h2{margin:12px 0 6px}
-kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
-#sb-notes{min-height:130px;font-family:inherit;font-size:13px}
-.sb-meta label{display:block;margin:6px 0 0}.sb-meta input,.sb-meta select{width:100%}
-#sb-histbox{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:320px;max-height:360px;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-#sb-histbox .hv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:12.5px}
-#sb-histbox .hv:last-child{border-bottom:0}
-#sb-caption{position:absolute;left:10px;top:10px;max-width:calc(100% - 70px);background:rgba(11,14,19,.88);color:#fff;font-weight:800;font-size:15px;padding:7px 12px;border-radius:8px;pointer-events:none;letter-spacing:.02em}
-#sb-caption .call{display:block;font-weight:600;font-size:17px;letter-spacing:0;margin-top:3px;color:#ffe08a}
-#sb-caption .wait{display:block;font-weight:500;font-size:12px;color:#aab3c2;margin-top:4px}
-.sb-playing.sb-waiting .sb-svg{pointer-events:auto;cursor:pointer}
-.sb-playing .sb-svg{pointer-events:none}.sb-playing .sb-palette,.sb-playing #sb-props{opacity:.45;pointer-events:none}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/strat_edit.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
-<div class="muted small" style="margin-bottom:6px"><a href="{{ url_for('team_strats', tid=t.id, map=s.map) }}">{{ t.name }} · Strat book</a> › {{ s.map }}</div>
+<div class="muted small mb2"><a href="{{ url_for('team_strats', tid=t.id, map=s.map) }}">{{ t.name }} · Strat book</a> › {{ s.map }}</div>
 {% if rate %}{# 4.75: how it did in the rounds you tagged with it in review evenings #}
 <details class="srec small"><summary><b>{{ rate_text }}</b>{% if rate.few %} <span class="muted">· few rounds yet</span>{% endif %}{% if rate_util %} <span class="muted">· {{ rate_util }}</span>{% endif %}</summary>
   <div class="srec-r">{% for r in rate.rounds[:20] %}<a class="{{ 'w' if r.won else 'l' }}" href="{{ url_for('team_evening_session', tid=t.id, sid=r.ev) }}#r{{ r.n }}" title="{{ r.at[:10] }} · round {{ r.n }} · {{ r.score }}">{{ 'W' if r.won else 'L' }} <span>vs {{ r.opponent }} · R{{ r.n }}</span></a>{% endfor %}</div>
@@ -60,16 +12,16 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
 <style>.srec{margin:0 0 8px}.srec summary{cursor:pointer}.srec-r{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .srec-r a{text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--text)}
 .srec-r a.w{border-color:var(--win)}.srec-r a.l{border-color:var(--red)}.srec-r a span{color:var(--muted)}</style>
-{% else %}<div class="muted small" style="margin:0 0 8px">Tag rounds with this strat in a <a href="{{ url_for('team_evening', tid=t.id) }}">review evening</a> to see how it does.</div>{% endif %}
+{% else %}<div class="muted small m-b2">Tag rounds with this strat in a <a href="{{ url_for('team_evening', tid=t.id) }}">review evening</a> to see how it does.</div>{% endif %}
 <div id="strat">
 <div class="sb-top">
   <input type="text" id="sb-name" maxlength="80" aria-label="Name">
-  <select id="sb-side" style="width:auto"><option value="attack">Attack</option><option value="defense">Defense</option></select>
+  <select id="sb-side" class="w-auto"><option value="attack">Attack</option><option value="defense">Defense</option></select>
   <span id="sb-status" class="sb-status">saved</span>
   <button class="btn sm ghost" id="sb-undo" title="Undo (Ctrl+Z)">↶</button><button class="btn sm ghost" id="sb-redo" title="Redo (Ctrl+Y)">↷</button>
   <button class="btn sm" id="sb-play" title="Play the steps as an animation (Esc stops)">▶ Play</button>
-  <label class="sb-check small" title="Playback waits for a click (or Space / →) before each next step" style="margin:0"><input type="checkbox" id="sb-stepmode"> step by step</label>
-  <label for="sb-speed" class="sr-only">Speed</label><select id="sb-speed" style="width:auto" title="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  <label class="sb-check small m0" title="Playback waits for a click (or Space / →) before each next step"><input type="checkbox" id="sb-stepmode"> step by step</label>
+  <label for="sb-speed" class="sr-only">Speed</label><select id="sb-speed" class="w-auto" title="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   <span style="position:relative"><button class="btn sm ghost" id="sb-hist" title="Earlier versions of this board">History</button>
     <div id="sb-histbox" hidden></div></span>
   <button class="btn sm" id="sb-png" title="Download this step as a picture">PNG</button>
@@ -83,7 +35,7 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
     <div class="sb-team"><button class="btn sm primary" data-team="us">Us</button><button class="btn sm ghost" data-team="them">Enemy</button></div>
     <div class="sb-role">Drag onto the map</div>
     <div id="sb-shapes"></div>
-    <div id="sb-abilities" style="margin-top:6px"></div>
+    <div id="sb-abilities" class="mt2"></div>
     <div id="sb-agents"></div>
   </aside>
   <div class="sb-center">
@@ -92,18 +44,18 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
       <div class="sb-zoom"><button id="sb-zin" title="Zoom in">+</button><button id="sb-zout" title="Zoom out">−</button><button id="sb-zfit" title="Whole map">⤢</button></div>
     </div>
     <p class="muted small" id="sb-nomap" hidden>The map picture couldn't be loaded (no internet on the server?). The callouts still show where things are.</p>
-    <p class="muted small" style="text-align:center;margin:8px 0 0">Drag agents and abilities onto the map (or click an ability to place it at that agent; drag the yellow handle to aim lines like Fault Line) · tools: <kbd>V</kbd> select <kbd>A</kbd> arrow <kbd>P</kbd> path <kbd>W</kbd> wall <kbd>T</kbd> text ·
+    <p class="muted small ta-c m-t2">Drag agents and abilities onto the map (or click an ability to place it at that agent; drag the yellow handle to aim lines like Fault Line) · tools: <kbd>V</kbd> select <kbd>A</kbd> arrow <kbd>P</kbd> path <kbd>W</kbd> wall <kbd>T</kbd> text ·
       <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>D</kbd> copy · <kbd>←</kbd><kbd>→</kbd> steps · <kbd>Ctrl</kbd>+wheel zoom · saves by itself</p>
   </div>
   <aside class="sb-right">
-    <h2 style="margin-top:0">Steps</h2>
+    <h2 class="mt0">Steps</h2>
     <div id="sb-steps"></div>
-    <div class="row" style="gap:4px;flex-wrap:nowrap"><input type="text" id="sb-stepname" maxlength="40" placeholder="Step name" style="flex:1">
+    <div class="row gap1" style="flex-wrap:nowrap"><input type="text" id="sb-stepname" maxlength="40" placeholder="Step name" class="grow">
       <button class="btn sm ghost" id="sb-left" title="Move step earlier">◀</button><button class="btn sm ghost" id="sb-right" title="Move step later">▶</button></div>
-    <textarea id="sb-stepcall" maxlength="200" rows="2" placeholder="The call for this step, e.g. “1:20 smokes, Jett dash A Short” (shown when playing)" style="margin-top:6px;min-height:52px;font-size:13px;font-family:inherit"></textarea>
-    <div class="row" style="gap:4px;margin-top:6px"><button class="btn sm" id="sb-stepadd" title="New step, starting as a copy of this one">+ Step</button>
+    <textarea id="sb-stepcall" maxlength="200" rows="2" placeholder="The call for this step, e.g. “1:20 smokes, Jett dash A Short” (shown when playing)" class="mt2 fs13" style="min-height:52px;font-family:inherit"></textarea>
+    <div class="row gap1 mt2"><button class="btn sm" id="sb-stepadd" title="New step, starting as a copy of this one">+ Step</button>
       <button class="btn sm ghost danger" id="sb-stepdel">Delete step</button><button class="btn sm ghost" id="sb-clear" title="Remove everything in this step">Clear</button></div>
-    <label class="sb-check" style="margin-top:10px"><input type="checkbox" id="sb-prev" checked> show the step before (faded)</label>
+    <label class="sb-check mt3"><input type="checkbox" id="sb-prev" checked> show the step before (faded)</label>
     <label class="sb-check"><input type="checkbox" id="sb-callouts" checked> callouts</label>
     <h2>Selected</h2>
     <div id="sb-props"></div>
@@ -116,11 +68,11 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
         {% for k, l in meta.kinds.items() %}<option value="{{ k }}" {{ 'selected' if meta.kind_set and meta.kind == k }}>{{ l }}</option>{% endfor %}</select></label>
       {% if meta.agents %}<input type="hidden" name="jobs" value="1">
       {% for a in meta.agents %}<label class="small">{{ a }}<input type="text" name="job_{{ loop.index0 }}" maxlength="160" value="{{ meta.jobs.get(a, '') }}" placeholder="What {{ a }} does in this strat"></label>{% endfor %}
-      {% else %}<p class="small muted" style="margin:4px 0">Place agents on the board (and reload) to write their jobs.</p>{% endif %}
-      <button class="btn sm" style="margin-top:6px">Save kind and jobs</button>
-      <p class="small muted" style="margin:6px 0 0">The jobs make the <a href="{{ url_for('strat_quiz', tid=t.id, map=s.map) }}">strat quiz</a> and the <a href="{{ url_for('strat_cards', tid=t.id, map=s.map) }}">call cards</a>.</p>
+      {% else %}<p class="small muted mt1 mb1 mx0">Place agents on the board (and reload) to write their jobs.</p>{% endif %}
+      <button class="btn sm mt2">Save kind and jobs</button>
+      <p class="small muted m-t2">The jobs make the <a href="{{ url_for('strat_quiz', tid=t.id, map=s.map) }}">strat quiz</a> and the <a href="{{ url_for('strat_cards', tid=t.id, map=s.map) }}">call cards</a>.</p>
     </form>
-    <div class="row between" style="margin-top:12px">
+    <div class="row between mt3">
       <form method="post" action="{{ url_for('strat_copy', tid=t.id, sid=s.id) }}"><button class="btn sm ghost">Duplicate</button></form>
       {% if can_delete %}<form method="post" action="{{ url_for('strat_delete', tid=t.id, sid=s.id) }}" onsubmit="return confirm('Delete this strat?')"><button class="btn sm ghost danger">Delete strat</button></form>{% endif %}
     </div>
@@ -129,12 +81,12 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding
 </div>
 {% if needs %}{# 4.83: the lineups this strat needs, from the library #}
 <section class="card slu" id="lineups">
-  <h2 style="margin-top:0">Lineups for this strat <a class="small" href="{{ url_for('team_lineups', tid=t.id, map=s.map) }}">Lineups library</a></h2>
-  <p class="muted small" style="margin-top:-4px">Every ability your side has on the board (as saved), with the lineup from the library that fits it: same agent and ability, the site it lands on, the side, the callout in its name.</p>
+  <h2 class="mt0">Lineups for this strat <a class="small" href="{{ url_for('team_lineups', tid=t.id, map=s.map) }}">Lineups library</a></h2>
+  <p class="muted small mt-n1">Every ability your side has on the board (as saved), with the lineup from the library that fits it: same agent and ability, the site it lands on, the side, the callout in its name.</p>
   {% for st in needs %}<div class="slu-step"><b>{{ st.step }}</b>
     <ul>{% for u in st.uses %}<li class="{{ 'ok' if u.lineup else 'no' }}"><span class="who">{{ u.agent }}{% if u.player %} <span class="muted">({{ u.player }})</span>{% endif %} · {{ u.ability }}{% if u.near %} → {{ u.near }}{% endif %}</span>
-      {% if u.lineup %}<span>{% if u.lineup.url %}<a href="{{ u.lineup.clip.url if u.lineup.clip else u.lineup.url }}" target="_blank" rel="noopener">▶ {{ u.lineup.title }}</a>{% else %}{{ u.lineup.title }} <span class="muted">(no clip)</span>{% endif %}{% if u.more %} <span class="muted small">+{{ u.more }} more in the library</span>{% endif %}{% if u.lineup.notes %}<span class="muted small" style="display:block">{{ u.lineup.notes }}</span>{% endif %}</span>
-      {% elif u.idea %}<span><span class="muted">Not in the library.</span> Your team throws <b>{{ u.idea.title }}</b> in its replays: <a href="{{ url_for('team_lineups', tid=t.id, map=s.map, agent=u.agent) }}#suggested">add it</a><span class="muted small" style="display:block">{{ u.idea.notes }}</span></span>
+      {% if u.lineup %}<span>{% if u.lineup.url %}<a href="{{ u.lineup.clip.url if u.lineup.clip else u.lineup.url }}" target="_blank" rel="noopener">▶ {{ u.lineup.title }}</a>{% else %}{{ u.lineup.title }} <span class="muted">(no clip)</span>{% endif %}{% if u.more %} <span class="muted small">+{{ u.more }} more in the library</span>{% endif %}{% if u.lineup.notes %}<span class="muted small d-block">{{ u.lineup.notes }}</span>{% endif %}</span>
+      {% elif u.idea %}<span><span class="muted">Not in the library.</span> Your team throws <b>{{ u.idea.title }}</b> in its replays: <a href="{{ url_for('team_lineups', tid=t.id, map=s.map, agent=u.agent) }}#suggested">add it</a><span class="muted small d-block">{{ u.idea.notes }}</span></span>
       {% else %}<span><span class="muted">No lineup in the library yet:</span> <a href="{{ url_for('team_lineups', tid=t.id, map=s.map, agent=u.agent) }}">add one</a></span>{% endif %}</li>{% endfor %}</ul>
   </div>{% endfor %}
 </section>

@@ -1,0 +1,8 @@
+/* security.html: this page's own styles */
+.sec-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.sec-sum .card{margin:0;padding:12px 14px}
+.sec-sum .n{font-size:26px;font-weight:800;line-height:1.1}
+.sec-sum .n.bad{color:var(--red)}
+.sec-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.sec-f a.on{background:var(--accent-soft);border-color:var(--accent)}
+tr.bad td:first-child{box-shadow:inset 3px 0 0 var(--red)}

@@ -1,0 +1,5 @@
+/* team_trophies.html: this page's own styles, after the skin */
+.shelf{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr))}
+.tro{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;position:relative}
+.tro .i{font-size:44px;line-height:1.1}.tro .t{font-weight:700;margin-top:4px}.tro .p{color:var(--accent);font-size:13px}
+.tro form{position:absolute;top:4px;right:4px}.shelf-line{height:8px;border-radius:4px;background:linear-gradient(90deg,#7a5a2e,#c79a55,#7a5a2e);margin:4px 0 14px}

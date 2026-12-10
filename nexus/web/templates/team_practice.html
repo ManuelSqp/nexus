@@ -1,54 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Practice plan · {{ t.name }} · Nexus{% endblock %}
 {% block head %}
-<style>
-.pp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.pbar{display:flex;align-items:center;gap:10px;font-size:14px}.pbar .t{width:180px;height:8px;border-radius:99px;background:var(--panel3);overflow:hidden}
-.pbar .t i{display:block;height:100%;background:var(--win);border-radius:99px;transition:width .2s}
-.pdays{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px;align-items:start}
-.pday{margin:0}.pday header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
-.pday h2{margin:0;font-size:22px;font-weight:800;font-stretch:72%}.pday header span{font-size:13px;color:var(--muted)}
-.pday.today{border-color:var(--accent)}.pday .tday{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:4px;font-family:var(--font);font-stretch:100%}
-.pi{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;padding:11px 0;border-top:1px solid var(--line);align-items:start}
-.pi input{margin-top:3px;width:17px;height:17px}
-.pi .tt{font-weight:650}.pi .min{font-size:12.5px;color:var(--muted);white-space:nowrap}
-.pi .dt{grid-column:2/4;font-size:13.5px;color:var(--muted);line-height:1.45}
-.pi .meta{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
-.pi .who span{padding:0 7px;border-radius:99px;background:var(--panel3)}
-.pi.done .tt{text-decoration:line-through;color:var(--muted)}.pi.done .dt{opacity:.6}
-.pi .x{background:none;border:0;color:var(--faint);cursor:pointer;font-size:16px;padding:0 4px}.pi .x:hover{color:var(--red)}
-.k-habit .tt::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:2px}
-.k-map .tt::before,.k-lineups .tt::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue);margin-right:7px;vertical-align:2px}
-.k-prep .tt::before,.k-review .tt::before,.k-evening .tt::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:2px}
-.addf{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
-.addf input[name=title]{flex:1}.addf input[name=minutes]{width:70px}
-.days{display:flex;gap:6px;flex-wrap:wrap}.days label{display:inline-flex;margin:0;cursor:pointer}
-.days input{position:absolute;opacity:0;pointer-events:none}
-.days span{min-width:46px;text-align:center;font-size:13px;font-weight:650;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);color:var(--muted)}
-.days input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.pdr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:10px}.pdr .pi{display:block;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-.pdr .pi.done{border-color:var(--win)}
-.pers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
-.pers .card{margin:0;padding:14px 16px}.pers h3{margin:0 0 6px;display:flex;justify-content:space-between}.pers h3 a{font-size:12.5px;font-weight:500;color:var(--muted)}
-.pers li{font-size:13.5px;margin:4px 0}.pers ul{margin:0;padding-left:18px}
-.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px}
-.wk>div{border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12.5px;min-height:62px}
-.wk>div.today{border-color:var(--accent)}.wk b{display:block;font-size:13px}.wk .ev{display:block;margin-top:3px}
-.wk .lv-ok{color:var(--win)}.wk .lv-maybe{color:var(--amber)}.wk .lv-short{color:var(--red)}
-@media (max-width:760px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_practice.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
 {% include "_pool.html" %}
-{% if wstrat %}{# 4.96 #}<section class="card" style="border-color:var(--accent);margin-bottom:14px"><span class="muted small">Strat of the week{% if wstrat.voted %} · <span>{{ wstrat.voted }} {{ 'vote' if wstrat.voted == 1 else 'votes' }}</span>{% endif %}</span><br>
+{% if wstrat %}{# 4.96 #}<section class="card mb4" style="border-color:var(--accent)"><span class="muted small">Strat of the week{% if wstrat.voted %} · <span>{{ wstrat.voted }} {{ 'vote' if wstrat.voted == 1 else 'votes' }}</span>{% endif %}</span><br>
   <b><a href="{{ url_for('strat_edit', tid=t.id, sid=wstrat.id) }}">{{ wstrat.name }}</a></b> <span class="muted small">{{ wstrat.map }} · {{ wstrat.side }}</span>
   · <span class="small">run it 5 times in a custom game this week, everyone on their job (<a href="{{ url_for('strat_quiz', tid=t.id, map=wstrat.map) }}">strat quiz</a>, <a href="{{ url_for('strat_cards', tid=t.id, map=wstrat.map) }}">call cards</a>).</span></section>{% endif %}
 <div class="pp-top">
   <div class="pbar"><span>Week {{ plan.week[-2:]|int }}{% if plan.map %}, map {{ plan.map }}{% endif %}</span>
     <span class="t"><i id="pfill" style="width:{{ (done / (total or 1) * 100)|round|int }}%"></i></span><span id="pcount">{{ done }} of {{ total }} done</span></div>
-  {% if g.team_owner %}<div class="row" style="gap:8px">
+  {% if g.team_owner %}<div class="row gap2">
     <form method="post"><input type="hidden" name="action" value="remake"><button class="btn sm ghost" title="From the team's current habits, strats and lineups (ticks are reset)">Make it again</button></form>
     {% if discord %}<form method="post"><input type="hidden" name="action" value="post"><button class="btn sm">Post to Discord</button></form>{% endif %}
     {% if discord %}<form method="post"><input type="hidden" name="action" value="post_drills"><button class="btn sm ghost" title="Who drilled how much this week, and the biggest steps">Post this week's drills</button></form>
@@ -57,7 +21,7 @@
 </div>
 
 {% if ahead %}
-<h2 class="small muted" style="margin:0 0 6px;font-weight:600">The week ahead</h2>
+<h2 class="small muted m-b2 fw6">The week ahead</h2>
 <div class="wk" aria-label="The week ahead">{% for d in ahead %}
   <div class="{{ 'today' if d.date == today_iso }}"><b>{{ d.label }}</b>
     {% if d.practice %}<span class="ev">🏋️ Practice {{ d.practice.time }}{% if d.practice.end %}–{{ d.practice.end }}{% endif %}</span>{% endif %}
@@ -94,41 +58,41 @@
 
 {% if plan.drills %}
 {# 4.70: one drill per player for the week, ticked by itself when it's played #}
-<h2 style="margin:26px 0 10px">Drills this week</h2>
-<p class="small muted" style="margin:-6px 0 12px">Each starter's drill in Practice › Aim on maps: his goal, else what slipped, else the warm-up. It ticks itself after {{ plan.drills[0].sessions }} sessions this week.</p>
+<h2 class="mt5 mb3 mx0">Drills this week</h2>
+<p class="small muted mt-n2 mb3 mx0">Each starter's drill in Practice › Aim on maps: his goal, else what slipped, else the warm-up. It ticks itself after {{ plan.drills[0].sessions }} sessions this week.</p>
 <div class="pdr">{% for it in plan.drills %}
   <div class="pi k-drill {{ 'done' if it.done }}">
     <div><b>{{ it.title }}</b> <span class="muted small">{{ it.count }} / {{ it.sessions }} {{ 'session' if it.sessions == 1 else 'sessions' }}</span></div>
-    <div class="ag-bar" style="height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:{{ [100, (100 * it.count / it.sessions)|round|int]|min }}%;background:{{ 'var(--win)' if it.done else 'var(--accent)' }}"></i></div>
+    <div class="ag-bar mt1 mb1 mx0" style="height:5px;border-radius:3px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:{{ [100, (100 * it.count / it.sessions)|round|int]|min }}%;background:{{ 'var(--win)' if it.done else 'var(--accent)' }}"></i></div>
     <div class="small muted">{{ it.detail }}{% if it.pid in my_pids and not it.done %} · <a href="{{ it.link }}">Play it</a>{% endif %}</div>
   </div>{% endfor %}
 </div>
 {% endif %}
 
 {% if plan.personal %}
-<h2 style="margin:26px 0 10px">For each player</h2>
-<p class="small muted" style="margin:-6px 0 12px">The two habits each starter still has (from the habit tracker), with a drill for solo practice.</p>
+<h2 class="mt5 mb3 mx0">For each player</h2>
+<p class="small muted mt-n2 mb3 mx0">The two habits each starter still has (from the habit tracker), with a drill for solo practice.</p>
 <div class="pers">{% for name, hs in plan.personal.items() %}
   <section class="card"><h3>{{ name }}{% if pids.get(name) %}<a href="{{ url_for('habits', pid=pids[name]) }}">Habits</a>{% endif %}</h3>
     {% if hs %}<ul>{% for x in hs %}<li><b>{{ x.title }}</b> <span class="muted">({{ x.status|lower }})</span><br><span class="small">{{ x.drill }}</span></li>{% endfor %}</ul>
-    {% else %}<p class="small muted" style="margin:0">Nothing that costs rounds right now.</p>{% endif %}</section>{% endfor %}
+    {% else %}<p class="small muted m0">Nothing that costs rounds right now.</p>{% endif %}</section>{% endfor %}
 </div>
 {% endif %}
 
 {% if g.team_owner %}
-<details class="card" style="margin-top:18px"><summary><b>Practice days &amp; time</b> <span class="muted small">({% for d in cfg.days %}{{ weekday[d] }}{{ ', ' if not loop.last }}{% endfor %} at {{ cfg.time }}, {{ cfg.minutes }} min)</span></summary>
-  <form method="post" style="margin-top:14px">
+<details class="card mt4"><summary><b>Practice days &amp; time</b> <span class="muted small">({% for d in cfg.days %}{{ weekday[d] }}{{ ', ' if not loop.last }}{% endfor %} at {{ cfg.time }}, {{ cfg.minutes }} min)</span></summary>
+  <form method="post" class="mt4">
     <div class="field"><label>Days</label><div class="days">{% for d in weekday %}<label><input type="checkbox" name="days" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in cfg.days }}><span>{{ d }}</span></label>{% endfor %}</div></div>
-    <div class="row"><div class="field" style="margin:0"><label for="pt">Start</label><input id="pt" type="time" name="time" value="{{ cfg.time }}" style="width:auto"></div>
-      <div class="field" style="margin:0"><label for="pm">Minutes per session</label><input id="pm" type="number" name="minutes" min="30" max="240" value="{{ cfg.minutes }}" style="width:100px"></div></div>
-    <label class="choice" style="margin-top:12px"><input type="checkbox" name="post" value="1" {{ 'checked' if cfg.post }}><span><b>Remind on Discord</b><span class="muted small">60 minutes before each session, to the weekly-focus channel. Everyone with notifications on also gets one on their devices.</span></span></label>
-    <label class="choice" style="margin-top:8px"><input type="checkbox" name="team_report" value="1" {{ 'checked' if cfg.team_report }}><span><b>Sunday team report on Discord</b><span class="muted small">Sundays at 20:00, to the weekly-focus channel: the week in one post. Rounds tagged with strats in review evenings and how your strats do, the rounds where the buy didn't fit in the week's matches, everyone's drills, and the week ahead: every practice and match day with times, the map, who's confirmed and the boards against opponents.</span></span></label>
-    <label class="choice" style="margin-top:8px"><input type="checkbox" name="drills_week" value="1" {{ 'checked' if cfg.drills_week }}><span><b>Weekly drills summary on Discord</b><span class="muted small">Sundays at 20:00, to the weekly-focus channel: who drilled how much (Aim on maps), each player's biggest step, the team's biggest step, and the map focus.</span></span></label>
+    <div class="row"><div class="field m0"><label for="pt">Start</label><input id="pt" type="time" name="time" value="{{ cfg.time }}" class="w-auto"></div>
+      <div class="field m0"><label for="pm">Minutes per session</label><input id="pm" type="number" name="minutes" min="30" max="240" value="{{ cfg.minutes }}" style="width:100px"></div></div>
+    <label class="choice mt3"><input type="checkbox" name="post" value="1" {{ 'checked' if cfg.post }}><span><b>Remind on Discord</b><span class="muted small">60 minutes before each session, to the weekly-focus channel. Everyone with notifications on also gets one on their devices.</span></span></label>
+    <label class="choice mt2"><input type="checkbox" name="team_report" value="1" {{ 'checked' if cfg.team_report }}><span><b>Sunday team report on Discord</b><span class="muted small">Sundays at 20:00, to the weekly-focus channel: the week in one post. Rounds tagged with strats in review evenings and how your strats do, the rounds where the buy didn't fit in the week's matches, everyone's drills, and the week ahead: every practice and match day with times, the map, who's confirmed and the boards against opponents.</span></span></label>
+    <label class="choice mt2"><input type="checkbox" name="drills_week" value="1" {{ 'checked' if cfg.drills_week }}><span><b>Weekly drills summary on Discord</b><span class="muted small">Sundays at 20:00, to the weekly-focus channel: who drilled how much (Aim on maps), each player's biggest step, the team's biggest step, and the map focus.</span></span></label>
     <button class="btn sm primary">Save and make the plan again</button>
   </form>
 </details>
 {% endif %}
-<p class="small muted" style="margin-top:14px">A new plan is made every Monday from the team's habits, this week's map, its strats and lineups, and the newest Premier review. Anyone in the team can tick items off and add their own.</p>
+<p class="small muted mt4">A new plan is made every Monday from the team's habits, this week's map, its strats and lineups, and the newest Premier review. Anyone in the team can tick items off and add their own.</p>
 
 <script>
 (function () {
@@ -163,22 +127,22 @@
 </script>
 {# 5.67: everyone's practice streak (any practice counts: a scenario or two in the trainer is enough) #}
 {% if streaks %}
-<section class="card" id="streaks" style="margin-top:14px">
-  <h2 style="margin-top:0">Practice streaks <span class="muted small">any practice counts, even one or two scenarios</span></h2>
-  <div class="tablewrap"><table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Streak</th><th>Best</th><th>Last 14 days</th><th style="text-align:left">Days</th></tr>
-  {% for s in streaks %}<tr><td><b translate="no">{{ s.name }}</b>{% if s.today %} ✓{% endif %}</td><td style="text-align:center">{{ s.now }}{% if s.now >= 3 %} 🔥{% endif %}</td><td style="text-align:center">{{ s.best }}</td>
-    <td style="text-align:center;white-space:nowrap">{% for d in s['last'] %}<span title="{{ d.day[8:10] }}.{{ d.day[5:7] }}.{% if d.what %}: {{ d.what|join(', ') }}{% endif %}" style="display:inline-block;width:9px;height:9px;margin:0 1px;border-radius:2px;background:{{ 'var(--win)' if d.what else 'var(--line)' }}"></span>{% endfor %}</td>
+<section class="card mt4" id="streaks">
+  <h2 class="mt0">Practice streaks <span class="muted small">any practice counts, even one or two scenarios</span></h2>
+  <div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Player</th><th>Streak</th><th>Best</th><th>Last 14 days</th><th class="ta-l">Days</th></tr>
+  {% for s in streaks %}<tr><td><b translate="no">{{ s.name }}</b>{% if s.today %} ✓{% endif %}</td><td class="ta-c">{{ s.now }}{% if s.now >= 3 %} 🔥{% endif %}</td><td class="ta-c">{{ s.best }}</td>
+    <td class="ta-c nowrap">{% for d in s['last'] %}<span title="{{ d.day[8:10] }}.{{ d.day[5:7] }}.{% if d.what %}: {{ d.what|join(', ') }}{% endif %}" style="display:inline-block;width:9px;height:9px;margin:0 1px;border-radius:2px;background:{{ 'var(--win)' if d.what else 'var(--line)' }}"></span>{% endfor %}</td>
     <td>{{ s.days14 }}/14</td></tr>{% endfor %}</table></div>
 </section>
 {% endif %}
 {# 5.67: the coach's drill playlists #}
-<section class="card" id="playlists" style="margin-top:14px">
-  <h2 style="margin-top:0">Drill playlists</h2>
-  <p class="small muted" style="margin:-4px 0 8px">Playlists show on each player's Today page as one warm-up queue. "His last 5 matches" gives each player the deaths he had most in his own last 5 matches.</p>
-  {% for pl in playlists %}<div class="row between" style="padding:4px 0"><span><b>{{ pl.name }}</b> <span class="muted small">{% if pl['for'] %}{% for n, pid in pids.items() if pid == pl['for'] %}{{ n }}{% endfor %}{% else %}everyone{% endif %} · {{ pl['items']|map('replace', 'mine5', 'his last 5 matches')|map('replace', '@', ' ')|join(', ') }}</span></span>
+<section class="card mt4" id="playlists">
+  <h2 class="mt0">Drill playlists</h2>
+  <p class="small muted mt-n1 mb2 mx0">Playlists show on each player's Today page as one warm-up queue. "His last 5 matches" gives each player the deaths he had most in his own last 5 matches.</p>
+  {% for pl in playlists %}<div class="row between py1"><span><b>{{ pl.name }}</b> <span class="muted small">{% if pl['for'] %}{% for n, pid in pids.items() if pid == pl['for'] %}{{ n }}{% endfor %}{% else %}everyone{% endif %} · {{ pl['items']|map('replace', 'mine5', 'his last 5 matches')|map('replace', '@', ' ')|join(', ') }}</span></span>
     {% if g.team_owner %}<form method="post" action="{{ url_for('team_playlists', tid=t.id) }}"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ pl.id }}"><button class="btn sm ghost">Remove</button></form>{% endif %}</div>
   {% else %}<p class="muted small">No playlists yet.</p>{% endfor %}
-  {% if g.team_owner %}<form method="post" action="{{ url_for('team_playlists', tid=t.id) }}" class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_playlists', tid=t.id) }}" class="row gap2 flex-wrap ai-center mt2">
     <input type="text" name="name" placeholder="Name (e.g. Before scrims)" maxlength="60" required aria-label="Name">
     <select name="for" aria-label="For"><option value="0">Everyone</option>{% for n, pid in pids.items() %}<option value="{{ pid }}" translate="no">{{ n }}</option>{% endfor %}</select>
     <label class="small"><input type="checkbox" name="mine5" value="1" checked> his last 5 matches</label>
@@ -189,36 +153,36 @@
 </section>
 {# 5.75: who knows the callouts fastest #}
 {% if callout_board %}
-<section class="card" id="callout-board" style="margin-top:14px">
-  <h2 style="margin-top:0">Callout speed <span class="muted small">best score in the callouts quiz (fast right answers score more)</span></h2>
+<section class="card mt4" id="callout-board">
+  <h2 class="mt0">Callout speed <span class="muted small">best score in the callouts quiz (fast right answers score more)</span></h2>
   <div class="grid2">{% for b in callout_board %}<div><b>{{ b['map'] }}</b>
-    <div class="tablewrap"><table class="small" style="width:100%">{% for r in b['rows'] %}<tr><td>{{ loop.index }}. <span translate="no">{{ r.name }}</span></td><td style="text-align:right"><b>{{ r.best }}</b></td><td class="muted" style="text-align:right">{{ (r.ms / 1000)|round(1) ~ ' s' if r.ms else '' }}</td></tr>{% endfor %}</table></div></div>{% endfor %}</div>
+    <div class="tablewrap"><table class="small w-full">{% for r in b['rows'] %}<tr><td>{{ loop.index }}. <span translate="no">{{ r.name }}</span></td><td class="ta-r"><b>{{ r.best }}</b></td><td class="muted ta-r">{{ (r.ms / 1000)|round(1) ~ ' s' if r.ms else '' }}</td></tr>{% endfor %}</table></div></div>{% endfor %}</div>
 </section>
 {% endif %}
 {# 5.81: map of the month #}
-<section class="card" id="month-map" style="margin-top:14px">
-  <h2 style="margin-top:0">Map of the month{% if month_map %}: {{ month_map }}{% endif %}</h2>
+<section class="card mt4" id="month-map">
+  <h2 class="mt0">Map of the month{% if month_map %}: {{ month_map }}{% endif %}</h2>
   {% if month_map %}
-  <p class="small muted" style="margin:-4px 0 8px">Everyone works on this map this month. In order:</p>
-  <ol class="small" style="margin:0;padding-left:20px">
+  <p class="small muted mt-n1 mb2 mx0">Everyone works on this map this month. In order:</p>
+  <ol class="small m0 pl5">
     {% if my_pid %}<li><a href="{{ url_for('callouts', pid=my_pid, map=month_map) }}">Callouts quiz</a> until it's easy</li>
     <li><a href="{{ url_for('maps3d', pid=my_pid, map=month_map) }}">Walk the map in 3D</a></li>{% endif %}
     <li><a href="{{ url_for('team_lineups', tid=t.id, map=month_map) }}">Lineups</a> and the <a href="{{ url_for('team_lineup_quiz', tid=t.id, map=month_map) }}">lineup quiz</a></li>
     <li>Strats: {% for s in month_strats %}<a href="{{ url_for('strat_rehearse', tid=t.id, sid=s.id) }}">{{ s.name }}</a> (rehearse){{ ', ' if not loop.last }}{% else %}<a href="{{ url_for('team_strats', tid=t.id) }}">write one</a>{% endfor %}</li>
   </ol>
   {% else %}<p class="small muted">No map of the month yet.</p>{% endif %}
-  {% if g.team_owner %}<form method="post" action="{{ url_for('team_month_map', tid=t.id) }}" class="row" style="gap:6px;margin-top:8px">
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_month_map', tid=t.id) }}" class="row gap2 mt2">
     <select name="map" aria-label="Map of the month"><option value="">none</option>{% for m in maps %}<option {{ 'selected' if m == month_map }}>{{ m }}</option>{% endfor %}</select><button class="btn sm">Set</button></form>{% endif %}
 </section>
 {# 5.81: the team's crosshair codes #}
-<section class="card" id="crosshairs" style="margin-top:14px">
-  <h2 style="margin-top:0">Crosshairs</h2>
-  <p class="small muted" style="margin:-4px 0 8px">Each player's crosshair code: in VALORANT, Settings › Crosshair › Import, paste. Your own: Export there, paste it here.</p>
-  {% for pid, name, cx, mine in crosshairs %}<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0;border-top:1px solid var(--line)">
+<section class="card mt4" id="crosshairs">
+  <h2 class="mt0">Crosshairs</h2>
+  <p class="small muted mt-n1 mb2 mx0">Each player's crosshair code: in VALORANT, Settings › Crosshair › Import, paste. Your own: Export there, paste it here.</p>
+  {% for pid, name, cx, mine in crosshairs %}<div class="row gap2 flex-wrap ai-center py1 bt">
     <b style="min-width:110px" translate="no">{{ name }}</b>
-    {% if cx.code %}<code class="small" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">{{ cx.code }}</code>{% if cx.note %}<span class="small muted">{{ cx.note }}</span>{% endif %}
-      <button type="button" class="btn sm" data-copy="{{ cx.code }}">Copy</button>{% else %}<span class="small muted" style="flex:1">no code yet</span>{% endif %}
-    {% if mine %}<details class="small"><summary>{{ 'Change' if cx.code else 'Add' }}</summary><form method="post" action="{{ url_for('team_crosshairs', tid=t.id) }}" class="row" style="gap:4px;margin-top:4px">
+    {% if cx.code %}<code class="small grow nowrap" style="overflow:hidden;text-overflow:ellipsis" translate="no">{{ cx.code }}</code>{% if cx.note %}<span class="small muted">{{ cx.note }}</span>{% endif %}
+      <button type="button" class="btn sm" data-copy="{{ cx.code }}">Copy</button>{% else %}<span class="small muted grow">no code yet</span>{% endif %}
+    {% if mine %}<details class="small"><summary>{{ 'Change' if cx.code else 'Add' }}</summary><form method="post" action="{{ url_for('team_crosshairs', tid=t.id) }}" class="row gap1 mt1">
       <input type="hidden" name="pid" value="{{ pid }}"><input type="text" name="code" value="{{ cx.code or '' }}" placeholder="0;P;c;5;h;0;…" aria-label="Crosshair code" style="width:220px">
       <input type="text" name="note" value="{{ cx.note or '' }}" maxlength="40" placeholder="e.g. Vandal" aria-label="Note" style="width:100px"><button class="btn sm">Save</button></form></details>{% endif %}
   </div>{% endfor %}

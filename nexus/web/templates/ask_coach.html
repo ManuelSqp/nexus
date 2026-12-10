@@ -2,36 +2,7 @@
 {% import "_ui.html" as vc %}
 {% block title %}Ask the coach · {{ p.riot_id }} · Nexus{% endblock %}
 {% block head %}
-<style>
-.chat{max-width:860px;display:flex;flex-direction:column;gap:18px;margin:0 0 18px}
-.turn .q{justify-self:end;margin-left:auto;max-width:80%;width:max-content;background:var(--panel3);border:1px solid var(--line2);
-  border-radius:14px 14px 4px 14px;padding:9px 14px;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
-.turn .a{margin-top:10px;font-size:15px;line-height:1.6;max-width:72ch;overflow-wrap:anywhere}
-.turn .a p{margin:0 0 .6em}.turn .a p:last-child{margin:0}
-.turn .meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--faint);margin-top:6px}
-.srcs{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
-.srcs a{display:inline-block;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;
-  padding:3px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);text-decoration:none}
-.srcs a:hover{color:var(--text);border-color:var(--accent)}
-.srcs a span{color:var(--faint);margin-right:4px}
-.thinking{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
-.thinking .dots{display:inline-flex;gap:4px}.thinking .dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.35;animation:askdot 1.2s infinite}
-.thinking .dots i:nth-child(2){animation-delay:.2s}.thinking .dots i:nth-child(3){animation-delay:.4s}
-@keyframes askdot{40%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.thinking .dots i{animation:none;opacity:1}}
-.askbox{max-width:860px;position:sticky;bottom:12px;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.askbox textarea{width:100%;min-height:52px;max-height:220px;resize:vertical;border:0;background:transparent;padding:4px 2px;font:inherit;font-size:15px;color:var(--text)}
-.askbox textarea:focus{outline:none}.askbox:focus-within{border-color:var(--accent)}
-.askrow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.askrow .l{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
-.starters{display:flex;flex-wrap:wrap;gap:8px;max-width:860px;margin:0 0 16px}
-.starters button{font:inherit;font-size:13.5px;text-align:left;padding:8px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);cursor:pointer}
-.starters button:hover{border-color:var(--accent)}
-.askerr{color:var(--red);font-size:13.5px;margin:0 0 10px}
-.letter{max-width:860px;margin:0 0 18px}.lt-body{margin-top:10px;font-size:15px;line-height:1.65;max-width:72ch}.lt-body p{margin:0 0 .6em}
-.lt-list{margin:0;padding-left:18px;font-size:14px;line-height:1.7}
-.empty-ask{max-width:62ch;color:var(--muted);font-size:14.5px;margin:0 0 14px}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/ask_coach.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% call vc.pagehead('Ask the coach', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
@@ -41,20 +12,20 @@
 
 {# 4.69: the weekly letter from the coach #}
 <section class="card letter" id="letter">
-  <div class="row between" style="gap:10px;flex-wrap:wrap"><h2 style="margin:0">Your week from the coach</h2>
+  <div class="row between gap3 flex-wrap"><h2 class="m0">Your week from the coach</h2>
     {% if letter.letter %}<span class="muted small">{{ 'this week' if letter.week == letter.this_week else 'week ' ~ letter.week[-2:]|int }} · <span translate="no">{{ letter.letter.at|epoch }}</span></span>{% endif %}</div>
-  {% if letter.pending %}<p class="thinking" style="margin:10px 0 0"><span class="dots"><i></i><i></i><i></i></span> <span>The coach is writing your letter…</span></p>
+  {% if letter.pending %}<p class="thinking m-t3"><span class="dots"><i></i><i></i><i></i></span> <span>The coach is writing your letter…</span></p>
     <script>setTimeout(() => location.reload(), 6000);</script>
   {% elif letter.letter %}
   <div class="lt-body">{{ letter.letter.letter|askfmt }}</div>
-  {% if letter.letter.this_week %}<p style="margin:10px 0 4px"><b>This week</b></p><ul class="lt-list">{% for x in letter.letter.this_week %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
-  {% if letter.letter.drill %}<p class="small" style="margin:8px 0 0"><b>Drill first:</b> {{ letter.letter.drill }} · <a href="{{ url_for('aim_maps', pid=p.id) }}">Aim on maps</a></p>{% endif %}
-  {% else %}<p class="muted" style="margin:8px 0 0">Once a week, a short letter about your games and your drills together: what got better, what to work on, the drill to play first.</p>{% endif %}
-  {% if letter.error %}<p class="askerr" style="margin:8px 0 0">{{ letter.error }}</p>{% endif %}
+  {% if letter.letter.this_week %}<p class="mt3 mb1 mx0"><b>This week</b></p><ul class="lt-list">{% for x in letter.letter.this_week %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if letter.letter.drill %}<p class="small m-t2"><b>Drill first:</b> {{ letter.letter.drill }} · <a href="{{ url_for('aim_maps', pid=p.id) }}">Aim on maps</a></p>{% endif %}
+  {% else %}<p class="muted m-t2">Once a week, a short letter about your games and your drills together: what got better, what to work on, the drill to play first.</p>{% endif %}
+  {% if letter.error %}<p class="askerr m-t2">{{ letter.error }}</p>{% endif %}
   {% if can_edit %}
-  <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+  <div class="row gap3 flex-wrap ai-center mt3">
     {% if not letter.pending %}<form method="post" action="{{ url_for('coach_letter', pid=p.id) }}"><button class="btn sm {{ 'ghost' if letter.week == letter.this_week else 'primary' }}">{{ 'Write it again' if letter.week == letter.this_week else "Write this week's letter" }}</button></form>{% endif %}
-    <form method="post" action="{{ url_for('coach_letter', pid=p.id) }}" class="row" style="gap:6px;align-items:center">
+    <form method="post" action="{{ url_for('coach_letter', pid=p.id) }}" class="row gap2 ai-center">
       <input type="hidden" name="auto" value="{{ '0' if letter.auto else '1' }}">
       <button class="btn sm ghost">{{ 'Stop the Monday letter' if letter.auto else 'Every Monday by itself' }}</button>
       <span class="muted small">{{ 'On: every Monday morning, with a notification on your devices.' if letter.auto else 'Off: written when you click.' }}</span></form>
@@ -71,7 +42,7 @@
     <div class="meta"><span>{{ it.t|epoch }}</span>{% if it.model %}<span translate="no">{{ it.model }}</span>{% endif %}
       {% if it.picked %}<span>Games: {{ it.picked }}</span>{% endif %}
       {% if it.searched %}<span>Searched: <span translate="no">{{ it.searched|join(' · ') }}</span></span>{% endif %}
-      {% if it.search_errors %}<span style="color:var(--amber)">Web search failed: {{ it.search_errors[0] }}</span>{% endif %}</div>
+      {% if it.search_errors %}<span class="c-amber">Web search failed: {{ it.search_errors[0] }}</span>{% endif %}</div>
   </div>
   {% endfor %}
 </div>

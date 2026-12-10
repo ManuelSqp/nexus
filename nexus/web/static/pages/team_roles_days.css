@@ -1,0 +1,21 @@
+/* team_roles_days.html: this page's own styles */
+.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
+.rd-day{margin-top:14px}
+.rd-day h3{margin:0 0 8px;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.rd-day h3 .muted{font-weight:400;font-size:13px}
+.rd-t{width:100%}.rd-t td,.rd-t th{padding:6px 6px;vertical-align:top}
+.rd-t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd-t th.n{text-align:right}
+.rd-ag{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.rd-like{font-weight:700}.rd-like.off{color:var(--amber)}
+.rd-ten{margin:0;padding-left:16px;font-size:12.5px;color:var(--muted)}
+.up{color:var(--win);font-size:10px}.down{color:var(--red);font-size:10px}
+.rd-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-top:8px}
+.rd-sw > div,.rd-p{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.rd-sw b.g{color:var(--win)}
+.rd-ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin-top:8px}
+.rd-p h4{margin:0 0 6px;font-size:15px}
+.rd-p table{width:100%;font-size:13px}.rd-p td,.rd-p th{padding:3px 4px}
+.rd-v{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--win-soft);font-size:13px}
+.rd-tr{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:8px;color:var(--muted)}
+.rd-tr b{color:var(--text);font-variant-numeric:tabular-nums}

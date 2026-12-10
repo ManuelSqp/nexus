@@ -5,10 +5,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from helpers import add_profile, make_user, setup_admin  # noqa: E402,F401
+from helpers import add_profile, make_user, page_template, setup_admin  # noqa: E402,F401
 
 ROOT = Path(__file__).parents[2]
-TPL = (ROOT / "nexus/web/templates/team_sheet.html").read_text()
+TPL = page_template("team_sheet")
 COMP = ["Jett", "Sova", "KAY/O", "Omen", "Killjoy"]
 
 

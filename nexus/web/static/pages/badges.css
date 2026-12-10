@@ -1,0 +1,8 @@
+/* badges.html: this page's own styles */
+.bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.bgc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.bgc .lv{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.bgc.bronze{border-color:#b0763a}.bgc.bronze .lv{color:#c98a4b}.bgc.silver{border-color:#9aa4b1}.bgc.silver .lv{color:#b9c2cc}
+.bgc.gold{border-color:#d9a92b}.bgc.gold .lv{color:#e8bb3e}
+.bgc h3{margin:2px 0 4px;font-size:17px}.bgc .n{font-size:13px;color:var(--muted)}
+.bgc .bar{height:6px;border-radius:3px;background:var(--ink);margin-top:8px;overflow:hidden}.bgc .bar i{display:block;height:100%;background:var(--accent)}

@@ -1,0 +1,11 @@
+/* premier_review.html: this page's own styles */
+.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
+.kr{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.kr li{background:var(--panel2);border-radius:8px;padding:7px 10px;font-size:13px;border-left:3px solid var(--muted)}
+.kr li.l{border-left-color:var(--red)}.kr li.w{border-left-color:var(--win)}
+.prs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.pr{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.pr h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
+.pr .st{font-size:12px;color:var(--muted);margin:4px 0 8px}
+.pr ul{margin:4px 0 0;padding-left:18px;font-size:13px}
+.pr .help{font-size:12.5px;background:rgba(90,169,255,.07);border-radius:6px;padding:6px 8px;margin-top:8px}

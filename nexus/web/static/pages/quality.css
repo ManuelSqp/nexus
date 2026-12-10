@@ -1,0 +1,6 @@
+/* quality.html: this page's own styles, after the skin */
+.qr-weeks{display:flex;gap:6px;align-items:flex-end;height:70px;margin-top:10px}.qr-w{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}
+.qr-w i{display:block;width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--line)}.qr-w i.good{background:var(--win)}.qr-w i.bad{background:var(--red)}
+.qr-w small{font-size:11px;color:var(--muted)}.qr-list{list-style:none;padding:0;margin:4px 0 0}.qr-list li{display:flex;gap:8px}.qr-list li span:first-child{flex:1}
+
+.cmp td.best b,.cmp td.best{color:var(--win)}

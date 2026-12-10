@@ -1,0 +1,13 @@
+/* role_quiz.html: this page's own styles */
+.rq{max-width:720px}
+.rq .qtext{font-size:19px;font-weight:700;margin:6px 0 14px}
+.rq .opt{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);
+  background:var(--panel2);color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+.rq .opt:hover,.rq .opt:focus-within{border-color:var(--accent)}
+.rq .opt{display:flex;gap:10px;align-items:flex-start}.rq .opt input{margin-top:3px;width:17px;height:17px;flex:none}
+.rq .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.rq .prog{height:6px;border-radius:3px;background:var(--ink);overflow:hidden;margin:8px 0 4px}.rq .prog i{display:block;height:100%;background:var(--accent)}
+.rr{display:grid;grid-template-columns:120px 1fr 46px;gap:6px 10px;align-items:center;font-size:14px}
+.rr .bar{height:10px;border-radius:5px;background:var(--ink);overflow:hidden}.rr .bar i{display:block;height:100%;background:var(--accent)}
+.rr .open{font-size:11px;color:var(--amber)}
+.rtop{font-family:var(--font-head);font-size:30px;font-weight:850}

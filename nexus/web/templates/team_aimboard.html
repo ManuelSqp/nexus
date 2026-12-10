@@ -1,24 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Aim board · {{ t.name }} · Nexus{% endblock %}
 {% block head %}
-<style>
-.ab-ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:16px;align-items:start}
-@media(max-width:900px){.ab-ch{grid-template-columns:1fr}}
-.ab-name{font-family:var(--font-head);font-size:clamp(26px,3vw,36px);font-weight:850;font-stretch:72%;line-height:1;margin:2px 0 8px}
-.ab-lb{list-style:none;margin:0;padding:0}
-.ab-lb li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
-.ab-lb li:first-child{border-top:0}
-.ab-lb .pl{font-family:var(--font-num);font-weight:800;width:24px}
-.ab-lb .sc{margin-left:auto;font-family:var(--font-num);font-weight:800;font-size:18px}
-.ab-lb .ab-me{color:var(--accent)}
-.ab-tbl{width:100%;border-collapse:collapse;font-size:14px}
-.ab-tbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-.ab-tbl td{padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
-.ab-tbl td.r b{font-size:16px}
-.ab-tbl .up{color:var(--win);font-size:12px;font-weight:650;margin-left:4px}.ab-tbl .down{color:var(--red);font-size:12px;font-weight:650;margin-left:4px}
-.ab-tbl tr.ab-me td:first-child{color:var(--accent);font-weight:650}
-.ab-wrap{overflow-x:auto}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_aimboard.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
@@ -28,42 +11,42 @@
     <div>
       <div class="small muted">Challenge of the week {{ week }}</div>
       <div class="ab-name">{{ ch_name }}</div>
-      <p class="small muted" style="margin:0 0 10px;max-width:70ch">Everyone plays it in the aim trainer this week; your best normal round counts
+      <p class="small muted m-b3" style="max-width:70ch">Everyone plays it in the aim trainer this week; your best normal round counts
         (not skill-session rounds, which change sizes and speeds). The table resets on Monday.</p>
       {% if mine %}<a class="btn primary" href="{{ url_for('trainer', pid=mine, play=b.challenge) }}">Play it</a>{% endif %}
       {% if g.team_owner %}
-      <form method="post" class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
-        <select name="challenge" style="width:auto;max-width:320px" aria-label="Challenge">
+      <form method="post" class="row gap2 mt3 flex-wrap">
+        <select name="challenge" class="w-auto" style="max-width:320px" aria-label="Challenge">
           <option value="">Rotates by itself</option>
           {% for k, n in choices %}<option value="{{ k }}" {{ 'selected' if k == picked }}>{{ n }}</option>{% endfor %}
         </select>
         <button class="btn">Set for this week</button>
       </form>
-      {% if discord %}<form method="post" style="margin-top:8px"><input type="hidden" name="post" value="1"><button class="btn sm ghost">Post the board to Discord</button>
+      {% if discord %}<form method="post" class="mt2"><input type="hidden" name="post" value="1"><button class="btn sm ghost">Post the board to Discord</button>
         <span class="small muted">It also goes out on its own with the weekly focus.</span></form>{% endif %}
       {% endif %}
     </div>
     <div>
-      <h3 style="margin:0 0 6px">Leaderboard</h3>
+      <h3 class="m-b2">Leaderboard</h3>
       {% if b.leaderboard %}<ol class="ab-lb">{% for x in b.leaderboard %}<li class="{{ 'ab-me' if x.pid == mine }}"><span class="pl">{{ loop.index }}</span>
         <b translate="no">{{ x.name }}</b> <span class="small muted">{{ x.tries }}×</span><span class="sc">{{ x.best|round|int }}</span></li>{% endfor %}</ol>
-      {% else %}<p class="muted small" style="margin:0">Nobody has played it yet this week.</p>{% endif %}
+      {% else %}<p class="muted small m0">Nobody has played it yet this week.</p>{% endif %}
     </div>
   </div>
 </section>
 
 {% if daily %}{# 5.50: today's range challenge on the aim board #}
 <section class="card" id="ab-daily">
-  <div class="row between"><h2 style="margin:0">Today's range challenge</h2>{% if daily.url %}<a class="btn sm primary" href="{{ daily.url }}">Play today's challenge</a>{% endif %}</div>
-  {% if daily.rows %}<table class="small" style="margin-top:8px" aria-label="Today's range challenge"><thead><tr><th>#</th><th>Player</th><th>Kills</th><th>Deaths</th><th>Median time to kill</th></tr></thead>
+  <div class="row between"><h2 class="m0">Today's range challenge</h2>{% if daily.url %}<a class="btn sm primary" href="{{ daily.url }}">Play today's challenge</a>{% endif %}</div>
+  {% if daily.rows %}<table class="small mt2" aria-label="Today's range challenge"><thead><tr><th>#</th><th>Player</th><th>Kills</th><th>Deaths</th><th>Median time to kill</th></tr></thead>
     <tbody>{% for r in daily.rows %}<tr class="{{ 'ab-me' if r.pid == mine }}"><td>{{ loop.index }}</td><td translate="no">{{ r.name }}</td><td>{{ r.kills }}</td><td>{{ r.deaths }}</td><td>{{ '%.2f s'|format(r.ttk) if r.ttk is not none else '–' }}</td></tr>{% endfor %}</tbody></table>
-  {% else %}<p class="muted small" style="margin:8px 0 0">Nobody from the team played it yet today.</p>{% endif %}
+  {% else %}<p class="muted small m-t2">Nobody from the team played it yet today.</p>{% endif %}
 </section>
 {% endif %}
 
 <section class="card">
   <h2>Skills</h2>
-  <p class="small muted" style="margin:-4px 0 10px;max-width:80ch">Each player's skill ratings from the aim trainer (their last 12 runs of each skill;
+  <p class="small muted mt-n1 mb3 mx0 measure">Each player's skill ratings from the aim trainer (their last 12 runs of each skill;
     they compare a player with themselves, not with each other), the change since last week, and how much they trained this week.</p>
   <div class="ab-wrap"><table class="ab-tbl">
     <thead><tr><th>Player</th>{% for k, s in skills.items() %}<th>{{ s.name }}</th>{% endfor %}<th>This week</th></tr></thead>

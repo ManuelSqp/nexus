@@ -190,3 +190,15 @@ def text_lines(html: str, skip_tags=("script", "style"), skip=None) -> list[str]
     p.feed(html)
     p.close()
     return p.out
+
+
+def page_template(name: str) -> str:
+    """A page's template together with its own styles (they moved to static/pages/<name>.css and <name>.late.css),
+    for tests that check markup and CSS of one page as one text."""
+    web = Path(__file__).parents[1] / "nexus" / "web"
+    out = (web / "templates" / f"{name}.html").read_text(encoding="utf-8")
+    for css in (f"{name}.css", f"{name}.late.css"):
+        f = web / "static" / "pages" / css
+        if f.exists():
+            out += "\n" + f.read_text(encoding="utf-8")
+    return out

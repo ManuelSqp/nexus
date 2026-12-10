@@ -1,23 +1,8 @@
 {% extends "base.html" %}
 {% import "_ui.html" as vc %}
 {% block title %}Monthly report · {{ p.riot_id }} · Nexus{% endblock %}
-{% block head %}<style>
-.mo-nav{display:flex;gap:8px;align-items:center}
-.mo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
-.mo-grid .card{margin:0}
-.mo-k{display:flex;gap:24px;flex-wrap:wrap;margin:4px 0 12px}.mo-k b{display:block;font-family:var(--font-head);font-size:28px;font-weight:850}
-.mo-k span{font-size:12.5px;color:var(--muted)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:340px}
-.cal .h{font-size:11px;color:var(--muted);text-align:center}
-.cal i{display:block;aspect-ratio:1;border-radius:5px;background:var(--ink);border:1px solid var(--line);font-style:normal;font-size:10.5px;color:var(--muted);padding:2px 4px}
-.cal i.l1{background:color-mix(in srgb,var(--win) 35%,var(--ink))}.cal i.l2{background:color-mix(in srgb,var(--win) 65%,var(--ink));color:var(--text)}
-.cal i.l3{background:var(--win);color:#0b1210}.cal i.fut{opacity:.35}
-.mo-t{width:100%;border-collapse:collapse;font-size:14px}.mo-t th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 6px}
-.mo-t td{padding:6px;border-top:1px solid var(--line)}.mo-t .x{text-align:right}.mo-t .better{color:var(--win)}.mo-t .worse{color:var(--red)}
-.mo-l{margin:0;padding-left:18px}.mo-l li{margin:4px 0}
-.mo-sum{display:grid;grid-template-columns:1fr 1fr;gap:14px}.mo-sum ul{margin:4px 0 0;padding-left:18px}
-.mo-sum .up b{color:var(--win)}.mo-sum .down b{color:var(--red)}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/month_report.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {% call vc.pagehead('Monthly report: ' ~ r.label, [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
      'This month against ' ~ r.before_label ~ ': practice, matches, the aim trainer and the drills on the maps') %}
@@ -25,14 +10,14 @@
     {% if r.next %}<a class="btn sm ghost" href="{{ url_for('month_report', pid=p.id, m=r.next) }}" aria-label="Next month">›</a>{% endif %}</div>
 {% endcall %}
 
-<section class="card mo-sum" style="margin-bottom:14px">
-  <div class="up"><b>Got better</b>{% if r.better %}<ul>{% for x in r.better %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="small muted" style="margin:4px 0 0">Nothing clearly yet (each needs enough games or rounds in both months).</p>{% endif %}</div>
-  <div class="down"><b>Didn't</b>{% if r.worse %}<ul>{% for x in r.worse %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="small muted" style="margin:4px 0 0">Nothing got clearly worse.</p>{% endif %}</div>
+<section class="card mo-sum mb4">
+  <div class="up"><b>Got better</b>{% if r.better %}<ul>{% for x in r.better %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="small muted m-t1">Nothing clearly yet (each needs enough games or rounds in both months).</p>{% endif %}</div>
+  <div class="down"><b>Didn't</b>{% if r.worse %}<ul>{% for x in r.worse %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="small muted m-t1">Nothing got clearly worse.</p>{% endif %}</div>
 </section>
 
 <div class="mo-grid">
   <section class="card">
-    <h2 style="margin:0 0 4px">Practice</h2>
+    <h2 class="m-b1">Practice</h2>
     <div class="mo-k"><div><b>{{ r.practice.days }}</b><span>days practised{% if r.practice.of %} of {{ r.practice.of }}{% endif %}</span></div>
       <div><b>{{ r.practice.before }}</b><span>in {{ r.before_label }}</span></div>
       <div><b>{{ streak.best }}</b><span>best streak (days in a row)</span></div></div>
@@ -41,13 +26,13 @@
       {% for _ in range(r.practice.cal[0].wd) %}<span></span>{% endfor %}
       {% for d in r.practice.cal %}<i class="{{ 'l' ~ [d.what|length, 3]|min if d.what }} {{ 'fut' if d.future }}" title="{{ d.n }}.{{ r.month[5:7] }}.{% if d.what %}: {{ d.what|join(', ') }}{% endif %}">{{ d.n }}</i>{% endfor %}
     </div>
-    {% if r.practice.kinds %}<p class="small" style="margin:10px 0 0">{% for k in r.practice.kinds %}{{ k.name }} <b>{{ k.days }}</b> {{ 'day' if k.days == 1 else 'days' }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
-    {% if r.daily %}<p class="small" style="margin:6px 0 0">Daily range challenge: <span>{{ r.daily.days }} days played</span>, <span>best {{ r.daily.best }} kills</span> <span class="muted">(<span>{{ r.daily.deaths }} deaths</span>)</span></p>{% endif %}{# 5.50 #}
+    {% if r.practice.kinds %}<p class="small m-t3">{% for k in r.practice.kinds %}{{ k.name }} <b>{{ k.days }}</b> {{ 'day' if k.days == 1 else 'days' }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+    {% if r.daily %}<p class="small m-t2">Daily range challenge: <span>{{ r.daily.days }} days played</span>, <span>best {{ r.daily.best }} kills</span> <span class="muted">(<span>{{ r.daily.deaths }} deaths</span>)</span></p>{% endif %}{# 5.50 #}
   </section>
 
   <section class="card">
-    <h2 style="margin:0 0 4px">Matches</h2>
-    <p class="small muted" style="margin:0 0 8px">{{ r.matches.now.games }} {{ 'game' if r.matches.now.games == 1 else 'games' }} this month, {{ r.matches.before.games }} in {{ r.before_label }}.</p>
+    <h2 class="m-b1">Matches</h2>
+    <p class="small muted m-b2">{{ r.matches.now.games }} {{ 'game' if r.matches.now.games == 1 else 'games' }} this month, {{ r.matches.before.games }} in {{ r.before_label }}.</p>
     {% if r.matches.now.games %}<table class="mo-t"><tr><th></th><th class="x">{{ r.label.split(' ')[0] }}</th><th class="x">{{ r.before_label }}</th><th></th></tr>
       {% for x in r.matches.rows %}<tr><td>{{ x.label }}</td><td class="x"><b>{{ '–' if x.now is none else x.now }}{{ x.unit if x.now is not none }}</b></td>
         <td class="x">{{ '–' if x.before is none else x.before }}{{ x.unit if x.before is not none }}</td>
@@ -56,17 +41,17 @@
   </section>
 
   <section class="card">
-    <h2 style="margin:0 0 4px">Aim trainer</h2>
-    <p class="small muted" style="margin:0 0 8px">The median score of each scenario this month against {{ r.before_label }} (3 rounds or more in both).</p>
+    <h2 class="m-b1">Aim trainer</h2>
+    <p class="small muted m-b2">The median score of each scenario this month against {{ r.before_label }} (3 rounds or more in both).</p>
     {% if r.aim.up or r.aim.down %}
-    {% if r.aim.up %}<b class="small">Up</b><ul class="mo-l">{% for x in r.aim.up %}<li>{{ x.name }} <span class="muted small">{{ x.before }} → {{ x.now }}</span> <b style="color:var(--win)">+{{ x.pct }} %</b></li>{% endfor %}</ul>{% endif %}
-    {% if r.aim.down %}<b class="small">Down</b><ul class="mo-l">{% for x in r.aim.down %}<li>{{ x.name }} <span class="muted small">{{ x.before }} → {{ x.now }}</span> <b style="color:var(--red)">{{ x.pct }} %</b></li>{% endfor %}</ul>{% endif %}
+    {% if r.aim.up %}<b class="small">Up</b><ul class="mo-l">{% for x in r.aim.up %}<li>{{ x.name }} <span class="muted small">{{ x.before }} → {{ x.now }}</span> <b class="c-win">+{{ x.pct }} %</b></li>{% endfor %}</ul>{% endif %}
+    {% if r.aim.down %}<b class="small">Down</b><ul class="mo-l">{% for x in r.aim.down %}<li>{{ x.name }} <span class="muted small">{{ x.before }} → {{ x.now }}</span> <b class="c-red">{{ x.pct }} %</b></li>{% endfor %}</ul>{% endif %}
     {% else %}<p class="muted small">Not enough rounds in both months to compare.</p>{% endif %}
   </section>
 
   <section class="card">
-    <h2 style="margin:0 0 4px">Drills on the maps</h2>
-    <p class="small muted" style="margin:0 0 8px">Per kind of drill, the median of the sessions (3 or more in both months).</p>
+    <h2 class="m-b1">Drills on the maps</h2>
+    <p class="small muted m-b2">Per kind of drill, the median of the sessions (3 or more in both months).</p>
     {% if r.drills %}<table class="mo-t"><tr><th></th><th class="x">{{ r.label.split(' ')[0] }}</th><th class="x">{{ r.before_label }}</th><th></th></tr>
       {% for x in r.drills %}<tr><td>{{ x.name }} <span class="muted small">{{ x.sessions }}×</span></td><td class="x"><b>{{ x.now }}{{ ' %' if x.up else ' s' if x.kind not in ('place', 'lineup') else '°' }}</b></td>
         <td class="x">{{ x.before }}{{ ' %' if x.up else ' s' if x.kind not in ('place', 'lineup') else '°' }}</td>

@@ -7,7 +7,7 @@
    'Aim drills on the real maps, with the game\'s agents') }}
 
 <section class="card am-suggest" id="am-suggest" hidden></section>
-<p class="small" style="margin:-6px 0 12px"><a href="{{ url_for('aim_lineups', pid=p.id) }}">Lineups</a> <span class="muted">· record where you stand and aim for an ability, then practise finding it (4.81)</span>
+<p class="small mt-n2 mb3 mx0"><a href="{{ url_for('aim_lineups', pid=p.id) }}">Lineups</a> <span class="muted">· record where you stand and aim for an ability, then practise finding it (4.81)</span>
   · <a href="{{ url_for('aim_create', pid=p.id) }}">Creator</a> <span class="muted">· build your own spot: cover, enemies with a role, where you stand</span>
   · <a href="{{ url_for('aim_clutches', pid=p.id) }}">Clutches</a> <span class="muted">· your real 1vX rounds from your replays, as drills</span></p>
 
@@ -16,7 +16,7 @@
 {# 4.67: the daily warm-up #}
 <section class="card am-warm">
   <div><b>Daily warm-up</b> <span class="muted small">about 10 minutes: up to 6 drills in a row: what slipped this week, what your newest match points to, one tracking drill, and what you got better at.</span></div>
-  <div class="row" style="gap:8px;flex-wrap:wrap">
+  <div class="row gap2 flex-wrap">
     {% for mt in match_teams %}<a class="btn" href="{{ url_for('aim_warmup', pid=p.id, map=mt.map, tid=mt.tid) }}" data-tip="{{ mt.team }}: this Premier week's map{% if mt.vs %}, against {{ mt.vs }}{% endif %}">Match warm-up: {{ mt.map }}{% if mt.vs %} vs <span translate="no">{{ mt.vs }}</span>{% endif %}</a>{% endfor %}
     <a class="btn primary" href="{{ url_for('aim_warmup', pid=p.id) }}">Start the warm-up</a>
   </div>
@@ -25,7 +25,7 @@
 {# 4.94: map prep on the real map #}
 <section class="card am-warm" id="am-prep">
   <div><b>Map prep</b> <span class="muted small">about 10 minutes on the real map before a match: walk its callouts, hold its angles, enter its site, a retake and a post-plant from your replays, then your lineups there.</span></div>
-  <form class="row" style="gap:8px;flex-wrap:wrap" method="get" action="{{ url_for('aim_prep', pid=p.id) }}">
+  <form class="row gap2 flex-wrap" method="get" action="{{ url_for('aim_prep', pid=p.id) }}">
     <select name="map" aria-label="Map">{% for x in prep %}<option value="{{ x.map }}" translate="no">{{ x.map }} · {{ x.why }}</option>{% endfor %}</select>
     <button class="btn primary">Start map prep</button>
     {% if prep %}<a class="btn ghost" href="{{ url_for('aim_walk', pid=p.id, map_name=prep[0].map) }}">Only walk the map</a>{% endif %}
@@ -36,16 +36,16 @@
 {# 5.26: the practice range: walk a map, enemies keep coming #}
 <section class="card am-warm" id="am-range">
   <div><b>Practice range</b> <span class="muted small">walk a real map as long as you like: enemies keep coming in front of you (holding, peeking, strafing, rushing), and they shoot back if you want. Your primary on 1, your sidearm on 2. You get your kills, time to kill, accuracy and headshots.</span></div>
-  <form class="row" style="gap:8px;flex-wrap:wrap;align-items:end" method="get" id="am-range-form"
+  <form class="row gap2 flex-wrap ai-end" method="get" id="am-range-form"
         onsubmit="this.action = this.dataset.base.replace('MAP', encodeURIComponent(this.elements.map.value)); this.elements.map.disabled = true; this.elements.roles.value = [...this.querySelectorAll('[data-role]:checked')].map(x => x.value).join(',');"
         data-base="{{ url_for('aim_range', pid=p.id, map_name='MAP') }}">
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">Map<select name="map">{% for x in prep %}<option value="{{ x.map }}" translate="no">{{ x.map }}</option>{% endfor %}</select></label>
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">At once<select name="bots">{% for n in range_bots %}<option {{ 'selected' if n == 3 }}>{{ n }}</option>{% endfor %}</select></label>
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">They shoot back<select name="skill"><option value="">No</option>{% for k, n in boot.skills %}<option value="{{ k }}" {{ 'selected' if k == 'gold' }}>{{ n }}</option>{% endfor %}</select></label>
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">Gun<select name="gun">{% for gname in boot.guns if gname not in sidearms %}<option {{ 'selected' if gname == 'Vandal' }} translate="no">{{ gname }}</option>{% endfor %}</select></label>
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">Sidearm<select name="side">{% for gname in sidearms %}<option {{ 'selected' if gname == 'Classic' }} translate="no">{{ gname }}</option>{% endfor %}</select></label>
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">How long<select name="secs">{% for s in range_secs %}<option value="{{ s }}" {{ 'selected' if s == 120 }}>{{ s // 60 }} min</option>{% endfor %}</select></label>
-    <span class="small" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <label class="small col gap1">Map<select name="map">{% for x in prep %}<option value="{{ x.map }}" translate="no">{{ x.map }}</option>{% endfor %}</select></label>
+    <label class="small col gap1">At once<select name="bots">{% for n in range_bots %}<option {{ 'selected' if n == 3 }}>{{ n }}</option>{% endfor %}</select></label>
+    <label class="small col gap1">They shoot back<select name="skill"><option value="">No</option>{% for k, n in boot.skills %}<option value="{{ k }}" {{ 'selected' if k == 'gold' }}>{{ n }}</option>{% endfor %}</select></label>
+    <label class="small col gap1">Gun<select name="gun">{% for gname in boot.guns if gname not in sidearms %}<option {{ 'selected' if gname == 'Vandal' }} translate="no">{{ gname }}</option>{% endfor %}</select></label>
+    <label class="small col gap1">Sidearm<select name="side">{% for gname in sidearms %}<option {{ 'selected' if gname == 'Classic' }} translate="no">{{ gname }}</option>{% endfor %}</select></label>
+    <label class="small col gap1">How long<select name="secs">{% for s in range_secs %}<option value="{{ s }}" {{ 'selected' if s == 120 }}>{{ s // 60 }} min</option>{% endfor %}</select></label>
+    <span class="small d-flex gap3 ai-center flex-wrap">
       <label><input type="checkbox" data-role value="hold" checked> holding</label>
       <label><input type="checkbox" data-role value="peek" checked> peeking</label>
       <label><input type="checkbox" data-role value="strafe" checked> strafing</label>
@@ -60,10 +60,10 @@
   </form>
 </section>
 {% if role_drills %}{# 5.55: drills for your team role #}
-<section class="card" id="am-role" style="margin-bottom:14px">
+<section class="card mb4" id="am-role">
   <b>Drills for your role:</b> <b>{{ role_drills.role }}</b> <span class="muted small">({{ role_drills.src }})</span>
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">{% for d in role_drills.drills %}<a class="btn sm" href="#{{ d.tab }}" title="{{ d.why }}">{{ d.name }}</a>{% endfor %}</div>
-  <p class="small muted" style="margin:6px 0 0">{% for d in role_drills.drills %}<span>{{ d.name }}: {{ d.why }}</span>{{ ' · ' if not loop.last }}{% endfor %}</p>
+  <div class="row gap2 flex-wrap mt2">{% for d in role_drills.drills %}<a class="btn sm" href="#{{ d.tab }}" title="{{ d.why }}">{{ d.name }}</a>{% endfor %}</div>
+  <p class="small muted m-t2">{% for d in role_drills.drills %}<span>{{ d.name }}: {{ d.why }}</span>{{ ' · ' if not loop.last }}{% endfor %}</p>
 </section>
 {% endif %}
 {# 5.47: the daily range challenge: the same map, settings and enemies for everyone today; 5.50: the gun of the day,
@@ -73,7 +73,7 @@
   <div><b>Today's range challenge</b> <b class="pill" translate="no">{{ daily.map }}</b> <b class="pill" translate="no">{{ daily.gun }}</b>
     {% if daily.streak %}<span class="pill done" title="Days in a row you played the challenge">🔥 <span>{{ daily.streak }} days in a row</span></span>{% endif %}
     <span class="muted small">Everyone gets the same map, gun and enemies today: one minute, three enemies at once, and they shoot back (Gold). Your best session counts.</span></div>
-  <p class="row" style="gap:8px;margin:8px 0"><a class="btn primary" href="{{ daily.url }}">Play today's challenge</a></p>
+  <p class="row gap2 mt2 mb2 mx0"><a class="btn primary" href="{{ daily.url }}">Play today's challenge</a></p>
   {% if daily.rows %}
   <table class="small" aria-label="Today's challenge: your players and your teams">
     <thead><tr><th>#</th><th>Player</th><th>Kills</th><th>Deaths</th><th>Median time to kill</th><th></th></tr></thead>
@@ -81,11 +81,11 @@
       <td>{% if r.watch and not r.you %}<a class="small" href="{{ r.watch }}">Watch from above</a>{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
   {% else %}<p class="muted small">Nobody from your teams played it yet today.</p>{% endif %}
-  {% if daily.past %}<details style="margin-top:8px"><summary class="small">The last days' winners</summary>
-    <ul class="small" style="margin:6px 0 0">{% for d in daily.past %}<li>{{ d.day.strftime('%d.%m.') }} <span translate="no">{{ d.map }}</span>: <b translate="no">{{ d.winner.name }}</b> <span>{{ d.winner.kills }} kills</span> <span class="muted">(<span>{{ d.players }} played</span>)</span></li>{% endfor %}</ul>
+  {% if daily.past %}<details class="mt2"><summary class="small">The last days' winners</summary>
+    <ul class="small m-t2">{% for d in daily.past %}<li>{{ d.day.strftime('%d.%m.') }} <span translate="no">{{ d.map }}</span>: <b translate="no">{{ d.winner.name }}</b> <span>{{ d.winner.kills }} kills</span> <span class="muted">(<span>{{ d.players }} played</span>)</span></li>{% endfor %}</ul>
   </details>{% endif %}
-  <form method="get" action="{{ url_for('aim_challenge_enter', pid=p.id) }}" class="row" style="gap:8px;align-items:end;margin-top:10px">
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">A friend's challenge code<input name="code" maxlength="6" placeholder="K7Q2XM" required pattern="[A-Za-z2-9]{6}" style="text-transform:uppercase;width:9em" translate="no"></label>
+  <form method="get" action="{{ url_for('aim_challenge_enter', pid=p.id) }}" class="row gap2 ai-end mt3">
+    <label class="small col gap1">A friend's challenge code<input name="code" maxlength="6" placeholder="K7Q2XM" required pattern="[A-Za-z2-9]{6}" style="text-transform:uppercase;width:9em" translate="no"></label>
     <button class="btn sm">Play it</button>
   </form>
 </section>
@@ -95,7 +95,7 @@
 {% if week and week.total %}
 {# 4.65: your week: the drills you played, week by week, and what got better #}
 <section class="card am-week" id="am-week">
-  <div class="aw-head"><h2 style="margin:0">Your week</h2>
+  <div class="aw-head"><h2 class="m0">Your week</h2>
     <span class="muted small">{{ week.this.sessions }} {{ 'session' if week.this.sessions == 1 else 'sessions' }} · {{ week.this.reps }} reps · {{ week.days }} {{ 'day' if week.days == 1 else 'days' }}
       {% if week.last %}<span>(last week: {{ week.last.sessions }} {{ 'session' if week.last.sessions == 1 else 'sessions' }})</span>{% endif %}</span></div>
   {% set top = week.weeks|map(attribute='sessions')|max %}
@@ -125,7 +125,7 @@
 {% if goals or goal_ideas %}
 {# 4.70: your drill goals #}
 <section class="card am-goals" id="am-goals">
-  <div class="aw-head"><h2 style="margin:0">Your goals</h2><span class="muted small">a drill, a target, a day: reached by the first session whose median makes it</span></div>
+  <div class="aw-head"><h2 class="m0">Your goals</h2><span class="muted small">a drill, a target, a day: reached by the first session whose median makes it</span></div>
   {% if goals %}<ul class="ag-list">
     {% for x in goals %}<li class="{{ 'done' if x.reached else ('late' if x.late else '') }}">
       <div class="ag-top"><b>{{ x.label }}</b>
@@ -139,13 +139,13 @@
         {% if not x.reached and x.drill_url %} · <a href="{{ x.drill_url }}">Play it</a>{% endif %}</div>
     </li>{% endfor %}
   </ul>{% endif %}
-  {% if goal_ideas %}<p style="margin:12px 0 6px"><b>Ideas</b> <span class="muted small">from your week; change the target or the day before you add it</span></p>
+  {% if goal_ideas %}<p class="mt3 mb2 mx0"><b>Ideas</b> <span class="muted small">from your week; change the target or the day before you add it</span></p>
   <div class="ag-ideas">{% for x in goal_ideas %}
     <form method="post" action="{{ url_for('aim_goals', pid=p.id) }}" class="ag-idea">
       {% for k in ('drill', 'kind', 'map', 'where', 'label') %}<input type="hidden" name="{{ k }}" value="{{ x[k] }}">{% endfor %}<input type="hidden" name="source" value="suggested">
       <div><b>{{ x.label }}</b> <span class="muted small">({{ x.why }}; now {{ goal_fmt(x.now, x.unit) }})</span></div>
       <label class="small">{{ 'at least' if x.unit == '%' else 'under' }} <input name="target" type="number" step="{{ '1' if x.unit == '%' else '0.01' }}" value="{{ x.target }}" style="width:80px"> {{ x.unit }}</label>
-      <label class="small">by <input name="by" type="date" value="{{ x.by }}" style="width:auto"></label>
+      <label class="small">by <input name="by" type="date" value="{{ x.by }}" class="w-auto"></label>
       <button class="btn sm">Add the goal</button>
     </form>{% endfor %}</div>{% endif %}
 </section>
@@ -198,7 +198,7 @@
 </div>
 
 <section class="card am-keys" id="am-keys" hidden>
-  <h2 style="margin-top:0">Your keys</h2>
+  <h2 class="mt0">Your keys</h2>
   <p class="muted small">Click a key, then press the key or mouse button you want. Saved with your account, for the drills (and later the aim trainer).</p>
   <div id="am-keys-box"></div>
 </section>

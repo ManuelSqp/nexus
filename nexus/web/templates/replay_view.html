@@ -2,92 +2,13 @@
 {% import "_ui.html" as vc %}
 {% block title %}Replay · {{ m.map_name }} · {{ p.riot_id }} · Nexus{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='map3d.css') }}?v={{ app_version }}">
-<style>
-/* 4.49: the replay viewer, laid out like the game's replays: the view fills the page, the teams and the score on
-   top, the timeline and the controls below, the Combat Report (N) as a drawer on the right */
-.rv{display:flex;flex-direction:column;background:#0d0e17;border-radius:14px;overflow:hidden;border:1px solid var(--line2)}
-.rv:fullscreen{border-radius:0;border:0}
-.rv .m3-stage.rv-stage{aspect-ratio:auto;height:calc(100vh - 250px);min-height:420px;border-radius:0}
-.rv:fullscreen .m3-stage.rv-stage{height:auto;flex:1 1 auto}
-.rv .m3-help,.rv .m3-start,.rv .m3-jump,.rv .m3-pos{display:none!important}
-.rv-stage canvas#m3-canvas{cursor:grab}.rv-stage.drag canvas#m3-canvas{cursor:grabbing}
-.rv-hud{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:3}
-.rv-team{display:flex;gap:5px;pointer-events:auto}
-.rv-a{position:relative;width:46px;height:46px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:inherit;font-weight:750;font-size:11.5px;letter-spacing:.02em;color:#e8e9f2;background:linear-gradient(180deg,#2b3550,#161b2b);border:0;cursor:pointer;padding:0;text-transform:uppercase;overflow:hidden}
-.rv-a img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.rv-a i{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--c)}
-.rv-a.dead img{filter:grayscale(1) brightness(.45)}.rv-a.dead{color:#5d6275}.rv-a.dead i{background:#3a3d4a}
-.rv-a.dead::after{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 47%,rgba(255,90,106,.75) 48%,rgba(255,90,106,.75) 52%,transparent 53%)}
-.rv-a.on{box-shadow:0 0 0 2px #fff}
-.rv-score{display:flex;flex-direction:column;align-items:center;background:rgba(13,14,23,.86);border-radius:10px;padding:5px 14px;min-width:128px;color:#e8e9f2}
-.rv-score b{font-size:21px;display:flex;gap:12px;font-variant-numeric:tabular-nums}.rv-score small{font-size:11px;color:#b6bbd0}
-.rv-tr{position:absolute;top:12px;right:12px;display:flex;gap:8px;align-items:center;z-index:3}
-.rv-chip{background:rgba(13,14,23,.86);color:#e8e9f2;border-radius:99px;padding:6px 13px;font-weight:650;font-size:13px;border:1px solid rgba(255,255,255,.12)}
-button.rv-chip{cursor:pointer;font:inherit;font-weight:650;font-size:13px}
-.rv-chip kbd{font-size:11px;color:#9aa0b8;border:0;background:none}
-.rv-pov{position:absolute;left:12px;bottom:12px;display:flex;gap:10px;align-items:center;background:rgba(13,14,23,.86);color:#e8e9f2;border-radius:12px;padding:7px 13px 7px 7px;z-index:3}
-.rv-pov .rv-a{cursor:default}.rv-pov small{display:block;color:#b6bbd0;font-size:12px}
-.rv-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3}
-.rv-report{position:absolute;top:0;right:0;bottom:0;width:min(430px,100%);background:#161827;border-left:1px solid #2a2f45;z-index:4;display:flex;flex-direction:column;color:#e8e9f2}
-.rv-report header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
-.rv-report h2{margin:0;font-size:17px}
-.rv-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 10px}
-.rv-tabs button{font:inherit;font-size:12.5px;border:0;border-radius:99px;padding:5px 11px;background:#23273a;color:#d0d4e4;cursor:pointer}
-.rv-tabs button.on{background:var(--accent);color:var(--accent-ink);font-weight:650}
-.rv-pane{overflow:auto;padding:0 14px 14px;flex:1 1 auto}
-.rv-bar{background:#141624;border-top:1px solid #2a2f45;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;color:#e8e9f2}
-.rv-rounds{display:flex;gap:3px;align-items:flex-end}
-.rv-rounds button{flex:1 1 0;min-width:6px;height:10px;padding:0;border:0;border-radius:3px;background:#2a2f45;cursor:pointer;position:relative}
-.rv-rounds button.w{background:#2fc4b2}.rv-rounds button.l{background:#e2505f}
-.rv-rounds button.on{height:15px;background:var(--accent)}
-.rv-rounds button[disabled]{opacity:.3;cursor:default}
-.rv-rounds button.cm::after{content:"";position:absolute;top:-5px;left:50%;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:var(--amber)}
-.rv-rounds .half{width:3px;height:15px;border-radius:2px;background:#f5c76a;flex:0 0 3px}
-.rv-tl{position:relative;height:30px;cursor:pointer}
-.rv-tl .track{position:absolute;left:0;right:0;top:18px;height:6px;border-radius:3px;background:#2a2f45}
-.rv-tl .fill{position:absolute;left:0;top:18px;height:6px;border-radius:3px;background:var(--accent)}
-.rv-tl .head{position:absolute;top:13px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--accent);pointer-events:none}
-.rv-tl .mk{position:absolute;top:0;transform:translateX(-50%);font-size:13px;line-height:13px;border:0;background:none;padding:0 1px;cursor:pointer}
-.rv-tl input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
-.rv-ctrl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;font-size:13px}
-.rv-ctrl .btn{min-width:0}
-.rv-ctrl .clock{font-variant-numeric:tabular-nums;font-weight:700;min-width:84px}
-.rv-ctrl label{display:flex;gap:5px;align-items:center;color:#c4c8da}
-.rv-ctrl select{width:auto;min-width:0;padding:3px 8px}
-.rv-seg{display:inline-flex;background:#23273a;border-radius:9px;padding:2px}
-.rv-seg button{font:inherit;font-size:12.5px;padding:5px 11px;border:0;border-radius:7px;background:transparent;color:#b6bbd0;cursor:pointer;display:flex;gap:5px;align-items:center}
-.rv-seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:650}
-.rv-more{position:relative}.rv-more summary{cursor:pointer;list-style:none;color:#c4c8da;padding:4px 8px;border-radius:7px;background:#23273a}
-.rv-more[open] .rv-menu{display:flex}
-.rv-menu{display:none;position:absolute;bottom:34px;left:0;z-index:6;flex-direction:column;gap:8px;background:#1d2033;border:1px solid #343a55;border-radius:10px;padding:10px 12px;min-width:220px}
-.rv-keys{color:#8a90a8;font-size:12px;margin-left:auto}
-.rv-feed{display:grid;gap:4px}
-.rv-k{font:inherit;font-size:13px;text-align:left;padding:7px 9px;border:0;border-radius:9px;background:#1d2033;color:#9aa0b8;cursor:pointer}
-.rv-k.past{color:#e8e9f2}.rv-k:hover{background:#262a42}
-.rv-k .tm,.rv-c .tm{font-variant-numeric:tabular-nums;color:#9aa0b8;margin-right:4px}
-.rv-why{display:block;font-size:12px;color:#b6bbd0;margin-top:2px}.rv-why .bad{color:#ff8f9b}
-.rv-c{font-size:13px;padding:5px 0;border-bottom:1px solid #2a2f45}
-.rv-c .tm{font:inherit;border:0;background:#23273a;border-radius:5px;padding:0 5px;cursor:pointer;color:#e8e9f2}
-.rv-del{border:0;background:transparent;color:#9aa0b8;cursor:pointer;font-size:15px;line-height:1}
-.rv-cadd{display:flex;gap:6px;margin-top:8px}.rv-cadd input{flex:1;min-width:0}
-.rv-death{background:#1d2033;border:1px solid #343a55;border-radius:10px;padding:9px 11px;margin-top:8px;font-size:13px}
-.rv-death .bad{color:#ff8f9b}
-.ut table{width:100%;font-size:12.5px;border-collapse:collapse}
-.ut th{text-align:left;font-size:11px;color:#9aa0b8;font-weight:600;padding:4px 5px;border-bottom:1px solid #2a2f45}
-.ut td{padding:5px 5px;border-bottom:1px solid #2a2f45;font-variant-numeric:tabular-nums}
-.ut td.k{text-align:center}.ut tr.ours td:first-child{border-left:3px solid #3ee6c1}.ut tr.theirs td:first-child{border-left:3px solid #ff5d6c}
-.ut .bad{color:#ff8f9b;font-weight:650}
-.ut-wrap{overflow-x:auto}
-.dsum{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px}.dsum b{font-size:18px;display:block}
-.dwhere{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.dwhere span{font-size:12.5px;padding:2px 9px;border-radius:99px;background:#23273a}
-@media (max-width:1400px){.rv-tr{top:62px}}
-@media (max-width:700px){.rv .m3-stage.rv-stage{height:62vh}.rv-a{width:32px;height:32px;font-size:9px}.rv-keys{display:none}}
-</style>{% endblock %}
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/replay_view.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {{ vc.pagehead('Replay', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
    m.map_name ~ ' · ' ~ (m.started_at|localtime)) }}
 
-{% if not has_map %}<div class="card"><p class="muted" style="margin:0">The map data isn't loaded yet (valorant-api.com): the replay can't be placed on the map. Try again in a minute.</p></div>{% endif %}
+{% if not has_map %}<div class="card"><p class="muted m0">The map data isn't loaded yet (valorant-api.com): the replay can't be placed on the map. Try again in a minute.</p></div>{% endif %}
 
 <div class="rv" id="rv">
   <div class="m3-stage rv-stage" id="m3-stage">
@@ -131,13 +52,13 @@ button.rv-chip{cursor:pointer;font:inherit;font-weight:650;font-size:13px}
         </div>
         <div class="dwhere">{% for w, n in deaths.where %}<span><b translate="no">{{ w }}</b> <span translate="no">{{ n }}×</span></span>{% endfor %}</div>
         {% else %}<p class="muted small"><span>No deaths of yours in this match.</span>{% if not deaths %} <span>The map isn't built from the game's files yet.</span>{% endif %}</p>{% endif %}
-        <h3 style="margin:14px 0 4px;font-size:13px">This round</h3>
+        <h3 class="mt4 mb1 mx0 fs13">This round</h3>
         <div id="rv-deaths"></div>
         <p class="small muted"><span>Where you died, with the game's own callouts.</span>{% if deaths and deaths.sight %} <span>Who saw whom first comes from the walls of the map: a clear line from the eyes to the head or body, inside the field of view (smokes don't count).</span>{% endif %}</p>
       </div>
       <div class="rv-pane ut" data-pane="utility" hidden id="utility">
-        <h3 style="margin:0 0 6px;font-size:14px">Utility check</h3>
-        <p class="small muted" style="margin-top:0"><span>From the replay: who used how much utility, in how many rounds, and how often someone died without having used any.</span>
+        <h3 class="m-b2 fs14">Utility check</h3>
+        <p class="small muted mt0"><span>From the replay: who used how much utility, in how many rounds, and how often someone died without having used any.</span>
           {% if not util.keys_known %}<span>The replay doesn't say which key an ability is on, and this match's numbers didn't allow working it out: the counts per key are the match data's.</span>{% endif %}</p>
         <div class="ut-wrap"><table>
           <tr><th>Player</th><th class="k">C</th><th class="k">Q</th><th class="k">E</th><th class="k">X</th><th>Rounds with utility</th><th>Died without using any</th><th>First ability (attack · defense)</th></tr>
@@ -150,14 +71,14 @@ button.rv-chip{cursor:pointer;font:inherit;font-weight:650;font-size:13px}
             <td>{{ (u.first_s.attack|string ~ ' s') if u.first_s.attack is not none else '–' }} · {{ (u.first_s.defense|string ~ ' s') if u.first_s.defense is not none else '–' }}</td>
           </tr>{% endfor %}
         </table></div>
-        <p class="small muted" style="margin-bottom:0">"Died without using any": rounds in which the player died before using a single ability that round (setups in the buy phase count as used). First ability: median seconds after the barriers drop.</p>
+        <p class="small muted mb0">"Died without using any": rounds in which the player died before using a single ability that round (setups in the buy phase count as used). First ability: median seconds after the barriers drop.</p>
       </div>
       <div class="rv-pane" data-pane="review" hidden>
         <div id="rv-clist"></div>
         <div class="rv-cadd"><input type="text" id="rv-c-text" maxlength="600" placeholder="Comment at this moment…"><button type="button" class="btn sm" id="rv-c-add">Add</button></div>
-        <div class="small muted" style="margin-top:4px"><span id="rv-c-at"></span></div>
-        <div class="small" style="color:var(--red)" id="rv-c-err"></div>
-        <p class="small muted" style="margin:6px 0 0">Comments are for everyone in the team who can open this match.</p>
+        <div class="small muted mt1"><span id="rv-c-at"></span></div>
+        <div class="small c-red" id="rv-c-err"></div>
+        <p class="small muted m-t2">Comments are for everyone in the team who can open this match.</p>
       </div>
     </aside>
   </div>
@@ -189,8 +110,8 @@ button.rv-chip{cursor:pointer;font:inherit;font-weight:650;font-size:13px}
           <label><input type="checkbox" id="m3-radar-t"> Minimap</label>
           <label title="Show the roofs (from above they hide the floors)"><input type="checkbox" id="m3-roofs"> Roofs</label>
           <label title="Floor colours">Floor <select id="m3-colors" aria-label="Floor colours"><option value="one">One colour</option><option value="height">Height</option><option value="known">Measured · guessed</option><option value="areas">Map areas</option></select></label>
-          <p class="small muted" style="margin:0" data-legend="replays"><b>Measured · guessed</b>: <span>measured by replays</span> / <span>filled in from the minimap</span></p>
-          <p class="small muted" style="margin:0" data-legend="game" hidden><span>The map is built from the game's files.</span> <b>Height</b>: <span>low blue, high sand</span> · <b>Map areas</b>: <span>the game's callout zones</span></p>
+          <p class="small muted m0" data-legend="replays"><b>Measured · guessed</b>: <span>measured by replays</span> / <span>filled in from the minimap</span></p>
+          <p class="small muted m0" data-legend="game" hidden><span>The map is built from the game's files.</span> <b>Height</b>: <span>low blue, high sand</span> · <b>Map areas</b>: <span>the game's callout zones</span></p>
           <span class="small muted" id="m3-info"></span>
         </div>
       </details>
@@ -206,9 +127,9 @@ button.rv-chip{cursor:pointer;font:inherit;font-weight:650;font-size:13px}
     </div>
   </div>
 </div>
-<section class="card" style="margin-top:12px">{# 5.62 #}<h2 style="margin:0 0 6px;font-size:15px">Clips of this match</h2>
-  <ul class="small" id="rv-clips" style="margin:0;padding-left:18px"></ul></section>
-{% if coach_url %}<p class="small" style="margin-top:12px"><a href="{{ coach_url }}">Coach this match</a></p>{% endif %}
+<section class="card mt3">{# 5.62 #}<h2 class="m-b2 fs15">Clips of this match</h2>
+  <ul class="small m0 pl4" id="rv-clips"></ul></section>
+{% if coach_url %}<p class="small mt3"><a href="{{ coach_url }}">Coach this match</a></p>{% endif %}
 <script>window.NEXUS_MAP3D = {{ boot|tojson }};</script>
 <script src="{{ url_for('static', filename='a11y3d.js') }}?v={{ app_version }}"></script>{# 5.69 #}
 <script src="{{ url_for('static', filename='map3d.js') }}?v={{ app_version }}"></script>

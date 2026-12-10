@@ -4,8 +4,8 @@
 {% block content %}
 {% include "_team_head.html" %}
 <form method="post" enctype="multipart/form-data" class="card" style="max-width:760px">
-  <div class="row between"><h2 style="margin-top:0">Review a match's comms</h2><a class="btn sm" href="{{ url_for('team_comms_drill', tid=t.id) }}">Comms drill</a>{# 5.67 #}</div>
-  <p class="small muted" style="margin-top:-4px">Upload a recording of your voice chat. Your server transcribes it (Whisper, locally: nothing leaves the server) and puts every line into its round: what was called, rounds where nobody spoke, and whether a call came before the first kill.</p>
+  <div class="row between"><h2 class="mt0">Review a match's comms</h2><a class="btn sm" href="{{ url_for('team_comms_drill', tid=t.id) }}">Comms drill</a>{# 5.67 #}</div>
+  <p class="small muted mt-n1">Upload a recording of your voice chat. Your server transcribes it (Whisper, locally: nothing leaves the server) and puts every line into its round: what was called, rounds where nobody spoke, and whether a call came before the first kill.</p>
   <div class="grid2">
     {# 5.28: the recording first: it tells which matches are in it #}
     <div class="field"><label>Recording</label><input type="file" name="audio" accept="audio/*,video/*,.zip" required>
@@ -13,14 +13,14 @@
       <div class="hint">A recorder with a track per person (Craig's multi-track zip) shows who said what: talk share, first calls, who goes quiet when it's tight.</div></div>
     <div class="field"><label>Match</label><select name="match_id">{% for day, rs in days.items() %}<optgroup label="{{ day }}">{% for r in rs %}
       <option value="{{ r.match_id }}" data-start="{{ r.ts }}">{{ r.time }} · {{ r.map }} · {{ r.score }}{% if r.queue %} · {{ r.queue }}{% endif %} · {{ r.who|join(', ') }}{% if r.team %} · team{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
-      <div class="hint">Everyone's matches in the team, the newest first. Or paste a match ID: <input type="text" name="match_id_other" placeholder="optional" style="width:100%"></div></div>
+      <div class="hint">Everyone's matches in the team, the newest first. Or paste a match ID: <input type="text" name="match_id_other" placeholder="optional" class="w-full"></div></div>
     <div class="field"><label>Round 1 starts at (in the recording)</label><input type="text" name="offset" placeholder="2:15" required>
       <div class="hint" id="cm-when">When the barriers drop in round 1, as minutes:seconds into the recording (62:10 for an hour in).</div></div>
   </div>
   <label class="choice"><input type="checkbox" name="consent" value="1" required><span><b>Everyone on this recording agreed to be recorded and reviewed.</b>
     <span class="muted small">Required. Recording a conversation without everyone's consent is a crime in Switzerland (Art. 179bis StGB) and many other countries.</span></span></label>
   <label class="choice"><input type="checkbox" name="keep" value="1"><span>Keep the audio <span class="muted small">(by default it's deleted once it's transcribed; only the text stays)</span></span></label>
-  <button class="btn primary" style="margin-top:10px">Upload and transcribe</button>
+  <button class="btn primary mt3">Upload and transcribe</button>
 </form>
 <script>
 (function () {                     // 5.28: which matches are in the recording (its name's time, or its length and save time)
@@ -75,50 +75,50 @@
 })();
 </script>
 {# 5.52: the callouts in your comms #}
-{% if callouts %}<section class="card" style="margin-top:14px" id="comms-callouts">
-  <h2 style="margin-top:0">Callouts in your comms</h2>
-  <p class="small muted" style="margin:-4px 0 8px;max-width:85ch">Per map: the map's callout names (valorant-api.com's) you say, how often, and names that only exist on other maps (a callout from the wrong map, or your own name for a spot).</p>
-  {% for c in callouts %}<div style="padding:8px 0;border-top:1px solid var(--line)">
+{% if callouts %}<section class="card mt4" id="comms-callouts">
+  <h2 class="mt0">Callouts in your comms</h2>
+  <p class="small muted mt-n1 mb2 mx0" style="max-width:85ch">Per map: the map's callout names (valorant-api.com's) you say, how often, and names that only exist on other maps (a callout from the wrong map, or your own name for a spot).</p>
+  {% for c in callouts %}<div class="py2 bt">
     <b translate="no">{{ c.map }}</b> <span class="muted small">({{ c.reviews }} reviews)</span>
-    <div class="small" style="margin-top:4px">{% if c.used %}{% for n, k in c.used[:14] %}<span class="pill" translate="no">{{ n }} ×{{ k }}</span> {% endfor %}{% else %}<span class="muted">None of the map's callout names yet.</span>{% endif %}</div>
-    {% if c.foreign %}<div class="small" style="margin-top:4px;color:var(--amber)">From other maps: {% for n, k, ms in c.foreign[:8] %}<span translate="no">{{ n }}</span> ×{{ k }} <span class="muted">(<span translate="no">{{ ms|join(', ') }}</span>)</span>{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
-    {% if c.unused %}<div class="small muted" style="margin-top:4px">Never said: <span translate="no">{{ c.unused[:12]|join(', ') }}</span></div>{% endif %}
+    <div class="small mt1">{% if c.used %}{% for n, k in c.used[:14] %}<span class="pill" translate="no">{{ n }} ×{{ k }}</span> {% endfor %}{% else %}<span class="muted">None of the map's callout names yet.</span>{% endif %}</div>
+    {% if c.foreign %}<div class="small mt1 c-amber">From other maps: {% for n, k, ms in c.foreign[:8] %}<span translate="no">{{ n }}</span> ×{{ k }} <span class="muted">(<span translate="no">{{ ms|join(', ') }}</span>)</span>{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
+    {% if c.unused %}<div class="small muted mt1">Never said: <span translate="no">{{ c.unused[:12]|join(', ') }}</span></div>{% endif %}
   </div>{% endfor %}
 </section>{% endif %}
 {# 5.45: search every transcript #}
-{% if items %}<section class="card" style="margin-top:14px" id="comms-search">
-  <h2 style="margin-top:0">Search the comms</h2>
-  <form method="get" action="{{ url_for('team_comms', tid=t.id) }}#comms-search" class="row" style="gap:8px;align-items:end">
+{% if items %}<section class="card mt4" id="comms-search">
+  <h2 class="mt0">Search the comms</h2>
+  <form method="get" action="{{ url_for('team_comms', tid=t.id) }}#comms-search" class="row gap2 ai-end">
     <input type="search" name="q" value="{{ q }}" placeholder="e.g. b main, &quot;one down&quot;" aria-label="Search the comms" style="max-width:340px">
     <button class="btn">Search</button></form>
   {% if hits is not none %}
-    {% if hits %}<p class="small muted" style="margin:8px 0 4px">{{ hits|length }}{{ '+' if hits|length >= hit_max }} lines</p>
+    {% if hits %}<p class="small muted mt2 mb1 mx0">{{ hits|length }}{{ '+' if hits|length >= hit_max }} lines</p>
     <div class="tablewrap"><table class="small">{% for h in hits %}<tr>
-      <td style="white-space:nowrap"><a href="{{ url_for('team_comms_view', tid=t.id, cid=h.id) }}#r{{ h.round }}"><span translate="no">{{ h.map }}</span> R{{ h.round }}</a> <span class="{{ 'good' if h.won else 'bad' }}">{{ 'won' if h.won else 'lost' }}</span></td>
-      <td class="muted" style="white-space:nowrap">{{ h.created|epoch }}</td>
-      <td style="white-space:nowrap">{% if h.t is not none %}{{ '%d:%02d' % ((h.t // 60)|int, (h.t % 60)|int) if h.t >= 0 else 'buy phase' }}{% endif %}</td>
+      <td class="nowrap"><a href="{{ url_for('team_comms_view', tid=t.id, cid=h.id) }}#r{{ h.round }}"><span translate="no">{{ h.map }}</span> R{{ h.round }}</a> <span class="{{ 'good' if h.won else 'bad' }}">{{ 'won' if h.won else 'lost' }}</span></td>
+      <td class="muted nowrap">{{ h.created|epoch }}</td>
+      <td class="nowrap">{% if h.t is not none %}{{ '%d:%02d' % ((h.t // 60)|int, (h.t % 60)|int) if h.t >= 0 else 'buy phase' }}{% endif %}</td>
       <td translate="no">{% if h.who %}<b>{{ h.who }}:</b> {% endif %}{{ h.text }}</td>
       <td>{% set w = watch.get(h.match_id) %}{% if w %}<a class="small" href="{{ w }}?round={{ h.round - 1 }}&amp;t={{ [h.t or 0, 0]|max }}">3D</a>{% endif %}</td></tr>{% endfor %}</table></div>
-    {% else %}<p class="small muted" style="margin:8px 0 0">Nothing found.</p>{% endif %}
+    {% else %}<p class="small muted m-t2">Nothing found.</p>{% endif %}
   {% endif %}
-  <p class="hint" style="margin-top:6px">Every word must be in the line; "in quotes" keeps words together. Upper and lower case and accents don't matter.</p>
+  <p class="hint mt2">Every word must be in the line; "in quotes" keeps words together. Upper and lower case and accents don't matter.</p>
 </section>{% endif %}
 {# 5.37: the team's comms over its reviews #}
-{% if trend.rows|length >= 2 %}<section class="card" style="margin-top:14px" id="comms-trend">
-  <h2 style="margin-top:0">Your comms over time</h2>
+{% if trend.rows|length >= 2 %}<section class="card mt4" id="comms-trend">
+  <h2 class="mt0">Your comms over time</h2>
   {% set a, b = trend.last, trend.before %}
-  {% if b %}<p class="small" style="margin:0 0 8px">The last 3 reviews against the ones before: words per round <b>{{ a.words }}</b> ({{ b.words }}),
+  {% if b %}<p class="small m-b2">The last 3 reviews against the ones before: words per round <b>{{ a.words }}</b> ({{ b.words }}),
     quiet rounds <b>{{ a.quiet_pct }}%</b> ({{ b.quiet_pct }}%){% if a.first_pct is not none and b.first_pct is not none %}, a call before the first kill <b>{{ a.first_pct }}%</b> ({{ b.first_pct }}%){% endif %}.</p>{% endif %}
   <div class="tablewrap"><table class="small"><tr><th>Review</th><th>Words per round</th><th>Quiet rounds</th><th>Call before the first kill</th></tr>
     {% for r in trend.rows|reverse %}<tr><td><a href="{{ url_for('team_comms_view', tid=t.id, cid=r.id) }}" translate="no">{{ r.map or r.id }}</a> <span class="muted">{{ r.created|epoch }}</span></td>
       <td>{{ r.words }}</td><td>{{ r.quiet_pct }}%</td><td>{{ (r.first_pct ~ '%') if r.first_pct is not none else '–' }}</td></tr>{% endfor %}</table></div>
-  <p class="small muted" style="margin:8px 0 0">For the whole team: the transcript doesn't tell who speaks.</p>
+  <p class="small muted m-t2">For the whole team: the transcript doesn't tell who speaks.</p>
 </section>{% endif %}
-<section class="card" style="margin-top:14px">
-  <h2 style="margin-top:0">Reviews</h2>
-  {% for d in items %}<div class="row" style="justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">
+<section class="card mt4">
+  <h2 class="mt0">Reviews</h2>
+  {% for d in items %}<div class="row gap2 py2" style="justify-content:space-between;border-bottom:1px solid var(--line)">
     <a href="{{ url_for('team_comms_view', tid=t.id, cid=d.id) }}">{{ d.map or d.match_id[:8] }} · {{ d.by }}</a>
     <span class="pill {{ 'done' if d.status == 'done' else ('error' if d.status == 'error' else '') }}">{{ d.status }}</span></div>
-  {% else %}<p class="muted" style="margin:0">None yet.</p>{% endfor %}
+  {% else %}<p class="muted m0">None yet.</p>{% endfor %}
 </section>
 {% endblock %}

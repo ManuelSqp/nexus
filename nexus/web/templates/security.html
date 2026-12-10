@@ -1,15 +1,8 @@
 {% extends "base.html" %}
 {# 5.8: the security log and "Admins need two-factor login" #}
 {% block title %}Security · Nexus{% endblock %}
-{% block head %}<style>
-.sec-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
-.sec-sum .card{margin:0;padding:12px 14px}
-.sec-sum .n{font-size:26px;font-weight:800;line-height:1.1}
-.sec-sum .n.bad{color:var(--red)}
-.sec-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.sec-f a.on{background:var(--accent-soft);border-color:var(--accent)}
-tr.bad td:first-child{box-shadow:inset 3px 0 0 var(--red)}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/security.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 <div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('users') }}">Users</a> › Security</div><h1>Security</h1>
   <div class="ctx">Logins, wrong passwords and codes, lockouts, and changes to accounts, with the address they came from. Kept for half a year.</div></div></div>
@@ -21,13 +14,13 @@ tr.bad td:first-child{box-shadow:inset 3px 0 0 var(--red)}
     {% if day_ips %}{% for ip, n in day_ips %}<div class="small"><span translate="no">{{ ip }}</span> · {{ n }}</div>{% endfor %}{% else %}<div class="small muted">none</div>{% endif %}</div>
 </div>
 
-<form method="post" class="card" style="margin-bottom:14px">
+<form method="post" class="card mb4">
   <h2>Admins need two-factor login</h2>
   <label class="choice"><input type="checkbox" name="require_2fa_admins" value="1" {{ 'checked' if required }} onchange="this.form.submit()">
     <span><b>On</b><span class="muted small">An admin without two-factor login can only set it up (or log out) until he has, and the Nexus app's
       login stops for him. Admins can't turn their own off while this is on; another admin can (Users), for a lost phone.</span></span></label>
-  <div class="small" style="margin-top:8px">{% for a in admins %}<span style="margin-right:12px" translate="no">{{ a.username }}</span><span class="muted" style="margin-right:16px">{{ '🔐 two-factor on' if a.two_factor else '– no two-factor' }}</span>{% endfor %}</div>
-  <noscript><button class="btn sm" style="margin-top:8px">Save</button></noscript>
+  <div class="small mt2">{% for a in admins %}<span style="margin-right:12px" translate="no">{{ a.username }}</span><span class="muted" style="margin-right:16px">{{ '🔐 two-factor on' if a.two_factor else '– no two-factor' }}</span>{% endfor %}</div>
+  <noscript><button class="btn sm mt2">Save</button></noscript>
 </form>
 
 <section class="card">
@@ -44,6 +37,6 @@ tr.bad td:first-child{box-shadow:inset 3px 0 0 var(--red)}
       <td class="small muted">{{ e.detail }}</td></tr>{% endfor %}
   </table></div>
   {% if rows|length >= 500 %}<p class="small muted">The newest 500. Pick a kind or a person to see further back.</p>{% endif %}
-  {% else %}<p class="muted" style="margin:0">Nothing yet.</p>{% endif %}
+  {% else %}<p class="muted m0">Nothing yet.</p>{% endif %}
 </section>
 {% endblock %}

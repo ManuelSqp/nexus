@@ -1,0 +1,15 @@
+/* strat_3d.html: this page's own styles */
+.page{max-width:1500px}
+.s3 .m3-stage{aspect-ratio:auto;height:calc(100vh - 250px);min-height:420px}
+.s3 .m3-help,.s3 .m3-start,.s3 .m3-jump,.s3 .m3-cross{display:none!important}
+.s3 canvas#m3-canvas{cursor:grab}
+.s3-cap{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(13,14,23,.86);color:#e8e9f2;border-radius:10px;padding:6px 14px;text-align:center;z-index:3;max-width:80%}
+.s3-cap b{display:block;font-size:15px}.s3-cap span{font-size:12.5px;color:#c4c8da}
+.s3-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:10px;font-size:13.5px}
+.s3-bar label{display:flex;gap:6px;align-items:center}
+.s3-bar select{width:auto;min-width:0;padding:3px 8px}
+.s3-steps{display:flex;flex-wrap:wrap;gap:4px}
+.s3-steps button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}
+.s3-steps button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
+.s3-time{font-variant-numeric:tabular-nums;font-weight:650}
+#s3-walks .me{font-weight:700}

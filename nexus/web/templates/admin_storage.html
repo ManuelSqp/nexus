@@ -1,25 +1,21 @@
 {% extends "base.html" %}
 {% import "_ui.html" as vc %}
 {% block title %}Storage · Nexus{% endblock %}
-{% block head %}<style>
-.drow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}.drow:last-child{border-bottom:0}
-.drow .bar{height:6px;border-radius:3px;background:var(--ink);overflow:hidden}.drow .bar i{display:block;height:100%;background:var(--accent)}
-.cl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}
-.cl:last-of-type{border-bottom:0}.cl .w{grid-column:2;font-size:12.5px;color:var(--muted)}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/admin_storage.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {% call vc.pagehead('Storage', [('Overview', url_for('overview'))], 'What takes space on the server, and cleaning up old videos and clips') %}{% endcall %}
 
 <section class="card">
   <h2>Disk</h2>
-  <p class="small" style="margin:0 0 8px">Nexus uses <b>{{ disk.total }}</b> · <b>{{ disk.free }}</b> free of {{ disk.disk }}</p>
+  <p class="small m-b2">Nexus uses <b>{{ disk.total }}</b> · <b>{{ disk.free }}</b> free of {{ disk.disk }}</p>
   {% set big = (disk.parts|map(attribute='bytes')|max) if disk.parts else 1 %}
   {% for p in disk.parts %}<div class="drow"><span>{{ p.label }} <span class="muted small">{{ p.files }} files</span></span><b>{{ p.size }}</b>
     <div class="bar" style="grid-column:1/-1"><i style="width:{{ ((p.bytes / (big or 1)) * 100)|round|int }}%"></i></div></div>{% endfor %}
 </section>
 
 <section class="card">
-  <header class="row between"><h2 style="margin:0">Clean up</h2>
+  <header class="row between"><h2 class="m0">Clean up</h2>
     <form method="get" class="row"><label class="small muted" for="st-days">Older than</label>
       <select id="st-days" name="days" onchange="this.form.submit()">{% for d in choices %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ d }} days</option>{% endfor %}</select>
       <noscript><button class="btn sm ghost">Show</button></noscript></form></header>
@@ -28,9 +24,9 @@
     {% for r in rows %}<label class="cl"><input type="checkbox" name="kind" value="{{ r.kind }}" {{ 'disabled' if not r.files }} {{ 'checked' if r.files and r.kind not in ('vods', 'cache') }}>
       <span><b>{{ r.label }}</b></span><span>{{ r.files }} file{{ 's' if r.files != 1 }} · {{ r.size }}</span>
       <span class="w">{{ r.what }}{% if r.kind == 'tmp' %} (older than a day){% endif %}</span></label>{% endfor %}
-    <div class="row" style="margin-top:12px"><button class="btn" data-q="Delete these files for good?">Delete what's ticked</button></div>
+    <div class="row mt3"><button class="btn" data-q="Delete these files for good?">Delete what's ticked</button></div>
   </form>
-  <p class="small muted" style="margin:10px 0 0">Reports, stats, strats and replay files are never deleted here. A report whose video is deleted
+  <p class="small muted m-t3">Reports, stats, strats and replay files are never deleted here. A report whose video is deleted
     keeps its rounds, tips and minimap; only the video and new clips are gone.</p>
 </section>
 

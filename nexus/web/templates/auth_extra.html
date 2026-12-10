@@ -8,37 +8,37 @@
 <form method="post" class="card authcard">
   <h1>Forgot your password?</h1>
   {% if sent %}
-    <p style="margin:10px 0 0">If an account with that name or email has an email address, a link to choose a new password is on its
+    <p class="m-t3">If an account with that name or email has an email address, a link to choose a new password is on its
       way. It works for an hour. Check your spam folder too.</p>
-    <p class="muted small" style="margin:14px 0 0">No email? Ask your team's admin: he can make a reset link for you under Users.</p>
+    <p class="muted small m-t4">No email? Ask your team's admin: he can make a reset link for you under Users.</p>
   {% else %}
-    <p class="muted" style="margin:6px 0 18px">{% if mail_on %}Enter your username or the email address in your Account. You'll get a link to choose
+    <p class="muted mt2 mb4 mx0">{% if mail_on %}Enter your username or the email address in your Account. You'll get a link to choose
       a new password.{% else %}This Nexus can't send emails. Ask your admin for a reset link: he makes one under Users › your name.{% endif %}</p>
     {% if mail_on %}<div class="field"><label>Username or email</label><input type="text" name="who" required autofocus autocapitalize="none" autocomplete="username"></div>
-    <button class="btn primary" style="width:100%;justify-content:center">Send me a link</button>{% endif %}
+    <button class="btn primary w-full jc-center">Send me a link</button>{% endif %}
   {% endif %}
-  <p class="muted small" style="text-align:center;margin:14px 0 0"><a href="{{ url_for('login') }}">Back to log in</a></p>
+  <p class="muted small ta-c m-t4"><a href="{{ url_for('login') }}">Back to log in</a></p>
 </form>
 
 {% elif mode == 'reset' %}
 <form method="post" class="card authcard" autocomplete="on">
   <h1>New password</h1>
-  <p class="muted" style="margin:6px 0 18px">For <b translate="no">{{ who.username }}</b>. All other devices are logged out afterwards.</p>
+  <p class="muted mt2 mb4 mx0">For <b translate="no">{{ who.username }}</b>. All other devices are logged out afterwards.</p>
   <input type="text" name="username" value="{{ who.username }}" autocomplete="username" hidden>
   <div class="field"><label>New password</label><input type="password" name="password" required autofocus minlength="{{ min_password }}" autocomplete="new-password">
     <div class="hint">At least {{ min_password }} characters.</div></div>
   <div class="field"><label>Repeat password</label><input type="password" name="password2" required minlength="{{ min_password }}" autocomplete="new-password"></div>
-  <button class="btn primary" style="width:100%;justify-content:center">Save and log in</button>
+  <button class="btn primary w-full jc-center">Save and log in</button>
 </form>
 
 {% elif mode == 'invite' %}
 <form method="post" class="card authcard" autocomplete="on">
   <h1>Join {{ team.name }}</h1>
-  <p class="muted" style="margin:6px 0 18px"><b translate="no">{{ owner.label if owner else 'Your team' }}</b> invites you to Nexus as
+  <p class="muted mt2 mb4 mx0"><b translate="no">{{ owner.label if owner else 'Your team' }}</b> invites you to Nexus as
     <b translate="no">{{ player.name }}#{{ player.tag }}</b>: your stats, the team's strats, availability and the coach.</p>
   {% if user %}
     <p>You're logged in as <b translate="no">{{ user.username }}</b>. Link this account to <span translate="no">{{ player.name }}</span>?</p>
-    <button class="btn primary" style="width:100%;justify-content:center">Link my account</button>
+    <button class="btn primary w-full jc-center">Link my account</button>
   {% else %}
   <div class="field"><label>Username</label><input type="text" name="username" value="{{ username or '' }}" required autocapitalize="none" autocomplete="username"
     pattern="[A-Za-z0-9._\-]{3,32}" title="3–32 letters, digits, . _ -"></div>
@@ -47,38 +47,38 @@
   <div class="field"><label>Repeat password</label><input type="password" name="password2" required minlength="{{ min_password }}" autocomplete="new-password"></div>
   <div class="field"><label>Email <span class="muted">(optional)</span></label><input type="email" name="email" autocomplete="email" maxlength="120">
     <div class="hint">Only for "Forgot your password?".</div></div>
-  <button class="btn primary" style="width:100%;justify-content:center">Create my account</button>
-  <p class="muted small" style="text-align:center;margin:14px 0 0">Already have an account? <a href="{{ url_for('login', next=request.path) }}">Log in</a>, then open this link again.</p>
+  <button class="btn primary w-full jc-center">Create my account</button>
+  <p class="muted small ta-c m-t4">Already have an account? <a href="{{ url_for('login', next=request.path) }}">Log in</a>, then open this link again.</p>
   {% endif %}
 </form>
 
 {% elif mode == 'code' %}
 <form method="post" class="card authcard" autocomplete="off">
   <h1>Your code</h1>
-  <p class="muted" style="margin:6px 0 18px">Open your authenticator app and type the 6-digit code for <b translate="no">Nexus: {{ who.username }}</b>.</p>
+  <p class="muted mt2 mb4 mx0">Open your authenticator app and type the 6-digit code for <b translate="no">Nexus: {{ who.username }}</b>.</p>
   <div class="field"><label>Code</label><input type="text" name="code" required autofocus inputmode="numeric" autocomplete="one-time-code"
-    maxlength="12" pattern="[0-9 ]{6,7}|[A-Za-z0-9\-]{8,9}" title="6 digits, or a backup code like abcd-efgh" style="font-size:1.4em;letter-spacing:.2em;text-align:center"></div>
-  <button class="btn primary" style="width:100%;justify-content:center">Log in</button>
-  <p class="muted small" style="margin:14px 0 0">Phone lost? Type one of your backup codes (like <span translate="no">abcd-efgh</span>) instead. No backup codes either:
+    maxlength="12" pattern="[0-9 ]{6,7}|[A-Za-z0-9\-]{8,9}" title="6 digits, or a backup code like abcd-efgh" class="ta-c" style="font-size:1.4em;letter-spacing:.2em"></div>
+  <button class="btn primary w-full jc-center">Log in</button>
+  <p class="muted small m-t4">Phone lost? Type one of your backup codes (like <span translate="no">abcd-efgh</span>) instead. No backup codes either:
     your admin can turn two-factor off for you under Users.</p>
-  <p class="muted small" style="text-align:center;margin:10px 0 0"><a href="{{ url_for('login') }}">Back to log in</a></p>
+  <p class="muted small ta-c m-t3"><a href="{{ url_for('login') }}">Back to log in</a></p>
 </form>
 
 {% elif mode == 'expired' %}
 <div class="card authcard">
   <h1>This link doesn't work any more</h1>
-  <p class="muted" style="margin:6px 0 0">It was used already, it expired, or a newer one was made. Ask for a new one.</p>
-  <p class="muted small" style="text-align:center;margin:14px 0 0"><a href="{{ url_for('login') }}">Log in</a></p>
+  <p class="muted m-t2">It was used already, it expired, or a newer one was made. Ask for a new one.</p>
+  <p class="muted small ta-c m-t4"><a href="{{ url_for('login') }}">Log in</a></p>
 </div>
 
 {% elif mode == 'made_link' %}
 <section class="card" style="max-width:680px">
   <h2>{{ 'Invite link for ' ~ player.name if player else 'Password reset link for ' ~ who.username }}</h2>
-  <p class="small muted" style="margin-top:-4px">Send it to {{ player.name if player else who.username }} yourself (Discord, WhatsApp…). It works once,
+  <p class="small muted mt-n1">Send it to {{ player.name if player else who.username }} yourself (Discord, WhatsApp…). It works once,
     for {{ hours // 24 ~ ' days' if hours >= 48 else hours ~ ' hour' ~ ('s' if hours != 1 else '') }}; anyone who has it can use it.</p>
-  <div class="row"><input type="text" id="ml-url" value="{{ url }}" readonly style="flex:1" translate="no">
+  <div class="row"><input type="text" id="ml-url" value="{{ url }}" readonly class="grow" translate="no">
     <button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('ml-url').value).then(() => { this.textContent = 'Copied'; })">Copy</button></div>
-  <p style="margin:14px 0 0"><a href="{{ url_for('team_settings', tid=team.id) ~ '#invites' if player else url_for('users') }}">← Back</a></p>
+  <p class="m-t4"><a href="{{ url_for('team_settings', tid=team.id) ~ '#invites' if player else url_for('users') }}">← Back</a></p>
 </section>
 {% endif %}
 {% endblock %}

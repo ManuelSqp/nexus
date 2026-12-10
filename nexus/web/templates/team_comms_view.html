@@ -4,35 +4,35 @@
 {% block content %}
 {% set page_title = 'Comms review' %}
 {% include "_team_head.html" %}
-{% if d.status != 'done' %}<section class="card"><p style="margin:0">{{ 'Transcribing… reload in a minute.' if d.status in ('queued', 'transcribing') else 'It failed: ' ~ (d.error or '') }}</p></section>
+{% if d.status != 'done' %}<section class="card"><p class="m0">{{ 'Transcribing… reload in a minute.' if d.status in ('queued', 'transcribing') else 'It failed: ' ~ (d.error or '') }}</p></section>
 {% else %}{% set s = d.summary %}
 {# 5.37: the talk lines up better somewhere else #}
-{% if d.suggest %}<section class="card" style="margin-bottom:12px;border-color:var(--amber)"><p style="margin:0">The talk lines up better with round 1 at <b>{{ '%d:%02d' % ((d.suggest.offset // 60)|int, (d.suggest.offset % 60)|int) }}</b> than at <b>{{ '%d:%02d' % ((d.offset // 60)|int, (d.offset % 60)|int) }}</b>: someone speaks right after {{ d.suggest.hits }} of the {{ d.suggest.kills }} kills there.</p>
-  <form method="post" action="{{ url_for('team_comms_offset', tid=t.id, cid=d.id) }}" style="margin-top:8px"><input type="hidden" name="use" value="suggest"><button class="btn sm primary">Use it</button></form></section>{% endif %}
-{% if d.segs and (g.team_owner or d.consent_by == user.id) %}<details class="card" style="margin-bottom:12px"><summary class="small">Round 1 starts somewhere else</summary>
-  <form method="post" action="{{ url_for('team_comms_offset', tid=t.id, cid=d.id) }}" class="row" style="gap:8px;margin-top:8px;align-items:end">
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">Round 1 starts at<input type="text" name="offset" value="{{ '%d:%02d' % ((d.offset // 60)|int, (d.offset % 60)|int) }}" style="width:90px"></label>
+{% if d.suggest %}<section class="card mb3" style="border-color:var(--amber)"><p class="m0">The talk lines up better with round 1 at <b>{{ '%d:%02d' % ((d.suggest.offset // 60)|int, (d.suggest.offset % 60)|int) }}</b> than at <b>{{ '%d:%02d' % ((d.offset // 60)|int, (d.offset % 60)|int) }}</b>: someone speaks right after {{ d.suggest.hits }} of the {{ d.suggest.kills }} kills there.</p>
+  <form method="post" action="{{ url_for('team_comms_offset', tid=t.id, cid=d.id) }}" class="mt2"><input type="hidden" name="use" value="suggest"><button class="btn sm primary">Use it</button></form></section>{% endif %}
+{% if d.segs and (g.team_owner or d.consent_by == user.id) %}<details class="card mb3"><summary class="small">Round 1 starts somewhere else</summary>
+  <form method="post" action="{{ url_for('team_comms_offset', tid=t.id, cid=d.id) }}" class="row gap2 mt2 ai-end">
+    <label class="small col gap1">Round 1 starts at<input type="text" name="offset" value="{{ '%d:%02d' % ((d.offset // 60)|int, (d.offset % 60)|int) }}" style="width:90px"></label>
     <button class="btn sm">Line it up again</button></form></details>{% endif %}
-<section class="card" style="margin-bottom:12px"><b translate="no">{{ d.map }}</b> · {{ s.rounds }} rounds · {{ s.words_per_round }} words per round
+<section class="card mb3"><b translate="no">{{ d.map }}</b> · {{ s.rounds }} rounds · {{ s.words_per_round }} words per round
   {% if s.called_first_pct is not none %} · a call before the first kill in {{ s.called_first_pct }}% of rounds{% endif %}
-  {% if s.quiet %}<div class="small" style="margin-top:6px">Quiet rounds (fewer than {{ quiet }} words): {% for n in s.quiet %}<a href="#r{{ n }}">R{{ n }}</a> {% endfor %}{% if s.lost_quiet %} · lost: {{ s.lost_quiet|join(', ') }}{% endif %}</div>{% endif %}</section>
+  {% if s.quiet %}<div class="small mt2">Quiet rounds (fewer than {{ quiet }} words): {% for n in s.quiet %}<a href="#r{{ n }}">R{{ n }}</a> {% endfor %}{% if s.lost_quiet %} · lost: {{ s.lost_quiet|join(', ') }}{% endif %}</div>{% endif %}</section>
 {% if tags %}{# 5.65: said "tag" in voice chat #}
-<section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px;font-size:15px">Tagged moments</h3>
-  <ul class="small" style="margin:0">{% for x in tags %}<li><a href="#r{{ x.round }}">R{{ x.round }}</a> <span class="muted">{{ '%d:%02d' % ((x.t // 60)|int, (x.t % 60)|int) if x.t is not none and x.t >= 0 else 'buy' }}</span>
+<section class="card mb3"><h3 class="m-b2 fs15">Tagged moments</h3>
+  <ul class="small m0">{% for x in tags %}<li><a href="#r{{ x.round }}">R{{ x.round }}</a> <span class="muted">{{ '%d:%02d' % ((x.t // 60)|int, (x.t % 60)|int) if x.t is not none and x.t >= 0 else 'buy' }}</span>
     {% if x.who %}<b translate="no">{{ x.who }}:</b> {% endif %}<span translate="no">{{ x.text }}</span>{% if watch %} <a href="{{ watch }}?round={{ x.round - 1 }}&amp;t={{ [x.t or 0, 0]|max }}">3D</a>{% endif %}</li>{% endfor %}</ul>
-  <p class="small muted" style="margin:6px 0 0">Say "tag" (or "mark", "clip that") in voice chat while you play: the moment shows up here.</p></section>{% endif %}
+  <p class="small muted m-t2">Say "tag" (or "mark", "clip that") in voice chat while you play: the moment shows up here.</p></section>{% endif %}
 {% if d.speakers %}{# 5.59: one track per speaker #}
-<section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px;font-size:15px">Who said what</h3>
-  <div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse">
-    <tr class="muted"><th style="text-align:left">Speaker</th><th>Talk share</th><th>Words per round</th><th title="The first line of a round before its first kill">First calls</th><th title="Rounds with a close score, 9 or more for someone">Per tight round</th><th></th></tr>
-    {% for x in d.speakers %}<tr><td><b translate="no">{{ x.who }}</b></td><td style="text-align:center">{{ x.share }} %</td><td style="text-align:center">{{ x.per_round }}</td>
-      <td style="text-align:center">{{ x.first_calls }}</td><td style="text-align:center">{{ x.per_tight if x.per_tight is not none else '–' }}</td>
+<section class="card mb3"><h3 class="m-b2 fs15">Who said what</h3>
+  <div style="overflow-x:auto"><table class="small w-full" style="border-collapse:collapse">
+    <tr class="muted"><th class="ta-l">Speaker</th><th>Talk share</th><th>Words per round</th><th title="The first line of a round before its first kill">First calls</th><th title="Rounds with a close score, 9 or more for someone">Per tight round</th><th></th></tr>
+    {% for x in d.speakers %}<tr><td><b translate="no">{{ x.who }}</b></td><td class="ta-c">{{ x.share }} %</td><td class="ta-c">{{ x.per_round }}</td>
+      <td class="ta-c">{{ x.first_calls }}</td><td class="ta-c">{{ x.per_tight if x.per_tight is not none else '–' }}</td>
       <td>{% if x.quiet_tight %}<span class="pill">quiet when it's tight</span>{% endif %}</td></tr>{% endfor %}
   </table></div></section>{% endif %}
-{% for r in d.rounds %}<section class="card" id="r{{ r.number }}" style="margin-bottom:8px">
+{% for r in d.rounds %}<section class="card mb2" id="r{{ r.number }}">
   <b>R{{ r.number }}</b> <span class="pill {{ 'done' if r.won else 'error' }}">{{ 'W' if r.won else 'L' }}</span>
   {% if r.quiet %}<span class="pill">quiet</span>{% endif %}{% if r.called_first is sameas false %}<span class="pill">no call before the first kill</span>{% endif %}
-  {% if r.lines %}<ul class="small" style="margin:6px 0 0">{% for x in r.lines %}<li><span class="muted">{{ '%d:%02d' % ((x.t // 60)|int, (x.t % 60)|int) if x.t >= 0 else 'buy' }}</span>{% if x.who %} <b translate="no">{{ x.who }}:</b>{% endif %} {{ x.text }}{% if watch %} <a class="small" href="{{ watch }}?round={{ r.number - 1 }}&amp;t={{ [x.t, 0]|max }}" title="This moment in 3D">3D</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if r.lines %}<ul class="small m-t2">{% for x in r.lines %}<li><span class="muted">{{ '%d:%02d' % ((x.t // 60)|int, (x.t % 60)|int) if x.t >= 0 else 'buy' }}</span>{% if x.who %} <b translate="no">{{ x.who }}:</b>{% endif %} {{ x.text }}{% if watch %} <a class="small" href="{{ watch }}?round={{ r.number - 1 }}&amp;t={{ [x.t, 0]|max }}" title="This moment in 3D">3D</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
 </section>{% endfor %}{% endif %}
-{% if g.team_owner %}<form method="post" action="{{ url_for('team_comms_delete', tid=t.id, cid=d.id) }}" data-q="Delete the recording and transcript?" onsubmit="return confirm(this.dataset.q)" style="margin-top:12px"><button class="btn sm ghost danger">Delete recording and transcript</button></form>{% endif %}
+{% if g.team_owner %}<form method="post" action="{{ url_for('team_comms_delete', tid=t.id, cid=d.id) }}" data-q="Delete the recording and transcript?" onsubmit="return confirm(this.dataset.q)" class="mt3"><button class="btn sm ghost danger">Delete recording and transcript</button></form>{% endif %}
 {% endblock %}

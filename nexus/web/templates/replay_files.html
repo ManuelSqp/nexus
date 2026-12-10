@@ -1,34 +1,8 @@
 {% extends "base.html" %}
 {% import "_ui.html" as vc %}
 {% block title %}Replay files · {{ p.riot_id }} · Nexus{% endblock %}
-{% block head %}<style>
-.rf-drop{border:2px dashed var(--line2);border-radius:var(--radius);padding:26px 18px;text-align:center;background:var(--panel);transition:border-color .15s,background .15s}
-.rf-drop.over{border-color:var(--accent);background:var(--panel2)}
-.rf-drop h2{margin:0 0 6px}
-.rf-drop p{margin:0 auto 14px;max-width:62ch;color:var(--muted);font-size:13.5px}
-.rf-drop input{display:none}
-.rf-list{display:grid;gap:6px;margin-top:14px;text-align:left}
-.rf-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px}
-.rf-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.rf-item .st{font-size:12.5px;color:var(--muted);grid-column:1 / -1}
-.rf-item.ok{border-left:4px solid var(--win)}.rf-item.err{border-left:4px solid var(--red)}
-.rf-bar{grid-column:1 / -1;height:4px;border-radius:2px;background:var(--panel3);overflow:hidden}
-.rf-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
-.rf-item.err .rf-bar{display:none}.rf-item.ok .rf-bar i{background:var(--win)}
-.rf-item.wait .rf-bar i{background:var(--amber)}
-.rf-list > a.btn{justify-self:center;margin-top:4px}
-.rf-warn{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:13.5px}
-.rf-wait{border-left:4px solid var(--amber)}.rf-wait table{width:100%;font-size:13.5px}.rf-wait td{padding:5px 8px 5px 0}
-.rf-item.wait{border-left:4px solid var(--amber)}
-.rf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:18px}
-.rf-grid .card{margin:0}
-.rf-grid table{width:100%;font-size:13.5px}
-.rf-grid td{padding:6px 6px 6px 0;vertical-align:middle}
-.rf-grid td.r{text-align:right;white-space:nowrap}
-.rf-others{margin-top:14px}.rf-others table{width:100%;font-size:13.5px}.rf-others td{padding:6px 6px 6px 0;vertical-align:middle}
-.rf-others td.r{text-align:right;white-space:nowrap}
-.res-w{color:var(--win);font-weight:700}.res-l{color:var(--red);font-weight:700}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/replay_files.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {{ vc.pagehead('Replay files', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
    'Upload replays of any match: for the 3D maps, the replay stats and later coaching') }}
@@ -37,9 +11,9 @@
 
 {% if waiting %}<section class="card rf-wait">
   <h2>Waiting for vrfkit</h2>
-  <p class="small muted" style="margin-top:0"><span>These files are from a patch vrfkit can't read yet.</span> <span>They're kept on the server and read automatically once vrfkit supports their patch: you don't need to keep them on your PC.</span></p>
+  <p class="small muted mt0"><span>These files are from a patch vrfkit can't read yet.</span> <span>They're kept on the server and read automatically once vrfkit supports their patch: you don't need to keep them on your PC.</span></p>
   <table>{% for w in waiting %}<tr><td translate="no">{{ w.name }}</td><td><span>Patch</span> <b translate="no">{{ w.patch }}</b></td>
-    <td class="small muted">{{ w.added|epoch }}</td><td class="small" style="color:var(--red)">{{ w.error }}</td></tr>{% endfor %}</table>
+    <td class="small muted">{{ w.added|epoch }}</td><td class="small c-red">{{ w.error }}</td></tr>{% endfor %}</table>
 </section>{% endif %}
 
 <section class="rf-drop" id="rf-drop">
@@ -51,7 +25,7 @@
   <div class="rf-list" id="rf-list" aria-live="polite"></div>
 </section>
 
-{% if update.checked %}<p class="small muted" style="margin:8px 2px 0"><span>vrfkit checks for updates every 3 hours:</span> <span>{{ update.result }}</span> ({{ update.checked|epoch }}){% if update.error %} · <span style="color:var(--red)">{{ update.error }}</span>{% endif %}</p>{% endif %}
+{% if update.checked %}<p class="small muted" style="margin:8px 2px 0"><span>vrfkit checks for updates every 3 hours:</span> <span>{{ update.result }}</span> ({{ update.checked|epoch }}){% if update.error %} · <span class="c-red">{{ update.error }}</span>{% endif %}</p>{% endif %}
 
 <div class="rf-grid">
   <section class="card">
@@ -63,24 +37,24 @@
         <td class="r"><a class="btn sm" href="{{ url_for('replay_view', pid=p.id, match_id=r.match_id) }}">Watch in 3D</a>{% if can_edit %} <a class="btn sm ghost" href="{{ url_for('coach', pid=p.id, match_id=r.match_id) }}">Coach this match</a>{% endif %}</td></tr>
     {% endfor %}</table>
     {% if with_replay|length > 30 %}<p class="small muted">{{ with_replay|length - 30 }} more.</p>{% endif %}
-    {% else %}<p class="muted small" style="margin:0">None yet.</p>{% endif %}
-    <p class="small muted" style="margin:10px 0 0"><span>Replay files on the server: {{ total }}</span>{% if others %} · <span>{{ others }} from other matches</span>{% endif %}</p>
+    {% else %}<p class="muted small m0">None yet.</p>{% endif %}
+    <p class="small muted m-t3"><span>Replay files on the server: {{ total }}</span>{% if others %} · <span>{{ others }} from other matches</span>{% endif %}</p>
   </section>
   <section class="card">
     <h2>Recent matches without a replay</h2>
     {% if missing %}
-    <p class="small muted" style="margin-top:0">Your last {{ recent }} matches that have no replay file yet: if Valorant still has them, upload them.</p>
+    <p class="small muted mt0">Your last {{ recent }} matches that have no replay file yet: if Valorant still has them, upload them.</p>
     <table>{% for r in missing %}
       <tr><td class="small muted">{{ r.started_at|localtime }}</td><td translate="no">{{ r.map }}</td><td translate="no">{{ r.agent }}</td>
         <td class="{{ 'res-w' if r.won == 1 else 'res-l' if r.won == 0 else '' }}" translate="no">{{ r.score }}</td><td class="small muted">{{ r.queue|capitalize }}</td></tr>
     {% endfor %}</table>
-    {% else %}<p class="muted small" style="margin:0">{% if with_replay %}Every recent match has one.{% else %}No matches loaded yet.{% endif %}</p>{% endif %}
+    {% else %}<p class="muted small m0">{% if with_replay %}Every recent match has one.{% else %}No matches loaded yet.{% endif %}</p>{% endif %}
   </section>
 </div>
 
 {% if other_replays %}<section class="card rf-others">
   <h2>Custom games and other replays</h2>
-  <p class="small muted" style="margin-top:0"><span>Replays of matches that aren't in your match list: Custom games, and your teammates' matches.</span> <span>They don't count in your stats.</span></p>
+  <p class="small muted mt0"><span>Replays of matches that aren't in your match list: Custom games, and your teammates' matches.</span> <span>They don't count in your stats.</span></p>
   <table>{% for o in other_replays %}
     <tr><td class="small muted">{% if o.started_at %}{{ o.started_at|localtime }}{% endif %}</td>
       {% if o.loading %}<td colspan="4" class="small muted">Match details are still loading</td>

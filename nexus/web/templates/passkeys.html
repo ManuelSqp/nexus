@@ -8,8 +8,8 @@
   {% if keys %}<div class="tablewrap"><table><tr><th>Name</th><th>Added</th><th>Last used</th><th></th></tr>
   {% for k in keys %}<tr><td>{{ k.name }}</td><td class="small">{{ k.created|localtime }}</td><td class="small muted">{{ k.last_used|localtime if k.last_used else '–' }}</td>
     <td><form method="post" action="{{ url_for('passkey_remove', kid=k.id) }}" data-q="Remove this passkey?" onsubmit="return confirm(this.dataset.q)"><button class="btn sm ghost danger">Remove</button></form></td></tr>{% endfor %}
-  </table></div>{% else %}<p class="muted" style="margin-top:0">No passkeys yet.</p>{% endif %}
-  <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+  </table></div>{% else %}<p class="muted mt0">No passkeys yet.</p>{% endif %}
+  <div class="row gap2 mt3 flex-wrap ai-center">
     <input type="text" id="pk-name" placeholder="Name, e.g. Gaming PC" maxlength="60">
     <button type="button" class="btn primary" data-passkey-add="{{ url_for('passkey_add_options') }}" data-save="{{ url_for('passkey_add') }}" data-name="pk-name" data-out="pk-out">Add a passkey</button>
     <span class="small muted" id="pk-out"></span></div>

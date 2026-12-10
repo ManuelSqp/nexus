@@ -23,14 +23,14 @@
       <label class="choice"><input type="radio" name="vod" value="" {{ 'checked' if not suggested }}><span><b>No VOD</b><span class="muted small">Match data only. Fast, no minimap tracking.</span></span></label>
       {% if companion_clip %}
       <label class="choice suggest"><input type="radio" name="vod" value="companion" checked>
-        <span><b>From the Nexus app</b><span class="muted small"><span translate="no">{{ companion_clip.name or 'Medal' }}</span> · {{ companion_clip.size|filesize }} · <span style="color:var(--win)">cut to this match</span></span></span></label>
+        <span><b>From the Nexus app</b><span class="muted small"><span translate="no">{{ companion_clip.name or 'Medal' }}</span> · {{ companion_clip.size|filesize }} · <span class="c-win">cut to this match</span></span></span></label>
       {% endif %}
       {% for v in vods %}
       <label class="choice {{ 'suggest' if v.rel == suggested }}"><input type="radio" name="vod" value="{{ v.rel }}" {{ 'checked' if v.rel == suggested }}>
-        <span><b>{{ v.name }}</b><span class="muted small">{{ v.mtime|epoch }} · {{ v.size|filesize }}{% if v.rel == suggested %} · <span style="color:var(--win)">saved right after this match</span>{% endif %}</span></span></label>
+        <span><b>{{ v.name }}</b><span class="muted small">{{ v.mtime|epoch }} · {{ v.size|filesize }}{% if v.rel == suggested %} · <span class="c-win">saved right after this match</span>{% endif %}</span></span></label>
       {% endfor %}
-      <label class="choice"><input type="radio" name="vod" value="upload" id="vod_upload"><span style="flex:1"><b>Upload a file</b>
-        <input type="file" id="vod_file" accept="video/*,.mkv" style="margin-top:6px" onchange="document.getElementById('vod_upload').checked=true"></span></label>
+      <label class="choice"><input type="radio" name="vod" value="upload" id="vod_upload"><span class="grow"><b>Upload a file</b>
+        <input type="file" id="vod_file" accept="video/*,.mkv" class="mt2" onchange="document.getElementById('vod_upload').checked=true"></span></label>
     </div>
     {% if not vod_root %}<p class="hint">{% if user.is_admin %}Set a recordings folder for your account under <a href="{{ url_for('user_edit', uid=user.id) }}">Users</a> to pick VODs from disk instead of uploading.{% else %}No recordings folder is set for your account, so upload the file. The admin can set one for you.{% endif %}</p>
     {% else %}<p class="hint">From {{ vod_root }}</p>{% endif %}
@@ -38,19 +38,19 @@
 </div>
 
 <section class="card" id="replaycard">
-  <h2>Replay file <span class="muted small" style="font-weight:400">(positions of all ten players)</span></h2>
+  <h2>Replay file <span class="muted small fw4">(positions of all ten players)</span></h2>
   {% if has_replay %}
-    <p style="margin:0 0 8px"><span style="color:var(--win)">✓ The server has this match's replay file.</span>
+    <p class="m-b2"><span class="c-win">✓ The server has this match's replay file.</span>
       {% if replay_source == 'vod' %}<span class="muted">It isn't used right now: positions come from the VOD minimap (Settings › Replay files).</span>
       {% else %}<span class="muted">The coach and the report's replay see every player's position for the whole round; a VOD is then only needed for the jump buttons.</span>{% endif %}</p>
-    <p style="margin:0 0 8px"><a class="btn sm primary" href="{{ url_for('replay_view', pid=p.id, match_id=match_id) }}">Watch in 3D &amp; utility check</a></p>
+    <p class="m-b2"><a class="btn sm primary" href="{{ url_for('replay_view', pid=p.id, match_id=match_id) }}">Watch in 3D &amp; utility check</a></p>
   {% else %}
-    <p class="hint" style="margin:0 0 8px">In the game: <b>Career › Match history</b> › this match › <b>download the replay</b>. Then upload the
+    <p class="hint m-b2">In the game: <b>Career › Match history</b> › this match › <b>download the replay</b>. Then upload the
       <code>.vrf</code> file from <code>%LOCALAPPDATA%\VALORANT\Saved\Demos</code>, or let the Nexus app send it by itself.
       Replays exist for Unrated, Competitive, Swiftplay, Premier and Custom games; the game deletes them at the next patch (the server keeps them).
       {% if replay_source == 'vod' %}<br><span class="muted">Replay files are switched off right now (Settings › Replay files): an uploaded file is kept for later.</span>{% endif %}</p>
   {% endif %}
-  <div class="row" style="gap:8px">
+  <div class="row gap2">
     <input type="file" id="vrf_file" accept=".vrf">
     <button type="button" class="btn sm" id="vrf_go">{{ 'Replace replay file' if has_replay else 'Upload replay file' }}</button>
     <span class="muted small" id="vrf_status"></span>
@@ -58,7 +58,7 @@
 </section>
 
 <section class="card">
-  <label class="choice" style="margin:0"><input type="checkbox" name="team_review" value="1" checked>
+  <label class="choice m0"><input type="checkbox" name="team_review" value="1" checked>
     <span><b>Review the whole team</b><span class="muted small">Every player of your team in this match gets a short review (what went well, what to fix, how
       teammates can help them), plus who traded whom and who was left alone. About 5 extra model requests. Team roles from your team page are used.</span></span></label>
 </section>
@@ -66,11 +66,11 @@
 <section class="card">
   <details>
     <summary>Advanced options</summary>
-    <div style="margin-top:12px">
+    <div class="mt3">
       <label class="choice"><input type="checkbox" name="no_llm" value="1"><span><b>Facts only</b><span class="muted small">Skip the model, only the numbers and round facts.</span></span></label>
       <label class="choice"><input type="checkbox" name="no_minimap" value="1"><span><b>No minimap tracking</b><span class="muted small">Use the VOD only for the jump buttons.</span></span></label>
       <label class="choice"><input type="checkbox" name="recalibrate" value="1"><span><b>Recalibrate minimap</b><span class="muted small">After changing HUD or recording settings.</span></span></label>
-      <p class="muted small" style="margin:12px 0 6px">Manual sync, only if automatic sync fails: the VOD time of one kill.</p>
+      <p class="muted small mt3 mb2 mx0">Manual sync, only if automatic sync fails: the VOD time of one kill.</p>
       <div class="row">
         <div style="width:110px"><label>Round</label><input type="number" name="anchor_round" value="1" min="1"></div>
         <div style="width:110px"><label>Kill #</label><input type="number" name="anchor_kill" value="1" min="1"></div>
@@ -94,13 +94,13 @@
 </form>
 
 {% if jobs %}
-<section class="card" style="margin-top:22px">
+<section class="card mt5">
   <h2>Earlier reports for this match</h2>
   <table>
     {% for j in jobs %}
     <tr><td>{{ j.created_at|localtime }}</td><td>{{ j.mode|mode_label }}</td><td class="muted small">{{ j.vod_name or 'no VOD' }}</td>
       <td><span class="pill {{ j.status }}">{{ j.status }}</span></td>
-      <td style="text-align:right">{% if j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>{% else %}<a class="btn sm" href="{{ url_for('job', jid=j.id) }}">View</a>{% endif %}</td></tr>
+      <td class="ta-r">{% if j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>{% else %}<a class="btn sm" href="{{ url_for('job', jid=j.id) }}">View</a>{% endif %}</td></tr>
     {% endfor %}
   </table>
 </section>

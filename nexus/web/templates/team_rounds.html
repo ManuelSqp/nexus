@@ -3,120 +3,120 @@
 {% block title %}Rounds · {{ t.name }} · Nexus{% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
-<p class="small muted" style="margin:0 0 10px">From the {{ r.matches }} matches 3 or more of your starters played together (full match data). Your round economy is under <a href="{{ url_for('team_economy', tid=t.id) }}">Team economy</a>; how your attack rounds start, under <a href="{{ url_for('team_replay_prep', tid=t.id, who='us') }}">Replay scouting</a>.</p>
+<p class="small muted m-b3">From the {{ r.matches }} matches 3 or more of your starters played together (full match data). Your round economy is under <a href="{{ url_for('team_economy', tid=t.id) }}">Team economy</a>; how your attack rounds start, under <a href="{{ url_for('team_replay_prep', tid=t.id, who='us') }}">Replay scouting</a>.</p>
 {% set rt = r.retakes %}
 <div class="grid2">
 <section class="card" id="retakes">
-  <h2 style="margin-top:0">Retakes</h2>
-  {% if rt.rounds %}<p class="small" style="margin:0 0 6px"><b>{{ rt.won }} of {{ rt.rounds }}</b> won ({{ rt.pct }}%) <span class="muted">· defense rounds where they planted and some of you were alive</span></p>
-  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Site</th><th>Rounds</th><th>Won</th></tr>
-    {% for s in rt.sites %}<tr><td><b>{{ s.site }}</b></td><td style="text-align:center">{{ s.rounds }}</td><td style="text-align:center">{{ s.pct }}%</td></tr>{% endfor %}</table>
-  <h3 style="font-size:13px;margin:10px 0 4px">Alive at the plant (you v them)</h3>
-  <table class="small" style="width:100%">{% for o in rt.odds %}<tr><td><b translate="no">{{ o.label }}</b></td><td style="text-align:center">{{ o.won }} of {{ o.rounds }}</td><td style="text-align:center">{{ o.pct }}%</td></tr>{% endfor %}</table>
+  <h2 class="mt0">Retakes</h2>
+  {% if rt.rounds %}<p class="small m-b2"><b>{{ rt.won }} of {{ rt.rounds }}</b> won ({{ rt.pct }}%) <span class="muted">· defense rounds where they planted and some of you were alive</span></p>
+  <table class="small w-full"><tr class="muted"><th class="ta-l">Site</th><th>Rounds</th><th>Won</th></tr>
+    {% for s in rt.sites %}<tr><td><b>{{ s.site }}</b></td><td class="ta-c">{{ s.rounds }}</td><td class="ta-c">{{ s.pct }}%</td></tr>{% endfor %}</table>
+  <h3 class="fs13 mt3 mb1 mx0">Alive at the plant (you v them)</h3>
+  <table class="small w-full">{% for o in rt.odds %}<tr><td><b translate="no">{{ o.label }}</b></td><td class="ta-c">{{ o.won }} of {{ o.rounds }}</td><td class="ta-c">{{ o.pct }}%</td></tr>{% endfor %}</table>
   {% else %}<p class="muted small">No retake yet in your matches together.</p>{% endif %}
 </section>
 
 <section class="card" id="trades">
   {% set tr = r.trades %}
-  <h2 style="margin-top:0">How fast you trade</h2>
-  {% if tr.deaths %}<p class="small" style="margin:0 0 6px">Of your {{ tr.deaths }} deaths <b>{{ tr.traded_3s }}</b> were traded within 3 s{% if tr.median_s is not none %}, half of the trades within <b>{{ tr.median_s }} s</b>{% endif %}; <b>{{ tr.never_share }}%</b> never.</p>
-  {% for b in tr.bins %}<div class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0"><span style="width:80px">{{ b.label }}</span>
-    <span style="flex:1;background:var(--btn);border-radius:4px;height:12px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:{{ b.share or 0 }}%;background:var(--accent);border-radius:4px"></i></span>
-    <span style="width:60px;text-align:right">{{ b.n }} · {{ b.share or 0 }}%</span></div>{% endfor %}
-  <div class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0"><span style="width:80px">never</span>
-    <span style="flex:1;background:var(--btn);border-radius:4px;height:12px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:{{ tr.never_share or 0 }}%;background:var(--red);border-radius:4px"></i></span>
-    <span style="width:60px;text-align:right">{{ tr.never }} · {{ tr.never_share or 0 }}%</span></div>
-  <p class="small muted" style="margin:6px 0 0">A trade: a teammate kills your killer in the same round. Within 2–3 s is a real trade; later he was usually far away.</p>
+  <h2 class="mt0">How fast you trade</h2>
+  {% if tr.deaths %}<p class="small m-b2">Of your {{ tr.deaths }} deaths <b>{{ tr.traded_3s }}</b> were traded within 3 s{% if tr.median_s is not none %}, half of the trades within <b>{{ tr.median_s }} s</b>{% endif %}; <b>{{ tr.never_share }}%</b> never.</p>
+  {% for b in tr.bins %}<div class="small d-flex gap2 ai-center mt1 mb1 mx0"><span style="width:80px">{{ b.label }}</span>
+    <span class="grow" style="background:var(--btn);border-radius:4px;height:12px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:{{ b.share or 0 }}%;background:var(--accent);border-radius:4px"></i></span>
+    <span class="ta-r" style="width:60px">{{ b.n }} · {{ b.share or 0 }}%</span></div>{% endfor %}
+  <div class="small d-flex gap2 ai-center mt1 mb1 mx0"><span style="width:80px">never</span>
+    <span class="grow" style="background:var(--btn);border-radius:4px;height:12px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:{{ tr.never_share or 0 }}%;background:var(--red);border-radius:4px"></i></span>
+    <span class="ta-r" style="width:60px">{{ tr.never }} · {{ tr.never_share or 0 }}%</span></div>
+  <p class="small muted m-t2">A trade: a teammate kills your killer in the same round. Within 2–3 s is a real trade; later he was usually far away.</p>
   {% else %}<p class="muted small">No deaths in your matches together yet.</p>{% endif %}
 </section>
 </div>
 
-<section class="card" id="postplants" style="margin-top:14px">
-  <h2 style="margin-top:0">After your plants: where you stood</h2>
-  <p class="small muted" style="margin:-4px 0 8px">At the moment of the plant, the callouts your players stood on: in how many won and lost rounds.</p>
+<section class="card mt4" id="postplants">
+  <h2 class="mt0">After your plants: where you stood</h2>
+  <p class="small muted mt-n1 mb2 mx0">At the moment of the plant, the callouts your players stood on: in how many won and lost rounds.</p>
   {% for e in r.postplants if e.rounds >= 2 %}
-  <div style="margin:0 0 10px"><b translate="no">{{ e.map }} {{ e.site }}</b> <span class="small muted">{{ e.won }} of {{ e.rounds }} won ({{ e.pct }}%)</span>
+  <div class="m-b3"><b translate="no">{{ e.map }} {{ e.site }}</b> <span class="small muted">{{ e.won }} of {{ e.rounds }} won ({{ e.pct }}%)</span>
     <div class="small">{% for s in e.spots %}<span style="margin-right:12px"><span translate="no">{{ s.area }}</span>: {{ s.won }} won · {{ s.lost }} lost</span>{% endfor %}</div></div>
   {% else %}<p class="muted small">Not enough plants of yours yet (2 per map and site).</p>{% endfor %}
 </section>
 
-<div class="grid2" style="margin-top:14px">
+<div class="grid2 mt4">
 <section class="card" id="caught">{# 5.65 #}
-  <h2 style="margin-top:0">Caught looking away</h2>
-  <p class="small muted" style="margin:-4px 0 8px">Of each one's deaths, how often he wasn't looking at his killer (more than 30° off, from the match data's view angles), and where.</p>
-  {% for p in r.caught %}<p class="small" style="margin:0 0 4px"><b translate="no">{{ p.name }}</b> {{ p.off }} of {{ p.deaths }} ({{ p.pct }}%){% if p.where %} <span class="muted">· most at <span translate="no">{{ p.where|join(', ') }}</span></span>{% endif %}</p>
+  <h2 class="mt0">Caught looking away</h2>
+  <p class="small muted mt-n1 mb2 mx0">Of each one's deaths, how often he wasn't looking at his killer (more than 30° off, from the match data's view angles), and where.</p>
+  {% for p in r.caught %}<p class="small m-b1"><b translate="no">{{ p.name }}</b> {{ p.off }} of {{ p.deaths }} ({{ p.pct }}%){% if p.where %} <span class="muted">· most at <span translate="no">{{ p.where|join(', ') }}</span></span>{% endif %}</p>
   {% else %}<p class="muted small">Not enough deaths yet (5 each), or the view angles of these matches don't line up.</p>{% endfor %}
 </section>
 <section class="card" id="utility">{# 5.65 #}
-  <h2 style="margin-top:0">What your utility led to</h2>
-  <p class="small muted" style="margin:-4px 0 8px">From the replay files: each smoke, flash, molly and the rest, and how often one of you got a kill within 5 s near it.</p>
-  {% for p in r.utility %}<p class="small" style="margin:0 0 4px"><b translate="no">{{ p.name }}</b> {{ p.led }} of {{ p.thrown }} ({{ p.pct }}%)
+  <h2 class="mt0">What your utility led to</h2>
+  <p class="small muted mt-n1 mb2 mx0">From the replay files: each smoke, flash, molly and the rest, and how often one of you got a kill within 5 s near it.</p>
+  {% for p in r.utility %}<p class="small m-b1"><b translate="no">{{ p.name }}</b> {{ p.led }} of {{ p.thrown }} ({{ p.pct }}%)
     <span class="muted">· {% for x in p.types[:4] %}{{ x.type }} {{ x.led }}/{{ x.thrown }}{{ ', ' if not loop.last }}{% endfor %}</span></p>
   {% else %}<p class="muted small">Needs replay files of your matches together.</p>{% endfor %}
 </section>
 </div>
 
-<div class="grid2" style="margin-top:14px">
+<div class="grid2 mt4">
 <section class="card" id="leads">
-  <h2 style="margin-top:0">Leads you threw</h2>
+  <h2 class="mt0">Leads you threw</h2>
   {% set ld = r.leads %}
-  {% if ld.thrown %}<p class="small muted" style="margin:-4px 0 8px">Matches you led by {{ lead }} or more and lost ({{ ld.thrown|length }} of {{ ld.leads }} with such a lead). Before and after the lead:</p>
-  {% for x in ld.thrown %}<div style="margin:0 0 10px"><b translate="no">{{ x.map }}</b> <span class="small">{{ x.lead }} after round {{ x.round }}, lost {{ x.final }}</span> <span class="small muted">{{ x.at|localtime }}</span>
+  {% if ld.thrown %}<p class="small muted mt-n1 mb2 mx0">Matches you led by {{ lead }} or more and lost ({{ ld.thrown|length }} of {{ ld.leads }} with such a lead). Before and after the lead:</p>
+  {% for x in ld.thrown %}<div class="m-b3"><b translate="no">{{ x.map }}</b> <span class="small">{{ x.lead }} after round {{ x.round }}, lost {{ x.final }}</span> <span class="small muted">{{ x.at|localtime }}</span>
     <div class="small">Rounds won: {{ x.before.pct }}% → {{ x.after.pct }}%{% if x.before.first_death_pct is not none and x.after.first_death_pct is not none %} · first death yours: {{ x.before.first_death_pct }}% → {{ x.after.first_death_pct }}%{% endif %}{% if x.before.plant_pct is not none and x.after.plant_pct is not none %} · planted: {{ x.before.plant_pct }}% → {{ x.after.plant_pct }}%{% endif %}</div>
-    {% if x.changes %}<ul class="small" style="margin:2px 0 0">{% for c in x.changes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
+    {% if x.changes %}<ul class="small m-t1">{% for c in x.changes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
   {% else %}<p class="muted small">No lead of {{ lead }} or more lost{% if ld.leads %} ({{ ld.leads }} matches with one){% endif %}.</p>{% endif %}
-  {% if ld.comebacks %}<p class="small" style="margin:8px 0 0"><b>Comebacks:</b> {% for x in ld.comebacks %}<span translate="no">{{ x.map }}</span> {{ x.lead }} → {{ x.final }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if ld.comebacks %}<p class="small m-t2"><b>Comebacks:</b> {% for x in ld.comebacks %}<span translate="no">{{ x.map }}</span> {{ x.lead }} → {{ x.final }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 </section>
 
 <section class="card" id="overtime">
-  <h2 style="margin-top:0">Overtime</h2>
+  <h2 class="mt0">Overtime</h2>
   {% set ot = r.overtime %}
-  {% if ot.matches %}<p class="small" style="margin:0 0 6px"><b>{{ ot.won }} of {{ ot.matches }}</b> overtimes won · {{ ot.rounds_won }} of {{ ot.rounds }} overtime rounds
+  {% if ot.matches %}<p class="small m-b2"><b>{{ ot.won }} of {{ ot.matches }}</b> overtimes won · {{ ot.rounds_won }} of {{ ot.rounds }} overtime rounds
     {% if ot.attack[1] %} · attack {{ ot.attack[0] }}/{{ ot.attack[1] }}{% endif %}{% if ot.defense[1] %} · defense {{ ot.defense[0] }}/{{ ot.defense[1] }}{% endif %}</p>
-  <ul class="small" style="margin:0">{% for x in ot.list[:8] %}<li><b class="{{ 'good' if x.won else 'bad' }}">{{ 'Won' if x.won else 'Lost' }} {{ x.score }}</b> <span translate="no">{{ x.map }}</span> <span class="muted">{{ x.at|localtime }}</span></li>{% endfor %}</ul>
+  <ul class="small m0">{% for x in ot.list[:8] %}<li><b class="{{ 'good' if x.won else 'bad' }}">{{ 'Won' if x.won else 'Lost' }} {{ x.score }}</b> <span translate="no">{{ x.map }}</span> <span class="muted">{{ x.at|localtime }}</span></li>{% endfor %}</ul>
   {% else %}<p class="muted small">No overtime yet.</p>{% endif %}
 </section>
 </div>
 {# 5.71: the spike #}
 {% set sp = r.spike %}{% if sp and sp.rounds %}
-<section class="card" id="spike" style="margin-top:14px">
-  <h2 style="margin-top:0">The spike <span class="muted small">{{ sp.rounds }} attack rounds</span></h2>
-  <p class="small" style="margin:0">Planted in <b>{{ sp.planted }}</b> ({{ (100 * sp.planted / sp.rounds)|round|int }}%){% if sp.median_s %}, usually at {{ sp.median_s }} s{% endif %}.
+<section class="card mt4" id="spike">
+  <h2 class="mt0">The spike <span class="muted small">{{ sp.rounds }} attack rounds</span></h2>
+  <p class="small m0">Planted in <b>{{ sp.planted }}</b> ({{ (100 * sp.planted / sp.rounds)|round|int }}%){% if sp.median_s %}, usually at {{ sp.median_s }} s{% endif %}.
     Won {{ sp.win_planted if sp.win_planted is not none else '–' }}% of the rounds with a plant, {{ sp.win_unplanted if sp.win_unplanted is not none else '–' }}% without.</p>
-  {% if sp.no_plant.dead or sp.no_plant.time %}<p class="small" style="margin:4px 0 0">Lost without a plant: <b>{{ sp.no_plant.dead }}</b> times all dead before it, <b>{{ sp.no_plant.time }}</b> times with players left (time ran out or the spike didn't get there).</p>{% endif %}
-  {% if sp.planters %}<table class="small" style="width:100%;margin-top:8px"><tr class="muted"><th style="text-align:left">Plants</th><th>Plants</th><th>Share</th><th>Won after</th></tr>
-  {% for x in sp.planters %}<tr><td translate="no">{{ x.name }}</td><td style="text-align:center">{{ x.plants }}</td><td style="text-align:center">{{ x.share }}%</td><td style="text-align:center">{{ x.won }}%</td></tr>{% endfor %}</table>{% endif %}
-  <p class="small muted" style="margin:6px 0 0">{% for mp, ss in sp.sites.items() %}{{ mp }}: {% for st, n in ss.items() %}{{ st }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}{{ ' · ' if not loop.last }}{% endfor %}</p>
-  <p class="small muted" style="margin:4px 0 0">The match data says who plants, not who carries the spike or where it was dropped.</p>
+  {% if sp.no_plant.dead or sp.no_plant.time %}<p class="small m-t1">Lost without a plant: <b>{{ sp.no_plant.dead }}</b> times all dead before it, <b>{{ sp.no_plant.time }}</b> times with players left (time ran out or the spike didn't get there).</p>{% endif %}
+  {% if sp.planters %}<table class="small w-full mt2"><tr class="muted"><th class="ta-l">Plants</th><th>Plants</th><th>Share</th><th>Won after</th></tr>
+  {% for x in sp.planters %}<tr><td translate="no">{{ x.name }}</td><td class="ta-c">{{ x.plants }}</td><td class="ta-c">{{ x.share }}%</td><td class="ta-c">{{ x.won }}%</td></tr>{% endfor %}</table>{% endif %}
+  <p class="small muted m-t2">{% for mp, ss in sp.sites.items() %}{{ mp }}: {% for st, n in ss.items() %}{{ st }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}{{ ' · ' if not loop.last }}{% endfor %}</p>
+  <p class="small muted m-t1">The match data says who plants, not who carries the spike or where it was dropped.</p>
 </section>
 {% endif %}
 {# 5.80: what wins your rounds #}
-{% if r.wins %}<section class="card" id="win-conditions" style="margin-top:14px">
-  <h2 style="margin-top:0">What wins your rounds</h2>
-  <table class="small" style="width:100%">{% for w in r.wins %}<tr><td>{{ w.what }}</td><td style="text-align:right"><b>{{ w.win }}%</b> won</td><td class="muted" style="text-align:right">{{ w.rounds }} rounds</td></tr>{% endfor %}</table>
-  <p class="small muted" style="margin:6px 0 0">Your win rate in rounds where that happened. The big gaps show what to play for.</p>
+{% if r.wins %}<section class="card mt4" id="win-conditions">
+  <h2 class="mt0">What wins your rounds</h2>
+  <table class="small w-full">{% for w in r.wins %}<tr><td>{{ w.what }}</td><td class="ta-r"><b>{{ w.win }}%</b> won</td><td class="muted ta-r">{{ w.rounds }} rounds</td></tr>{% endfor %}</table>
+  <p class="small muted m-t2">Your win rate in rounds where that happened. The big gaps show what to play for.</p>
 </section>{% endif %}
 
 {# 5.86: thrown advantages, utility timing, weapons and buys #}
-{% if r.thrown and r.thrown.rounds %}<section class="card" id="thrown" style="margin-top:14px">
-  <h2 style="margin-top:0">Rounds you threw</h2>
+{% if r.thrown and r.thrown.rounds %}<section class="card mt4" id="thrown">
+  <h2 class="mt0">Rounds you threw</h2>
   <p>You were 2+ players up in <b>{{ r.thrown.rounds }}</b> rounds and lost <b>{{ r.thrown.thrown }}</b> of them ({{ r.thrown.pct }}%){% if r.thrown.by_side %}: {% for s, n in r.thrown.by_side.items() %}{{ n }} on {{ s }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}.</p>
-  {% if r.thrown.last %}<div class="tablewrap"><table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Map</th><th>Round</th><th>Best</th><th>Spike</th><th style="text-align:left">Died next</th></tr>
-  {% for x in r.thrown.last %}<tr><td translate="no">{{ x.map }}</td><td style="text-align:center">{{ x.round }}</td><td style="text-align:center">{{ x.best }}</td><td style="text-align:center">{{ x.spike }}</td><td translate="no">{{ x.first_after or '–' }}</td></tr>{% endfor %}</table></div>{% endif %}
-  <p class="small muted" style="margin:6px 0 0">Up in numbers: play together, trade, don't chase. The one who died next is where to look in the replay.</p>
+  {% if r.thrown.last %}<div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Map</th><th>Round</th><th>Best</th><th>Spike</th><th class="ta-l">Died next</th></tr>
+  {% for x in r.thrown.last %}<tr><td translate="no">{{ x.map }}</td><td class="ta-c">{{ x.round }}</td><td class="ta-c">{{ x.best }}</td><td class="ta-c">{{ x.spike }}</td><td translate="no">{{ x.first_after or '–' }}</td></tr>{% endfor %}</table></div>{% endif %}
+  <p class="small muted m-t2">Up in numbers: play together, trade, don't chase. The one who died next is where to look in the replay.</p>
 </section>{% endif %}
-{% if r.util_timing %}<section class="card" id="util-timing" style="margin-top:14px">
-  <h2 style="margin-top:0">Dying with your utility</h2>
-  <div class="tablewrap"><table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Deaths</th><th>No utility used</th><th>Of those in the first 30 s</th></tr>
-  {% for x in r.util_timing %}<tr><td translate="no">{{ x.name }}</td><td style="text-align:center">{{ x.deaths }}</td><td style="text-align:center"><b>{{ x.pct }}%</b></td><td style="text-align:center">{{ x.early_unused }}</td></tr>{% endfor %}</table></div>
-  <p class="small muted" style="margin:6px 0 0">Deaths in rounds where he hadn't used a single ability yet. High: use it earlier, or before taking the duel.</p>
+{% if r.util_timing %}<section class="card mt4" id="util-timing">
+  <h2 class="mt0">Dying with your utility</h2>
+  <div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Player</th><th>Deaths</th><th>No utility used</th><th>Of those in the first 30 s</th></tr>
+  {% for x in r.util_timing %}<tr><td translate="no">{{ x.name }}</td><td class="ta-c">{{ x.deaths }}</td><td class="ta-c"><b>{{ x.pct }}%</b></td><td class="ta-c">{{ x.early_unused }}</td></tr>{% endfor %}</table></div>
+  <p class="small muted m-t2">Deaths in rounds where he hadn't used a single ability yet. High: use it earlier, or before taking the duel.</p>
 </section>{% endif %}
-{% if r.weapons and (r.weapons.buys or r.weapons.kills) %}<section class="card" id="weapons" style="margin-top:14px">
-  <h2 style="margin-top:0">Weapons and buys</h2>
-  <div class="grid2" style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))">
-  {% if r.weapons.buys %}<div><b class="small">Round win rate by buy</b><table class="small" style="width:100%">{% for b in r.weapons.buys %}<tr><td>{{ b.kind }}</td><td style="text-align:right"><b>{{ b.win }}%</b></td><td class="muted" style="text-align:right">{{ b.rounds }} rounds</td></tr>{% endfor %}</table></div>{% endif %}
-  {% if r.weapons.guns %}<div><b class="small">Round win rate by your main gun</b><table class="small" style="width:100%">{% for g in r.weapons.guns %}<tr><td translate="no">{{ g.weapon }}</td><td style="text-align:right"><b>{{ g.win }}%</b></td><td class="muted" style="text-align:right">{{ g.rounds }}</td></tr>{% endfor %}</table></div>{% endif %}
-  {% if r.weapons.kills %}<div><b class="small">Your kills by weapon</b><table class="small" style="width:100%">{% for k in r.weapons.kills %}<tr><td translate="no">{{ k.weapon }}</td><td style="text-align:right">{{ k.kills }}</td><td class="muted" style="text-align:right">{{ k.pct }}%</td></tr>{% endfor %}</table></div>{% endif %}
+{% if r.weapons and (r.weapons.buys or r.weapons.kills) %}<section class="card mt4" id="weapons">
+  <h2 class="mt0">Weapons and buys</h2>
+  <div class="grid2 gap4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))">
+  {% if r.weapons.buys %}<div><b class="small">Round win rate by buy</b><table class="small w-full">{% for b in r.weapons.buys %}<tr><td>{{ b.kind }}</td><td class="ta-r"><b>{{ b.win }}%</b></td><td class="muted ta-r">{{ b.rounds }} rounds</td></tr>{% endfor %}</table></div>{% endif %}
+  {% if r.weapons.guns %}<div><b class="small">Round win rate by your main gun</b><table class="small w-full">{% for g in r.weapons.guns %}<tr><td translate="no">{{ g.weapon }}</td><td class="ta-r"><b>{{ g.win }}%</b></td><td class="muted ta-r">{{ g.rounds }}</td></tr>{% endfor %}</table></div>{% endif %}
+  {% if r.weapons.kills %}<div><b class="small">Your kills by weapon</b><table class="small w-full">{% for k in r.weapons.kills %}<tr><td translate="no">{{ k.weapon }}</td><td class="ta-r">{{ k.kills }}</td><td class="muted ta-r">{{ k.pct }}%</td></tr>{% endfor %}</table></div>{% endif %}
   </div>
 </section>{% endif %}
 {% endblock %}

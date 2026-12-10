@@ -1,31 +1,25 @@
 {% extends "base.html" %}
 {% import "_ui.html" as vc %}
 {% block title %}Health · Nexus{% endblock %}
-{% block head %}<style>
-.hl ul{list-style:none;margin:0;padding:0}
-.hl li{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}.hl li:last-child{border-bottom:0}
-.hl .ic{font-weight:800;text-align:center}.hl .ok .ic{color:var(--win)}.hl .warn .ic{color:var(--amber)}.hl .bad .ic{color:var(--red)}
-.hl .dt{grid-column:2;font-size:13px;color:var(--muted)}
-.hl .st{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
-.hl .st.ok{color:var(--win)}.hl .st.warn{color:var(--amber)}.hl .st.bad{color:var(--red)}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/admin_health.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {% call vc.pagehead('Health', [('Overview', url_for('overview'))], 'Nexus ' ~ version ~ ': everything that has to work, in one list') %}{% endcall %}
 <section class="card hl">
-  <header class="row between"><h2 style="margin:0">Checks</h2>
+  <header class="row between"><h2 class="m0">Checks</h2>
     <span class="st {{ state }}">{{ {'ok': 'All fine', 'warn': 'Check this', 'bad': 'Something is broken'}[state] }}</span></header>
   <ul>{% for i in items %}<li class="{{ i.state }}"><span class="ic" aria-hidden="true">{{ {'ok': '✓', 'warn': '!', 'bad': '✗'}[i.state] }}</span>
     <span>{{ i.title }}</span>{% if i.detail %}<span class="dt">{{ i.detail }}</span>{% endif %}
-    {% if i.key == 'henrik' %}<form method="post" action="{{ url_for('admin_henrik_test') }}" style="display:inline"><button class="btn sm ghost">Test the key</button></form>{% endif %}</li>{% endfor %}</ul>
+    {% if i.key == 'henrik' %}<form method="post" action="{{ url_for('admin_henrik_test') }}" class="d-inline"><button class="btn sm ghost">Test the key</button></form>{% endif %}</li>{% endfor %}</ul>
 </section>
-<form method="post" action="{{ url_for('health_alerts') }}" class="card" style="margin-bottom:14px">{# 5.13 #}
+<form method="post" action="{{ url_for('health_alerts') }}" class="card mb4">{# 5.13 #}
   <label class="choice"><input type="checkbox" name="on" value="1" {{ 'checked' if alerts_on }} onchange="this.form.submit()">
     <span><b>Tell the admins when something breaks</b><span class="muted small">A check that's red twice in a row (5 minutes) sends every admin a notification, and an email when the mail server is set up. One more when it's fixed.</span></span></label>
   <noscript><button class="btn sm">Save</button></noscript>
 </form>
 <section class="card">
   <h2>Uptime monitor</h2>
-  <p class="small" style="margin:0">Point Uptime Kuma (or any monitor) at <code translate="no">{{ request.host_url }}healthz</code>: it answers
+  <p class="small m0">Point Uptime Kuma (or any monitor) at <code translate="no">{{ request.host_url }}healthz</code>: it answers
     <code>200</code> while nothing on this list is broken and <code>503</code> when something is. It says nothing else without logging in.</p>
 </section>
 {% endblock %}

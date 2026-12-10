@@ -1,0 +1,45 @@
+/* team.html: this page's own styles */
+.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
+.agentcell{display:flex;align-items:center;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 10px;text-decoration:none;font-size:13px}
+.chip:hover{border-color:var(--line2)}.chip .k{font-size:10px;font-weight:700;color:var(--muted)}
+.chip.sub{border-style:dashed}.chip .warn{color:var(--amber)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--win)}.dot.thin{background:var(--amber)}.dot.none{background:var(--red)}.dot.run{background:var(--blue)}
+/* overview matrix */
+.matrix{width:100%;border-collapse:separate;border-spacing:0}
+.matrix th,.matrix td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
+.matrix th:first-child,.matrix td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
+.matrix thead th{text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);font-weight:700}
+.matrix thead th a{text-decoration:none;display:block;padding:4px 8px;border-radius:6px}
+.matrix thead th a:hover{background:var(--panel3)}
+.matrix th.sel a{background:var(--accent-soft);color:var(--text)}
+.matrix td.sel{background:var(--accent-soft)}
+.cell{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:70px}
+.cell span{font-size:12px}.cell.low .ai{outline:2px dashed var(--amber);outline-offset:1px}
+.matrix tfoot td{font-size:12px;color:var(--muted);border-bottom:0}
+.matrix .who{font-weight:700;white-space:nowrap}
+.warnc{color:var(--amber)}
+/* map detail */
+.picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+@media(max-width:900px){.picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pick{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 10px;text-align:center}
+.pick .ai{display:block;margin:0 auto 6px}
+.pick .who{font-weight:700}.pick .ag{font-size:15px}.pick .num{font-size:12px;color:var(--muted)}
+.pick.low{border-style:dashed;border-color:var(--accent-soft)}
+/* 4.61: other options as small cards: changed agents stand out, the same ones step back */
+.opts{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.opt{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.opt.ours{border-color:var(--accent)}
+.opt .oh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.opt .oh b{font-size:15px}
+.ocards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media(max-width:700px){.ocards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.oc{border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;line-height:1.35}
+.oc .ai{display:block;margin:0 auto 4px}.oc .ag{font-weight:700;font-size:13px}.oc .pl{color:var(--muted)}
+.oc.same{opacity:.55}.oc.ch{border-color:var(--accent);background:var(--accent-soft,rgba(255,196,0,.08))}
+.oc .was{font-size:11px;color:var(--accent)}.oc.low .ai{outline:2px dashed var(--amber);outline-offset:1px}
+.opt .why{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--muted)}.opt .why b{color:var(--text)}
+.counter{margin-top:10px;padding:10px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--panel2)}
+.counter ul{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.6}
+.opt .ofoot{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap}
+.role{font-size:11px;color:var(--muted);}

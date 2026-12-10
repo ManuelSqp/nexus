@@ -1,22 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Review evening · {{ t.name }} · Nexus{% endblock %}
 {% block head %}
-<style>
-.ev-intro{max-width:72ch;color:var(--muted);margin:0 0 18px;line-height:1.5}
-.ev-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:16px;align-items:start}
-@media(max-width:900px){.ev-grid{grid-template-columns:1fr}}
-.ev-m{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
-.ev-m:first-of-type{border-top:0}
-.ev-m .mp{font-weight:750;font-size:17px;min-width:84px}
-.ev-m .meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-.ev-m.pre{background:var(--accent-soft);margin:0 -12px;padding:11px 12px;border-radius:10px;border-top-color:transparent}
-.ev-old{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--text)}
-.ev-old:first-of-type{border-top:0}.ev-old:hover b{color:var(--accent)}
-.ev-old .meta{font-size:12.5px;color:var(--muted);grid-column:1/-1}
-.ev-old .st{font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--panel3);color:var(--muted);align-self:center}
-.ev-old .st.open{background:var(--win-soft);color:var(--win)}
-.how{margin:0;padding-left:20px;font-size:14px;line-height:1.5}.how li{margin:6px 0}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_evening.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
@@ -24,14 +9,14 @@
   Everyone marks his own rounds: <b>my fault</b>, <b>good</b> or <b>talk about it</b>. At the end you get the rounds to talk
   about, each player's rounds and what keeps coming up, and that goes straight into the practice plan.</p>
 {% if round_notes %}{# 5.73: notes from the match screen #}
-<section class="card" id="round-notes" style="margin-bottom:12px"><h2 style="margin-top:0">Round notes from your matches</h2>
-  {% for day, notes in round_notes %}<p class="small" style="margin:4px 0 2px"><b>{{ day[8:10] }}.{{ day[5:7] }}.</b></p>
-  <ul class="small" style="margin:0">{% for n in notes %}<li>R{{ n.round }} · {{ n.by }}: {{ n.text }}</li>{% endfor %}</ul>{% endfor %}</section>
+<section class="card mb3" id="round-notes"><h2 class="mt0">Round notes from your matches</h2>
+  {% for day, notes in round_notes %}<p class="small mt1 mb1 mx0"><b>{{ day[8:10] }}.{{ day[5:7] }}.</b></p>
+  <ul class="small m0">{% for n in notes %}<li>R{{ n.round }} · {{ n.by }}: {{ n.text }}</li>{% endfor %}</ul>{% endfor %}</section>
 {% endif %}
 {% if habits %}{# 5.70: from the check-ins after matches #}
-<section class="card" id="habits" style="margin-bottom:12px"><h2 style="margin-top:0">Worst habits you named</h2>
-  <ul class="small" style="margin:0">{% for h, n in habits %}<li>{{ h }}{% if n > 1 %} <span class="muted">({{ n }}×)</span>{% endif %}</li>{% endfor %}</ul>
-  <p class="small muted" style="margin:6px 0 0">From the check-ins after your matches: pick the rounds that show them.</p></section>
+<section class="card mb3" id="habits"><h2 class="mt0">Worst habits you named</h2>
+  <ul class="small m0">{% for h, n in habits %}<li>{{ h }}{% if n > 1 %} <span class="muted">({{ n }}×)</span>{% endif %}</li>{% endfor %}</ul>
+  <p class="small muted m-t2">From the check-ins after your matches: pick the rounds that show them.</p></section>
 {% endif %}
 <div class="ev-grid">
   <section class="card">
@@ -41,11 +26,11 @@
       <input type="hidden" name="match_id" value="{{ m.match_id }}">
       <span class="wl {{ 'w' if m.won else 'l' }}">{{ 'Won' if m.won else 'Lost' }}</span>
       <span><span class="mp">{{ m.map }}</span> {{ m.score }}
-        <span class="meta" style="display:block">{{ (m.started_at or '')[:10] }} · {{ m.queue|capitalize if m.queue else 'match' }}{% if m.opponent %} vs {{ m.opponent }}{% endif %}{% if m.who %} · {{ m.who|join(', ') }}{% endif %}{% if m.review %} · has a Premier review{% endif %}</span></span>
+        <span class="meta d-block">{{ (m.started_at or '')[:10] }} · {{ m.queue|capitalize if m.queue else 'match' }}{% if m.opponent %} vs {{ m.opponent }}{% endif %}{% if m.who %} · {{ m.who|join(', ') }}{% endif %}{% if m.review %} · has a Premier review{% endif %}</span></span>
       <button class="btn sm {{ 'primary' if m.match_id == pre or (not pre and loop.first) else 'ghost' }}">Start</button>
     </form>
     {% else %}
-    <p class="muted" style="margin:0">No match with two or more of you yet. Matches show up here once everyone's stats are updated
+    <p class="muted m0">No match with two or more of you yet. Matches show up here once everyone's stats are updated
       (<a href="{{ url_for('team', tid=t.id) }}">Comps</a> › <i>Update everyone's stats</i>) and at least two of you played it.</p>
     {% endfor %}
   </section>
@@ -58,19 +43,19 @@
         <span class="st {{ 'open' if not e.finished }}">{{ 'done' if e.finished else 'open' }}</span>
         <span class="meta">{{ e.created|epoch }} · hosted by {{ e.host }} · {{ (e.marks or {})|length }} of {{ e.rounds|length }} rounds marked</span>
       </a>
-      {% else %}<p class="muted small" style="margin:0">None yet.</p>{% endfor %}
+      {% else %}<p class="muted small m0">None yet.</p>{% endfor %}
     </section>
     {% if agenda %}<section class="card" id="agenda">{# 5.55: tonight's agenda #}
       <h2>Tonight's agenda</h2>
-      <p class="small muted" style="margin:-4px 0 8px">Besides the match: what the week says is worth a few minutes together.</p>
-      {% for a in agenda %}<p style="margin:8px 0 2px"><b>{{ a.what }}</b></p>
-        <ul class="small" style="margin:0">{% for x in a['items'] %}<li>{{ x }}</li>{% endfor %}</ul>{% endfor %}
+      <p class="small muted mt-n1 mb2 mx0">Besides the match: what the week says is worth a few minutes together.</p>
+      {% for a in agenda %}<p class="mt2 mb1 mx0"><b>{{ a.what }}</b></p>
+        <ul class="small m0">{% for x in a['items'] %}<li>{{ x }}</li>{% endfor %}</ul>{% endfor %}
     </section>{% endif %}
     {% if attendance %}<section class="card" id="attendance">{# 5.51 #}
       <h2>Who came</h2>
-      <p class="small muted" style="margin:-4px 0 8px">The review evenings of the last {{ attendance.weeks }} weeks: everyone who opened one while it ran.</p>
+      <p class="small muted mt-n1 mb2 mx0">The review evenings of the last {{ attendance.weeks }} weeks: everyone who opened one while it ran.</p>
       <div class="tablewrap"><table class="small"><thead><tr><th>Player</th>{% for e in attendance.evenings %}<th title="{{ e.map }}">{{ e.day }}</th>{% endfor %}<th>Total</th></tr></thead>
-        <tbody>{% for p in attendance.people %}<tr><td translate="no">{{ p.name }}</td>{% for m in p.marks %}<td style="text-align:center">{{ '✓' if m else '·' }}</td>{% endfor %}<td><b>{{ p.n }}</b>/{{ p.marks|length }}</td></tr>{% endfor %}</tbody></table></div>
+        <tbody>{% for p in attendance.people %}<tr><td translate="no">{{ p.name }}</td>{% for m in p.marks %}<td class="ta-c">{{ '✓' if m else '·' }}</td>{% endfor %}<td><b>{{ p.n }}</b>/{{ p.marks|length }}</td></tr>{% endfor %}</tbody></table></div>
     </section>{% endif %}
     <section class="card">
       <h2>How it works</h2>

@@ -788,7 +788,7 @@ def test_shared_team_notes_plans_focus_discord(app, monkeypatch):
     assert "Comps at a glance" in page and "shared with you" in page and "Members, maps" not in page
     assert friend.get(f"/teams/{tid}/settings").status_code == 403
     assert friend.post(f"/teams/{tid}/import").status_code == 403
-    assert "red-0" in page and '<span class="k" style="color:var(--win)">you</span>' in page
+    assert "red-0" in page and '<span class="k c-win">you</span>' in page
     assert "Red Squad" in friend.get("/").data.decode()                          # dashboard lists it
     sp = friend.get(f"/profiles/{names['adv1ce']}/stats").data.decode()          # teammate stats: view only
     assert "view only" in sp and "stats_import" not in sp

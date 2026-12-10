@@ -3,41 +3,7 @@
 {% macro ai(agent, size=22) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% macro wr(v, n=None) %}<span class="wr {{ 'hi' if v is not none and v >= 0.55 else ('lo' if v is not none and v < 0.45 else '') }}">{{ v|pct }}</span>{% endmacro %}
 {% block head %}
-<style>
-.heatsvg{width:100%;max-width:560px;display:block;margin:10px auto 0;aspect-ratio:1/1;background:var(--panel2);border-radius:12px;border:1px solid var(--line)}
-.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
-.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
-.tile{padding:14px 18px 15px;border-left:1px solid var(--line)}.tile:first-child{border-left:0}
-.tile b{display:block;font-size:34px;line-height:1.05;font-weight:800;font-stretch:66%}.tile>span{color:var(--muted);font-size:12.5px}
-@media(max-width:1100px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile:nth-child(4){border-left:0}.tile:nth-child(n+4){border-top:1px solid var(--line)}}
-.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover}
-.wr.hi{color:var(--win)}.wr.lo{color:var(--red)}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-tr.click{cursor:pointer}tr.click:hover td{background:var(--panel3)}tr.sel td{background:var(--accent-soft)}tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
-.agentcell{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.minis{display:flex;gap:3px}
-.obs{list-style:none;padding:0;margin:0}.obs li{padding:9px 12px;border-left:3px solid var(--line);background:var(--panel2);border-radius:0 8px 8px 0;margin-bottom:6px}
-.obs li.good{border-color:var(--win)}.obs li.bad{border-color:var(--red)}.obs small{display:block;color:var(--muted)}
-.bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:minmax(90px,140px) 1fr 74px;gap:8px;align-items:center;font-size:13px}
-.bar .track{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden;display:flex}
-.bar .track i{display:block;height:100%}.bar .track i.a{background:var(--win)}.bar .track i.b{background:var(--red)}.bar .track i.c{background:var(--line2)}
-.bar .v{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.sidebox{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px}
-.sidebox h3{margin:0 0 10px;font-size:13px}
-.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:820px){.grid3{grid-template-columns:1fr}}
-.status{font-size:12px;color:var(--muted)}.status pre{max-height:140px}
-.tip{padding:8px 0;border-bottom:1px solid var(--line)}.tip:last-child{border:0}.tip small{color:var(--muted);display:block}
-.verdict{font-size:12px;font-weight:650;padding:1px 8px;border-radius:99px;margin-left:6px}
-.verdict.main{background:var(--win-soft);color:var(--win)}.verdict.backup{background:rgba(106,168,247,.14);color:var(--blue)}.verdict.drop{background:var(--red-soft);color:var(--red)}
-.pickform{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end}
-.pickres{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
-.pickres .opt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
-.pickres .opt.first{border-color:var(--win)}
-.pickres .opt .agentcell{font-weight:700;font-size:15px}
-.tag2{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:0 7px;margin-left:4px}
-.whints{margin:10px 0 4px;padding-left:18px}.whints li{margin:3px 0}
-table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-space:nowrap}table.peers td.g form{margin:0}table.peers td.n,table.peers th.n{text-align:right}table.peers .wr-good{color:var(--win)}table.peers .wr-bad{color:var(--red)}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/stats.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% import "_ui.html" as vc %}
@@ -57,7 +23,7 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
 {% if import_status %}
 <div class="card status" id="import-status" data-key="import:{{ p.id }}" data-state="{{ import_status.status }}">
   <span class="pill {{ 'running' if import_status.status in ('queued','running') else import_status.status }}">{{ 'importing' if import_status.status in ('queued','running') else import_status.status }}</span>
-  <pre class="log" style="margin-top:8px">{{ import_status.log|join('\n') }}</pre>
+  <pre class="log mt2">{{ import_status.log|join('\n') }}</pre>
 </div>
 {% endif %}
 
@@ -84,21 +50,21 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
 
 {% if ctx and (ctx.buy or ctx.opp or ctx.w) %}
 <section class="card" id="context">
-  <div class="row between"><h2 style="margin:0">How much the numbers tell</h2>
+  <div class="row between"><h2 class="m0">How much the numbers tell</h2>
     <span class="small muted" tabindex="0" data-tip="Weighted: recent games and the current patch count more (half the weight every {{ ctx.half_life }} days, older patches {{ (ctx.patch_old * 100)|round|int }} %), games against stronger lobbies a bit more. The comp maker and the coach use the weighted numbers.">what is weighted?</span></div>
-  <div class="tiles" style="margin-top:10px">
+  <div class="tiles mt3">
     {% if ctx.w %}<div class="tile"><b>{{ wr(ctx.w.win_rate) }}</b><span>Win rate weighted{% if ctx.w.patch %} (patch {{ ctx.w.patch }}){% endif %}, about {{ ctx.w.effective_games|round|int }} games' worth</span></div>
     <div class="tile"><b>{{ ctx.w.acs|num }}</b><span>ACS weighted</span></div>{% endif %}
     {% for b in ctx.buy %}<div class="tile" tabindex="0" data-tip="{{ b.label }}: {{ b.rounds }} rounds ({{ b.confidence }})"><b>{{ wr(b.wr) }}</b><span>Rounds won: {{ b.label|lower }}{% if b.kd is not none %} · K/D {{ b.kd|num(2) }}{% endif %}</span></div>{% endfor %}
   </div>
-  {% if ctx.note %}<p class="small" style="margin:8px 0 0;color:var(--amber)">{{ ctx.note }}.</p>{% endif %}
-  {% if ctx.opp %}<div class="row small muted" style="margin-top:10px;gap:14px;flex-wrap:wrap">{% for o in ctx.opp %}<span>{{ o.label }}: {{ o.games }} games, {{ o.wr|pct }} won, ACS {{ o.acs|num }}{% if o.kd is not none %}, K/D {{ o.kd|num(2) }}{% endif %} <i>({{ o.confidence }})</i></span>{% endfor %}</div>{% endif %}
+  {% if ctx.note %}<p class="small m-t2 c-amber">{{ ctx.note }}.</p>{% endif %}
+  {% if ctx.opp %}<div class="row small muted mt3 gap4 flex-wrap">{% for o in ctx.opp %}<span>{{ o.label }}: {{ o.games }} games, {{ o.wr|pct }} won, ACS {{ o.acs|num }}{% if o.kd is not none %}, K/D {{ o.kd|num(2) }}{% endif %} <i>({{ o.confidence }})</i></span>{% endfor %}</div>{% endif %}
 </section>
 {% endif %}
 
 {% if peers %}
 <section class="card" id="peers">
-  <div class="row between"><h2 style="margin:0">You vs your rank</h2>
+  <div class="row between"><h2 class="m0">You vs your rank</h2>
     <span class="small muted">{{ peers.games }} games around {{ peers.rank }} · {{ peers.same }} player-games of your rank{% if peers.next %} · {{ peers.next }} a rank higher{% endif %}</span></div>
   {% if peers.hints %}<ul class="whints">{% for h in peers.hints %}<li>{{ h }}.</li>{% endfor %}</ul>{% endif %}
   <div class="tablewrap"><table class="peers">
@@ -110,7 +76,7 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
           <input type="hidden" name="text" value="{{ m.goal.text }}"><input type="hidden" name="from" value="peers"><input type="hidden" name="queue" value="{{ queue }}">
           <button class="btn sm ghost" title="{{ 'Reach your rank: ' if m.goal.level == 'rank' else 'Reach a rank higher: ' }}{{ m.goal.target }} in the next 10 games (Habits › Goals checks it by itself)">＋ Goal {{ m.goal.target }}</button></form>{% endif %}</td>{% endif %}</tr>{% endfor %}
   </table></div>
-  <p class="small muted" style="margin:8px 0 0">From the other players in your own matches, with the rank shown in each match. Green / red: clearly better / worse than your rank. Opening duels per round depend on your role, so they are neither good nor bad.</p>
+  <p class="small muted m-t2">From the other players in your own matches, with the rank shown in each match. Green / red: clearly better / worse than your rank. Opening duels per round depend on your role, so they are neither good nor bad.</p>
 </section>
 {% endif %}
 
@@ -138,20 +104,20 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
         <td class="n">{{ a.games }}</td><td class="n">{{ wr(a.wr) }}</td><td class="n">{{ a.acs|num }}</td><td class="n hide-sm">{{ a.kd|num(2) }}</td></tr>
       {% endfor %}
     </table></div>
-    <div class="row small muted" style="margin-top:10px;gap:14px">{% for r in roles_t %}<span>{{ r.role }}: {{ r.games }} games, {{ r.wr|pct }}</span>{% endfor %}</div>
+    <div class="row small muted mt3 gap4">{% for r in roles_t %}<span>{{ r.role }}: {{ r.games }} games, {{ r.wr|pct }}</span>{% endfor %}</div>
   </section>
 </div>
 
 {% if detail %}
 <section class="card" id="map">
-  <div class="row between"><h2 style="margin:0">{{ detail.map }} <span class="muted">· {{ detail.summary.games }} games, {{ detail.n_full }} with round data</span></h2>
+  <div class="row between"><h2 class="m0">{{ detail.map }} <span class="muted">· {{ detail.summary.games }} games, {{ detail.n_full }} with round data</span></h2>
     <span class="muted small">{{ wr(detail.summary.wr) }} win · ACS {{ detail.summary.acs|num }} · K/D {{ detail.summary.kd|num(2) }} · KAST {{ detail.summary.kast|pct }}</span></div>
 
   {% if detail.observations %}
-  <ul class="obs" style="margin-top:14px">{% for o in detail.observations %}<li class="{{ o.kind }}">{{ o.text }}<small>{{ o.evidence }}</small></li>{% endfor %}</ul>
+  <ul class="obs mt4">{% for o in detail.observations %}<li class="{{ o.kind }}">{{ o.text }}<small>{{ o.evidence }}</small></li>{% endfor %}</ul>
   {% elif detail.n_full < 5 %}<p class="muted">Not enough games with round data on {{ detail.map }} for patterns yet ({{ detail.n_full }}).</p>{% endif %}
 
-  <div class="grid3" style="margin-top:14px">
+  <div class="grid3 mt4">
     <div class="sidebox"><h3>Your agents here</h3>
       <table>{% for a in detail.agents %}<tr><td><span class="agentcell">{{ ai(a.agent, 20) }}{{ a.agent }}</span></td><td class="n">{{ a.games }}</td><td class="n">{{ wr(a.wr) }}</td><td class="n">{{ a.acs|num }}</td></tr>{% endfor %}</table>
     </div>
@@ -159,16 +125,16 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
       <div class="bars">{% for side in ('attack', 'defense') %}{% set s = detail.sides[side] %}
         <div class="bar"><span>{{ side|capitalize }}</span><span class="track">{% if s.rounds %}<i class="a" style="width:{{ (s.wr * 100)|round }}%"></i><i class="b" style="width:{{ 100 - (s.wr * 100)|round }}%"></i>{% endif %}</span><span class="v">{{ s.wr|pct }} of {{ s.rounds }}</span></div>
       {% endfor %}</div>
-      {% if meta %}<h3 style="margin-top:16px">Played at your level <span class="muted small">({{ meta.games }} matches)</span></h3>
+      {% if meta %}<h3 class="mt4">Played at your level <span class="muted small">({{ meta.games }} matches)</span></h3>
       <table>{% for a in meta.agents[:6] %}<tr><td><span class="agentcell">{{ ai(a.agent, 20) }}{{ a.agent }}</span></td><td class="n">{{ a.share|pct }} picked</td><td class="n">{{ wr(a.wr) }}</td></tr>{% endfor %}</table>
-      {% if meta.patterns %}<p class="small muted" style="margin:8px 0 0">Most common role mix: {{ meta.patterns[0].pattern }} ({{ meta.patterns[0].n }}×, {{ meta.patterns[0].wr|pct }} won)</p>{% endif %}{% endif %}
+      {% if meta.patterns %}<p class="small muted m-t2">Most common role mix: {{ meta.patterns[0].pattern }} ({{ meta.patterns[0].n }}×, {{ meta.patterns[0].wr|pct }} won)</p>{% endif %}{% endif %}
     </div>
     {% for side in ('attack', 'defense') %}
     <div class="sidebox"><h3>{{ side|capitalize }}: opening duels</h3>
       {% if detail.openings[side] %}<div class="bars">{% for o in detail.openings[side][:5] %}
         <div class="bar"><span>{{ o.area }}</span><span class="track"><i class="a" style="width:{{ (o.rate * 100)|round }}%"></i><i class="b" style="width:{{ 100 - (o.rate * 100)|round }}%"></i></span><span class="v">{{ o.good }}–{{ o.n - o.good }}</span></div>
       {% endfor %}</div>{% else %}<p class="muted small">No opening duels recorded.</p>{% endif %}
-      <h3 style="margin-top:14px">{{ side|capitalize }}: where you die</h3>
+      <h3 class="mt4">{{ side|capitalize }}: where you die</h3>
       {% if detail.deaths[side] %}<div class="bars">{% for o in detail.deaths[side][:5] %}
         <div class="bar"><span>{{ o.area }}</span><span class="track"><i class="c" style="width:{{ (o.share * 100)|round }}%"></i></span><span class="v">{{ o.n }} · {{ o.rate|pct }} traded</span></div>
       {% endfor %}</div>{% else %}<p class="muted small">No deaths recorded.</p>{% endif %}
@@ -177,9 +143,9 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
   </div>
 
   {% if heat %}
-  <div class="heat" style="margin-top:18px">
-    <div class="row between"><h3 style="margin:0">On the map <span class="muted small" style="font-weight:400">· {{ heat.games }} games with round data</span></h3>
-      <div class="row" style="gap:4px" role="group" aria-label="Side">
+  <div class="heat mt4">
+    <div class="row between"><h3 class="m0">On the map <span class="muted small fw4">· {{ heat.games }} games with round data</span></h3>
+      <div class="row gap1" role="group" aria-label="Side">
         <button type="button" class="btn sm primary" data-hs="attack">Attack</button><button type="button" class="btn sm ghost" data-hs="defense">Defense</button></div></div>
     <svg class="heatsvg" viewBox="0 0 1000 1000" role="img" aria-label="Where you die and get kills on {{ detail.map }}">
       <image href="{{ heat.img }}" x="0" y="0" width="1000" height="1000" opacity=".55" preserveAspectRatio="none"></image>
@@ -191,11 +157,11 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
           <text x="{{ p.x }}" y="{{ p.y + 4 }}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" stroke="#0b0e13" stroke-width="4" paint-order="stroke">{{ p.label }}</text></g>
         {% endif %}{% endfor %}</g>{% endfor %}
     </svg>
-    <p class="small muted" style="margin:6px 0 0"><span style="color:var(--red)">●</span> where you died · <span style="color:var(--win)">●</span> where you got kills. Bigger = more often; hover for the numbers. Placed at the callout where it happened.</p>
+    <p class="small muted m-t2"><span class="c-red">●</span> where you died · <span class="c-win">●</span> where you got kills. Bigger = more often; hover for the numbers. Placed at the callout where it happened.</p>
   </div>
   {% if heat_month %}{% set hmn = heat_month %}{# 5.71: this month against last month #}
-  <div class="heat" id="heat-month" style="margin-top:14px">
-    <h3 style="margin:0 0 6px">This month against last month <span class="muted small" style="font-weight:400">· {{ hmn.this_games }} and {{ hmn.last_games }} games</span></h3>
+  <div class="heat mt4" id="heat-month">
+    <h3 class="m-b2">This month against last month <span class="muted small fw4">· {{ hmn.this_games }} and {{ hmn.last_games }} games</span></h3>
     <div class="grid2">{% for x, head in ((hmn.last, 'The 30 days before'), (hmn['this'], 'The last 30 days')) %}<div>
       <div class="small muted">{{ head }}</div>
       {% if x %}<svg class="heatsvg" viewBox="0 0 1000 1000" role="img" aria-label="{{ head }}: where you die on {{ detail.map }}">
@@ -204,31 +170,31 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
           <circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (8 + 34 * (d / x.top) ** 0.5)|round(1) }}" fill="#ff4655" fill-opacity=".5" stroke="#ff4655" stroke-width="2"></circle></g>{% endif %}{% endfor %}
       </svg>{% endif %}</div>{% endfor %}</div>
     {% for lst, head in ((hmn.more, 'Dying more often'), (hmn.less, 'Dying less often')) %}{% if lst %}
-    <p class="small" style="margin:6px 0 0"><b>{{ head }}:</b> {% for c in lst %}{{ c.label }} ({{ c.side }}) {{ c.before }} → {{ c.now }} a game{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}{% endfor %}
+    <p class="small m-t2"><b>{{ head }}:</b> {% for c in lst %}{{ c.label }} ({{ c.side }}) {{ c.before }} → {{ c.now }} a game{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}{% endfor %}
   </div>
   {% endif %}
   <script>(function () { document.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-hs]').forEach(x => { x.classList.toggle('primary', x === b); x.classList.toggle('ghost', x !== b); });
     document.querySelectorAll('.heatsvg > g[class^="hs-"]').forEach(g => g.style.display = g.classList.contains('hs-' + b.dataset.hs) ? '' : 'none'); }); })();</script>
   {% endif %}
-  <div id="tips" style="margin-top:18px">
-    <div class="row between"><h2 style="margin:0">Coach tips for {{ detail.map }}</h2>
+  <div id="tips" class="mt4">
+    <div class="row between"><h2 class="m0">Coach tips for {{ detail.map }}</h2>
       {% if can_edit %}<form method="post" action="{{ url_for('stats_tips', pid=p.id) }}"><input type="hidden" name="map" value="{{ detail.map }}"><input type="hidden" name="queue" value="{{ queue }}">
-        <span class="row" style="gap:6px">{% include "_llm_pick.html" %}<button class="btn sm {{ 'primary' if not tips }}" {{ 'disabled' if tips_status and tips_status.status in ('queued','running') }}>{{ 'Write tips' if not tips else 'Write again' }}</button></span></form>{% endif %}</div>
+        <span class="row gap2">{% include "_llm_pick.html" %}<button class="btn sm {{ 'primary' if not tips }}" {{ 'disabled' if tips_status and tips_status.status in ('queued','running') }}>{{ 'Write tips' if not tips else 'Write again' }}</button></span></form>{% endif %}</div>
     {% if tips_status and tips_status.status in ('queued', 'running', 'error') %}
-    <div class="status" id="tips-status" data-key="{{ tips_key }}" data-state="{{ tips_status.status }}" style="margin-top:8px">
+    <div class="status mt2" id="tips-status" data-key="{{ tips_key }}" data-state="{{ tips_status.status }}">
       <span class="pill {{ 'running' if tips_status.status != 'error' else 'error' }}">{{ 'writing' if tips_status.status != 'error' else 'error' }}</span>
       {% if tips_status.error %}<span class="small">{{ tips_status.error }}</span>{% endif %}</div>
     {% endif %}
     {% if tips %}
-    <p style="margin:12px 0">{{ tips.summary }}</p>
-    {% if tips.agent_pool %}<div class="row" style="gap:16px;margin-bottom:10px">{% for a in tips.agent_pool %}<span title="{{ a.why }}" class="agentcell">{{ ai(a.agent, 20) }}{{ a.agent }}<span class="verdict {{ a.verdict }}">{{ a.verdict }}</span></span>{% endfor %}</div>
-    <ul class="small muted" style="margin:0 0 10px;padding-left:18px">{% for a in tips.agent_pool %}<li><b>{{ a.agent }}</b>: {{ a.why }}</li>{% endfor %}</ul>{% endif %}
+    <p class="mt3 mb3 mx0">{{ tips.summary }}</p>
+    {% if tips.agent_pool %}<div class="row gap4 mb3">{% for a in tips.agent_pool %}<span title="{{ a.why }}" class="agentcell">{{ ai(a.agent, 20) }}{{ a.agent }}<span class="verdict {{ a.verdict }}">{{ a.verdict }}</span></span>{% endfor %}</div>
+    <ul class="small muted m-b3 pl4">{% for a in tips.agent_pool %}<li><b>{{ a.agent }}</b>: {{ a.why }}</li>{% endfor %}</ul>{% endif %}
     <div class="grid2">{% for side in ('attack', 'defense') %}<div class="sidebox"><h3>{{ side|capitalize }}</h3>
       {% for t in tips[side] %}<div class="tip">{{ t.tip }}<small>{{ t.evidence }}</small></div>{% else %}<p class="muted small">Nothing specific.</p>{% endfor %}</div>{% endfor %}</div>
-    {% if tips.focus_next %}<p style="margin:12px 0 0"><b>Next games:</b> {{ tips.focus_next }}</p>{% endif %}
-    <p class="small muted" style="margin:8px 0 0">Written by {{ tips._model }} {% if tips._created %}on {{ tips._created|epoch }}{% endif %} from the numbers above.</p>
-    {% elif not tips_status %}<p class="muted small" style="margin-top:8px">The model turns the numbers above into what to keep and what to change on {{ detail.map }}, per side and agent.</p>{% endif %}
+    {% if tips.focus_next %}<p class="m-t3"><b>Next games:</b> {{ tips.focus_next }}</p>{% endif %}
+    <p class="small muted m-t2">Written by {{ tips._model }} {% if tips._created %}on {{ tips._created|epoch }}{% endif %} from the numbers above.</p>
+    {% elif not tips_status %}<p class="muted small mt2">The model turns the numbers above into what to keep and what to change on {{ detail.map }}, per side and agent.</p>{% endif %}
   </div>
 </section>
 {% endif %}
@@ -248,13 +214,13 @@ table.peers{max-width:900px}table.peers td.g{text-align:right;width:1%;white-spa
     <div><button class="btn primary">Suggest</button></div>
   </form>
   {% if pick %}
-  <p class="small muted" style="margin:12px 0 0">{% if pick.need %}Your team still needs: <b>{{ pick.need|join(', ') }}</b>.{% else %}All roles are covered.{% endif %}
+  <p class="small muted m-t3">{% if pick.need %}Your team still needs: <b>{{ pick.need|join(', ') }}</b>.{% else %}All roles are covered.{% endif %}
     Based on {{ pick.games }} games and {{ pick.pool_size }} agents you've played.</p>
-  {% for r in pick.uncovered %}<p class="small" style="color:var(--amber);margin:6px 0 0">You haven't played a {{ r.role }}{% if r.suggest %}. Most picked at your level on {{ pick.map }}: {{ r.suggest|join(', ') }}{% endif %}. If nobody else takes one, it's worth learning one.</p>{% endfor %}
+  {% for r in pick.uncovered %}<p class="small c-amber m-t2">You haven't played a {{ r.role }}{% if r.suggest %}. Most picked at your level on {{ pick.map }}: {{ r.suggest|join(', ') }}{% endif %}. If nobody else takes one, it's worth learning one.</p>{% endfor %}
   <div class="pickres">{% for o in pick.picks %}
     <div class="opt {{ 'first' if loop.first }}">
-      <div class="agentcell">{{ ai(o.agent, 28) }}{{ o.agent }} <span class="tag2">{{ o.role }}</span>{% if o.fills %} <span class="tag2" style="color:var(--win)">fills a role</span>{% endif %}</div>
-      <div class="small" style="margin-top:6px">{% if o.n_map %}{{ o.n_map }} games on {{ pick.map }}: {{ wr(o.wr_map) }} win, ACS {{ o.acs_map|num }}{% else %}No games on {{ pick.map }} with it{% endif %}</div>
+      <div class="agentcell">{{ ai(o.agent, 28) }}{{ o.agent }} <span class="tag2">{{ o.role }}</span>{% if o.fills %} <span class="tag2 c-win">fills a role</span>{% endif %}</div>
+      <div class="small mt2">{% if o.n_map %}{{ o.n_map }} games on {{ pick.map }}: {{ wr(o.wr_map) }} win, ACS {{ o.acs_map|num }}{% else %}No games on {{ pick.map }} with it{% endif %}</div>
       <div class="small muted">{{ o.n_all }} games overall, {{ o.wr_all|pct }} win{% if o.meta_share %} · picked in {{ o.meta_share|pct }} of teams at your level{% endif %}</div>
     </div>{% endfor %}</div>
   {% elif not data.games %}<p class="muted small">Import your history first.</p>{% endif %}

@@ -5,13 +5,13 @@
 {% block content %}
 {{ vc.pagehead('Counter-strafe', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Aim trainer', url_for('trainer', pid=p.id))],
                ctx='Run with A or D, stop, click: only a shot while (almost) standing hits') }}
-<section class="card" style="max-width:820px">
-  <p class="small muted" style="margin-top:0">Hold <b>A</b> or <b>D</b> to run, then stop and <b>click</b> (or Space). Letting go stops you slowly; tapping the other key (the counter-strafe) stops you at once. Green: on time. Red: still moving. Grey: accurate but slow (over {{ slow }} ms). {{ shots }} shots a round. The speeds are close to VALORANT's, not exact.</p>
-  <canvas id="sf" width="760" height="220" style="width:100%;background:var(--panel2);border-radius:10px;touch-action:none" tabindex="0" aria-label="Counter-strafe drill: click to start"></canvas>
-  <p id="sf-st" style="margin:8px 0 0" aria-live="polite">Click the box to start.</p>
-  <p id="sf-res" class="small" style="margin:4px 0 0"></p>
+<section class="card narrow">
+  <p class="small muted mt0">Hold <b>A</b> or <b>D</b> to run, then stop and <b>click</b> (or Space). Letting go stops you slowly; tapping the other key (the counter-strafe) stops you at once. Green: on time. Red: still moving. Grey: accurate but slow (over {{ slow }} ms). {{ shots }} shots a round. The speeds are close to VALORANT's, not exact.</p>
+  <canvas id="sf" width="760" height="220" class="w-full" style="background:var(--panel2);border-radius:10px;touch-action:none" tabindex="0" aria-label="Counter-strafe drill: click to start"></canvas>
+  <p id="sf-st" class="m-t2" aria-live="polite">Click the box to start.</p>
+  <p id="sf-res" class="small m-t1"></p>
 </section>
-{% if hist %}<section class="card" style="max-width:820px;margin-top:12px"><h2 style="margin-top:0">Your last rounds</h2>
+{% if hist %}<section class="card narrow mt3"><h2 class="mt0">Your last rounds</h2>
   {% for h in hist %}<div class="small">{{ h.d }}: <b>{{ h.good }}%</b> on time, {{ h.early }}% moving, {{ h.slow }}% slow{% if h.ms is not none %}, {{ h.ms }} ms after stopping{% endif %}, {{ h.counter }}% counter-strafed</div>{% endfor %}</section>{% endif %}
 <script>
 (function () {

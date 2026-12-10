@@ -4,14 +4,14 @@
 {% block content %}
 {% include "_team_head.html" %}
 <section class="card" style="max-width:900px">
-  <h2 style="margin-top:0">Clip of the week</h2>
-  <p class="small muted" style="margin-top:-4px">The clips your players shared from 3D replays this week (● Clip › Share with the team). Vote for one; on Monday the winner goes to your #clips channel.</p>
-  <div class="grid2">{% for c in clips %}<div class="card" style="margin:0">
-    <video src="{{ url_for('replay_clip_file', match_id=c.mid, cid=c.id, pid=c.pid) }}" controls preload="metadata" style="width:100%;border-radius:8px"></video>
-    <div class="row between small" style="margin-top:6px"><span><b>{{ c.by }}</b> · {{ c['map'] }} R{{ c.round + 1 }}{% if c.note %} · {{ c.note }}{% endif %}</span>
+  <h2 class="mt0">Clip of the week</h2>
+  <p class="small muted mt-n1">The clips your players shared from 3D replays this week (● Clip › Share with the team). Vote for one; on Monday the winner goes to your #clips channel.</p>
+  <div class="grid2">{% for c in clips %}<div class="card m0">
+    <video src="{{ url_for('replay_clip_file', match_id=c.mid, cid=c.id, pid=c.pid) }}" controls preload="metadata" class="w-full" style="border-radius:8px"></video>
+    <div class="row between small mt2"><span><b>{{ c.by }}</b> · {{ c['map'] }} R{{ c.round + 1 }}{% if c.note %} · {{ c.note }}{% endif %}</span>
       <form method="post"><input type="hidden" name="clip" value="{{ c.id }}"><button class="btn sm {{ 'primary' if mine == c.id else 'ghost' }}">{{ '✓ your vote' if mine == c.id else 'Vote' }}{% if votes.get(c.id) %} ({{ votes[c.id] }}){% endif %}</button></form></div>
   </div>{% else %}<p class="muted small">No clips this week yet.</p>{% endfor %}</div>
 </section>
-{% if last %}<section class="card" style="max-width:900px;margin-top:12px"><h2 style="margin-top:0">Last winners</h2>
+{% if last %}<section class="card mt3" style="max-width:900px"><h2 class="mt0">Last winners</h2>
   {% for w in last %}<div class="small">{{ w.week }}: <b>{{ w.by }}</b>, {{ w['map'] }} R{{ w.round + 1 }}{% if w.note %} · {{ w.note }}{% endif %} <span class="muted">({{ w.votes }} votes)</span></div>{% endfor %}</section>{% endif %}
 {% endblock %}

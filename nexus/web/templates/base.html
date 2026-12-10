@@ -17,6 +17,9 @@
 {% if lang and lang != 'en' %}<script src="{{ url_for('static', filename='i18n.js') }}?v={{ app_version }}" data-catalog="{{ url_for('i18n_catalog', lang=lang) }}?v={{ app_version }}" defer></script>{% endif %}
 {% block head %}{% endblock %}
 {% if ui and ui.style != 'classic' %}<link rel="stylesheet" href="{{ url_for('static', filename='styles/' ~ ui.style ~ '.css') }}?v={{ app_version }}">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='parts.css') }}?v={{ app_version }}">
+{# a page's own styles that used to sit in its content, after the skin like before #}
+{% block page_css %}{% endblock %}
 {% if ui and ui.anim.tabs %}<style>@view-transition{navigation:auto}</style>{% endif %}
 </head>
 {# an error page shows no page of the menu as the current one #}

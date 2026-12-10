@@ -2,52 +2,7 @@
 {% block title %}{{ t.name }} · Nexus{% endblock %}
 {% macro ai(agent, size=22) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% block head %}
-<style>
-.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
-.agentcell{display:flex;align-items:center;gap:8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 10px;text-decoration:none;font-size:13px}
-.chip:hover{border-color:var(--line2)}.chip .k{font-size:10px;font-weight:700;color:var(--muted)}
-.chip.sub{border-style:dashed}.chip .warn{color:var(--amber)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--win)}.dot.thin{background:var(--amber)}.dot.none{background:var(--red)}.dot.run{background:var(--blue)}
-/* overview matrix */
-.matrix{width:100%;border-collapse:separate;border-spacing:0}
-.matrix th,.matrix td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
-.matrix th:first-child,.matrix td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
-.matrix thead th{text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);font-weight:700}
-.matrix thead th a{text-decoration:none;display:block;padding:4px 8px;border-radius:6px}
-.matrix thead th a:hover{background:var(--panel3)}
-.matrix th.sel a{background:var(--accent-soft);color:var(--text)}
-.matrix td.sel{background:var(--accent-soft)}
-.cell{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:70px}
-.cell span{font-size:12px}.cell.low .ai{outline:2px dashed var(--amber);outline-offset:1px}
-.matrix tfoot td{font-size:12px;color:var(--muted);border-bottom:0}
-.matrix .who{font-weight:700;white-space:nowrap}
-.warnc{color:var(--amber)}
-/* map detail */
-.picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
-@media(max-width:900px){.picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pick{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 10px;text-align:center}
-.pick .ai{display:block;margin:0 auto 6px}
-.pick .who{font-weight:700}.pick .ag{font-size:15px}.pick .num{font-size:12px;color:var(--muted)}
-.pick.low{border-style:dashed;border-color:var(--accent-soft)}
-/* 4.61: other options as small cards: changed agents stand out, the same ones step back */
-.opts{display:flex;flex-direction:column;gap:12px;margin-top:8px}
-.opt{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.opt.ours{border-color:var(--accent)}
-.opt .oh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.opt .oh b{font-size:15px}
-.ocards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-@media(max-width:700px){.ocards{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.oc{border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;line-height:1.35}
-.oc .ai{display:block;margin:0 auto 4px}.oc .ag{font-weight:700;font-size:13px}.oc .pl{color:var(--muted)}
-.oc.same{opacity:.55}.oc.ch{border-color:var(--accent);background:var(--accent-soft,rgba(255,196,0,.08))}
-.oc .was{font-size:11px;color:var(--accent)}.oc.low .ai{outline:2px dashed var(--amber);outline-offset:1px}
-.opt .why{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--muted)}.opt .why b{color:var(--text)}
-.counter{margin-top:10px;padding:10px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--panel2)}
-.counter ul{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.6}
-.opt .ofoot{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap}
-.role{font-size:11px;color:var(--muted);}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
@@ -55,19 +10,19 @@
 {% if meta_error %}<div class="flash error">Map meta can't be read: {{ meta_error }}. Fix it under <a href="{{ url_for('team_settings', tid=t.id) }}">Members &amp; maps</a>.</div>{% endif %}
 
 {% if member_info %}
-<div class="chips" style="margin-bottom:18px">
+<div class="chips mb4">
   {% for m in member_info %}
   {% set running = m.status and m.status.status in ('queued', 'running') %}
   <a class="chip {{ 'sub' if m.kind == 'sub' }}" href="{{ url_for('stats', pid=m.p.id) }}"
      title="{{ m.games }} games ({{ m.full }} with round data)">
     <span class="dot {{ 'run' if running else ('none' if not m.games else ('thin' if m.games < 20 else '')) }}"></span>
-    <b>{{ m.p.name }}</b>{% if m.me %} <span class="k" style="color:var(--win)">you</span>{% elif m.user %} <span class="k" title="linked account">· {{ m.user.username }}</span>{% endif %}
+    <b>{{ m.p.name }}</b>{% if m.me %} <span class="k c-win">you</span>{% elif m.user %} <span class="k" title="linked account">· {{ m.user.username }}</span>{% endif %}
     <span class="k">{{ 'sub' if m.kind == 'sub' else 'starter' }}</span>
     <span class="muted">{% if running %}importing…{% elif m.games %}{{ m.games }} games{% else %}<span class="warn">no games</span>{% endif %}</span>
   </a>
   {% endfor %}
   <span class="muted small" style="align-self:center">comps from {{ dict(queues)[t.queue] }} games</span>
-  {% if not linked and not user.display_name %}<span class="muted small" style="align-self:center;margin-left:auto">Set your in-game name under <a href="{{ url_for('account') }}">Account</a> to be marked as you.</span>{% endif %}
+  {% if not linked and not user.display_name %}<span class="muted small ml-auto" style="align-self:center">Set your in-game name under <a href="{{ url_for('account') }}">Account</a> to be marked as you.</span>{% endif %}
 </div>
 {% endif %}
 
@@ -81,32 +36,32 @@
 
 <section class="card" id="compmaker" style="padding-top:14px;padding-bottom:14px">
   {% if is_owner %}
-  <form method="post" action="{{ url_for('team_comp_method', tid=t.id) }}" class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+  <form method="post" action="{{ url_for('team_comp_method', tid=t.id) }}" class="row gap3 flex-wrap ai-center">
     <input type="hidden" name="map" value="{{ sel }}">
-    <label for="comp_method" style="margin:0"><b>Make comps with</b></label>
-    <select id="comp_method" name="comp_method" style="width:auto">
+    <label for="comp_method" class="m0"><b>Make comps with</b></label>
+    <select id="comp_method" name="comp_method" class="w-auto">
       {% for val, label in comp_methods.items() %}<option value="{{ val }}" {{ 'selected' if comp_method == val }}>{{ label }}</option>{% endfor %}
     </select>
-    <label class="small" style="display:flex;gap:5px;align-items:center;margin:0" tabindex="0" data-tip="Uses every player's agent pool from the comp sheet: agents he won't play are left out, agents he ranked high get a bonus, agents he added are picked from too. Works with every mode."><input type="checkbox" name="follow_pools" value="1" {{ 'checked' if follow_pools }}> Follow our agent pools</label>
+    <label class="small d-flex gap1 ai-center m0" tabindex="0" data-tip="Uses every player's agent pool from the comp sheet: agents he won't play are left out, agents he ranked high get a bonus, agents he added are picked from too. Works with every mode."><input type="checkbox" name="follow_pools" value="1" {{ 'checked' if follow_pools }}> Follow our agent pools</label>
     <button class="btn sm primary">Make comps</button>
     <span class="muted small">Changes how this team's comps are made (also for drafts and the Discord prep).{% if web_search_on %} <span>"From the web" searches {{ sel }} right away if it hasn't been searched yet.</span>{% endif %}</span>
   </form>
   {% else %}
-  <p class="muted small" style="margin:0">Comps made with: <b>{{ comp_label }}</b>{% if follow_pools %} · <span>following your agent pools</span> (<a href="{{ url_for('team_sheet', tid=t.id) }}#pool">comp sheet</a>){% endif %}. The team owner changes it here.</p>
+  <p class="muted small m0">Comps made with: <b>{{ comp_label }}</b>{% if follow_pools %} · <span>following your agent pools</span> (<a href="{{ url_for('team_sheet', tid=t.id) }}#pool">comp sheet</a>){% endif %}. The team owner changes it here.</p>
   {% endif %}
   {# 4.62: comp styles: the comps made for the way you want to play #}
-  <div class="row cstyle" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+  <div class="row cstyle gap2 flex-wrap ai-center mt3">
     <b>Style</b>
-    <div class="subtabs" role="navigation" aria-label="Comp style" style="margin:0">{% for k, label in styles.items() %}<a class="{{ 'on' if style == k }}" href="{{ url_for('team', tid=t.id, map=sel, style=k) }}#compmaker" data-tip="{{ style_about[k] }}">{{ label }}</a>{% endfor %}</div>
+    <div class="subtabs m0" role="navigation" aria-label="Comp style">{% for k, label in styles.items() %}<a class="{{ 'on' if style == k }}" href="{{ url_for('team', tid=t.id, map=sel, style=k) }}#compmaker" data-tip="{{ style_about[k] }}">{{ label }}</a>{% endfor %}</div>
     {% if comp_method == 'comfort' %}<span class="muted small">"Most comfortable" only counts games: styles don't change it.</span>
     {% else %}<span class="muted small">{{ style_about[style] }}. Kept for this team; drafts made from a comp use it too.</span>{% endif %}
   </div>
   {% if scouted_teams %}
   {# 4.66: against a scouted team: each map gets the style that counters them there #}
-  <form method="get" action="{{ url_for('team', tid=t.id) }}#compmaker" class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+  <form method="get" action="{{ url_for('team', tid=t.id) }}#compmaker" class="row gap2 flex-wrap ai-center mt3">
     <input type="hidden" name="map" value="{{ sel }}">
-    <label for="vs" style="margin:0"><b>Against</b></label>
-    <select id="vs" name="vs" style="width:auto" onchange="this.form.submit()">
+    <label for="vs" class="m0"><b>Against</b></label>
+    <select id="vs" name="vs" class="w-auto" onchange="this.form.submit()">
       <option value="">nobody in particular</option>
       {% for k, x in scouted_teams %}<option value="{{ k }}" {{ 'selected' if vs == k }}>{{ x.name }}#{{ x.tag }} ({{ x.matches }} {{ 'match' if x.matches == 1 else 'matches' }})</option>{% endfor %}
     </select>
@@ -116,11 +71,11 @@
   {% if vs_team %}
   <div class="counter">
     {% if counter %}
-    <p style="margin:0"><b>Against <span translate="no">{{ vs_team.name }}#{{ vs_team.tag }}</span> on {{ sel }}: {{ styles[counter.style] }}</b>
+    <p class="m0"><b>Against <span translate="no">{{ vs_team.name }}#{{ vs_team.tag }}</span> on {{ sel }}: {{ styles[counter.style] }}</b>
       <span class="muted small">from their {{ counter.games }} {{ 'game' if counter.games == 1 else 'games' }} there{% if 'style' in request.args %} · you picked {{ styles[style] }} yourself{% endif %}</span></p>
     <ul>{% for r in counter.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
-    {% if counter.their_comp %}<p class="small muted" style="margin:0">Their usual comp here: <span translate="no">{{ counter.their_comp|join(', ') }}</span></p>{% endif %}
-    {% else %}<p class="muted small" style="margin:0"><span translate="no">{{ vs_team.name }}#{{ vs_team.tag }}</span> <span>didn't play {{ sel }} in their scouted matches: your own style is used.</span></p>{% endif %}
+    {% if counter.their_comp %}<p class="small muted m0">Their usual comp here: <span translate="no">{{ counter.their_comp|join(', ') }}</span></p>{% endif %}
+    {% else %}<p class="muted small m0"><span translate="no">{{ vs_team.name }}#{{ vs_team.tag }}</span> <span>didn't play {{ sel }} in their scouted matches: your own style is used.</span></p>{% endif %}
     <a class="small" href="{{ url_for('team_scouted', tid=t.id, team_id=vs_team.id) }}">Their scouting page</a>
   </div>
   {% endif %}
@@ -129,11 +84,11 @@
 
 {% if comp_method == 'web' %}
 <section class="card" id="webcomps">
-  <div class="row between" style="gap:10px">
-    <h2 style="margin:0">Comps from the web</h2>
+  <div class="row between gap3">
+    <h2 class="m0">Comps from the web</h2>
     {% if web_search_on %}
-    <div class="row" style="gap:6px">
-      <form method="post" action="{{ url_for('team_webcomps', tid=t.id) }}" class="row" style="gap:6px">
+    <div class="row gap2">
+      <form method="post" action="{{ url_for('team_webcomps', tid=t.id) }}" class="row gap2">
         <input type="hidden" name="map" value="{{ sel }}">{% include "_llm_pick.html" %}
         <button class="btn sm {{ 'primary' if not (web_data or {}).get(sel|lower) }}" {{ 'disabled' if web_status and web_status.status in ('queued', 'running') }}>Search comps for {{ sel }}</button>
       </form>
@@ -143,17 +98,17 @@
     {% endif %}
   </div>
   {% if not web_search_on %}
-  <p class="warnc" style="margin:10px 0 0">Web search is off. An admin turns it on under Settings › Web search; until then the map rules + your stats are used.</p>
+  <p class="warnc m-t3">Web search is off. An admin turns it on under Settings › Web search; until then the map rules + your stats are used.</p>
   {% else %}
   {% set wd = (web_data or {}).get(sel|lower) %}
-  <p class="muted small" style="margin:8px 0 0"><span>Nexus searches the web for comps on the map, the model lists the full comps the sources name, and each one is given to your players by their numbers. The best fit comes first.</span>
+  <p class="muted small m-t2"><span>Nexus searches the web for comps on the map, the model lists the full comps the sources name, and each one is given to your players by their numbers. The best fit comes first.</span>
     {% if wd %}<span>{{ sel }}: {{ wd.comps|length }} comp{{ 's' if wd.comps|length != 1 }} found</span> <span translate="no">{{ wd.at|epoch }}{% if wd.model %} · {{ wd.model }}{% endif %}</span>{% else %}<span>Nothing searched for {{ sel }} yet: the map rules + your stats are used until then.</span>{% endif %}</p>
-  {% if wd and wd.sources %}<details style="margin-top:6px"><summary class="small">Sources for {{ sel }}</summary>
-    <ul class="small" style="margin:6px 0 0">{% for src in wd.sources %}<li><a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a></li>{% endfor %}</ul></details>{% endif %}
+  {% if wd and wd.sources %}<details class="mt2"><summary class="small">Sources for {{ sel }}</summary>
+    <ul class="small m-t2">{% for src in wd.sources %}<li><a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a></li>{% endfor %}</ul></details>{% endif %}
   {% endif %}
   {% if web_status and web_status.status in ('queued', 'running', 'error') %}
-  <div class="status" data-key="webcomps:{{ t.id }}" data-state="{{ web_status.status }}" style="margin-top:10px"><span class="pill {{ 'running' if web_status.status != 'error' else 'error' }}">{{ 'searching' if web_status.status != 'error' else 'failed' }}</span>
-    <pre class="log" style="margin-top:8px">{{ web_status.log|join('\n') }}</pre></div>
+  <div class="status mt3" data-key="webcomps:{{ t.id }}" data-state="{{ web_status.status }}"><span class="pill {{ 'running' if web_status.status != 'error' else 'error' }}">{{ 'searching' if web_status.status != 'error' else 'failed' }}</span>
+    <pre class="log mt2">{{ web_status.log|join('\n') }}</pre></div>
   <script>
   (function () {
     const el = document.querySelector('.status[data-key^="webcomps:"]');
@@ -174,7 +129,7 @@
 {% endif %}
 
 <section class="card">
-  <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Comps at a glance</h2>
+  <div class="row between mb2"><h2 class="m0">Comps at a glance</h2>
     <span class="muted small">click a map for the details · <span class="warnc">dashed</span> = little data · hover a pick for why</span></div>
   <style>.matrix .cell .why{display:block;font-size:10.5px;color:var(--muted);margin-top:1px;line-height:1.2}</style>
   <div class="tablewrap"><table class="matrix">
@@ -204,34 +159,34 @@
     {% if m.main.ok %}<span class="muted small">{{ m.main.pattern }}{% if m.meta and m.meta.roles %} · role mix from your meta{% endif %} · <span>{{ comp_label }}</span>{% if style != 'balanced' and comp_method != 'comfort' %} · <span>{{ styles[style] }}</span>{% endif %}</span>{% endif %}
   </div>
   {% if not m.main.ok %}
-    <p class="warnc" style="margin-top:12px">{% if m.main.no_data %}No games for {{ m.main.no_data|join(', ') }} yet. Update their stats.{% else %}{{ m.main.reason }}{% endif %}</p>
+    <p class="warnc mt3">{% if m.main.no_data %}No games for {{ m.main.no_data|join(', ') }} yet. Update their stats.{% else %}{{ m.main.reason }}{% endif %}</p>
   {% else %}
   <div class="picks">
     {% for pk in m.main.picks %}
     <div class="pick {{ 'low' if pk.low_sample }}">
       {{ ai(pk.agent, 48) }}
       <div class="ag">{{ pk.agent }}</div><div class="role">{{ pk.role }}</div>
-      <div class="who" style="margin-top:6px">{{ pk.player }}</div>
+      <div class="who mt2">{{ pk.player }}</div>
       <div class="num">{% if pk.n_map %}{{ pk.n_map }} here · {{ pk.wr_map|pct }} won · ACS {{ pk.acs_map|num }}{% else %}not played here yet{% endif %}</div>
       <div class="num">{{ pk.n_all }} games on it overall{% if pk.wr_all is not none %} · {{ pk.wr_all|pct }}{% endif %}</div>
       {% if pk.why %}<div class="num">{{ pk.why|join(', ') }}</div>{% endif %}
-      {% if pk.alternatives %}<div class="num" style="margin-top:4px">or {{ pk.alternatives|join(', ') }}</div>{% endif %}
+      {% if pk.alternatives %}<div class="num mt1">or {{ pk.alternatives|join(', ') }}</div>{% endif %}
       {% if pk.new %}<div class="num warnc">new agent</div>{% endif %}
     </div>
     {% endfor %}
   </div>
   {% if m.main.notes %}<p class="{{ 'muted' if m.main.method == 'web' else 'warnc' }}">{% if m.main.method == 'rules' and not m.main.web_missing %}Map rules: {% endif %}{{ m.main.notes|join(' · ') }}</p>{% endif %}
-  {% if m.main.web and m.main.web.sources %}<p class="small" style="margin-top:-4px">Sources: {% for src in m.main.web.sources %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if m.main.web and m.main.web.sources %}<p class="small mt-n1">Sources: {% for src in m.main.web.sources %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
   {% if m.main.missing_roles %}<p class="warnc">Missing {{ m.main.missing_roles|join(', ') }}: nobody in the lineup plays {{ 'one' if m.main.missing_roles|length == 1 else 'them' }} yet. Worth practicing for this map.</p>{% endif %}
 
   {% with key='comp:' ~ sel, back=url_for('team', tid=t.id, map=sel) ~ '#detail' %}{% include "_rate.html" %}{% endwith %}
-  {% if ours %}<p class="small" style="margin:6px 0 0"><span class="pill done">Our comp</span>
+  {% if ours %}<p class="small m-t2"><span class="pill done">Our comp</span>
     {% if ours.main %}<span>This is your comp on {{ sel }}</span>{% else %}<span>Your comp on {{ sel }} is the draft</span>{% endif %}
     <a href="{{ url_for('team_drafts', tid=t.id, map=sel, d=ours.id) }}">{{ ours.name }}</a></p>{% endif %}
 
   {% if alts %}
   {# 4.61: the other options as small cards: what changes from the best comp, why, and when you'd pick it #}
-  <h2 style="margin-top:18px">Other options</h2>
+  <h2 class="mt4">Other options</h2>
   <div class="opts">
   {% for o in alts %}{% set c = o.c %}{% set x = o.x %}
   <div class="opt {{ 'ours' if o.ours }}">
@@ -255,7 +210,7 @@
     <div class="ofoot">
       <span class="muted small">{% if c.web and c.web.sources %}<span>Sources:</span> {% for src in c.web.sources %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer" data-tip="{{ src.title }}">[{{ loop.index }}]</a> {% endfor %}{% else %}{{ comp_label }}{% endif %}</span>
       {% if not o.ours %}
-      <form method="post" action="{{ url_for('team_drafts', tid=t.id) }}" style="margin:0">
+      <form method="post" action="{{ url_for('team_drafts', tid=t.id) }}" class="m0">
         <input type="hidden" name="map" value="{{ sel }}"><input type="hidden" name="from" value="comp:{{ o.i }}"><input type="hidden" name="status" value="main"><input type="hidden" name="style" value="{{ style }}">
         <button class="btn sm ghost" data-tip="Saves it as a draft marked 'our comp' for {{ sel }}: the Discord prep and the availability use it. You can still change it in Drafts.">Use this comp</button>
       </form>{% endif %}
@@ -264,7 +219,7 @@
   {% endfor %}
   </div>
   {% endif %}
-  <h2 style="margin-top:18px">If someone is missing</h2>
+  <h2 class="mt4">If someone is missing</h2>
   {% if m.fills %}
   <div class="tablewrap"><table>
     <tr><th>Out</th><th>In</th><th>Other changes</th><th class="hide-sm">Comp</th></tr>
@@ -277,9 +232,9 @@
   {% else %}<p class="muted small">Add substitutes under <a href="{{ url_for('team_settings', tid=t.id) }}">Members &amp; maps</a> to see who fills in.</p>{% endif %}
 
   {% if m.local and m.local.games >= 5 %}
-  <h2 style="margin-top:18px">Played at your level <span class="muted" style="text-transform:none;letter-spacing:0">({{ m.local.games }} matches)</span></h2>
-  <div class="row" style="gap:14px">{% for a in m.local.agents[:8] %}<span class="agentcell small">{{ ai(a.agent, 22) }}{{ a.agent }} <span class="muted">{{ a.share|pct }}</span></span>{% endfor %}</div>
-  {% if m.local.patterns %}<p class="muted small" style="margin:8px 0 0">Most common role mix: {{ m.local.patterns[0].pattern }} ({{ m.local.patterns[0].n }}×, {{ m.local.patterns[0].wr|pct }} won)</p>{% endif %}
+  <h2 class="mt4">Played at your level <span class="muted" style="text-transform:none;letter-spacing:0">({{ m.local.games }} matches)</span></h2>
+  <div class="row gap4">{% for a in m.local.agents[:8] %}<span class="agentcell small">{{ ai(a.agent, 22) }}{{ a.agent }} <span class="muted">{{ a.share|pct }}</span></span>{% endfor %}</div>
+  {% if m.local.patterns %}<p class="muted small m-t2">Most common role mix: {{ m.local.patterns[0].pattern }} ({{ m.local.patterns[0].n }}×, {{ m.local.patterns[0].wr|pct }} won)</p>{% endif %}
   {% endif %}
   {% endif %}
 </section>

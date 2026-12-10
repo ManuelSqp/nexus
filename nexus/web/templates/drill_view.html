@@ -58,7 +58,7 @@
     <p data-legend="game"></p><p data-legend="replays"></p>
   </div>
 </div>
-<p class="small muted" style="margin-top:10px"><a href="{{ boot.list }}">All your drills</a>{% if boot.watch %} · <a href="{{ boot.watch }}">Watch this death in the replay</a>{% endif %}</p>
+<p class="small muted mt3"><a href="{{ boot.list }}">All your drills</a>{% if boot.watch %} · <a href="{{ boot.watch }}">Watch this death in the replay</a>{% endif %}</p>
 <script>window.NEXUS_MAP3D = {{ boot|tojson }};</script>
 <script src="{{ url_for('static', filename='a11y3d.js') }}?v={{ app_version }}"></script>{# 5.69 #}
 <script src="{{ url_for('static', filename='map3d.js') }}?v={{ app_version }}"></script>

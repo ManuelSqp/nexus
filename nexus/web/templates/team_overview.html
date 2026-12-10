@@ -4,87 +4,28 @@
 {% macro pct(x) %}{{ (x * 100)|round|int }} %{% endmacro %}
 {% macro wrc(x) %}{{ 'wr-good' if x >= 0.55 else ('wr-bad' if x < 0.45 else '') }}{% endmacro %}
 {% block head %}
-<style>
-.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
-/* 4.41: the cards of a row share their rows (subgrid), so every section starts on the same line in every card */
-.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px 12px}
-.ocard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;
-  grid-row:span 9;grid-template-rows:subgrid;row-gap:14px;align-content:start;min-width:0}
-.ocard > *{min-width:0}
-.ocard > .osect{border-top:1px solid var(--line);padding-top:10px}
-.ocard > .ohead{padding-bottom:0}
-.ocard h3{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ostats{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.oline{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;min-height:22px}
-.oempty{color:var(--muted);font-size:12.5px}
-.ocard .nogames{grid-row:span 8}
-.legend4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;font-size:11.5px;color:var(--muted)}
-.legend4 span{display:flex;flex-direction:column;line-height:1.3;min-width:0}
-.legend4 span.zero{opacity:.4}
-.legend4 em{font-style:normal;color:var(--text);font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:650}
-.legend4 b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
-.ochips{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;align-content:flex-start;min-height:22px}
-.ocard > .odims{margin-top:-6px}
-.odims .dims{margin-top:0}
-.osec{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
-.alist{display:flex;flex-direction:column;gap:4px}
-.arow{display:grid;grid-template-columns:24px 1fr auto auto;gap:8px;align-items:center;font-size:13px}
-.arow .n{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;min-width:52px}
-.duohl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:12px 0}
-.duohl > div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
-.duohl b{font-size:15px}
-table.duos tr.early td{opacity:.55}
-.conf{font-size:11px;padding:0 7px;border-radius:99px;background:var(--win-soft);color:var(--win);white-space:nowrap}
-.conf.early{background:var(--accent-soft);color:var(--amber)}
-.early{color:var(--amber);margin-left:2px;font-weight:700}
-.arow .w{font-variant-numeric:tabular-nums;text-align:right;min-width:42px}
-.split{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line)}
-.split i{display:block;height:100%}
-.r-Duelist{background:#ff4655}.r-Initiator{background:#f5a524}.r-Controller{background:#6c8cff}.r-Sentinel{background:#2ec4a6}
-.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:5px}
-.legend b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
-.dims{display:grid;grid-template-columns:96px 1fr 40px;gap:4px 8px;align-items:center;font-size:12.5px;margin-top:8px}
-.dims .muted{text-align:right;font-variant-numeric:tabular-nums}
-.dbar{height:7px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
-.dbar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:99px}
-.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--win-soft);color:var(--win)}
-.chip.sug{background:transparent;border:1px dashed var(--line2);color:var(--muted)}
-.chip.hat{background:var(--accent-soft);color:var(--amber)}
-.wr-good{color:var(--win)}.wr-bad{color:var(--red)}
-.mx{width:100%;border-collapse:collapse}
-.mx th{font-size:11.5px;text-align:center;padding:6px 4px;white-space:nowrap}
-.mx th:first-child,.mx td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
-.mx td{text-align:center;padding:4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:13px}
-.mx .c{display:inline-block;min-width:54px;padding:3px 6px;border-radius:6px}
-.mx .c small{display:block;font-size:11px;font-weight:700}
-.mx tr.rolehead td{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding-top:12px}
-.notes li{margin:2px 0}
-.chip.style{background:rgba(108,140,255,.16);color:#9db2ff}
-.sit{display:flex;flex-direction:column;gap:3px;font-size:13px}
-.sit .up{color:var(--win)}.sit .down{color:var(--red)}
-.sit .t{color:var(--muted);font-size:12px}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_overview.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
 {% if not ov %}
 <section class="card"><p class="muted">No members yet: add players under <a href="{{ url_for('team_settings', tid=t.id) }}">Members &amp; maps</a>.</p></section>
 {% else %}
-<div class="subtabs" role="navigation" aria-label="View" style="margin:4px 0 12px">
+<div class="subtabs mt1 mb3 mx0" role="navigation" aria-label="View">
   <a class="{{ 'on' if view == 'top' }}" href="{{ url_for('team_overview', tid=t.id) }}">Top 5 agents</a>
   <a class="{{ 'on' if view == 'all' }}" href="{{ url_for('team_overview', tid=t.id, view='all') }}">All agents</a>
 </div>
 
 <section class="card">
-  <div class="row between"><h2 style="margin:0">The team at a glance</h2>
+  <div class="row between"><h2 class="m0">The team at a glance</h2>
     <span class="muted small">from {{ dict(queues)[t.queue] }} games · <a href="{{ url_for('team_roles_page', tid=t.id) }}">assign roles</a></span></div>
-  <div class="tablewrap" style="margin-top:8px"><table class="mx">
+  <div class="tablewrap mt2"><table class="mx">
     <thead><tr><th>Agent role</th>{% for r in ov.cover %}<th>{{ r }}</th>{% endfor %}</tr></thead>
     <tbody><tr><td class="muted small">plays it regularly</td>
       {% for r, who in ov.cover.items() %}<td>{% if who %}{{ who|join(', ') }}{% else %}<span class="warnc">nobody</span>{% endif %}</td>{% endfor %}</tr></tbody>
   </table></div>
-  {% if ov.notes %}<ul class="notes small warnc" style="margin:10px 0 0">{% for n in ov.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
-  <p class="muted small" style="margin:8px 0 0">"Regularly" = at least a quarter of a player's games{% if ov.starters %} (starters){% endif %}.</p>
+  {% if ov.notes %}<ul class="notes small warnc m-t3">{% for n in ov.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+  <p class="muted small m-t2">"Regularly" = at least a quarter of a player's games{% if ov.starters %} (starters){% endif %}.</p>
 </section>
 
 {% if view == 'top' %}
@@ -96,7 +37,7 @@ table.duos tr.early td{opacity:.55}
     <div class="ocard">
       <div class="ohead"><h3 title="{{ p.label }}">{{ p.label }}</h3>
         <div class="ostats">{% if p.games %}{{ p.games }} games · <span class="{{ wrc(p.wr) }}">{{ pct(p.wr) }}</span> won · ACS {{ p.acs|round|int }}{% else %}&nbsp;{% endif %}</div></div>
-      {% if not p.games %}<p class="muted small nogames" style="margin:0">No games yet: "Update everyone's stats" on the comps page.</p>{% else %}
+      {% if not p.games %}<p class="muted small nogames m0">No games yet: "Update everyone's stats" on the comps page.</p>{% else %}
       <div class="osect">
         <div class="osec">Role</div>
         {% set tr = p.team_role %}
@@ -109,7 +50,7 @@ table.duos tr.early td{opacity:.55}
           <div class="arow">{{ ai(a.agent, 24) }}<span>{{ a.agent }} <span class="muted small">{{ a.role }}</span></span>
             <span class="n">{{ a.games }} · {{ pct(a.share) }}</span><span class="w {{ wrc(a.wr) }}" title="won">{{ pct(a.wr) }}</span></div>{% endfor %}
         </div>
-        {% if p.agents|length > 5 %}<div class="small" style="margin-top:4px"><a href="{{ url_for('team_overview', tid=t.id, view='all') }}">+ {{ p.agents|length - 5 }} more agents</a></div>{% endif %}
+        {% if p.agents|length > 5 %}<div class="small mt1"><a href="{{ url_for('team_overview', tid=t.id, view='all') }}">+ {{ p.agents|length - 5 }} more agents</a></div>{% endif %}
       </div>
       <div class="osect">
         <div class="osec">Agent roles</div>
@@ -128,7 +69,7 @@ table.duos tr.early td{opacity:.55}
           <span>{{ lbl }}</span><span class="dbar"><i style="width:{{ ((p.style.dims[k] or 0) * 100)|round(1) }}%"></i></span><span class="muted small">{{ pct(p.style.dims[k] or 0) }}</span>
           {% endfor %}
         </div>
-        <div class="small muted" style="margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{% if p.pro %}Plays most like {{ p.pro }}{% else %}&nbsp;{% endif %}</div>
+        <div class="small muted mt2 nowrap" style="overflow:hidden;text-overflow:ellipsis">{% if p.pro %}Plays most like {{ p.pro }}{% else %}&nbsp;{% endif %}</div>
       </div>
       <div class="osect">
         <div class="osec">Thrives in</div>
@@ -153,8 +94,8 @@ table.duos tr.early td{opacity:.55}
 {% else %}
 {% set players = ov.starters + ov.subs %}
 <section class="card">
-  <div class="row between"><h2 style="margin:0">Every agent</h2><span class="muted small">games · win rate; the stronger the color, the bigger the share of that player's games</span></div>
-  <div class="tablewrap" style="margin-top:8px"><table class="mx">
+  <div class="row between"><h2 class="m0">Every agent</h2><span class="muted small">games · win rate; the stronger the color, the bigger the share of that player's games</span></div>
+  <div class="tablewrap mt2"><table class="mx">
     <thead><tr><th>Agent</th>{% for p in players %}<th>{{ p.label }}{% if p.kind != 'starter' %} <span class="muted">(sub)</span>{% endif %}</th>{% endfor %}<th>Team</th></tr></thead>
     <tbody>
     {% for role in ['Duelist', 'Initiator', 'Controller', 'Sentinel'] %}{% set ags = ov.all_agents|selectattr('role', 'equalto', role)|list %}{% if ags %}
@@ -199,14 +140,14 @@ table.duos tr.early td{opacity:.55}
       <tr><td>Plays most like</td>{% for p in players %}<td class="small">{{ p.pro or '–' }}</td>{% endfor %}</tr>
     </tbody>
   </table></div>
-  <p class="muted small" style="margin:8px 0 0">Playstyle: where a player stands among the players in your matches (50 % = average).</p>
+  <p class="muted small m-t2">Playstyle: where a player stands among the players in your matches (50 % = average).</p>
 </section>
 {% endif %}
 {% endif %}
 
 {% if duos %}
 <section class="card" id="duos">
-  <div class="row between"><h2 style="margin:0">Who plays well together</h2>
+  <div class="row between"><h2 class="m0">Who plays well together</h2>
     <span class="small muted">{{ duos.matches }} team matches{% if duos.sum.team_wr is not none %} · {{ pct(duos.sum.team_wr) }} won{% endif %}</span></div>
   {% set s = duos.sum %}
   {% if s.best %}<div class="duohl">
@@ -223,7 +164,7 @@ table.duos tr.early td{opacity:.55}
       <td>{% if p.trade_share is not none %}{{ pct(p.trade_share) }} <span class="muted small">({{ p.trades }}/{{ p.deaths }})</span>{% else %}–{% endif %}</td>
       <td>{{ pct(p.alone_share) if p.alone_share is not none else '–' }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  <p class="muted small" style="margin:8px 0 0">Matches where at least 3 of the team played together; a pair counts when both were on the same team. Faded rows: fewer than 12 games together (early sign).</p>
+  <p class="muted small m-t2">Matches where at least 3 of the team played together; a pair counts when both were on the same team. Faded rows: fewer than 12 games together (early sign).</p>
 </section>
 {% endif %}
 {% endblock %}

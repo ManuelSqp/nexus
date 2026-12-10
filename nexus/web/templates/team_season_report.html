@@ -4,9 +4,9 @@
 {% block content %}
 <div class="noprint">{% include "_team_head.html" %}</div>
 <section class="card" style="max-width:900px">
-  <div class="row between wrap" style="gap:8px"><div><h1 style="margin:0" translate="no">{{ t.name }}</h1><div class="muted">Season report · since {{ since }} · made {{ made }}</div></div>
+  <div class="row between wrap gap2"><div><h1 class="m0" translate="no">{{ t.name }}</h1><div class="muted">Season report · since {{ since }} · made {{ made }}</div></div>
     <button type="button" class="btn sm noprint" onclick="window.print()">Print or save as PDF</button></div>
-  <div class="row wrap" style="gap:22px;margin:16px 0">
+  <div class="row wrap gap5 mt4 mb4 mx0">
     <div><div class="muted small">Games together</div><div style="font-size:30px;font-weight:800">{{ games }}</div></div>
     <div><div class="muted small">Won</div><div style="font-size:30px;font-weight:800">{{ won }}{% if games %} <span class="muted" style="font-size:16px">({{ (100 * won / games)|round|int }}%)</span>{% endif %}</div></div>
     {% if trophies %}<div><div class="muted small">Trophies</div><div style="font-size:30px">{% for x in trophies %}{{ x.icon }}{% endfor %}</div></div>{% endif %}
@@ -14,13 +14,13 @@
   {% if season.goals %}<h2>Season goals</h2>
     {% set last = season.checks[-1] if season.checks else None %}
     {% for x in season.goals %}{% set ups = season.tally.get(x.id, {}).get('up', 0) %}{% set downs = season.tally.get(x.id, {}).get('down', 0) %}
-    <div class="row between" style="padding:4px 0;border-top:1px solid var(--line)"><span>{{ x.text }}</span>{% if last %}<span class="small muted">{{ ups }} on track · {{ downs }} not yet</span>{% endif %}</div>{% endfor %}{% endif %}
+    <div class="row between py1 bt"><span>{{ x.text }}</span>{% if last %}<span class="small muted">{{ ups }} on track · {{ downs }} not yet</span>{% endif %}</div>{% endfor %}{% endif %}
   {% if trophies %}<h2>Trophies</h2>{% for x in trophies %}<div>{{ x.icon }} <b>{{ x.title }}</b>{% if x.place %} · {{ x.place }}{% endif %} <span class="muted small">· {{ x.at }}</span></div>{% endfor %}{% endif %}
   {% if cards %}<h2>Players</h2>
     {% if summary %}<p class="small">Most games: <b translate="no">{{ summary.most_games }}</b> · best K/D: <b translate="no">{{ summary.best_kd }}</b>{% if summary.improved %} · most improved: <b translate="no">{{ summary.improved }}</b>{% endif %}</p>{% endif %}
-    <div class="tablewrap"><table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Games</th><th>Won</th><th>K/D</th><th>ACS</th><th style="text-align:left">Agent</th><th style="text-align:left">Best map</th></tr>
-    {% for c in cards %}{% set s = c.stats %}<tr><td translate="no">{{ c.name }}</td><td style="text-align:center">{{ s.games }}</td><td style="text-align:center">{{ s.wins if s.games else '–' }}</td>
-      <td style="text-align:center">{{ s.kd if s.games else '–' }}</td><td style="text-align:center">{{ s.acs if s.games else '–' }}</td><td translate="no">{{ s.agent or '–' }}</td><td translate="no">{{ s.best_map.map if s.best_map else '–' }}</td></tr>{% endfor %}</table></div>{% endif %}
-  {% if timeline %}<h2>What happened</h2>{% for e in timeline %}<div class="small" style="padding:3px 0">{{ e.at }} {{ e.icon }} {{ e.what }}</div>{% endfor %}{% endif %}
+    <div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Player</th><th>Games</th><th>Won</th><th>K/D</th><th>ACS</th><th class="ta-l">Agent</th><th class="ta-l">Best map</th></tr>
+    {% for c in cards %}{% set s = c.stats %}<tr><td translate="no">{{ c.name }}</td><td class="ta-c">{{ s.games }}</td><td class="ta-c">{{ s.wins if s.games else '–' }}</td>
+      <td class="ta-c">{{ s.kd if s.games else '–' }}</td><td class="ta-c">{{ s.acs if s.games else '–' }}</td><td translate="no">{{ s.agent or '–' }}</td><td translate="no">{{ s.best_map.map if s.best_map else '–' }}</td></tr>{% endfor %}</table></div>{% endif %}
+  {% if timeline %}<h2>What happened</h2>{% for e in timeline %}<div class="small py1">{{ e.at }} {{ e.icon }} {{ e.what }}</div>{% endfor %}{% endif %}
 </section>
 {% endblock %}
