@@ -5,7 +5,8 @@ from types import SimpleNamespace
 import pytest
 
 from nexus.analysis import findings as fnd
-from nexus.coach import askcoach, engine, letter, teamreview
+from nexus.assist import askcoach, letter
+from nexus.coach import engine, teamreview
 from nexus.pipeline import load_match_from_file
 from nexus.stats import gameplans
 from nexus.timeline import Timeline, TRound

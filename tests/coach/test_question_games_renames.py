@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import add_profile, setup_admin  # noqa: E402,F401
 
-from nexus.coach import askcoach as ac  # noqa: E402
+from nexus.assist import askcoach as ac  # noqa: E402
 from nexus.coach import gamepick as gp  # noqa: E402
 
 ROOT = Path(__file__).parents[2]

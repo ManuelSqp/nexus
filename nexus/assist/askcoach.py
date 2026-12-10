@@ -14,10 +14,10 @@ from ..stats import trainer as tr
 from ..stats.aggregate import by_agent, by_map
 from ..stats.habits import track
 from ..stats.weekly import player_facts
-from . import gamepick as gp
-from . import websearch as ws
-from .llm import NoAnswer
-from .prompts import field_guide
+from ..coach import gamepick as gp
+from ..coach import websearch as ws
+from ..coach.llm import NoAnswer
+from ..coach.prompts import field_guide
 
 SYSTEM = """You are {player}'s Valorant coach, talking with them in a chat. Answer in {language}, like a coach who
 knows this player: usually 3-8 sentences, a short list when there are steps.

@@ -180,7 +180,7 @@ else what slipped, else a warm-up) that ticks itself after 3 sessions.
 
 **Your week from the coach (4.69)**, on top of Ask the coach: a short weekly letter that ties your games and your
 drills together, with 2-3 things for the coming week and the drill to play first; on demand or every Monday
-morning with a notification (`coach/letter.py`).
+morning with a notification (`assist/letter.py`).
 
 **Match warm-up (4.68)**: the same, all on your team's Premier week map; against the scouted opponent picked on
 the comps page it drills the site they attack most and the site whose retakes they lose (`drills.match_warmup`).

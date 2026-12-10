@@ -37,7 +37,8 @@ Rules the coaching keeps (they're in `coach/prompts.py`; keep them when you chan
 - **Get it used:** accounts (two-factor, invites, resets, security log), teams, availability, reminders, Discord
   (webhooks and the bot), push, calendar feeds, badges.
 
-Modules may use the core's output. The core never imports from a module. Positions come from the timeline
+Modules may use the core's output. The core never imports from a module. `tests/core/test_core_layers.py` checks this: the core is `timeline.py`,
+`analysis/` and `coach/` (plus `stats/evidence.py`); features that ask the model about stats live in `assist/`. Positions come from the timeline
 (`timeline.of(match)`): the analysis reads the snapshot at a kill or plant (`TRound.snapshot`), new findings read
 the tracks. The replay viewer (`coach/replay.py`) still builds from the replay/VOD path dictionaries directly.
 

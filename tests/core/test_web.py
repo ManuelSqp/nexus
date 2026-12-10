@@ -2669,7 +2669,7 @@ def test_aim_trainer_and_mouse_check(app):
     assert "evil" not in d["setup"] and d["setup"]["raw"] is True
     assert c.post(f"/profiles/{pid}/trainer/setup", json={"sens": -1}, headers=H).status_code == 400
     data = ds.read(sr.games(pid).path.parent / "trainer.json")
-    from nexus.coach import askcoach as ac
+    from nexus.assist import askcoach as ac
     f = ac.facts("x", [], [], data)
     assert f["nexus_trainer_scores"][0]["scenario"] == "Grid flicks" and f["mouse"]["dpi_measured"] == 776
     assert c.get("/profiles/999/trainer").status_code == 404                     # a player that isn't yours
@@ -2904,7 +2904,7 @@ def test_aim_insights_from_the_trainers_runs(app):
     aim = ds.read(sr.games(pid).path.parent / "aim.json")
     assert aim["log"][-1]["routine"] == "t-focus" and aim["log"][-1]["name"] == "Nexus trainer focus"
     # the coach knows the findings
-    from nexus.coach import askcoach as ac
+    from nexus.assist import askcoach as ac
     data = ds.read(sr.games(pid).path.parent / "trainer.json")
     f = ac.facts("x", [], [], data)
     assert f["aim_trainer_insights"][0]["finding"] and f["mouse_grip"] == {"grip": "fingertip", "hand": "right"}

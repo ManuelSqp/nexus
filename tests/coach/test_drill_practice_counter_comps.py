@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import _premier_team, setup_admin  # noqa: E402,F401
 
-from nexus.coach import askcoach as ac  # noqa: E402
+from nexus.assist import askcoach as ac  # noqa: E402
 from nexus.stats import counter as ctr  # noqa: E402
 from nexus.stats import drills as dr  # noqa: E402
 from nexus.stats import roles  # noqa: E402
