@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Desktop app: the new logo** in the window, the taskbar and the tray (was still the old green diamond).
+
 ## 5.94.0
 
 - **Two coaching options: "Complete" and "Quick"** (Settings › Ollama, the coaching form, Run again). Complete (before: round by round) now also starts with "What cost rounds", the 2 to 5 checked issues with a fix and a drill each, on top of the round texts, the match review and the practice plan; one extra call. Quick (before: findings first) is only those issues, in one call. Existing settings and reports keep working.
