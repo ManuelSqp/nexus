@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.94.1
+
 - **Desktop app: the new logo** in the window, the taskbar and the tray (was still the old green diamond).
 
 ## 5.94.0
