@@ -4,26 +4,26 @@
 {% block content %}
 <div class="pagehead"><div><div class="crumbs">Teams</div><h1>Find a scrim</h1><div class="ctx">Teams on this Nexus server who want a scrim. Ask for one, or post when you want one. Need a player? <a href="{{ url_for('sub_pool') }}">Find a sub</a>.</div></div></div>
 <section class="card" style="max-width:900px">
-  <h2 style="margin-top:0">Open</h2>
-  {% for p in open %}<div class="row between" style="padding:6px 0;border-top:1px solid var(--line);gap:10px;flex-wrap:wrap">
+  <h2 class="mt0">Open</h2>
+  {% for p in open %}<div class="row between py2 bt gap3 flex-wrap">
     <span><b translate="no">{{ p.team }}</b> · {{ p.date }} {{ p.time }}{% if p.maps %} · {{ p.maps|join(', ') }}{% endif %}{% if p.note %} <span class="muted small">· {{ p.note }}</span>{% endif %}
       {% if p.tid in mine %}<span class="small muted"> · {{ p.asks|length }} asked</span>{% endif %}</span>
     {% if p.tid in mine %}
-      <span class="row" style="gap:4px;flex-wrap:wrap">{% for a in p.asks %}<form method="post"><input type="hidden" name="act" value="accept"><input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="tid" value="{{ a.tid }}"><button class="btn sm" title="{{ a.msg }}">Accept {{ a.team }}</button></form>{% endfor %}
+      <span class="row gap1 flex-wrap">{% for a in p.asks %}<form method="post"><input type="hidden" name="act" value="accept"><input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="tid" value="{{ a.tid }}"><button class="btn sm" title="{{ a.msg }}">Accept {{ a.team }}</button></form>{% endfor %}
         <form method="post"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm ghost">Remove</button></form></span>
     {% elif mine %}
-      <form method="post" class="row" style="gap:4px"><input type="hidden" name="act" value="ask"><input type="hidden" name="id" value="{{ p.id }}">
+      <form method="post" class="row gap1"><input type="hidden" name="act" value="ask"><input type="hidden" name="id" value="{{ p.id }}">
         <select name="tid" aria-label="As team">{% for tid, t in mine.items() %}<option value="{{ tid }}">{{ t.name }}</option>{% endfor %}</select>
         <input type="text" name="msg" maxlength="200" placeholder="A line (optional)" aria-label="Message">
         <button class="btn sm">Ask</button></form>
     {% endif %}</div>
   {% else %}<p class="muted small">Nobody is looking right now.</p>{% endfor %}
 </section>
-{% if booked %}<section class="card" style="max-width:900px;margin-top:12px"><h2 style="margin-top:0">Booked</h2>
+{% if booked %}<section class="card mt3" style="max-width:900px"><h2 class="mt0">Booked</h2>
   {% for p in booked %}<div class="small">{{ p.date }} {{ p.time }}: <b translate="no">{{ p.team }}</b> vs <b translate="no">{{ p['with'].team }}</b></div>{% endfor %}</section>{% endif %}
 {% if mine %}
-<section class="card" style="max-width:900px;margin-top:12px"><h2 style="margin-top:0">Post one</h2>
-  <form method="post" class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><input type="hidden" name="act" value="post">
+<section class="card mt3" style="max-width:900px"><h2 class="mt0">Post one</h2>
+  <form method="post" class="row gap2 flex-wrap ai-center"><input type="hidden" name="act" value="post">
     <select name="tid" aria-label="Team">{% for tid, t in mine.items() %}<option value="{{ tid }}">{{ t.name }}</option>{% endfor %}</select>
     <input type="date" name="date" min="{{ today }}" required aria-label="Day"><input type="time" name="time" value="20:00" required aria-label="Time">
     <select name="maps" multiple size="3" aria-label="Maps">{% for m in maps %}<option>{{ m }}</option>{% endfor %}</select>

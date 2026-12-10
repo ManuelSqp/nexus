@@ -1,0 +1,5 @@
+/* settings.html: this page's own styles, after the skin */
+.setnav{position:sticky;top:0;z-index:5;display:flex;gap:4px;flex-wrap:wrap;padding:8px 0 10px;margin-bottom:6px;background:var(--bg)}
+.setnav a{text-decoration:none;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.setnav a:hover{color:var(--text);border-color:var(--line2)}
+section.card[id]{scroll-margin-top:60px}

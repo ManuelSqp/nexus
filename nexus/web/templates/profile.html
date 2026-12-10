@@ -9,21 +9,21 @@
 {% endcall %}
 
 <section class="card">
-  <div class="row between" style="margin-bottom:12px">
-    <div class="row" style="gap:4px">
+  <div class="row between mb3">
+    <div class="row gap1">
       <a class="btn sm {{ 'primary' if source == 'recent' else 'ghost' }}" href="{{ url_for('profile', pid=p.id, queue=queue) }}">Recent matches</a>
       <a class="btn sm {{ 'primary' if source == 'stored' else 'ghost' }}" href="{{ url_for('profile', pid=p.id, queue=queue, source='stored') }}"
          title="HenrikDev's stored archive: goes further back, summaries only, may have gaps">Older history</a>
     </div>
     <form class="row" method="get">
       {% if source == 'stored' %}<input type="hidden" name="source" value="stored">{% endif %}
-      <select name="queue" onchange="this.form.submit()" style="width:auto" aria-label="Queue">
+      <select name="queue" onchange="this.form.submit()" class="w-auto" aria-label="Queue">
         {% for val, label in queues %}<option value="{{ val }}" {{ 'selected' if queue == val }}>{{ label }}</option>{% endfor %}
       </select>
       <button class="btn sm" name="refresh" value="1">Refresh</button>
     </form>
   </div>
-  {% if source == 'stored' %}<p class="hint" style="margin-top:-4px">From HenrikDev's stored archive{% if total %} ({{ total }} matches){% endif %}. Very old matches may no longer have full round data at Riot; coaching them can fail.</p>{% endif %}
+  {% if source == 'stored' %}<p class="hint mt-n1">From HenrikDev's stored archive{% if total %} ({{ total }} matches){% endif %}. Very old matches may no longer have full round data at Riot; coaching them can fail.</p>{% endif %}
   {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
   {% if rows %}
   <div class="tablewrap"><table>
@@ -34,9 +34,9 @@
       <td class="muted hide-sm">{{ r.queue }}</td>
       <td>{{ r.map }}</td>
       <td class="hide-sm">{{ r.agent }}</td>
-      <td style="white-space:nowrap"><span class="res {{ r.result }}">{{ r.result }}</span> {{ r.score }}</td>
+      <td class="nowrap"><span class="res {{ r.result }}">{{ r.result }}</span> {{ r.score }}</td>
       <td class="hide-sm">{{ r.kda }}</td>
-      <td style="text-align:right;white-space:nowrap">
+      <td class="ta-r nowrap">
         {% if r.get('coachable', True) %}
         <a class="btn sm ghost hide-sm" href="{{ url_for('notes', pid=p.id, match_id=r.match_id) }}">{{ 'Notes ✓' if r.match_id in noted else 'Notes' }}</a>
         {% if r.match_id in latest_done %}
@@ -55,14 +55,14 @@
   {% endif %}
   {% set first = 0 if source == 'recent' else 1 %}
   {% if page > first or has_older %}
-  <div class="row between" style="margin-top:12px">
+  <div class="row between mt3">
     <div>{% if page > first %}<a class="btn sm" href="{{ url_for('profile', pid=p.id, queue=queue, source=source if source == 'stored' else None, page=page - 1) }}">← Newer</a>{% endif %}</div>
     <span class="muted small">Page {{ page - first + 1 }}</span>
     <div>{% if has_older %}<a class="btn sm" href="{{ url_for('profile', pid=p.id, queue=queue, source=source if source == 'stored' else None, page=page + 1) }}">Older →</a>
       {% elif source == 'recent' %}<a class="btn sm ghost" href="{{ url_for('profile', pid=p.id, queue=queue, source='stored') }}">Older history →</a>{% endif %}</div>
   </div>
   {% endif %}
-  <form class="row" method="get" action="{{ url_for('profile_open', pid=p.id) }}" style="margin-top:14px">
+  <form class="row mt4" method="get" action="{{ url_for('profile_open', pid=p.id) }}">
     <input type="text" name="match_id" placeholder="…or paste a match ID" style="max-width:360px">
     <button class="btn sm">Open</button>
   </form>
@@ -81,7 +81,7 @@
       <td class="muted small hide-sm">{{ j.vod_name or '—' }}</td>
       <td><span class="pill {{ j.status }}">{{ j.status }}</span></td>
       <td class="muted small hide-sm">{{ j.created_at|localtime }}</td>
-      <td style="text-align:right;white-space:nowrap">
+      <td class="ta-r nowrap">
         <a class="btn sm hide-sm" href="{{ url_for('job', jid=j.id) }}">Details</a>
         {% if j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>{% endif %}
       </td>

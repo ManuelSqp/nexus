@@ -2,80 +2,7 @@
 {% block title %}Availability · {{ t.name }} · Nexus{% endblock %}
 {% macro ai(agent, size=20) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% block head %}
-<style>
-.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
-.avwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
-.av th{font-size:12px;font-weight:700;text-align:center;padding:4px 6px;white-space:nowrap;vertical-align:bottom}
-.av th .mp{display:block;font-weight:600;color:var(--muted);font-size:11px}
-.av th.today{color:var(--red)}
-.av th .kd{display:block;font-weight:600;font-size:11px;color:var(--text)}
-.av th.k-practice .kd{color:var(--muted)}.av th.k-event .kd{color:var(--amber)}.av th.notours{opacity:.6}
-.av-stage{border-left:3px solid var(--amber)}
-.evl b.win{color:var(--win)}.evl b.loss{color:var(--red)}
-.evl{list-style:none;padding:0;margin:8px 0 0}.evl li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}
-.evf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.evf label{display:flex;flex-direction:column;font-size:12.5px;gap:3px;margin:0}
-.av td.n{white-space:nowrap;font-weight:600;padding-right:10px;font-size:13.5px}
-.av td.n .k{font-size:10.5px;color:var(--muted);font-weight:500;margin-left:4px}
-.av tr.av-me td.n{color:var(--accent)}
-.av tr.av-me td{background:var(--accent-soft)}
-.av tr.av-me td:first-child{border-radius:8px 0 0 8px}.av tr.av-me td:last-child{border-radius:0 8px 8px 0}
-.you{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--accent);color:var(--bg);margin-left:6px;vertical-align:1px}
-.av .cell:disabled{opacity:.7}
-.cell{width:100%;min-width:52px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
-.cell:disabled{cursor:default;opacity:.85}
-.cell.yes{background:var(--win-soft);border-color:var(--win-soft);color:var(--win)}
-.cell.maybe{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--amber)}
-.cell.no{background:var(--red-soft);border-color:var(--red-soft);color:var(--red)}
-.cell.has-note{box-shadow:inset 0 -3px 0 var(--line2)}
-.cell.usual{opacity:.55;border-style:dashed}
-.usualf{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.usualf label{display:grid;gap:3px;font-size:12px;margin:0}
-.reml{list-style:none;margin:10px 0 0;padding:0}.reml li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
-.reml li.off>div:first-child{opacity:.55}
-.remf fieldset{border:0;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-.remf legend{float:left;width:52px;padding:0;color:var(--muted)}.remf .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px}
-.tot{font-size:11.5px;font-weight:700;text-align:center;border-radius:6px;padding:3px 4px}
-.tot.ok{color:var(--win)}.tot.maybe{color:var(--amber)}.tot.short{color:var(--red)}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px}
-.dc{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;border-top:3px solid var(--line2)}
-.dc.ok{border-top-color:var(--win)}.dc.maybe{border-top-color:var(--amber)}.dc.short{border-top-color:var(--red)}
-.dc h3{margin:0 0 4px;font-size:16px}.dc .pl{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-.dc .pl span{font-size:12px;padding:2px 8px 2px 3px;border-radius:99px;background:var(--panel2);display:inline-flex;gap:5px;align-items:center}
-.dc .pl span.off{opacity:.45;text-decoration:line-through}
-.sub{font-size:13px;background:var(--panel2);border-radius:8px;padding:7px 10px;margin-top:6px}
-.avtabs{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
-.avtabs a{padding:6px 14px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--muted);text-decoration:none}
-.avtabs a.on{background:var(--accent);color:var(--bg)}
-.avbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
-.wklabel{min-width:120px;text-align:center;font-size:14px}
-.fpill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);text-decoration:none}
-.fpill.on{color:var(--text);background:var(--panel);border-color:var(--line2)}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px;font-style:normal}
-.av th.empty,.av td.empty{width:44px;min-width:44px;color:var(--muted);opacity:.6;text-align:center}
-.sgrid{min-width:900px;display:flex;flex-direction:column;gap:5px}
-.srow{display:grid;grid-template-columns:170px repeat(7,minmax(0,1fr));gap:5px;padding:5px;border-radius:10px;border:1px solid transparent}
-.srow.shead{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding-bottom:0}
-.srow.cur{border-color:var(--accent);background:var(--accent-soft)}.srow.past{opacity:.55}
-.swk{display:flex;flex-direction:column;justify-content:center;font-size:13px;text-decoration:none;color:var(--text);padding-left:4px}
-.swk span{font-size:11.5px;color:var(--muted)}
-.sday{display:flex;flex-direction:column;gap:3px;min-height:42px;border-radius:8px;background:var(--panel2);padding:3px}
-.sev{border-left:3px solid;border-radius:5px;padding:2px 6px;font-size:11.5px;font-weight:600;display:flex;flex-direction:column}
-.sev .muted{font-weight:500;font-size:11px}
-.calwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;max-height:min(72vh,760px)}
-.cal24{min-width:860px}
-.chead{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
-.chead span{text-align:center;padding:6px 0}.chead small{display:block;color:var(--muted);font-weight:600}.chead b{font-size:17px}.chead .today b{color:var(--red)}
-.cbody{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));height:1344px;position:relative}
-.chours{position:relative}.chours span{position:absolute;right:6px;transform:translateY(-6px);font-size:10.5px;color:var(--muted)}
-.cday{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0,var(--line) 1px,transparent 1px,transparent 56px);cursor:copy}
-.cnow{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:1}
-.cblk{position:absolute;border:1px solid transparent;border-left:4px solid var(--k);border-radius:7px;background:var(--panel2);color:var(--text);text-align:left;padding:2px 6px;line-height:1.3;font:inherit;font-size:11.5px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;gap:1px;z-index:1}
-.cblk b{font-size:12px}.cblk .tot{text-align:left;padding:0}.cblk.notours{opacity:.6}.cblk.sel{border-color:var(--text)}
-.cpanel{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
-.cpanel .cp-ans.on{background:var(--win-soft);color:var(--win);border-color:var(--win-soft)}
-.cp-who{list-style:none;padding:0;margin:0}.cp-who li{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}
-.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/premier_availability.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_premier_nav.html" %}
@@ -87,17 +14,17 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
       <span class="mp">{% if d.kind == 'team' %}{{ d.minutes }} min{% else %}{% if d.title %}{{ d.title }}{% if d.map %} · {% endif %}{% endif %}{{ d.map or ('' if d.title else ('Playoffs' if d.playoffs else '–')) }}{% endif %}</span>{% endmacro %}
 {% set q = {'view': v.view, 'show': v.show|join(','), 'w': v.w} %}
 <section class="card">
-  <div class="row between" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0">Who can play</h2>
+  <div class="row between flex-wrap gap3"><h2 class="m0">Who can play</h2>
     <nav class="avtabs" aria-label="View">{% for k, label in [('week', 'Week'), ('season', 'Season'), ('calendar', 'Calendar')] %}
       <a href="{{ url_for('team_availability', tid=t.id, view=k, show=q.show, w=v.w) }}" class="{{ 'on' if v.view == k }}" {{ 'aria-current="page"'|safe if v.view == k }}>{{ label }}</a>{% endfor %}</nav></div>
   <div class="avbar">
-    {% if v.view != 'season' %}<div class="row" style="gap:6px">
+    {% if v.view != 'season' %}<div class="row gap2">
       <a class="btn sm ghost" href="{{ url_for('team_availability', tid=t.id, view=v.view, show=q.show, w=v.w - 1) }}" aria-label="Previous week">‹</a>
       <b class="wklabel">{{ week_label }}</b>
       <a class="btn sm ghost" href="{{ url_for('team_availability', tid=t.id, view=v.view, show=q.show, w=v.w + 1) }}" aria-label="Next week">›</a>
       {% if v.w != 0 %}<a class="btn sm ghost" href="{{ url_for('team_availability', tid=t.id, view=v.view, show=q.show, w=0) }}">This week</a>{% endif %}
     </div>{% else %}<span class="small muted">The whole stage, week by week{% if stage.end %} · ends {{ stage.end_label }}{% endif %}</span>{% endif %}
-    <div class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Show"><span class="small muted">Show</span>
+    <div class="row gap2 flex-wrap" role="group" aria-label="Show"><span class="small muted">Show</span>
       {% for k, label, col in [('match', 'Matches', 'var(--amber)'), ('premier', 'Premier practice', '#5b9cf0'), ('scrim', 'Scrims & training', '#b07cf0'), ('team', 'Team practice', '#3cc6c0')] %}
       <a class="fpill {{ 'on' if k in v.show }}" aria-pressed="{{ 'true' if k in v.show else 'false' }}" href="{{ url_for('team_availability', tid=t.id, view=v.view, show=v.links[k], w=v.w) }}"><i class="dot" style="background:{{ col }}"></i>{{ label }}</a>{% endfor %}
     </div>
@@ -105,9 +32,9 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
   {% if not members %}<p class="muted">Add players under the team's ⚙ Settings first.</p>
   {% else %}
   {% if me %}
-  <p class="small muted" style="margin:6px 0 8px">{% if v.view == 'calendar' %}Click a block to see who's playing and give your answer; click an empty hour to add a scrim or training match there.{% else %}Click your cells (your row is at the top): ✓ yes → ? maybe → ✗ no → empty. Right-click (or long-press) to add a short note like "from 21:00". Everyone sets their own days.{% endif %}</p>
+  <p class="small muted mt2 mb2 mx0">{% if v.view == 'calendar' %}Click a block to see who's playing and give your answer; click an empty hour to add a scrim or training match there.{% else %}Click your cells (your row is at the top): ✓ yes → ? maybe → ✗ no → empty. Right-click (or long-press) to add a short note like "from 21:00". Everyone sets their own days.{% endif %}</p>
   {% else %}
-  <div class="flash" style="margin:8px 0">Nexus doesn't know which player you are, so you can't mark days yet. Put your Riot ID as <b>in-game name</b> under
+  <div class="flash mt2 mb2 mx0">Nexus doesn't know which player you are, so you can't mark days yet. Put your Riot ID as <b>in-game name</b> under
     <a href="{{ url_for('account') }}">Account</a> (like <code translate="no">Name#TAG</code>, the same as your player here), or link yourself to your player on the team page.</div>
   {% endif %}
 
@@ -152,17 +79,17 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
     </div>
   </div></div>
   <aside class="cpanel" id="cpanel" hidden>
-    <div class="row between"><div><span class="small" id="cp-kind"></span><h3 style="margin:2px 0" id="cp-title"></h3><span class="small muted" id="cp-when"></span></div>
+    <div class="row between"><div><span class="small" id="cp-kind"></span><h3 class="mt1 mb1 mx0" id="cp-title"></h3><span class="small muted" id="cp-when"></span></div>
       <button type="button" class="btn sm ghost" id="cp-close" aria-label="Close">×</button></div>
-    {% if me %}<div class="row" style="gap:6px;margin:10px 0" role="group" aria-label="Can you play?">
+    {% if me %}<div class="row gap2 mt3 mb3 mx0" role="group" aria-label="Can you play?">
       <button type="button" class="btn sm cp-ans" data-state="yes">✓ Yes</button><button type="button" class="btn sm cp-ans" data-state="maybe">? Maybe</button><button type="button" class="btn sm cp-ans" data-state="no">✗ No</button></div>{% endif %}
     <ul class="cp-who" id="cp-who"></ul>
   </aside>
   <script type="application/json" id="cal-data">{{ {'panel': cal_grid.panel, 'names': cal_grid.names, 'me': me}|tojson }}</script>
   {% endif %}
 
-  <div class="row between" style="margin-top:8px;flex-wrap:wrap;gap:8px">
-    <div class="legend" style="margin:0"><span>✓ playing</span><span>? maybe</span><span>✗ can't</span><span>· no answer</span></div>
+  <div class="row between mt2 flex-wrap gap2">
+    <div class="legend m0"><span>✓ playing</span><span>? maybe</span><span>✗ can't</span><span>· no answer</span></div>
     {% if discord.prep_url or discord.focus_url or (reminders and reminders.bot) %}<form method="post" action="{{ url_for('team_availability_remind', tid=t.id) }}">
       <button class="btn sm ghost" title="Posts who hasn't answered for the next days to Discord{{ ', with buttons to answer' if reminders and reminders.bot }}">🔔 Remind the ones who haven't answered</button></form>{% endif %}
   </div>
@@ -178,44 +105,44 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
     <h3>{{ s.label }} {% if s.map %}· {{ s.map }}{% elif s.playoffs %}· playoffs{% endif %}</h3>
     <div class="small muted">{% if s.level == 'ok' %}{{ s.yes|length }} confirmed: you can play{{ ' (' ~ (s.yes|length - 5) ~ ' spare)' if s.yes|length > 5 }}.{% elif s.level == 'maybe' %}Only {{ s.yes|length }} sure, {{ s.maybe|length }} maybe.{% else %}Only {{ s.yes|length }} sure: you're short.{% endif %}
       {% if s.unknown %} No answer yet: {{ s.unknown|map(attribute='name')|join(', ') }}.{% endif %}</div>
-    {% if s.plan %}<div class="small" style="margin-top:8px"><b>Planned</b> <span class="muted">({{ s.plan_source }})</span></div>
+    {% if s.plan %}<div class="small mt2"><b>Planned</b> <span class="muted">({{ s.plan_source }})</span></div>
     <div class="pl">{% for p in s.plan %}{% set off = s.missing|selectattr('name', 'equalto', p.name)|list %}<span class="{{ 'off' if off }}">{% if p.agent %}{{ ai(p.agent) }}{% endif %}{{ p.name }}{% if p.agent %} <span class="muted">{{ p.agent }}</span>{% endif %}</span>{% endfor %}</div>{% endif %}
-    {% if s.notes %}<div class="small" style="margin-top:6px">{% for n in s.notes %}<span class="muted">{{ n.name }}:</span> {{ n.note }}{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
+    {% if s.notes %}<div class="small mt2">{% for n in s.notes %}<span class="muted">{{ n.name }}:</span> {{ n.note }}{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
     {% for slot in s.missing %}
     <div class="sub"><b>{{ slot.name }}</b> can't play{% if slot.agent %} ({{ slot.agent }}){% endif %}{% if slot.team_role %} <span class="muted">· <span>{{ slot.team_role }}</span></span>{% endif %}.
       {% if slot.subs %}Who could: {% for c in slot.subs %}<b>{{ c.name }}</b> <span class="muted">{{ c.why }}{{ ', maybe' if c.state == 'maybe' }}</span>{% if c.role_fit is not none %} <span class="pill" title="{{ slot.team_role }} fit (Roles)">{{ slot.team_role }} {{ c.role_fit }}</span>{% endif %}{{ '; ' if not loop.last }}{% endfor %}
-      {% else %}{% set waiting = s.unknown|rejectattr('name', 'in', s.plan|map(attribute='name')|list)|list %}<span style="color:var(--red)">Nobody else said yes yet{% if waiting %}: {{ waiting|map(attribute='name')|join(', ') }} hasn't answered{% endif %}.</span>{% endif %}</div>
+      {% else %}{% set waiting = s.unknown|rejectattr('name', 'in', s.plan|map(attribute='name')|list)|list %}<span class="c-red">Nobody else said yes yet{% if waiting %}: {{ waiting|map(attribute='name')|join(', ') }} hasn't answered{% endif %}.</span>{% endif %}</div>
     {% endfor %}
   </section>
   {% endfor %}
 </div>
 {% endif %}
-{% if silent and members %}<p class="small muted" style="margin-top:10px">Nobody has answered yet for {% for x in silent %}{{ x.label }}{% if x.kind and x.kind != 'match' %} ({{ x.title or x.what }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+{% if silent and members %}<p class="small muted mt3">Nobody has answered yet for {% for x in silent %}{{ x.label }}{% if x.kind and x.kind != 'match' %} ({{ x.title or x.what }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 {# 4.89: the stage's end, the break until the next one, the playoffs #}
 {% if stage.end and (stage.in_break or stage.ends_soon) %}
-<div class="card av-stage" style="margin-top:14px">
+<div class="card av-stage mt4">
   {% if stage.in_break %}<b>Premier break.</b> {% if stage.next %}The next stage starts on <b>{{ stage.next_label }}</b>{% if stage.next_map %} ({{ stage.next_map }} first){% endif %}{% else %}The last stage ended on {{ stage.end_label }}; Riot hasn't announced the next one yet (it usually starts with the new act).{% endif %}<br><span class="small muted">Scrims and training matches still go in here.</span>
   {% else %}<b>The stage ends on {{ stage.end_label }}</b> Then it's a Premier break until the next stage{% if stage.next %} ({{ stage.next_label }}){% else %}, which Riot hasn't announced yet{% endif %}.{% endif %}
-  {% if stage.chance and not stage.in_break %}<span class="small" style="display:block;margin-top:4px">
+  {% if stage.chance and not stage.in_break %}<span class="small d-block mt1">
     {% if stage.chance['in'] %}✓ Playoffs: you're in with {{ stage.chance.points }} points ({{ stage.chance.need }} needed).
     {% elif stage.chance.out %}Playoffs: out of reach this stage. {{ stage.chance.need }} points needed, you have {{ stage.chance.points }} and can get to {{ stage.chance.max }} at most (2 counted matches a week, 100 a win). The playoff days are still here, marked "not qualified", so you can say who's in anyway.
     {% else %}Playoffs: {{ stage.chance.need }} points needed, you have {{ stage.chance.points }}; win enough of the matches left (up to {{ stage.chance.max }} possible).{% endif %}</span>{% endif %}
 </div>
 {% endif %}
-<section class="card" id="events" style="margin-top:14px">{# 4.88: scrims, training matches, tournaments #}
-  <h2 style="margin:0">Scrims and training matches</h2>
-  <p class="small muted" style="margin:4px 0 0">Your own events next to the Premier days: each gets a column above, and shows in the week ahead and the calendar.</p>
+<section class="card mt4" id="events">{# 4.88: scrims, training matches, tournaments #}
+  <h2 class="m0">Scrims and training matches</h2>
+  <p class="small muted m-t1">Your own events next to the Premier days: each gets a column above, and shows in the week ahead and the calendar.</p>
   {% set upcoming = events|selectattr('date', 'ge', today)|list %}
   {% if upcoming %}<ul class="evl">{% for e in upcoming %}<li><span><b>{{ kinds[e.kind] }}</b> {{ e.date[8:10] }}.{{ e.date[5:7] }}.{% if e.time %} {{ e.time }}{% endif %}{% if e.title %} · {{ e.title }}{% endif %}{% if e.map %} <span class="muted">· {{ e.map }}</span>{% endif %}</span>
     {% if g.team_owner or e.by == g.user.id %}<form method="post" action="{{ url_for('team_event_add', tid=t.id) }}" data-q="Remove this event?" onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="delete" value="{{ e.id }}"><button class="btn sm ghost" title="Remove">×</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
   {% macro game(x, day=False) %}<li><span>{% if day %}{{ x.day[8:10] }}.{{ x.day[5:7] }}. {% endif %}{{ x.map or '?' }}{% if x.score %} <b class="{{ 'win' if x.won else ('loss' if x.won is sameas false else '') }}">{{ x.score }}</b>{% endif %} <span class="muted">· {{ x.started_at[11:16] }} UTC · {{ x.ours }} of yours</span></span>
     <form method="post" action="{{ url_for('team_evening', tid=t.id) }}"><input type="hidden" name="match_id" value="{{ x.match_id }}"><button class="btn sm">Review it</button></form></li>{% endmacro %}
-  {% if played %}<h3 style="margin:14px 0 2px">Played (last 30 days)</h3>
-  {% for e in played %}<div class="small" style="margin-top:6px"><b>{{ kinds[e.kind] }}</b> {{ e.date[8:10] }}.{{ e.date[5:7] }}.{% if e.title %} · {{ e.title }}{% endif %}
+  {% if played %}<h3 class="mt4 mb1 mx0">Played (last 30 days)</h3>
+  {% for e in played %}<div class="small mt2"><b>{{ kinds[e.kind] }}</b> {{ e.date[8:10] }}.{{ e.date[5:7] }}.{% if e.title %} · {{ e.title }}{% endif %}
     {% if e.games %}<ul class="evl">{% for x in e.games %}{{ game(x) }}{% endfor %}</ul>{% else %}<span class="muted">· no custom game of yours found that day</span>{% endif %}</div>{% endfor %}{% endif %}
-  {% if loose %}<h3 style="margin:14px 0 2px">Custom games without an event</h3>
+  {% if loose %}<h3 class="mt4 mb1 mx0">Custom games without an event</h3>
   <ul class="evl">{% for x in loose[:8] %}{{ game(x, True) }}{% endfor %}</ul>{% endif %}
-  {% if played or loose %}<p class="small muted" style="margin:6px 0 0">Custom games come from the Nexus app on your PCs (VALORANT's log and replay files), loaded from HenrikDev.</p>{% endif %}
+  {% if played or loose %}<p class="small muted m-t2">Custom games come from the Nexus app on your PCs (VALORANT's log and replay files), loaded from HenrikDev.</p>{% endif %}
   <form class="evf" id="evform" method="post" action="{{ url_for('team_event_add', tid=t.id) }}">
     <label>What<select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
     <label>Day<input type="date" name="date" min="{{ today }}" required></label>
@@ -227,8 +154,8 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
   </form>
 </section>
 {% if me %}
-<details class="card" id="usual" style="margin-top:14px" {{ 'open' if not usual }}><summary style="cursor:pointer;font-weight:700">My usual days{% if usual %} <span class="small muted" style="font-weight:400">· {% for i in range(7) if usual.get(i|string) %}{{ weekday[i] }} {{ {'yes': '✓', 'maybe': '?', 'no': '✗'}[usual[i|string]] }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</summary>
-  <p class="small muted" style="margin:8px 0">What you usually are on each weekday ("I can always on Thursdays"). It counts for every day you haven't marked yourself, shown faded; marking a day yourself always wins. Reminders to "those who haven't answered" skip your usual days.</p>
+<details class="card mt4" id="usual" {{ 'open' if not usual }}><summary class="fw7" style="cursor:pointer">My usual days{% if usual %} <span class="small muted fw4">· {% for i in range(7) if usual.get(i|string) %}{{ weekday[i] }} {{ {'yes': '✓', 'maybe': '?', 'no': '✗'}[usual[i|string]] }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</summary>
+  <p class="small muted mt2 mb2 mx0">What you usually are on each weekday ("I can always on Thursdays"). It counts for every day you haven't marked yourself, shown faded; marking a day yourself always wins. Reminders to "those who haven't answered" skip your usual days.</p>
   <form method="post" action="{{ url_for('team_availability_usual', tid=t.id) }}" class="usualf">
     {% for i in range(7) %}<label>{{ weekday[i] }}<select name="u_{{ i }}">{% for k, l in [('', '–'), ('yes', '✓ yes'), ('maybe', '? maybe'), ('no', '✗ no')] %}<option value="{{ k }}" {{ 'selected' if usual.get(i|string, '') == k }}>{{ l }}</option>{% endfor %}</select></label>{% endfor %}
     <button class="btn sm primary">Save</button>
@@ -236,23 +163,23 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
 </details>
 {% endif %}
 {% if reminders %}{% set R = reminders %}
-<section class="card" id="reminders" style="margin-top:14px">{# 4.92: the team's own reminders #}
-  <div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Reminders</h2>
+<section class="card mt4" id="reminders">{# 4.92: the team's own reminders #}
+  <div class="row between flex-wrap gap2"><h2 class="m0">Reminders</h2>
     {% if R.bot %}<form method="post" action="{{ url_for('team_availability_ask', tid=t.id) }}"><button class="btn sm" title="The next days in the bot's channel, with Yes / Maybe / No buttons">Ask in Discord (with buttons)</button></form>{% endif %}</div>
-  <p class="small muted" style="margin:4px 0 0">As many as you want, each for the days and people you pick: to Discord{% if not R.discord %} (add the webhook under the team's ⚙ Settings first){% endif %} and to everyone's Nexus (the bell, push on phones, Windows notifications in the Nexus app). Each one has the link to this page.</p>
+  <p class="small muted m-t1">As many as you want, each for the days and people you pick: to Discord{% if not R.discord %} (add the webhook under the team's ⚙ Settings first){% endif %} and to everyone's Nexus (the bell, push on phones, Windows notifications in the Nexus app). Each one has the link to this page.</p>
   {% if R.rows %}<ul class="reml">{% for r in R.rows %}
     <li class="{{ 'off' if r.off }}"><div><b>{{ r.describe }}</b>{% if r.off %} <span class="small muted">· paused</span>{% endif %}
       {% if r.text %}<div class="small">“{{ r.text }}”</div>{% endif %}
       <div class="small muted">{{ r.next or 'Nothing coming up in the next two weeks.' }}</div></div>
-      {% if g.team_owner or r.mine %}<div class="row" style="gap:4px">
+      {% if g.team_owner or r.mine %}<div class="row gap1">
         <form method="post" action="{{ url_for('team_reminders', tid=t.id) }}"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm ghost" name="action" value="now" title="Send it now for the next day it's for">Send now</button></form>
         <form method="post" action="{{ url_for('team_reminders', tid=t.id) }}"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm ghost" name="action" value="toggle">{{ 'Turn on' if r.off else 'Pause' }}</button></form>
         <form method="post" action="{{ url_for('team_reminders', tid=t.id) }}" data-q="Remove this reminder?" onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm ghost" name="action" value="delete" title="Remove">×</button></form>
       </div>{% endif %}</li>{% endfor %}</ul>
-  {% else %}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><span class="small muted">Quick start:</span>
+  {% else %}<div class="row gap2 flex-wrap mt3"><span class="small muted">Quick start:</span>
     {% for p in R.presets %}<form method="post" action="{{ url_for('team_reminders', tid=t.id) }}"><input type="hidden" name="preset" value="{{ loop.index0 }}"><button class="btn sm">{{ p.label }}</button></form>{% endfor %}</div>{% endif %}
   {% if R.rows|length < R.max %}
-  <details style="margin-top:12px" {{ 'open' if not R.rows }}><summary style="cursor:pointer" class="small"><b>+ New reminder</b></summary>
+  <details class="mt3" {{ 'open' if not R.rows }}><summary style="cursor:pointer" class="small"><b>+ New reminder</b></summary>
   <form method="post" action="{{ url_for('team_reminders', tid=t.id) }}" class="remf">
     <fieldset><legend class="small">For</legend>{% for k, l in R.kinds.items() %}<label class="chk"><input type="checkbox" name="on" value="{{ k }}" {{ 'checked' if k in ('match', 'event') }}> {{ l }}</label>{% endfor %}</fieldset>
     <fieldset><legend class="small">When</legend>
@@ -261,19 +188,19 @@ table.av{border-collapse:separate;border-spacing:4px;min-width:100%}
     <fieldset><legend class="small">To</legend>{% for k, l in R.who.items() %}<label class="chk"><input type="radio" name="who" value="{{ k }}" {{ 'checked' if loop.first }}> {{ l }}</label>{% endfor %}
       <label class="chk small" title="Only for those who haven't answered: asks again until everyone has (or the day starts)">Ask again <select name="again">{% for h in R.again %}<option value="{{ h }}">{{ 'no, once is enough' if h == 0 else 'every ' ~ h ~ ' h, up to ' ~ R.again_max ~ '×' }}</option>{% endfor %}</select></label></fieldset>
     <fieldset><legend class="small">Where</legend><label class="chk"><input type="checkbox" name="to" value="discord" {{ 'checked' if R.discord }}> Discord</label><label class="chk"><input type="checkbox" name="to" value="app" checked> Nexus (bell, push, Windows)</label></fieldset>
-    <label class="small" style="display:block;margin-top:8px">Your own line (optional)<input type="text" name="text" maxlength="200" placeholder="e.g. Warm up in DM 30 min before, please"></label>
-    <button class="btn sm primary" style="margin-top:8px">Add reminder</button>
+    <label class="small d-block mt2">Your own line (optional)<input type="text" name="text" maxlength="200" placeholder="e.g. Warm up in DM 30 min before, please"></label>
+    <button class="btn sm primary mt2">Add reminder</button>
   </form></details>{% endif %}
 </section>
 {% endif %}
-<div style="margin-top:14px">{% include "_calendar_card.html" %}</div>
+<div class="mt4">{% include "_calendar_card.html" %}</div>
 {% if g.team_owner and members %}
-<details class="card" id="discord-ids" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Discord IDs (so the reminder pings people)</summary>
-  <p class="small muted" style="margin:8px 0">In Discord: Settings › Advanced › <i>Developer Mode</i> on, then right-click a player › <i>Copy User ID</i>. Without an ID the reminder just writes the name.{% if reminders and reminders.bot %} <b>Easier with the bot:</b> players link themselves in Discord with <b>/me</b>, or the first time they press Yes / Maybe / No (only those with the team's role, if one is set). Their ID shows up here.{% endif %}</p>
+<details class="card mt4" id="discord-ids"><summary class="fw7" style="cursor:pointer">Discord IDs (so the reminder pings people)</summary>
+  <p class="small muted mt2 mb2 mx0">In Discord: Settings › Advanced › <i>Developer Mode</i> on, then right-click a player › <i>Copy User ID</i>. Without an ID the reminder just writes the name.{% if reminders and reminders.bot %} <b>Easier with the bot:</b> players link themselves in Discord with <b>/me</b>, or the first time they press Yes / Maybe / No (only those with the team's role, if one is set). Their ID shows up here.{% endif %}</p>
   <form method="post" action="{{ url_for('team_discord_ids', tid=t.id) }}">
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px">{% for m in members %}
-      <label class="small" style="margin:0">{{ m.name }}<input type="text" name="did_{{ m.pid }}" value="{{ m.discord_id }}" inputmode="numeric" pattern="[0-9]{15,21}" placeholder="e.g. 284019573925183488"></label>{% endfor %}</div>
-    <button class="btn sm" style="margin-top:8px">Save</button></form>
+    <div class="gap2" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">{% for m in members %}
+      <label class="small m0">{{ m.name }}<input type="text" name="did_{{ m.pid }}" value="{{ m.discord_id }}" inputmode="numeric" pattern="[0-9]{15,21}" placeholder="e.g. 284019573925183488"></label>{% endfor %}</div>
+    <button class="btn sm mt2">Save</button></form>
 </details>
 {% endif %}
 <script>

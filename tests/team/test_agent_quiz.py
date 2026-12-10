@@ -52,7 +52,7 @@ def test_agent_quiz_page(app):  # noqa: F811 (fixture)
         qid = re.search(r'name="q" value="([^"]+)"', c.get(url).data.decode()).group(1)
         c.post(url, data={"act": "answer", "q": qid, "a": ["0", "1"]})
     page = c.get(url).data.decode()
-    assert 'id="result"' in page and "<h3 style=\"margin:0 0 4px\">Duelist</h3>" in page and "Initiator</h3>" not in page
+    assert 'id="result"' in page and "<h3 class=\"m-b1\">Duelist</h3>" in page and "Initiator</h3>" not in page
     assert "Ask the coach about it" in page and "Which agent?" in page
     sr = app.extensions["nexus"]["stats"]
     saved = ds.read(sr.games(pid).path.parent / "agent_quiz.json")

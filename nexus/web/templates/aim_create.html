@@ -2,25 +2,15 @@
 {% import "_ui.html" as vc %}
 {% block title %}Creator · {{ p.riot_id }} · Nexus{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='drills.css') }}?v={{ app_version }}">
-<style>
-.cr-new{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.cr-new label,.cr-play label{display:flex;flex-direction:column;font-size:12.5px;gap:3px}
-.cr-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 18px;margin:10px 0 0;padding:0;list-style:none;font-size:13px}
-.cr-keys kbd{font-size:11.5px;padding:0 5px;border:1px solid var(--line);border-radius:4px;margin-right:6px}
-.cr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
-.cr-spot{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.cr-spot h3{margin:0;font-size:16px}.cr-spot .muted{font-size:12.5px}
-.cr-play{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.cr-play select{min-width:0}
-.cr-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cr-row form{margin:0}
-.cr-code{font:600 14px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;padding:5px 8px;border:1px dashed var(--line);border-radius:6px}
-.cr-import{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.cr-import input{width:14ch;text-transform:uppercase;letter-spacing:.06em}
-</style>{% endblock %}
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/aim_create.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {{ vc.pagehead('Creator', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Aim on maps', url_for('aim_maps', pid=p.id))],
    'Build your own spot on a real map: cover, enemies with a role, where you stand. Then play it as a drill.') }}
 
 {% if can_edit %}
 <section class="card">
-  <h2 style="margin-top:0">A new spot</h2>
+  <h2 class="mt0">A new spot</h2>
   {% if maps %}
   <form class="cr-new" method="get" action="{{ url_for('aim_create_new', pid=p.id) }}">
     <label>Map<select name="map">{% for m in maps %}<option translate="no">{{ m }}</option>{% endfor %}</select></label>
@@ -39,9 +29,9 @@
 
 {% if can_edit %}
 <section class="card" id="from-code">{# 5.25 #}
-  <h2 style="margin-top:0">A spot from a friend</h2>
+  <h2 class="mt0">A spot from a friend</h2>
   <form class="cr-import" method="post" action="{{ url_for('aim_myspot_import', pid=p.id) }}">
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">Spot code<input type="text" name="code" placeholder="ABCD-EFGH" maxlength="12" required autocomplete="off" spellcheck="false"></label>
+    <label class="small col gap1">Spot code<input type="text" name="code" placeholder="ABCD-EFGH" maxlength="12" required autocomplete="off" spellcheck="false"></label>
     <button class="btn primary">Add it to my spots</button>
   </form>
   <p class="muted small">Someone on this server shares a spot (Share, on one of theirs) and sends you its code. You get a copy of their spot: change it as you like.</p>
@@ -49,7 +39,7 @@
 {% endif %}
 
 <section class="card">
-  <h2 style="margin-top:0">Your spots</h2>
+  <h2 class="mt0">Your spots</h2>
   {% if spots %}
   <div class="cr-list">{% for x in spots %}
     <div class="cr-spot" id="spot-{{ x.id }}">

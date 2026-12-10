@@ -480,5 +480,14 @@ body.hc :focus-visible{outline:3px solid #ffd400!important;outline-offset:2px}
 .c-win{color:var(--win)!important}.c-red{color:var(--red)!important}.c-amber{color:var(--amber)!important}
 .c-muted{color:var(--muted)!important}.c-accent{color:var(--accent)!important}
 .fw4{font-weight:400!important}.fw5{font-weight:500!important}.fw6{font-weight:600!important}.fw7{font-weight:700!important}
-.fs-sm{font-size:13px!important}.fs-md{font-size:15px!important}
+.fs13{font-size:13px!important}.fs14{font-size:14px!important}.fs15{font-size:15px!important}
+/* margin shorthands: m-t2 = "margin: 8px 0 0", m-b2 = "margin: 0 0 8px" */
+.m-t1{margin:var(--s1) 0 0!important}.m-t2{margin:var(--s2) 0 0!important}.m-t3{margin:var(--s3) 0 0!important}.m-t4{margin:var(--s4) 0 0!important}.m-t5{margin:var(--s5) 0 0!important}.m-t6{margin:var(--s6) 0 0!important}
+.m-b1{margin:0 0 var(--s1)!important}.m-b2{margin:0 0 var(--s2)!important}.m-b3{margin:0 0 var(--s3)!important}.m-b4{margin:0 0 var(--s4)!important}.m-b5{margin:0 0 var(--s5)!important}.m-b6{margin:0 0 var(--s6)!important}
+.mx0{margin-left:0!important;margin-right:0!important}.mt-n3{margin-top:calc(-1 * var(--s3))!important}
+.py1{padding:var(--s1) 0!important}.py2{padding:var(--s2) 0!important}.py3{padding:var(--s3) 0!important}.py4{padding:var(--s4) 0!important}.py5{padding:var(--s5) 0!important}.py6{padding:var(--s6) 0!important}
+.pl1{padding-left:var(--s1)!important}.pl2{padding-left:var(--s2)!important}.pl3{padding-left:var(--s3)!important}.pl4{padding-left:var(--s4)!important}.pl5{padding-left:var(--s5)!important}.pl6{padding-left:var(--s6)!important}
+.ai-end{align-items:end!important}.fd-col{flex-direction:column!important}.c-text{color:var(--text)!important}
+.pre-wrap{white-space:pre-wrap!important}.bt{border-top:1px solid var(--line)!important}
 .narrow{max-width:820px}.measure{max-width:80ch}
+[hidden]{display:none!important}   /* after the display utilities, so hiding still wins */

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from helpers import add_profile, setup_admin  # noqa: E402,F401
+from helpers import add_profile, page_template, setup_admin  # noqa: E402,F401
 
 from nexus import docstore as ds  # noqa: E402
 from nexus.stats import onboarding as ob  # noqa: E402
@@ -58,7 +58,7 @@ def test_home_shortcuts_print(app):  # noqa: F811 (fixture)
 def test_shortcut_addresses_and_drill_cards():
     ui = (STATIC / "ui.js").read_text()
     assert "location.href = hit" not in ui and "location.assign(to)" in ui          # CodeQL: no address from the page
-    tpl = (STATIC.parent / "templates" / "team_practice.html").read_text()
+    tpl = page_template("team_practice")
     assert ".pdr .pi{display:block" in tpl
 
 

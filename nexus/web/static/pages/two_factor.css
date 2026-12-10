@@ -1,0 +1,8 @@
+/* two_factor.html: this page's own styles */
+.tf{max-width:680px}
+.tf-qr{display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.tf-qr .qr{background:#fff;padding:6px;border-radius:8px;line-height:0}
+.tf-qr .qr svg{width:190px;height:190px}
+.tf-key{font-family:var(--mono, ui-monospace, monospace);font-size:15px;letter-spacing:.06em;word-break:break-all}
+.tf-codes{display:grid;grid-template-columns:repeat(2, minmax(0, 160px));gap:6px 18px;font-family:var(--mono, ui-monospace, monospace);font-size:16px;margin:12px 0}
+.tf ol{margin:6px 0 0;padding-left:20px}.tf ol li{margin:4px 0}

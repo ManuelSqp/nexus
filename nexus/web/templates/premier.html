@@ -1,48 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Premier · {{ t.name }} · Nexus{% endblock %}
 {% block head %}
-<style>
-.pgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:1000px){.pgrid{grid-template-columns:1fr}}
-.wkhead{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
-.wkhead .lab{font-size:13.5px;color:var(--muted);font-weight:600}
-.wkhead .big{font-size:64px;line-height:.9;font-weight:850;font-stretch:62%;margin:6px 0 4px}
-.wkhead .src{font-size:12.5px;color:var(--faint)}
-.wkset{display:flex;gap:6px;align-items:center}.wkset select{width:auto;min-width:120px}
-.blk{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-.blk h3{font-size:14px;font-weight:700;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.blk h3 a,.blk h3 span{font-size:12.5px;font-weight:500;color:var(--muted)}
-.facts{display:flex;flex-direction:column;gap:6px;font-size:14px;margin-top:12px}.facts .muted a{color:var(--muted)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.days{display:flex;gap:6px;flex-wrap:wrap}
-.days label{display:inline-flex;align-items:center;margin:0;cursor:pointer}
-.days input{position:absolute;opacity:0;pointer-events:none}
-.days span{display:inline-block;min-width:46px;text-align:center;font-size:13px;font-weight:650;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);color:var(--muted)}
-.days input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.days input:focus-visible+span{box-shadow:var(--focus)}
-/* season timeline */
-.sched{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-.wkc .d b{color:var(--text);font-weight:650;margin-right:4px}.wkc.past .d b{color:var(--faint)}
-.wkc{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px 11px;font-size:12.5px;min-height:96px}
-.wkc .d{color:var(--muted);font-size:12px}
-.wkc .m{font-size:20px;font-weight:800;font-stretch:72%;margin:2px 0 6px;line-height:1.1}
-.wkc.now{border-color:var(--accent);background:var(--accent-soft)}
-.wkc.now .tag{display:inline-block;font-size:11.5px;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:5px;padding:0 6px}
-.wkc.past .m,.wkc.past .d{color:var(--faint)}
-.wkc .res{display:flex;gap:4px;flex-wrap:wrap}
-.rv{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
-.rv:hover .op{text-decoration:underline;text-decoration-color:var(--accent)}
-.rv .wl{text-align:center}
-.rv .sc{font-weight:800;font-stretch:80%;font-size:18px}
-.rv .op{font-weight:600}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/premier.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_premier_nav.html" %}
 {% if pi.tag %}
 {% if rstatus and rstatus.status in ('queued', 'running', 'error') %}
 <div class="card statusbox" data-key="review:{{ t.id }}" data-state="{{ rstatus.status }}"><span class="pill {{ 'running' if rstatus.status != 'error' else 'error' }}">{{ 'reviewing matches' if rstatus.status != 'error' else 'review failed' }}</span>
-  <pre class="log" style="margin-top:8px">{{ rstatus.log|join('\n') }}</pre></div>
+  <pre class="log mt2">{{ rstatus.log|join('\n') }}</pre></div>
 {% endif %}
 <div class="pgrid">
   <section class="card">
@@ -50,8 +16,8 @@
       <div>
         <div class="lab">{% if cur and cur.week %}Week {{ cur.week.week }}{{ ', coming up' if cur.upcoming }}{% else %}This week{% endif %}</div>
         {% if week_map %}<div class="big">{{ week_map }}</div><div class="src">Map {{ week_src }}</div>
-        {% elif cur and cur.next %}<div class="big" style="font-size:34px;color:var(--muted)">No Premier week</div><div class="src">Next: <b>{{ cur.next.map }}</b> from {{ cur.next.starts[8:10] }}.{{ cur.next.starts[5:7] }}.</div>
-        {% else %}<div class="big" style="font-size:34px;color:var(--muted)">Map not known yet</div>{% endif %}
+        {% elif cur and cur.next %}<div class="big c-muted" style="font-size:34px">No Premier week</div><div class="src">Next: <b>{{ cur.next.map }}</b> from {{ cur.next.starts[8:10] }}.{{ cur.next.starts[5:7] }}.</div>
+        {% else %}<div class="big c-muted" style="font-size:34px">Map not known yet</div>{% endif %}
       </div>
       {% if g.team_owner %}
       <form method="post" action="{{ url_for('team_premier_settings', tid=t.id) }}" class="wkset">
@@ -63,7 +29,7 @@
     {% if a %}<div class="blk"><h3>Who can play {{ 'today' if a.today else a.label }} <a href="{{ url_for('team_availability', tid=t.id) }}">Availability</a></h3>
       <span class="lvl {{ a.level }}">{{ a.yes|length }} of 5 confirmed{% if a.maybe %} · {{ a.maybe|length }} maybe{% endif %}{% if a.unknown %} · {{ a.unknown|length }} no answer{% endif %}</span>
       <div class="roster">{% for m in a.yes + a.maybe + a.unknown + a.no %}{% set st = a.state[m.pid] or 'unknown' %}<span class="rc {{ st }}"><i>{{ {'yes': '✓', 'maybe': '?', 'no': '✕', 'unknown': '·'}[st] }}</i>{{ m.name }}</span>{% endfor %}</div>
-      {% for slot in a.missing %}<div class="small muted">{{ slot.name }} can't play{% if slot.subs %}: <b style="color:var(--text)">{{ slot.subs[0].name }}</b> could take {{ slot.agent or 'the spot' }} ({{ slot.subs[0].why }}){% endif %}</div>{% endfor %}
+      {% for slot in a.missing %}<div class="small muted">{{ slot.name }} can't play{% if slot.subs %}: <b class="c-text">{{ slot.subs[0].name }}</b> could take {{ slot.agent or 'the spot' }} ({{ slot.subs[0].why }}){% endif %}</div>{% endfor %}
     </div>{% endif %}
     {% if b.map %}
       {% if b.comp %}<div class="blk"><h3>Comp on {{ b.map }} <span>{{ b.comp.source }}</span></h3>
@@ -87,51 +53,51 @@
       <label class="choice"><input type="checkbox" name="on" value="1" {{ 'checked' if cfg.on }}>
         <span><b>Post the brief to Discord before our matches</b><span class="muted small">Comp, game plans, everyone's focus and who's strong on the map. Server time ({{ server_tz }}).</span></span></label>
       <div class="field"><label>Premier days <span class="muted small">(Riot's week: practice queue Wed and Fri, matches Thu, Sat and Sun; change it if a stage differs)</span></label>
-        <div class="days">{% for d in days %}{% set k = pdays.get(loop.index0, '') %}<label style="flex-direction:column;align-items:flex-start"><span>{{ d }}</span>
-          <select name="pd_{{ loop.index0 }}" style="width:auto;font-size:12.5px"><option value="" {{ 'selected' if not k }}>–</option><option value="match" {{ 'selected' if k == 'match' }}>Match</option><option value="practice" {{ 'selected' if k == 'practice' }}>Practice</option></select></label>{% endfor %}</div></div>
+        <div class="days">{% for d in days %}{% set k = pdays.get(loop.index0, '') %}<label class="fd-col ai-start"><span>{{ d }}</span>
+          <select name="pd_{{ loop.index0 }}" class="w-auto" style="font-size:12.5px"><option value="" {{ 'selected' if not k }}>–</option><option value="match" {{ 'selected' if k == 'match' }}>Match</option><option value="practice" {{ 'selected' if k == 'practice' }}>Practice</option></select></label>{% endfor %}</div></div>
       <div class="field"><label>Your match days <span class="muted small">(the ones you play: brief, ping and the calendar; none ticked = every Premier match day)</span></label>
         <div class="days">{% for d in days %}<label><input type="checkbox" name="days" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in cfg.days }}><span>{{ d }}</span></label>{% endfor %}</div></div>
       <div class="row">
-        <div class="field" style="margin:0"><label for="bt">Match time</label><input id="bt" type="time" name="time" value="{{ cfg.time }}" style="width:auto"></div>
-        <div class="field" style="margin:0"><label for="bb">Minutes before</label><input id="bb" type="number" name="before" min="10" max="240" value="{{ cfg.before }}" style="width:90px"></div>
-        <div class="field" style="margin:0"><label for="bq">Practice queue at</label><input id="bq" type="time" name="practice_time" value="{{ cfg.practice_time or cfg.time }}" style="width:auto"></div>
+        <div class="field m0"><label for="bt">Match time</label><input id="bt" type="time" name="time" value="{{ cfg.time }}" class="w-auto"></div>
+        <div class="field m0"><label for="bb">Minutes before</label><input id="bb" type="number" name="before" min="10" max="240" value="{{ cfg.before }}" style="width:90px"></div>
+        <div class="field m0"><label for="bq">Practice queue at</label><input id="bq" type="time" name="practice_time" value="{{ cfg.practice_time or cfg.time }}" class="w-auto"></div>
       </div>
-      <label class="choice" style="margin-top:10px"><input type="checkbox" name="ping" value="1" {{ 'checked' if cfg.ping }}>
+      <label class="choice mt3"><input type="checkbox" name="ping" value="1" {{ 'checked' if cfg.ping }}>
         <span><b>Match-day ping</b><span class="muted small">On match days: the time and map, who's playing (who can't, the sub), the ones who haven't answered pinged, the boards against opponents.</span></span></label>
-      <div class="field" style="margin:0"><label for="bp">Ping at</label><input id="bp" type="time" name="ping_at" value="{{ cfg.ping_at }}" style="width:auto"></div>
-      <button class="btn sm" style="margin-top:10px">Save</button>
-      {% if not (discord.prep_url or discord.focus_url) %}<p class="small" style="color:var(--amber)">Add a Discord webhook under <a href="{{ url_for('team_settings', tid=t.id) }}">Team settings</a> first.</p>{% endif %}
+      <div class="field m0"><label for="bp">Ping at</label><input id="bp" type="time" name="ping_at" value="{{ cfg.ping_at }}" class="w-auto"></div>
+      <button class="btn sm mt3">Save</button>
+      {% if not (discord.prep_url or discord.focus_url) %}<p class="small c-amber">Add a Discord webhook under <a href="{{ url_for('team_settings', tid=t.id) }}">Team settings</a> first.</p>{% endif %}
     </form>
-    {% if discord.prep_url or discord.focus_url %}<form method="post" action="{{ url_for('team_ping_now', tid=t.id) }}" style="margin-top:8px"><button class="btn sm ghost" title="The next match day's ping, now">Send the match-day ping now</button></form>{% endif %}
+    {% if discord.prep_url or discord.focus_url %}<form method="post" action="{{ url_for('team_ping_now', tid=t.id) }}" class="mt2"><button class="btn sm ghost" title="The next match day's ping, now">Send the match-day ping now</button></form>{% endif %}
     {% else %}<p class="muted small">{% if cfg.on %}Posted to Discord {{ cfg.before }} min before {{ cfg.time }} on {% for d in cfg.days %}{{ days[d] }}{{ ', ' if not loop.last }}{% endfor %}.{% else %}Not set up by the team owner.{% endif %}</p>{% endif %}
   </section>
 </div>
 
 {% if sched %}
 {% if pts %}{# 4.97 #}
-<section class="card" id="points" style="margin-top:14px">
-  <div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Points this stage</h2>
+<section class="card mt4" id="points">
+  <div class="row between flex-wrap gap2"><h2 class="m0">Points this stage</h2>
     <a class="btn sm ghost" href="{{ url_for('team_season_review', tid=t.id) }}">Season review</a></div>
-  {% if pchart %}<p class="small muted" style="margin:4px 0 6px">From your reviewed Premier matches: a win 100, a loss 25, two counted matches a week (green won, red lost, faded not counted). {{ pts.total }} so far{% if pi.placement and pi.placement.points is not none %}; Riot says {{ pi.placement.points }}{% endif %}.</p>
+  {% if pchart %}<p class="small muted mt1 mb2 mx0">From your reviewed Premier matches: a win 100, a loss 25, two counted matches a week (green won, red lost, faded not counted). {{ pts.total }} so far{% if pi.placement and pi.placement.points is not none %}; Riot says {{ pi.placement.points }}{% endif %}.</p>
   {% include "_points_chart.html" %}
-  {% if pace %}<p class="small" style="margin:6px 0 0" id="pace">{# 5.54 #}
+  {% if pace %}<p class="small m-t2" id="pace">{# 5.54 #}
     {% if pace.reached %}<b class="good">Target {{ pace.target }} reached.</b>
     {% else %}<span>Target {{ pace.target }}: {{ pace.total }} so far</span>{% if pace.per_week is not none %}, <span>{{ pace.per_week }} a week</span>{% endif %};
       <span>{{ pace.weeks_left }} weeks left</span>{% if pace.need_per_week is not none %}, <span>{{ pace.need_per_week }} a week needed</span>{% endif %}.
       {% if not pace.possible %}<b class="bad">Out of reach this stage.</b>{% elif pace.on_pace %}<b class="good">On pace (about {{ pace.projected }}).</b>{% else %}<b class="bad">Behind (about {{ pace.projected }} at this pace).</b>{% endif %}{% endif %}</p>{% endif %}
-  {% if g.team_owner %}<form method="post" action="{{ url_for('team_premier_settings', tid=t.id) }}" class="row" style="gap:6px;align-items:end;margin-top:8px">
-    <label class="small" style="display:flex;flex-direction:column;gap:3px">Points target<input type="number" name="points_target" min="100" max="3000" step="25" value="{{ pi.target or '' }}" placeholder="{{ pts.need }}" style="width:7em"></label>
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_premier_settings', tid=t.id) }}" class="row gap2 ai-end mt2">
+    <label class="small col gap1">Points target<input type="number" name="points_target" min="100" max="3000" step="25" value="{{ pi.target or '' }}" placeholder="{{ pts.need }}" style="width:7em"></label>
     <button class="btn sm ghost">Set</button></form>{% endif %}
-  {% else %}<p class="small muted" style="margin:4px 0 0">No reviewed Premier match in this stage yet: they show here as a line towards the {{ pts.need }} points for the playoffs.</p>{% endif %}
+  {% else %}<p class="small muted m-t1">No reviewed Premier match in this stage yet: they show here as a line towards the {{ pts.need }} points for the playoffs.</p>{% endif %}
 </section>
 {% endif %}
-<section class="card" id="schedule" style="margin-top:14px">
-  <div class="row between"><h2 style="margin:0">Season schedule {% if sched.id %}<span class="muted" style="font-weight:500">{{ sched.id }}</span>{% endif %}</h2>
-    {% if g.team_owner %}<form method="post" action="{{ url_for('team_premier_settings', tid=t.id) }}" class="row" style="gap:6px">
+<section class="card mt4" id="schedule">
+  <div class="row between"><h2 class="m0">Season schedule {% if sched.id %}<span class="muted fw5">{{ sched.id }}</span>{% endif %}</h2>
+    {% if g.team_owner %}<form method="post" action="{{ url_for('team_premier_settings', tid=t.id) }}" class="row gap2">
       <input type="hidden" name="follow_pool" value="{{ '0' if pi.follow_pool is not defined or pi.follow_pool else '1' }}">
       <span class="small muted">{{ 'Team maps follow this map pool' if pi.follow_pool is not defined or pi.follow_pool else 'Team maps: your own list' }}</span>
       <button class="btn sm ghost">{{ 'Use my own list' if pi.follow_pool is not defined or pi.follow_pool else 'Follow the pool' }}</button></form>{% endif %}</div>
-  <p class="small muted" style="margin:6px 0 12px">From {{ sched.source }}. Your queue windows inside each week differ by zone (see the Premier tab in the game).
+  <p class="small muted mt2 mb3 mx0">From {{ sched.source }}. Your queue windows inside each week differ by zone (see the Premier tab in the game).
     {% if sched.note %}<br>{{ sched.note }}{% endif %}
     {% if g.team_owner %}<a href="{{ url_for('team_seasons_raw', tid=t.id) }}" target="_blank" rel="noopener">Raw season data</a>{% endif %}</p>
   <div class="sched">
@@ -149,20 +115,20 @@
 </section>
 {% endif %}
 
-<section class="card" style="margin-top:14px">
-  <div class="row between"><h2 style="margin:0">Premier matches</h2>
-    {% if g.team_owner %}<form method="post" action="{{ url_for('team_reviews_run', tid=t.id) }}" class="row" style="gap:6px">
-      <label class="small" style="display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" name="post" value="1" checked> Post to Discord</label>
+<section class="card mt4">
+  <div class="row between"><h2 class="m0">Premier matches</h2>
+    {% if g.team_owner %}<form method="post" action="{{ url_for('team_reviews_run', tid=t.id) }}" class="row gap2">
+      <label class="small d-flex gap1 ai-center m0"><input type="checkbox" name="post" value="1" checked> Post to Discord</label>
 {% include "_llm_pick.html" %}
       <button class="btn sm" {{ 'disabled' if rstatus and rstatus.status in ('queued', 'running') }}>Review new matches</button></form>{% endif %}</div>
-  <p class="small muted" style="margin:6px 0 4px">New Premier matches are reviewed every night with the sync (and posted to #match-prep): MVP, the rounds that decided it, one thing per player.</p>
+  <p class="small muted mt2 mb1 mx0">New Premier matches are reviewed every night with the sync (and posted to #match-prep): MVP, the rounds that decided it, one thing per player.</p>
   {% for r in reviews %}
   <a class="rv" href="{{ url_for('team_review_page', tid=t.id, match_id=r.match_id) }}">
     <span class="wl {{ 'w' if r.won else 'l' }}">{{ 'Won' if r.won else 'Lost' }}</span>
     <span><span class="op">{{ r.opponent }}</span><span class="li-s">{{ r.map }}, {{ (r.started_at or '')[:10] }}{% if r.tournament %}, playoffs{% endif %}</span></span>
     <span class="sc">{{ r.score }}</span>
   </a>
-  {% else %}<p class="muted" style="margin:8px 0 0">No reviews yet. {% if g.team_owner %}Press <b>Review new matches</b>, or wait for tonight's sync.{% endif %}</p>{% endfor %}
+  {% else %}<p class="muted m-t2">No reviews yet. {% if g.team_owner %}Press <b>Review new matches</b>, or wait for tonight's sync.{% endif %}</p>{% endfor %}
 </section>
 {% endif %}
 <script>

@@ -4,25 +4,25 @@
 {% block content %}
 {% include "_team_head.html" %}
 {# 5.68: team badges #}
-<section class="card" id="team-badges" style="margin-bottom:14px">
-  <h2 style="margin-top:0">Team badges</h2>
-  <div class="grid2">{% for b in badges %}<div style="padding:6px 0">
+<section class="card mb4" id="team-badges">
+  <h2 class="mt0">Team badges</h2>
+  <div class="grid2">{% for b in badges %}<div class="py2">
     <b>{{ {'bronze': '🥉', 'silver': '🥈', 'gold': '🥇'}.get(b.level_name, '○') }} {{ b.name }}</b> <span class="muted small">{{ b.count }} {{ b.what }}</span>
-    {% if b.next %}<div style="height:5px;background:var(--line);border-radius:3px;margin-top:4px" title="{{ b.count }}/{{ b.next }}"><div style="height:5px;width:{{ b.pct }}%;background:var(--accent);border-radius:3px"></div></div>
+    {% if b.next %}<div class="mt1" style="height:5px;background:var(--line);border-radius:3px" title="{{ b.count }}/{{ b.next }}"><div style="height:5px;width:{{ b.pct }}%;background:var(--accent);border-radius:3px"></div></div>
     <div class="small muted">next at {{ b.next }}</div>{% else %}<div class="small muted">all levels done</div>{% endif %}
   </div>{% endfor %}</div>
 </section>
 <section class="card" id="team-records">
-  <h2 style="margin-top:0">The team's records</h2>
-  <p class="small muted" style="margin:-4px 0 8px">From the games two or more of you played together.</p>
+  <h2 class="mt0">The team's records</h2>
+  <p class="small muted mt-n1 mb2 mx0">From the games two or more of you played together.</p>
   {% if team %}<div class="tablewrap"><table class="small"><tbody>{% for r in team %}<tr><td>{{ r.what }}</td><td><b>{{ r.value }}</b></td>
     <td class="muted">{% if r.agent %}<span translate="no">{{ r.agent }}</span>{% endif %}{% if r.map %} · <span translate="no">{{ r.map }}</span>{% endif %}</td><td class="muted">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}<p class="muted small">No game of two or more of you yet. Press <i>Update everyone's stats</i> on the team page.</p>{% endif %}
 </section>
-<section class="card" id="player-records" style="margin-top:14px">
-  <h2 style="margin-top:0">Everyone's records</h2>
-  <div class="grid2" style="align-items:start">{% for p in players if p.records %}<div>
-    <h3 style="margin:0 0 6px;font-size:15px" translate="no">{{ p.name }}</h3>
+<section class="card mt4" id="player-records">
+  <h2 class="mt0">Everyone's records</h2>
+  <div class="grid2 ai-start">{% for p in players if p.records %}<div>
+    <h3 class="m-b2 fs15" translate="no">{{ p.name }}</h3>
     <table class="small"><tbody>{% for r in p.records %}<tr><td>{{ r.what }}</td><td><b>{{ r.value }}</b></td><td class="muted">{{ r.when }}</td></tr>{% endfor %}</tbody></table>
   </div>{% else %}<p class="muted small">No games yet.</p>{% endfor %}</div>
 </section>

@@ -2,32 +2,7 @@
 {% block title %}Roles · {{ t.name }} · Nexus{% endblock %}
 {% macro ai(agent, size=22) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% block head %}
-<style>
-.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
-.lineup{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-@media(max-width:900px){.lineup{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.slot{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
-.slot .r{font-size:11px;font-weight:700;color:var(--red)}
-.slot .who{font-size:16px;font-weight:700;margin:4px 0}
-.hat{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--amber);margin:2px}
-.hat.set{background:var(--win-soft);color:var(--win)}
-.rtable{width:100%}
-.rtable th{text-align:center;font-size:11px}.rtable th:first-child{text-align:left}
-.rtable td{text-align:center;padding:6px 4px}.rtable td:first-child{text-align:left;white-space:nowrap}
-.cell{display:inline-block;min-width:38px;padding:3px 0;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums;font-size:13px}
-.cell.top{outline:2px solid var(--text)}
-.chk{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-top:4px}
-.chk input{accent-color:var(--red);margin:0}
-.pcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.pcard h3{margin:0 0 6px;font-size:16px}
-.pcard ul{margin:6px 0 0;padding-left:18px;font-size:13px}
-.warnc{color:var(--amber)}
-.sorth{all:unset;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;white-space:nowrap}
-.sorth:hover,.sorth.on{color:var(--text)}.sorth i{font-style:normal;display:inline-block;width:10px;margin-left:3px}
-.sorth:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
-.learn{display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px 10px;background:rgba(90,169,255,.07);border-radius:8px;font-size:13px}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_roles.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
@@ -35,23 +10,23 @@
 <section class="card"><p class="muted">No members yet: add players under <a href="{{ url_for('team_settings', tid=t.id) }}">Members &amp; maps</a>.</p></section>
 {% else %}
 {# 5.66: a role swap week #}
-<section class="card" id="trial" style="margin-bottom:14px">
+<section class="card mb4" id="trial">
   {% if trial %}{% set tv = trial.verdict %}
-  <h2 style="margin-top:0">Role swap week <span class="muted small">{{ trial.start }} to {{ trial.end }}{% if not trial.over %} · {{ trial.days_left }} days left{% endif %}</span></h2>
-  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Player</th><th>Role</th><th>Games</th><th>Win</th><th>ACS</th><th>KAST</th><th>Fit for the new role</th></tr>
+  <h2 class="mt0">Role swap week <span class="muted small">{{ trial.start }} to {{ trial.end }}{% if not trial.over %} · {{ trial.days_left }} days left{% endif %}</span></h2>
+  <table class="small w-full"><tr class="muted"><th class="ta-l">Player</th><th>Role</th><th>Games</th><th>Win</th><th>ACS</th><th>KAST</th><th>Fit for the new role</th></tr>
   {% for p in (trial.a, trial.b) %}{% for w, x in (('before', p.before), ('this week', p.during)) %}
   <tr><td>{% if loop.first %}<b translate="no">{{ p.name }}</b>{% endif %}</td><td>{% if loop.first %}{{ p['from'] }} → <b>{{ p.to }}</b>{% else %}<span class="muted">{{ w }}</span>{% endif %}{% if loop.first %} <span class="muted">· {{ w }}</span>{% endif %}</td>
-    <td style="text-align:center">{{ x.games }}</td><td style="text-align:center">{{ (x.win * 100)|round|int if x.games else '–' }}{{ '%' if x.games }}</td>
-    <td style="text-align:center">{{ x.acs|round|int if x.games else '–' }}</td><td style="text-align:center">{{ ((x.kast or 0) * 100)|round|int if x.kast is not none else '–' }}{{ '%' if x.kast is not none }}</td>
-    <td style="text-align:center">{{ (p.fit_new_before if loop.first else p.fit_new_during) if (p.fit_new_before if loop.first else p.fit_new_during) is not none else '–' }}</td></tr>{% endfor %}{% endfor %}</table>
-  <p class="small" style="margin:8px 0 0"><b>{{ {'keep': 'Looks worth keeping', 'back': 'Looks better the old way', 'wait': 'Not clear yet'}[tv.call] }}</b>{% if tv.why %}: {{ tv.why|join('; ') }}{% endif %}</p>
-  <p class="small muted" style="margin:4px 0 0">The team: {{ trial.team_during.games or 0 }} games this week{% if trial.team_during.games %} ({{ (trial.team_during.win * 100)|round|int }}% won){% endif %}, {{ (trial.team_before.win * 100)|round|int if trial.team_before.games else '–' }}% in the 30 days before.</p>
-  {% if g.team_owner %}<form method="post" action="{{ url_for('team_role_trial', tid=t.id) }}" class="row" style="gap:6px;margin-top:8px">
+    <td class="ta-c">{{ x.games }}</td><td class="ta-c">{{ (x.win * 100)|round|int if x.games else '–' }}{{ '%' if x.games }}</td>
+    <td class="ta-c">{{ x.acs|round|int if x.games else '–' }}</td><td class="ta-c">{{ ((x.kast or 0) * 100)|round|int if x.kast is not none else '–' }}{{ '%' if x.kast is not none }}</td>
+    <td class="ta-c">{{ (p.fit_new_before if loop.first else p.fit_new_during) if (p.fit_new_before if loop.first else p.fit_new_during) is not none else '–' }}</td></tr>{% endfor %}{% endfor %}</table>
+  <p class="small m-t2"><b>{{ {'keep': 'Looks worth keeping', 'back': 'Looks better the old way', 'wait': 'Not clear yet'}[tv.call] }}</b>{% if tv.why %}: {{ tv.why|join('; ') }}{% endif %}</p>
+  <p class="small muted m-t1">The team: {{ trial.team_during.games or 0 }} games this week{% if trial.team_during.games %} ({{ (trial.team_during.win * 100)|round|int }}% won){% endif %}, {{ (trial.team_before.win * 100)|round|int if trial.team_before.games else '–' }}% in the 30 days before.</p>
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_role_trial', tid=t.id) }}" class="row gap2 mt2">
     <button class="btn sm primary" name="act" value="keep">Keep the swap</button><button class="btn sm ghost" name="act" value="back">Back to the old roles</button></form>{% endif %}
   {% else %}
-  <h2 style="margin-top:0">Role swap week</h2>
-  <p class="small muted" style="margin:-4px 0 8px">Two players take each other's role for 7 days (comps, drills for the role and strat jobs follow). Then Nexus puts their week next to the 30 days before, with the fit for the new role and the team's results, and says whether to keep it.</p>
-  {% if g.team_owner %}<form method="post" action="{{ url_for('team_role_trial', tid=t.id) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+  <h2 class="mt0">Role swap week</h2>
+  <p class="small muted mt-n1 mb2 mx0">Two players take each other's role for 7 days (comps, drills for the role and strat jobs follow). Then Nexus puts their week next to the 30 days before, with the fit for the new role and the team's results, and says whether to keep it.</p>
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_role_trial', tid=t.id) }}" class="row gap2 flex-wrap ai-center">
     <input type="hidden" name="act" value="start">
     <select name="a" aria-label="First player">{% for pid, name, role in starters %}<option value="{{ pid }}" translate="no">{{ name }}{{ ' (' ~ role ~ ')' if role }}</option>{% endfor %}</select>
     <span class="small">swaps with</span>
@@ -61,10 +36,10 @@
 </section>
 {% set lu = res.lineup %}
 <section class="card">
-  <div class="row between"><h2 style="margin:0">Suggested lineup</h2><span class="row" style="gap:10px;align-items:center"><span class="muted small">roles you assign below are kept; the rest is filled by the best fit</span>
+  <div class="row between"><h2 class="m0">Suggested lineup</h2><span class="row gap3 ai-center"><span class="muted small">roles you assign below are kept; the rest is filled by the best fit</span>
     <a class="btn sm" href="{{ url_for('team_roles_days', tid=t.id) }}">Day by day</a>{# 5.49 #}</span></div>
   {% if lu.primary %}
-  <div class="lineup" style="margin-top:12px">
+  <div class="lineup mt3">
     {% for p in res.players if p.kind == 'starter' and p.label in lu.primary %}
     {% set r = lu.primary[p.label] %}
     <div class="slot">
@@ -77,15 +52,15 @@
     </div>
     {% endfor %}
   </div>
-  {% if res.def_sites %}<p class="small" style="margin:12px 0 0">On defense: {% for site, who in res.def_sites.items() %}<b>{{ site }}</b> {{ who|join(' + ') }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if res.def_sites %}<p class="small m-t3">On defense: {% for site, who in res.def_sites.items() %}<b>{{ site }}</b> {{ who|join(' + ') }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
   {% else %}<p class="muted">Not enough games with round data yet (needs 5 per player). Press <i>Update everyone's stats</i>.</p>{% endif %}
 </section>
 
 <form method="post">
 <section class="card">
-  <div class="row between"><h2 style="margin:0">How well everyone fits each role</h2>
+  <div class="row between"><h2 class="m0">How well everyone fits each role</h2>
     {% if is_owner %}<button class="btn sm primary">Save roles</button>{% endif %}</div>
-  <p class="small muted" style="margin:6px 0 12px">0–100 from their games with round data. Tick the roles a player actually has (up to 3): the suggestions and later the tips use them.
+  <p class="small muted mt2 mb3 mx0">0–100 from their games with round data. Tick the roles a player actually has (up to 3): the suggestions and later the tips use them.
     IGL can't be seen in the data: its score is only a guess from traits that make calling easier.</p>
   <div class="tablewrap"><table class="rtable">
     <thead><tr><th data-sort="text"><button type="button" class="sorth">Player<i></i></button></th>{% for r in team_roles %}<th title="{{ desc[r] }}" data-sort="num"><button type="button" class="sorth">{{ r }}<i></i></button></th>{% endfor %}</tr></thead>
@@ -103,15 +78,15 @@
     {% endfor %}
     </tbody>
   </table></div>
-  <p class="small muted" style="margin:10px 0 0">Hover a number for what it's based on. Outlined = that player's best fit. Click a column to sort (again to flip, a third time for the normal order).</p>
+  <p class="small muted m-t3">Hover a number for what it's based on. Outlined = that player's best fit. Click a column to sort (again to flip, a third time for the normal order).</p>
 </section>
 </form>
 
 <form method="post" id="classes">{# 4.96.1; 4.96.2: main / also #}<input type="hidden" name="what" value="classes">
 <section class="card">
-  <div class="row between"><h2 style="margin:0">Agent roles each player plays</h2>
+  <div class="row between"><h2 class="m0">Agent roles each player plays</h2>
     {% if is_owner %}<button class="btn sm primary">Save agent roles</button>{% endif %}</div>
-  <p class="small muted" style="margin:6px 0 12px"><b>Main</b>: the comps give him this role first, even when his games say
+  <p class="small muted mt2 mb3 mx0"><b>Main</b>: the comps give him this role first, even when his games say
     he's better on another one. <b>Also</b>: allowed when the team needs it. Roles left on – are never given to him.
     Nothing picked: it follows the team role above (Entry = Duelist, also Initiator; Anchor = Sentinel, also Controller;
     Support = Initiator, also Controller…; Flex or no role = any agent). Someone with only a few games in his main role
@@ -127,7 +102,7 @@
       <td class="small">{% if p.main %}<b>{{ p.main|join(', ') }}</b>{% if p.also %}, also {{ p.also|join(', ') }}{% endif %}{% if p['from'] == 'roles' %} <span class="muted">(from {{ p.roles|reject('in', ['IGL', 'Operator'])|join(', ') or p.roles|join(', ') }})</span>{% endif %}{% else %}<span class="muted">any agent</span>{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
-  <p class="small muted" style="margin:10px 0 0">The fit numbers above show how someone plays <i>now</i>, from his games. When you're
+  <p class="small muted m-t3">The fit numbers above show how someone plays <i>now</i>, from his games. When you're
     moving players to new roles, they'll be low at first; what you pick here is what the comps follow.</p>
 </section>
 </form>
@@ -144,12 +119,12 @@
       {% if p.scores %}
       <div class="small">Best fits: {% for r in p.best %}<b>{{ r }}</b> {{ p.scores[r].score }}{{ ', ' if not loop.last }}{% endfor %}</div>
       <ul>{% for e in p.scores[p.best[0]].evidence %}<li>{{ e }}</li>{% endfor %}</ul>
-      {% for c in p.checks %}<p class="small warnc" style="margin:6px 0 0">{{ c }}</p>{% endfor %}
+      {% for c in p.checks %}<p class="small warnc m-t2">{{ c }}</p>{% endfor %}
       {% else %}<p class="small muted">Needs at least 5 games with round data ({{ p.metrics.full }} now).</p>{% endif %}
       {% if p.learn_list %}
-      <div class="learn" style="display:block">
+      <div class="learn d-block">
         <b>Agents to learn</b> <span class="muted small">(best first)</span>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px">{% for a in p.learn_list %}<span title="{{ a.why|join(' · ') }}" style="display:inline-flex;gap:5px;align-items:center">{{ ai(a.agent, 26) }}{{ a.agent }}</span>{% endfor %}</div>
+        <div class="d-flex gap3 flex-wrap mt2 mb1 mx0">{% for a in p.learn_list %}<span title="{{ a.why|join(' · ') }}" class="gap1 ai-center" style="display:inline-flex">{{ ai(a.agent, 26) }}{{ a.agent }}</span>{% endfor %}</div>
         <span class="muted small">{{ p.learn_list[0].why|join(' · ') }}.</span>
         <a class="small" href="{{ url_for('training', pid=p.pid) }}#learn">Learning path →</a>
       </div>
@@ -158,7 +133,7 @@
         <span class="muted">{{ p.learn.why|join(' · ') }}</span></div></div>
       {% endif %}
       {% set lp = p.learn_prog %}{% if lp %}{# 5.54: how learning it goes #}
-      <p class="small" style="margin:6px 0 0">{% if lp.games %}<span>{{ lp.games }} games on</span> <span translate="no">{{ lp.agent }}</span>:
+      <p class="small m-t2">{% if lp.games %}<span>{{ lp.games }} games on</span> <span translate="no">{{ lp.agent }}</span>:
         <span>KAST {{ lp.his.kast|pct }}</span>, <span>{{ lp.his.win|pct }} won</span>, <span>ACS {{ lp.his.acs|num }}</span>
         <span class="muted">(<span>your mains</span> <span translate="no">{{ lp.mains|join(', ') }}</span>: <span>KAST {{ lp.main.kast|pct }}</span>, <span>{{ lp.main.win|pct }} won</span>)</span>
         {% if lp.ready %}<b class="good">· ready to play it</b>{% else %}<span class="muted">· {% if lp.left %}<span>{{ lp.left }} more games</span>{% else %}<span>not as steady as your mains yet</span>{% endif %}</span>{% endif %}

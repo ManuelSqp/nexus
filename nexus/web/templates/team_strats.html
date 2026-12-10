@@ -1,40 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Strat book · {{ t.name }} · Nexus{% endblock %}
 {% block head %}
-<style>
-.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.scard{display:block;text-decoration:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.scard:hover{border-color:var(--accent)}
-.scard-w{position:relative}.splay{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel3);border:1px solid var(--line);text-decoration:none;color:var(--text);font-size:12px}
-.splay:hover{border-color:var(--accent);color:var(--accent)}.scard b{font-size:15px}
-.side{font-size:10.5px;font-weight:800;}.side.attack{color:var(--red)}.side.defense{color:var(--blue)}
-.mapblock{margin-bottom:18px}.mapblock h3{margin:0 0 8px}
-/* 4.68: the comp style a strat fits, and what a counter style asks for */
-.sstyle{display:flex;gap:6px;align-items:center;margin-top:6px}.sstyle select{width:auto;font-size:12px;padding:2px 6px;height:auto}
-.sstyle .guess{font-size:11px;color:var(--muted)}
-.cmaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:10px}
-.cmap{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.cmap h3{margin:0 0 4px;font-size:16px}.cmap ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6}
-.cmap .miss{color:var(--amber)}
-/* 4.75: how a strat did in your reviewed rounds */
-.srate{margin-top:6px;font-size:12.5px}.srate .bar{height:4px;border-radius:2px;background:var(--line);margin-top:4px;overflow:hidden}
-.srate .bar i{display:block;height:100%;background:var(--win)}.srate .few{color:var(--muted)}
-.sprep{margin-top:6px;border-left:3px solid var(--amber);padding-left:7px}
-.sbest{font-size:12.5px;font-weight:500;color:var(--muted);margin-left:10px}.sbest b{color:var(--text)}
-/* 4.96: kinds, strat of the week, the tools */
-.kchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.kchips a{font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--muted)}
-.kchips a.on{border-color:var(--accent);color:var(--text);background:var(--accent-soft)}
-.kcount{font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}
-.skind{font-size:10.5px;font-weight:700;color:var(--muted);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
-.wk{border-color:var(--accent)}.wk .row{gap:8px;flex-wrap:wrap;align-items:center}
-.sjobs{font-size:11.5px;color:var(--muted)}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_strats.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
 <section class="card">
   <h2>New strat</h2>
-  <form method="post" class="row" style="align-items:flex-end;flex-wrap:wrap">
+  <form method="post" class="row ai-end flex-wrap">
     <div style="flex:2;min-width:200px"><label>Name</label><input type="text" name="name" maxlength="80" placeholder="e.g. B split with mid lurk"></div>
     <div><label>Map</label><select name="map">{% for m in maps %}<option {{ 'selected' if m == sel }}>{{ m }}</option>{% endfor %}</select></div>
     <div><label>Side</label><select name="side"><option value="attack">Attack</option><option value="defense">Defense</option></select></div>
@@ -55,33 +28,33 @@
       {% for s in all_strats %}<option value="{{ s.id }}" {{ 'selected' if week and week.picked and week.id == s.id }}>{{ s.map }} · {{ s.name }}</option>{% endfor %}</select>
     <button class="btn sm">Set</button></form></div>
   {# 5.59: the team votes #}
-  <div class="row" style="margin-top:10px;gap:8px;align-items:center">
-    <form method="post" action="{{ url_for('strat_vote', tid=t.id) }}" class="row" style="gap:6px">
+  <div class="row mt3 gap2 ai-center">
+    <form method="post" action="{{ url_for('strat_vote', tid=t.id) }}" class="row gap2">
       <select name="sid" aria-label="Your vote"><option value="">{{ 'Take my vote back' if my_vote else 'Vote for a strat…' }}</option>
         {% for s in all_strats %}<option value="{{ s.id }}" {{ 'selected' if my_vote == s.id }}>{{ s.map }} · {{ s.name }}</option>{% endfor %}</select>
       <button class="btn sm">Vote</button></form>
     {% if votes %}<span class="small">{% for x in votes %}<b>{{ x.name }}</b> <span class="muted">{{ x.n }} ({{ x.who|join(', ') }})</span>{{ ' · ' if not loop.last }}{% endfor %}</span>
     {% else %}<span class="small muted">Everyone votes for this week's strat; the most votes wins unless one is set above.</span>{% endif %}
   </div>
-  <div class="row" style="margin-top:10px">
+  <div class="row mt3">
     <a class="btn sm ghost" href="{{ url_for('strat_quiz', tid=t.id) }}">Strat quiz: know your job</a>
     <a class="btn sm ghost" href="{{ url_for('strat_cards', tid=t.id) }}">Call cards</a>
-    <form method="post" action="{{ url_for('strat_retakes', tid=t.id) }}" class="row" style="gap:4px"><select name="map" aria-label="Map">{% for m in maps %}<option {{ 'selected' if m == sel }}>{{ m }}</option>{% endfor %}</select><button class="btn sm ghost" title="A retake board per site, with the steps info, utility, entry, defuse">Make retake boards</button></form>
+    <form method="post" action="{{ url_for('strat_retakes', tid=t.id) }}" class="row gap1"><select name="map" aria-label="Map">{% for m in maps %}<option {{ 'selected' if m == sel }}>{{ m }}</option>{% endfor %}</select><button class="btn sm ghost" title="A retake board per site, with the steps info, utility, entry, defuse">Make retake boards</button></form>
   </div>
 </section>
 {# 4.98: boards prepared against every scouted team, ahead of time #}
 <section class="card" id="prepared">
-  <div class="row between" style="flex-wrap:wrap;gap:8px"><div><b>Prepared against</b> <span class="muted small">Nexus drafts boards against every scouted team ahead of time{{ ' (every day)' if prep.auto else ' (daily preparing is off)' }}: pick the team before the match, no waiting.</span></div>
-    <div class="row" style="gap:6px">
+  <div class="row between flex-wrap gap2"><div><b>Prepared against</b> <span class="muted small">Nexus drafts boards against every scouted team ahead of time{{ ' (every day)' if prep.auto else ' (daily preparing is off)' }}: pick the team before the match, no waiting.</span></div>
+    <div class="row gap2">
       <form method="post" action="{{ url_for('strat_prepared', tid=t.id) }}"><button class="btn sm ghost" name="action" value="all">Prepare now</button></form>
       <form method="post" action="{{ url_for('strat_prepared', tid=t.id) }}"><button class="btn sm ghost" name="action" value="auto">{{ 'Turn daily preparing off' if prep.auto else 'Prepare every day' }}</button></form></div></div>
-  {% if prep.teams %}<form method="get" class="row" style="gap:6px;margin-top:8px"><select name="vs" onchange="this.form.submit()" aria-label="Opponent"><option value="">Pick a team…</option>
+  {% if prep.teams %}<form method="get" class="row gap2 mt2"><select name="vs" onchange="this.form.submit()" aria-label="Opponent"><option value="">Pick a team…</option>
     {% for x in prep.teams %}<option value="{{ x.id }}" {{ 'selected' if prep.sel and prep.sel.id == x.id }} translate="no">{{ x.name }}{{ ' #' ~ x.tag if x.tag }} · {{ x.n }}</option>{% endfor %}</select><noscript><button class="btn sm">Show</button></noscript></form>
-  {% if prep.sel %}<ul style="margin:8px 0 0;padding-left:18px">{% for b in prep.boards %}<li><a href="{{ url_for('strat_edit', tid=t.id, sid=b.id) }}">{{ b.name }}</a> <span class="muted small">{{ b.map }} · {{ b.side }}{{ ' · edited' if b.edited }}</span></li>{% endfor %}</ul>
-    <div class="row" style="gap:6px;margin-top:8px">
+  {% if prep.sel %}<ul class="m-t2 pl4">{% for b in prep.boards %}<li><a href="{{ url_for('strat_edit', tid=t.id, sid=b.id) }}">{{ b.name }}</a> <span class="muted small">{{ b.map }} · {{ b.side }}{{ ' · edited' if b.edited }}</span></li>{% endfor %}</ul>
+    <div class="row gap2 mt2">
       <form method="post" action="{{ url_for('strat_prepared', tid=t.id) }}"><input type="hidden" name="team_id" value="{{ prep.sel.id }}"><button class="btn sm primary" name="action" value="discord">Send to Discord</button></form>
       <form method="post" action="{{ url_for('strat_prepared', tid=t.id) }}" data-q="Draft the boards against them again? The ones you edited stay." onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="team_id" value="{{ prep.sel.id }}"><button class="btn sm ghost" name="action" value="redo">Draft again</button></form></div>{% endif %}
-  {% else %}<p class="small muted" style="margin:6px 0 0">No team scouted yet: scout opponents under Premier, then the boards appear here.</p>{% endif %}
+  {% else %}<p class="small muted m-t2">No team scouted yet: scout opponents under Premier, then the boards appear here.</p>{% endif %}
 </section>
 <nav class="kchips" aria-label="Kind">
   <a href="{{ url_for('team_strats', tid=t.id) }}" class="{{ 'on' if not kind_sel }}">All</a>
@@ -90,9 +63,9 @@
 {% if scouted_teams %}
 {# 4.68: against a scouted team: the strats that fit the counter style on each map, and what's missing #}
 <section class="card" id="counter">
-  <form method="get" class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-    <label for="vs" style="margin:0"><b>Against</b></label>
-    <select id="vs" name="vs" style="width:auto" onchange="this.form.submit()">
+  <form method="get" class="row gap2 ai-center flex-wrap">
+    <label for="vs" class="m0"><b>Against</b></label>
+    <select id="vs" name="vs" class="w-auto" onchange="this.form.submit()">
       <option value="">nobody in particular</option>
       {% for k, x in scouted_teams %}<option value="{{ k }}" {{ 'selected' if vs_team and vs_team.id == k }}>{{ x.name }}#{{ x.tag }}</option>{% endfor %}
     </select><noscript><button class="btn sm">Show</button></noscript>
@@ -105,13 +78,13 @@
       <span class="muted small">{{ cm.counter.reasons[0] }}</span>
       <ul>{% for w in cm.wants %}
         {% if w.missing %}<li class="miss"><span>No {{ styles[w.style]|lower }} {{ w.side }} strat yet.</span>
-          <form method="post" style="display:inline"><input type="hidden" name="map" value="{{ cm.map }}"><input type="hidden" name="side" value="{{ w.side }}"><input type="hidden" name="style" value="{{ w.style }}">
+          <form method="post" class="d-inline"><input type="hidden" name="map" value="{{ cm.map }}"><input type="hidden" name="side" value="{{ w.side }}"><input type="hidden" name="style" value="{{ w.style }}">
             <input type="hidden" name="name" value="{{ vs_team.name }}: {{ styles[w.style] }} {{ w.side }}"><button class="btn sm ghost">Draw one</button></form></li>
         {% else %}<li><span>{{ styles[w.style] }} {{ w.side }}:</span> {% for x in w.strats %}<a href="{{ url_for('strat_edit', tid=t.id, sid=x.id) }}">{{ x.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</li>{% endif %}
       {% endfor %}</ul>
       <a class="small" href="{{ url_for('team', tid=t.id, map=cm.map, vs=vs_team.id) }}#compmaker">comps against them</a>
     </div>{% endfor %}
-  </div>{% else %}<p class="muted small" style="margin:10px 0 0"><span translate="no">{{ vs_team.name }}#{{ vs_team.tag }}</span>: <span>nothing in their games asks for a counter style on your maps.</span></p>{% endif %}
+  </div>{% else %}<p class="muted small m-t3"><span translate="no">{{ vs_team.name }}#{{ vs_team.tag }}</span>: <span>nothing in their games asks for a counter style on your maps.</span></p>{% endif %}
   {% endif %}
 </section>
 {% endif %}
@@ -122,7 +95,7 @@
     {% for side, b in (best.get(m) or {})|dictsort %}<span class="sbest">best on {{ side }}: <b>{{ b.name }}</b> {{ b.pct }} % of {{ b.ran }}</span>{% endfor %}</h3>
   <div class="sgrid">{% for s in ss %}
     <div class="scard-w"><a class="scard" href="{{ url_for('strat_edit', tid=t.id, sid=s.id) }}">
-      <div class="side {{ s.side }}">{{ s.side|capitalize }}<span class="skind">{{ kinds[s.kind] }}</span>{% if week and week.id == s.id %} <span class="skind" style="color:var(--accent)">★ this week</span>{% endif %}</div><b>{{ s.name }}</b>
+      <div class="side {{ s.side }}">{{ s.side|capitalize }}<span class="skind">{{ kinds[s.kind] }}</span>{% if week and week.id == s.id %} <span class="skind c-accent">★ this week</span>{% endif %}</div><b>{{ s.name }}</b>
       {% if s.jobs %}<div class="sjobs">{{ s.jobs }} {{ 'job' if s.jobs == 1 else 'jobs' }} written</div>{% endif %}
       <div class="muted small">changed {{ s.updated_at|localtime }}{% if s.author %} by {{ s.author }}{% endif %}</div>
       {% if s.rate %}<div class="srate"><span>{{ s.rate }}</span>{% if s.few %} <span class="few">· few rounds yet</span>{% endif %}

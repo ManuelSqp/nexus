@@ -1,0 +1,16 @@
+/* month_report.html: this page's own styles */
+.mo-nav{display:flex;gap:8px;align-items:center}
+.mo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.mo-grid .card{margin:0}
+.mo-k{display:flex;gap:24px;flex-wrap:wrap;margin:4px 0 12px}.mo-k b{display:block;font-family:var(--font-head);font-size:28px;font-weight:850}
+.mo-k span{font-size:12.5px;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:340px}
+.cal .h{font-size:11px;color:var(--muted);text-align:center}
+.cal i{display:block;aspect-ratio:1;border-radius:5px;background:var(--ink);border:1px solid var(--line);font-style:normal;font-size:10.5px;color:var(--muted);padding:2px 4px}
+.cal i.l1{background:color-mix(in srgb,var(--win) 35%,var(--ink))}.cal i.l2{background:color-mix(in srgb,var(--win) 65%,var(--ink));color:var(--text)}
+.cal i.l3{background:var(--win);color:#0b1210}.cal i.fut{opacity:.35}
+.mo-t{width:100%;border-collapse:collapse;font-size:14px}.mo-t th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 6px}
+.mo-t td{padding:6px;border-top:1px solid var(--line)}.mo-t .x{text-align:right}.mo-t .better{color:var(--win)}.mo-t .worse{color:var(--red)}
+.mo-l{margin:0;padding-left:18px}.mo-l li{margin:4px 0}
+.mo-sum{display:grid;grid-template-columns:1fr 1fr;gap:14px}.mo-sum ul{margin:4px 0 0;padding-left:18px}
+.mo-sum .up b{color:var(--win)}.mo-sum .down b{color:var(--red)}

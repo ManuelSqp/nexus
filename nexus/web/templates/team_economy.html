@@ -3,30 +3,18 @@
 {% macro pct(x) %}{% if x is none %}–{% else %}{{ (x * 100)|round|int }} %{% endif %}{% endmacro %}
 {% macro vc(v) %}{{ 'eg' if v == 'good' else ('eb' if v == 'bad' else '') }}{% endmacro %}
 {% block head %}
-<style>
-.enotes{margin:4px 0 0;padding:0;list-style:none}
-.enotes li{padding:7px 10px;border-left:3px solid var(--win);margin:6px 0;background:var(--panel2);border-radius:0 8px 8px 0}
-.enotes li.bad{border-left-color:var(--red)}
-table.econ td.n,table.econ th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-table.econ .eg{color:var(--win);font-weight:700}table.econ .eb{color:var(--red);font-weight:700}
-table.econ .sub{display:block;font-size:12px;color:var(--muted);font-weight:400}
-.egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
-.ebox{border:1px solid var(--line);border-radius:10px;padding:12px}
-.ebox h3{margin:0 0 6px;font-size:14px}
-.ebox .big{font-size:24px;font-weight:800}
-.ebox .vs{font-size:12.5px;color:var(--muted)}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_economy.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
 
 {% if not e %}
-<section class="card" style="margin-top:12px"><h2>Not enough team matches yet</h2>
+<section class="card mt3"><h2>Not enough team matches yet</h2>
   <p>The economy review needs about 60 rounds from matches where three or more of your starters played together (with
     round data). Update everyone's stats, then come back.</p></section>
 {% else %}
-<section class="card" style="margin-top:12px" id="econ">
-  <div class="row between"><h2 style="margin:0">How your buys go</h2>
+<section class="card mt3" id="econ">
+  <div class="row between"><h2 class="m0">How your buys go</h2>
     <span class="small muted">{{ e.games }} matches, {{ e.rounds }} rounds together · against the teams in the same lobbies</span></div>
   {% if e.notes %}<ul class="enotes">{% for n in e.notes %}<li class="{{ 'bad' if n.bad }}">{{ n.text }}.</li>{% endfor %}</ul>{% endif %}
 

@@ -1,36 +1,8 @@
 {% extends "base.html" %}
 {% import "_ui.html" as vc %}
 {% block title %}This PC · Nexus{% endblock %}
-{% block head %}<style>
-.pc-state{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:-6px 0 18px}
-.pc-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
-.pc-dot.ok{background:var(--win)}.pc-dot.busy{background:var(--amber);animation:pcpulse 1.2s ease-in-out infinite}
-@keyframes pcpulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.pc-dot.busy{animation:none}}
-.pc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
-.pc-tile{display:block;text-align:left;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;cursor:pointer}
-.pc-tile:hover{border-color:var(--line2)}
-.pc-tile>span{display:block;font-size:12.5px;color:var(--muted)}
-.pc-tile b{display:block;font-size:22px;font-weight:800;font-stretch:72%;line-height:1.25;font-family:var(--font-num)}
-.pc-tile b.ok{color:var(--win)}.pc-tile b.warn{color:var(--amber)}.pc-tile b.off{color:var(--muted)}
-.pc-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 18px}
-.pc-folder{display:flex;gap:8px;align-items:center;margin:4px 0 12px}
-.pc-folder code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel2);font-size:12.5px}
-.pc-folder code.missing{color:var(--amber)}
-.pc-switches{display:grid;gap:6px;margin-bottom:12px}
-.switch{display:flex;gap:10px;align-items:flex-start;margin:0;color:var(--text);font-size:13px;cursor:pointer;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel2)}
-.switch input{position:absolute;opacity:0;width:1px;height:1px}
-.switch .tr{flex:none;width:34px;height:20px;border-radius:99px;background:var(--line2);position:relative;transition:background .15s;margin-top:1px}
-.switch .tr::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
-.switch input:checked+.tr{background:var(--win)}
-.switch input:checked+.tr::after{left:17px}
-.switch input:focus-visible+.tr{outline:2px solid var(--accent);outline-offset:2px}
-.pc-log{margin:0 0 12px;max-height:260px;overflow:auto;font:12.5px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px}
-.pc-update{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.pc-update .progress{display:block;flex-basis:100%;margin-top:4px}
-.pc-player{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-.pc-player select{max-width:320px}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/this_pc.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {% call vc.pagehead('This PC', ctx='What the Nexus app does on this computer') %}
   <button type="button" class="btn primary" id="pc-sync" hidden>Sync now</button>
@@ -73,7 +45,7 @@
   <div class="pc-cols">
     {% if kovaaks_on %}<section class="panel" id="pc-kovaaks">
       <header><h2>KovaaK's</h2></header>
-      <p class="small muted" style="margin-top:0">The coach's warm-up and training playlists land in KovaaK's › Playlists › Local Playlists, dated.
+      <p class="small muted mt0">The coach's warm-up and training playlists land in KovaaK's › Playlists › Local Playlists, dated.
         Your scores go to the Aim page.</p>
       <div class="small muted">Game folder (the one with Saved and stats in it)</div>
       <div class="pc-folder"><code id="f-kovaaks" translate="no"></code><button type="button" class="btn sm ghost" data-pick="kovaaks">Change</button></div>
@@ -85,7 +57,7 @@
 
     <section class="panel" id="pc-medal">
       <header><h2>Medal</h2></header>
-      <p class="small muted" style="margin-top:0">Each match is cut out of your session recordings (by the start time in the file name and
+      <p class="small muted mt0">Each match is cut out of your session recordings (by the start time in the file name and
         Riot's match start) and uploaded. It's then ready on the match's coach page.</p>
       <div class="small muted">Recordings folder (where Medal saves MedalTVValorant….mp4)</div>
       <div class="pc-folder"><code id="f-medal" translate="no"></code><button type="button" class="btn sm ghost" data-pick="medal">Change</button></div>
@@ -98,12 +70,12 @@
           <option value="14">after 14 days</option><option value="30">after 30 days</option></select>
         <span class="small muted" id="pc-medal-gb"></span>
       </div>
-      <p class="small muted" style="margin-bottom:0"><a href="{{ url_for('recording_check') }}">Recording check</a>: is everything set for the next match?</p>
+      <p class="small muted mb0"><a href="{{ url_for('recording_check') }}">Recording check</a>: is everything set for the next match?</p>
     </section>
 
     <section class="panel" id="pc-demos">
       <header><h2>Replay files</h2></header>
-      <p class="small muted" style="margin-top:0">When you download a replay in VALORANT (match history), the file is sent to Nexus.
+      <p class="small muted mt0">When you download a replay in VALORANT (match history), the file is sent to Nexus.
         It has every player's position, so the coach sees all ten players. Only Competitive and Premier; the game deletes replays at the next patch.</p>
       <div class="small muted">Replay folder (VALORANT › Saved › Demos)</div>
       <div class="pc-folder"><code id="f-demos" translate="no"></code><button type="button" class="btn sm ghost" data-pick="demos">Change</button></div>
@@ -114,7 +86,7 @@
 
     <section class="panel" id="pc-game" hidden>
       <header><h2>VALORANT settings</h2></header>
-      <p class="small muted" style="margin-top:0">Your sensitivity, crosshair, keys and enemy highlight colour go to the aim trainer and the drills, so they
+      <p class="small muted mt0">Your sensitivity, crosshair, keys and enemy highlight colour go to the aim trainer and the drills, so they
         play like your game. Read from VALORANT's files on this PC only, never from the game or the Riot Client, sent when they change.
         Nothing else of your account is sent.</p>
       <div class="pc-switches">
@@ -128,7 +100,7 @@
 
     <section class="panel" id="pc-notify" hidden>{# 4.92 #}
       <header><h2>Notifications</h2></header>
-      <p class="small muted" style="margin-top:0">This window can't use the browser's push notifications, so the app asks Nexus every minute and shows
+      <p class="small muted mt0">This window can't use the browser's push notifications, so the app asks Nexus every minute and shows
         what's new (the team's reminders, match day, practice, reports) as a Windows notification. What is sent at all: Account › Notifications.</p>
       <div class="pc-switches">
         <label class="switch"><input type="checkbox" data-key="notify"><span class="tr" aria-hidden="true"></span><span>Windows notifications from Nexus</span></label>
@@ -147,7 +119,7 @@
       <label class="switch"><input type="checkbox" data-key="autostart"><span class="tr" aria-hidden="true"></span><span>Start with Windows (in the tray)</span></label>
       <label class="switch"><input type="checkbox" data-key="check_updates"><span class="tr" aria-hidden="true"></span><span>Look for updates once a day</span></label>
     </div>
-    <div class="row between" style="margin-bottom:12px">
+    <div class="row between mb3">
       <span class="small muted">Version <span id="pc-version" translate="no"></span> · <span id="pc-device" translate="no"></span></span>
       <span class="row">
         <button type="button" class="btn sm ghost" id="pc-check">Check for updates</button>

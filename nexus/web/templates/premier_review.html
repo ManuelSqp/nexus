@@ -2,18 +2,7 @@
 {% block title %}{{ r.map }} vs {{ r.opponent }} · Nexus{% endblock %}
 {% macro ai(agent, size=22) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% block head %}
-<style>
-.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
-.kr{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.kr li{background:var(--panel2);border-radius:8px;padding:7px 10px;font-size:13px;border-left:3px solid var(--muted)}
-.kr li.l{border-left-color:var(--red)}.kr li.w{border-left-color:var(--win)}
-.prs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.pr{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.pr h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
-.pr .st{font-size:12px;color:var(--muted);margin:4px 0 8px}
-.pr ul{margin:4px 0 0;padding-left:18px;font-size:13px}
-.pr .help{font-size:12.5px;background:rgba(90,169,255,.07);border-radius:6px;padding:6px 8px;margin-top:8px}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/premier_review.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_premier_nav.html" %}
@@ -21,9 +10,9 @@
   <div><h1><span class="wl {{ 'w' if r.won else 'l' }}">{{ 'Won' if r.won else 'Lost' }}</span> {{ r.score }} on {{ r.map }}</h1>
     <div class="ctx">vs {% if r.opponent_id %}<a href="{{ url_for('team_scouted', tid=t.id, team_id=r.opponent_id) }}" title="Their scouting page (if scouted)">{{ r.opponent }}</a>{% else %}{{ r.opponent }}{% endif %} · {{ (r.started_at or '')[:10] }}{% if r.tournament %} · playoffs{% endif %}{% if r.model %} · written by {{ r.model }}{% endif %}</div></div>
   <span class="acts"><a class="btn sm" href="{{ url_for('team_evening', tid=t.id, match=r.match_id) }}" title="Go through the rounds together, everyone marks his own">Review it together</a>
-  {% if g.team_owner %}<form method="post" action="{{ url_for('team_reviews_run', tid=t.id) }}"><input type="hidden" name="force" value="{{ r.match_id }}"><span class="row" style="gap:6px">{% include "_llm_pick.html" %}<button class="btn sm ghost">Review again</button></span></form>{% endif %}</span>
+  {% if g.team_owner %}<form method="post" action="{{ url_for('team_reviews_run', tid=t.id) }}"><input type="hidden" name="force" value="{{ r.match_id }}"><span class="row gap2">{% include "_llm_pick.html" %}<button class="btn sm ghost">Review again</button></span></form>{% endif %}</span>
 </div>
-<div class="grid2" style="align-items:start">
+<div class="grid2 ai-start">
   <section class="card">
     <h2>Rounds that decided it</h2>
     <ul class="kr">{% for k in r.key_rounds %}<li class="{{ 'w' if k.won else 'l' }}"><b>Round {{ k.round }}</b> ({{ k.side }}): {{ k.why }}</li>{% else %}<li>Nothing stands out.</li>{% endfor %}</ul>
@@ -34,29 +23,29 @@
   </section>
 </div>
 {% if econ %}{# 4.76 #}
-<section class="card" style="margin-top:14px" id="econ">
+<section class="card mt4" id="econ">
   <h2>Economy</h2>
   <div class="ecs" role="list">
     {% for n in econ.rounds.keys()|map('int')|sort %}{% set x = econ.rounds[n|string] %}
     <div class="ec {{ 'w' if x.won else 'l' }}{{ ' bad' if x.text }}" role="listitem" title="Round {{ n }}: {{ x.kind }} ({{ '{:,}'.format(x.bought) }}) with {{ '{:,}'.format(x.money) }} each vs {{ x.them }}{% if x.text %} · {{ x.text|join(' · ') }}{% endif %}">
       <span>{{ n }}</span><b>{{ {'pistol': 'P', 'eco': 'E', 'force': 'F', 'full': 'B'}.get(x.kind, '?') }}</b>{% if x.text %}<i aria-label="the buy didn't fit">!</i>{% endif %}</div>
     {% endfor %}</div>
-  <p class="muted small" style="margin:6px 0 0">P pistol · E eco · F force · B full buy · a green or red edge: won or lost · ! the buy didn't fit (hover a round)</p>
-  {% if econ_lines %}<ul class="econ-l">{% for x in econ_lines %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="small" style="margin:8px 0 0">Every buy fit the money.</p>{% endif %}
+  <p class="muted small m-t2">P pistol · E eco · F force · B full buy · a green or red edge: won or lost · ! the buy didn't fit (hover a round)</p>
+  {% if econ_lines %}<ul class="econ-l">{% for x in econ_lines %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="small m-t2">Every buy fit the money.</p>{% endif %}
 </section>
 <style>.ecs{display:flex;flex-wrap:wrap;gap:4px}.ec{position:relative;width:34px;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;text-align:center;padding:2px 0;font-size:11px;line-height:1.3}
 .ec span{display:block;color:var(--muted)}.ec b{font-size:13px}.ec.w{border-bottom-color:var(--win)}.ec.l{border-bottom-color:var(--red)}
 .ec.bad{background:color-mix(in srgb,var(--amber) 14%,transparent)}.ec i{position:absolute;top:-6px;right:-4px;font-style:normal;font-weight:800;color:var(--amber);font-size:12px}
 .econ-l{margin:10px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}</style>
 {% endif %}
-<section class="card" style="margin-top:14px">
+<section class="card mt4">
   <h2>Every player</h2>
   <div class="prs">
     {% for p in r.players %}{% set st = p.stats %}{% set fb = p.feedback or {} %}
     <div class="pr">
-      <h3>{{ ai(p.agent, 26) }} {{ p.name }}{% if p.roles %} <span class="muted small" style="font-weight:400">{{ p.roles|join(', ') }}</span>{% endif %}</h3>
+      <h3>{{ ai(p.agent, 26) }} {{ p.name }}{% if p.roles %} <span class="muted small fw4">{{ p.roles|join(', ') }}</span>{% endif %}</h3>
       <div class="st">{{ st.kills }}/{{ st.deaths }}/{{ st.assists }} · ACS {{ st.acs }} · KAST {{ (st.kast * 100)|round|int }}% · first kills {{ st.first_kills }}, first deaths {{ st.first_deaths }} · {{ st.untraded_deaths }} deaths not traded</div>
-      {% if fb.summary %}<div style="font-size:13px">{{ fb.summary }}</div>{% endif %}
+      {% if fb.summary %}<div class="fs13">{{ fb.summary }}</div>{% endif %}
       {% if fb.went_well %}<ul>{% for x in fb.went_well %}<li>✓ {{ x.point }}{% if x.rounds %} <span class="muted">(R{{ x.rounds|join(', R') }})</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
       {% if fb.fix %}<ul>{% for x in fb.fix %}<li><b>{{ x.issue }}</b>{% if x.rounds %} <span class="muted">(R{{ x.rounds|join(', R') }})</span>{% endif %}: {{ x.try }}</li>{% endfor %}</ul>{% endif %}
       {% if fb.teammates_can_help %}<div class="help"><b>Teammates:</b> {{ fb.teammates_can_help }}</div>{% endif %}

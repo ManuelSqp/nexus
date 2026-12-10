@@ -1,0 +1,27 @@
+/* premier_team.html: this page's own styles */
+.prep-f{margin:8px 0 0}.prep-b{margin:6px 0 0;border-left:3px solid var(--amber);padding-left:7px}
+/* 4.78: how they play their rounds */
+.rplay{margin-top:8px}.rplay summary{cursor:pointer}
+.rp{width:100%;border-collapse:collapse;margin-top:6px;font-size:12.5px}
+.rp td,.rp th{padding:3px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.rp th{font-weight:600;color:var(--muted)}.rp .rp-side{color:var(--text);padding-top:8px;border-top:0}
+.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.sgrid{grid-template-columns:1fr}}
+.howto{margin:0;padding-left:18px}.howto li{margin:5px 0}
+.vrow{display:grid;grid-template-columns:110px 1fr 70px 70px 90px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+@media(max-width:600px){.vrow{grid-template-columns:90px 1fr 60px 60px}.vrow .sd{display:none}}
+.vrow:last-child{border-bottom:0}
+.bar{position:relative;height:8px;background:var(--panel2);border-radius:99px}
+.bar i{position:absolute;top:0;bottom:0;border-radius:99px}
+.call{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:5px}
+.call.pick{background:var(--win-soft);color:var(--win)}.call.ban{background:var(--red-soft);color:var(--red)}
+.pl{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.pl:last-child{border-bottom:0}.pl.h{color:var(--muted);font-size:11px;}
+@media(max-width:600px){.pl{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}.pl .x{display:none}}
+.mapcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.mapcard.wk{border-color:var(--amber)}
+.rtypes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.rt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rt-n{font-size:12.5px;color:var(--muted)}.rt b{font-size:22px;font-variant-numeric:tabular-nums;font-family:var(--font-num)}
+.mu{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px}

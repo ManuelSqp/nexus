@@ -1,10 +1,4 @@
 {% include "_team_head.html" %}
-<style>
-.mrow{display:flex;gap:4px;flex-wrap:wrap}
-.mchip{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
-.mchip.good{border-color:var(--win);color:var(--win)}.mchip.bad{border-color:var(--red);color:var(--red)}.mchip.wk{outline:2px solid var(--accent);outline-offset:1px}
-.statusbox{margin-bottom:14px}
-</style>
 {# Premier sections (This week, Availability, Match-day brief, Division) are in the sidebar. #}
 {% if not pi.tag %}
 <section class="card"><p>This team isn't linked to a Premier team yet. {% if g.team_owner %}Create the team from Premier (Teams › <i>From Premier</i>) or set the Premier name and tag under <a href="{{ url_for('team_settings', tid=t.id) }}">the team's ⚙ Settings</a>, then <b>Sync Premier roster</b>.{% endif %}</p></section>

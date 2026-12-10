@@ -7,7 +7,4 @@
   <polyline points="{% for p in C.pts %}{{ p.x }},{{ p.y }} {% endfor %}" class="ln"/>
   {% for p in C.pts if not p.start %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="5" class="{{ 'w' if p.won else 'l' }} {{ '' if p.counted else 'nc' }}"><title>Week {{ p.week }} · {{ p.map }} {{ p.score }} vs {{ p.opponent }}: {{ '+' ~ p.delta if p.counted else 'not counted (third match of the week)' }} → {{ p.total }}</title></circle>{% endfor %}
 </svg>
-<style>.ptsvg{width:100%;height:auto;max-width:720px}.ptsvg .g{stroke:var(--line);stroke-width:1}.ptsvg .t{fill:var(--muted);font-size:11px}
-.ptsvg .need{stroke:var(--amber);stroke-width:1.5;stroke-dasharray:5 4}.ptsvg .tgt{stroke:var(--win);stroke-width:1.5;stroke-dasharray:2 4}.ptsvg .ln{fill:none;stroke:var(--accent);stroke-width:2}
-.ptsvg circle{stroke:var(--panel);stroke-width:2}.ptsvg .w{fill:var(--win)}.ptsvg .l{fill:var(--red)}.ptsvg .nc{opacity:.4}</style>
 {% endif %}

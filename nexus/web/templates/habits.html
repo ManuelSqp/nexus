@@ -15,45 +15,7 @@
 </svg>
 {%- endmacro %}
 {% block head %}
-<style>
-.hsum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-.hsum span{font-size:14px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line)}
-.hsum b{font-size:16px;margin-right:4px}
-.hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:980px){.hgrid{grid-template-columns:1fr}}
-.hc{margin:0}.hc header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.hc h2{margin:0 0 2px}.hc .what{font-size:13px;color:var(--muted);margin:0 0 12px}
-.hst{flex:none;font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap}
-.hst.worse,.hst.new{background:var(--red-soft);color:var(--red)}.hst.same{background:var(--accent-soft);color:var(--amber)}
-.hst.better{background:rgba(106,168,247,.14);color:var(--blue)}.hst.gone,.hst.fine{background:var(--win-soft);color:var(--win)}
-.hst.few{background:var(--panel3);color:var(--muted)}
-.nums{display:grid;grid-template-columns:auto auto 1fr;gap:4px 18px;align-items:end;margin-bottom:10px}
-.nums div span{display:block;font-size:12px;color:var(--muted)}.nums div b{font-size:26px;font-weight:800;font-stretch:72%;font-family:var(--font-num)}
-.nums .bad{color:var(--red)}.nums .ok{color:var(--win)}
-.spark{width:100%;height:44px;display:block}.spark .zone{fill:var(--red-soft);stroke:none}.spark .limit{stroke:var(--red);stroke-dasharray:3 3;stroke-width:1;opacity:.7}
-.spark .line{fill:none;stroke:var(--text);stroke-width:1.8;vector-effect:non-scaling-stroke}
-.drill{font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;margin:10px 0 0}.drill b{font-weight:650}
-.cs{margin:12px 0 0;padding:0;list-style:none}.cs li{font-size:13.5px;padding:7px 0;border-top:1px solid var(--line)}
-.cs li .src{font-size:12px;color:var(--muted)}.cs .vd{font-size:12px;font-weight:650;margin-left:6px}
-.cs .vd.good{color:var(--win)}.cs .vd.bad{color:var(--red)}.cs .vd.same{color:var(--amber)}.cs .vd.wait{color:var(--muted)}
-.hfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
-.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:10px}
-.goal{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.goal header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.goal header b{font-size:14.5px}
-.goal .gbar{height:6px;border-radius:99px;background:var(--panel3);overflow:hidden}
-.goal .gbar i{display:block;height:100%;background:var(--blue)}
-.goal.reached .gbar i{background:var(--win)}.goal.missed .gbar i{background:var(--red)}
-.goal .gnums{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}.goal .gnums b{color:var(--text);font-size:14px}
-.gst{font-size:12px;font-weight:700;padding:1px 9px;border-radius:99px;white-space:nowrap}
-.gst.open{background:rgba(106,168,247,.14);color:var(--blue)}.gst.reached{background:var(--win-soft);color:var(--win)}
-.gst.missed{background:var(--red-soft);color:var(--red)}.gst.dropped{background:var(--panel3);color:var(--muted)}
-.gform{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:12px}
-.gform label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-.gform select,.gform input{padding:5px 8px;font-size:13px;width:auto}
-.rtab{width:100%;border-collapse:collapse;font-size:13px}.rtab td,.rtab th{padding:5px 8px;border-top:1px solid var(--line);text-align:left}
-.rtab th{font-size:12px;color:var(--muted);font-weight:600}
-.fine-list{display:flex;flex-wrap:wrap;gap:8px}.fine-list span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/habits.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% import "_ui.html" as vc %}
@@ -63,8 +25,8 @@
 
 {# 5.43: what keeps coming up in the coach's findings (findings.recurring) #}
 {% if recurring %}<style>#from-findings .vd{font-weight:650}#from-findings .vd.good{color:var(--win)}#from-findings .vd.bad{color:var(--red)}#from-findings .vd.same{color:var(--amber)}</style>
-<section class="card" id="from-findings" style="margin-top:16px"><h2>What keeps happening in your reports</h2>
-  <p class="small muted" style="margin:0 0 8px">From the coach's findings in your last matches on each map (with replay files the most), same kind of mistake at the same place.</p>
+<section class="card mt4" id="from-findings"><h2>What keeps happening in your reports</h2>
+  <p class="small muted m-b2">From the coach's findings in your last matches on each map (with replay files the most), same kind of mistake at the same place.</p>
   <div class="tablewrap"><table class="small"><tr><th>What</th><th>Where</th><th>How often</th><th>Lately</th><th>Practise</th></tr>
   {% for x in recurring %}<tr><td><b>{{ x.label }}</b></td><td><span translate="no">{{ x.map }}</span>{% if x.where %} · <span translate="no">{{ x.where }}</span>{% endif %}</td>
     <td>{{ x.n }} of {{ x.of }} matches</td>
@@ -72,16 +34,16 @@
     <td>{% if x.drill_name %}<a href="{{ url_for('aim_maps', pid=p.id) }}">{{ x.drill_name }}</a>{% elif x.kind in ('buy', 'plan') %}<a href="{{ url_for('rounds_page', pid=p.id) }}">Rounds</a>{% else %}<span class="muted">–</span>{% endif %}</td></tr>{% endfor %}
   </table></div></section>{% endif %}
 {% if not h.games %}
-<section class="card"><h2>No games yet</h2><p class="muted" style="margin:0">Habits need games with round data: import the history on <a href="{{ url_for('stats', pid=p.id) }}">Stats &amp; maps</a>.</p></section>
+<section class="card"><h2>No games yet</h2><p class="muted m0">Habits need games with round data: import the history on <a href="{{ url_for('stats', pid=p.id) }}">Stats &amp; maps</a>.</p></section>
 {% else %}
 {% set cnt = {} %}{% for x in h.habits %}{% set _ = cnt.update({x.status: cnt.get(x.status, 0) + 1}) %}{% endfor %}
 <div class="hsum">
   {% for st, lab in (('worse', 'getting worse'), ('same', 'still there'), ('new', 'new'), ('better', 'getting better'), ('gone', 'gone')) if cnt.get(st) %}<span><b>{{ cnt[st] }}</b>{{ lab }}</span>{% endfor %}
-  {% if own %}<span>Your focus this week: <b style="font-size:14px">{{ own.focus }}</b></span>{% endif %}
+  {% if own %}<span>Your focus this week: <b class="fs14">{{ own.focus }}</b></span>{% endif %}
 </div>
 
 <section class="card" id="goals">
-  <div class="row between"><h2 style="margin:0">Goals</h2>
+  <div class="row between"><h2 class="m0">Goals</h2>
     <span class="small muted" tabindex="0" data-tip="A goal is one number and a target for the next games. Nexus checks it after every game: reached as soon as the number over the games since meets the target, missed when the games are over. The coach sees your goals and how they went, so it doesn't repeat advice that didn't work.">checked after every game</span></div>
   {% set open_g = goals|selectattr('state', 'equalto', 'open')|list %}
   {% set done_g = goals|rejectattr('state', 'equalto', 'open')|list %}
@@ -93,11 +55,11 @@
       <span class="small muted">{{ gg.label }} · {{ gg.verdict }}{% if gg.source %} · {{ gg.source }}{% endif %}</span>
       <div class="gnums"><span>Before <b>{{ gg.baseline_text }}</b></span><span>Now <b>{{ gg.now_text }}</b></span><span>Target <b>{{ gg.target_text }}</b></span></div>
       <div class="gbar"><i style="width:{{ (gg.progress * 100)|round|int }}%"></i></div>
-      {% if goal_edit and gg.state == 'open' %}<form method="post" action="{{ url_for('goal_drop', pid=p.id, gid=gg.id) }}" style="margin:0"><button class="btn sm ghost">Drop</button></form>{% endif %}
+      {% if goal_edit and gg.state == 'open' %}<form method="post" action="{{ url_for('goal_drop', pid=p.id, gid=gg.id) }}" class="m0"><button class="btn sm ghost">Drop</button></form>{% endif %}
     </div>
     {% endfor %}
   </div>
-  {% else %}<p class="muted small" style="margin:8px 0 0">No goals yet. The weekly focus sets one, "Make it a goal" on a habit below sets one, or set one here.</p>{% endif %}
+  {% else %}<p class="muted small m-t2">No goals yet. The weekly focus sets one, "Make it a goal" on a habit below sets one, or set one here.</p>{% endif %}
   {% if goal_edit %}
   <form method="post" action="{{ url_for('goal_add', pid=p.id) }}" class="gform">
     <label>Number<select name="metric">{% for k, label, f in metrics %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
@@ -125,30 +87,30 @@
       {% if x.coach|length > 3 %}<li class="src">and {{ x.coach|length - 3 }} more {{ 'time' if x.coach|length == 4 else 'times' }}</li>{% endif %}</ul>{% endif %}
     {% if x.status not in ('gone', 'fine') %}<p class="drill"><b>Try:</b> {{ x.drill }}</p>{% endif %}
     {% if (can_edit or goal_edit) and x.status not in ('gone', 'fine') %}<div class="hfoot"><span class="small muted">Work on it this week:</span>
-      <span class="row" style="gap:6px">{% if goal_edit and x.key in habit_goal %}<form method="post" action="{{ url_for('goal_add', pid=p.id) }}" style="margin:0"><input type="hidden" name="habit" value="{{ x.key }}"><button class="btn sm ghost" data-tip="Goal: back under the line ({{ pct(x.bad_at) }}) within {{ goal_games }} games">Make it a goal</button></form>{% endif %}
+      <span class="row gap2">{% if goal_edit and x.key in habit_goal %}<form method="post" action="{{ url_for('goal_add', pid=p.id) }}" class="m0"><input type="hidden" name="habit" value="{{ x.key }}"><button class="btn sm ghost" data-tip="Goal: back under the line ({{ pct(x.bad_at) }}) within {{ goal_games }} games">Make it a goal</button></form>{% endif %}
       {% if can_edit %}<button type="button" class="btn sm" data-focus="{{ x.title }}" data-why="{{ x.drill }}">Make it my focus</button>{% endif %}</span></div>{% endif %}
   </section>
 {% endfor %}
 </div>
 
 {% if replay %}
-<section class="card" id="replay" style="margin-top:16px">
-  <div class="row between"><h2 style="margin:0">From your replay files</h2><span class="small muted">{{ replay.games }} {{ 'game' if replay.games == 1 else 'games' }} with a replay file</span></div>
-  <p class="small muted" style="margin:4px 0 10px">Positions of all ten players through the whole round, not only at kills. Upload replay files on the coach page or from the Nexus app.</p>
+<section class="card mt4" id="replay">
+  <div class="row between"><h2 class="m0">From your replay files</h2><span class="small muted">{{ replay.games }} {{ 'game' if replay.games == 1 else 'games' }} with a replay file</span></div>
+  <p class="small muted mt1 mb3 mx0">Positions of all ten players through the whole round, not only at kills. Upload replay files on the coach page or from the Nexus app.</p>
   <div class="nums" style="grid-template-columns:repeat(2,auto) 1fr">
     <div tabindex="0" data-tip="When you died, no living teammate was within {{ trade_m }} m, and none got there in the next {{ trade_s }} s: nobody could have traded you."><span>Untradeable deaths</span><b class="{{ 'bad' if replay.untradeable_share is not none and replay.untradeable_share > 0.35 else 'ok' if replay.untradeable_share is not none }}">{{ pct(replay.untradeable_share) }}</b> <span>{{ replay.untradeable }} of {{ replay.deaths }}</span></div>
     <div tabindex="0" data-tip="Defense rounds where the enemy planted while you were alive: how often you got within {{ retake_m }} m of the spike, and after how many seconds."><span>Retakes: got to the spike</span><b>{{ replay.retake_arrived }}/{{ replay.retakes }}</b> <span>{% if replay.retake_s is not none %}after {{ replay.retake_s }} s on average{% else %}–{% endif %}</span></div>
   </div>
   {% set u = replay.util %}
   {% if u and u.fights %}
-  <div class="nums" style="grid-template-columns:repeat(3,auto) 1fr;margin-top:6px">
+  <div class="nums mt2" style="grid-template-columns:repeat(3,auto) 1fr">
     <div tabindex="0" data-tip="Your first fight of a round (your first kill or death): had you used an ability before it in that round? From the ability casts in the replay files."><span>Utility before the first fight</span><b class="{{ 'bad' if u.first_share < 0.4 else 'ok' }}">{{ pct(u.first_share) }}</b> <span>{{ u.util_first }} of {{ u.fights }}</span></div>
     <div tabindex="0" data-tip="Deaths in rounds where you hadn't used any ability before you died."><span>Died without using utility</span><b class="{{ 'bad' if u.dry_share is not none and u.dry_share > 0.45 else 'ok' if u.dry_share is not none }}">{{ pct(u.dry_share) }}</b> <span>{{ u.dry_deaths }} of {{ u.deaths }}</span></div>
     <div tabindex="0" data-tip="When your first ability of a round comes, median over the rounds you used one. Negative = during the buy phase."><span>First ability (median)</span><b style="font-size:20px">{% for s, v in u.first_cast.items() if v is not none %}{{ 'Att' if s == 'attack' else 'Def' }} {{ 'buy' if v < 0 else (v|round|int ~ ' s') }}{{ ' · ' if not loop.last }}{% endfor %}</b></div>
   </div>
-  {% elif replay.games %}<p class="small muted" style="margin:6px 0 0">Utility timing: none of these replays has ability casts (vrfkit couldn't read them, or the server has no vrfkit to read older replays again).</p>{% endif %}
+  {% elif replay.games %}<p class="small muted m-t2">Utility timing: none of these replays has ability casts (vrfkit couldn't read them, or the server has no vrfkit to read older replays again).</p>{% endif %}
   {% if replay.setups %}
-  <h3 style="margin:12px 0 4px;font-size:15px">Where you stand {{ setup_s }} s into the round</h3>
+  <h3 class="mt3 mb1 mx0 fs15">Where you stand {{ setup_s }} s into the round</h3>
   <table class="rtab"><thead><tr><th>Map</th><th>Side</th><th>Zone</th><th>Spot</th><th>Rounds</th><th>Won</th></tr></thead><tbody>
     {% for s in replay.setups %}<tr><td>{{ s.map }}</td><td>{{ s.side }}</td><td>{{ s.zone }}</td><td>{{ s.area }}</td><td>{{ s.rounds }}</td>
       <td class="{{ 'bad' if s.rounds >= 6 and s.wr <= 0.35 else '' }}" style="{{ 'color:var(--red)' if s.rounds >= 6 and s.wr <= 0.35 }}">{{ pct(s.wr) }}</td></tr>{% endfor %}
@@ -157,11 +119,11 @@
 {% endif %}
 
 {% set fine = h.habits|selectattr('status', 'in', ['fine'])|rejectattr('coach')|list %}
-{% if fine %}<section class="card" style="margin-top:16px"><h2>Fine right now</h2>
+{% if fine %}<section class="card mt4"><h2>Fine right now</h2>
   <div class="fine-list">{% for x in fine %}<span>{{ x.title }}: {{ pct(x.now) }}</span>{% endfor %}</div></section>{% endif %}
 
 {% if h.notes %}<section class="card"><h2>Other things the coach said</h2>
-  <p class="small muted" style="margin:-6px 0 8px">Tips that don't match a number Nexus can measure. The ones said most often first.</p>
+  <p class="small muted mt-n2 mb2 mx0">Tips that don't match a number Nexus can measure. The ones said most often first.</p>
   <ul class="cs">{% for n in h.notes %}<li>“{{ n.text }}”{% if n.times > 1 %} <span class="vd same">{{ n.times }}×</span>{% endif %}{% if n.fix %}<br><span class="small">{{ n.fix }}</span>{% endif %}<br>
     <span class="src"><a href="{{ n.url }}">{{ n.source }}</a>{% if fmt_date(n.date) %}, {{ fmt_date(n.date) }}{% endif %}</span></li>{% endfor %}</ul></section>{% endif %}
 <p class="small muted">A habit counts as gone when your recent games are back under the line. Tips from reports are matched by their words; the numbers before and after the report show whether it worked.</p>

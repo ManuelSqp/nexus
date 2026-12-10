@@ -4,8 +4,8 @@
 {% block content %}
 <div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('settings') }}">Settings</a></div><h1>Demo</h1>
   <div class="ctx">A made-up team with sample data, to show Nexus to a new team</div></div></div>
-<section class="card" style="max-width:820px">
-  <p class="small muted" style="margin-top:0">Five players tagged #DEMO with 30 days of random games, a team with roles and a map pool, three strats, two lineups, a scrim and some check-ins. Nothing in it is a real player.</p>
+<section class="card narrow">
+  <p class="small muted mt0">Five players tagged #DEMO with 30 days of random games, a team with roles and a map pool, three strats, two lineups, a scrim and some check-ins. Nothing in it is a real player.</p>
   {% if cur.tid %}<p>The demo team is there: <a href="{{ url_for('team', tid=cur.tid) }}">open it</a>.</p>
   <form method="post"><button class="btn danger" name="act" value="remove">Remove the demo</button></form>
   {% else %}<form method="post"><button class="btn primary" name="act" value="create">Make the demo team</button></form>{% endif %}

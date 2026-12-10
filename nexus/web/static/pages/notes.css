@@ -1,0 +1,5 @@
+/* notes.html: this page's own styles, after the skin */
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tg{font:inherit;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer}
+.tg:hover{color:var(--text);border-color:var(--line2)}
+.tags{max-height:22px;overflow:hidden;transition:max-height .15s}tr:hover .tags,tr:focus-within .tags{max-height:120px}

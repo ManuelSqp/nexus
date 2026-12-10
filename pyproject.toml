@@ -37,7 +37,7 @@ nexus = "nexus.cli:main"
 include = ["nexus*"]
 
 [tool.setuptools.package-data]
-nexus = ["web/templates/*.html", "web/static/*", "web/static/styles/*.css", "web/static/fonts/*", "web/static/styles/previews/*", "web/static/icons/*", "web/templates/*.js", "web/playbook_example.yaml", "replay.js", "stats/pros.yaml", "stats/comp_rules.yaml", "i18n/*.json"]
+nexus = ["web/templates/*.html", "web/static/*", "web/static/styles/*.css", "web/static/pages/*.css", "web/static/fonts/*", "web/static/styles/previews/*", "web/static/icons/*", "web/templates/*.js", "web/playbook_example.yaml", "replay.js", "stats/pros.yaml", "stats/comp_rules.yaml", "i18n/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

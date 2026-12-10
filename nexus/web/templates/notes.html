@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/notes.css') }}?v={{ app_version }}">{% endblock %}
 {% block title %}Notes {{ map }} · Nexus<script>
 document.addEventListener('click', e => {
   const b = e.target.closest('.tg'); if (!b) return;
@@ -16,12 +17,6 @@ document.addEventListener('click', e => {
 <p class="sub">Write what actually went wrong or right, the way you'd tell a teammate. Notes for this match are given to the coach,
 and your notes from other matches show it what kind of feedback you want. Leave rounds you have nothing to say about empty.
 The tags add a word or two; the greyed text is what the coach said last time, so you can correct it in your own words.</p>
-<style>
-.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
-.tg{font:inherit;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer}
-.tg:hover{color:var(--text);border-color:var(--line2)}
-.tags{max-height:22px;overflow:hidden;transition:max-height .15s}tr:hover .tags,tr:focus-within .tags{max-height:120px}
-</style>
 <form method="post">
 <section class="card">
   <div class="tablewrap"><table>

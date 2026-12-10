@@ -2,34 +2,7 @@
 {% block title %}{{ s.name }} · scouting · Nexus{% endblock %}
 {% macro ai(agent, size=22) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="{{ agent }}" title="{{ agent }}" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% block head %}
-<style>
-.prep-f{margin:8px 0 0}.prep-b{margin:6px 0 0;border-left:3px solid var(--amber);padding-left:7px}
-/* 4.78: how they play their rounds */
-.rplay{margin-top:8px}.rplay summary{cursor:pointer}
-.rp{width:100%;border-collapse:collapse;margin-top:6px;font-size:12.5px}
-.rp td,.rp th{padding:3px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
-.rp th{font-weight:600;color:var(--muted)}.rp .rp-side{color:var(--text);padding-top:8px;border-top:0}
-.ai{border-radius:50%;vertical-align:middle;background:var(--ink);object-fit:cover;flex:none}
-.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-@media(max-width:900px){.sgrid{grid-template-columns:1fr}}
-.howto{margin:0;padding-left:18px}.howto li{margin:5px 0}
-.vrow{display:grid;grid-template-columns:110px 1fr 70px 70px 90px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
-@media(max-width:600px){.vrow{grid-template-columns:90px 1fr 60px 60px}.vrow .sd{display:none}}
-.vrow:last-child{border-bottom:0}
-.bar{position:relative;height:8px;background:var(--panel2);border-radius:99px}
-.bar i{position:absolute;top:0;bottom:0;border-radius:99px}
-.call{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:5px}
-.call.pick{background:var(--win-soft);color:var(--win)}.call.ban{background:var(--red-soft);color:var(--red)}
-.pl{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
-.pl:last-child{border-bottom:0}.pl.h{color:var(--muted);font-size:11px;}
-@media(max-width:600px){.pl{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}.pl .x{display:none}}
-.mapcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
-.mapcard.wk{border-color:var(--amber)}
-.rtypes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.rt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
-.rt-n{font-size:12.5px;color:var(--muted)}.rt b{font-size:22px;font-variant-numeric:tabular-nums;font-family:var(--font-num)}
-.mu{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/premier_team.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 {% include "_premier_nav.html" %}
@@ -40,41 +13,41 @@
   <form method="post" action="{{ url_for('team_scout', tid=t.id) }}"><input type="hidden" name="id" value="{{ s.id }}"><button class="btn sm ghost">Scout again</button></form>
 </div>
 
-{% if s.roster_changes %}<section class="card" id="roster" style="margin-bottom:14px">{# 5.61 #}
-  <h2 style="margin-top:0">Roster changes</h2>
-  <ul class="small" style="margin:0">{% for c in s.roster_changes %}<li><b translate="no">{{ c.name }}</b> {{ 'joined' if c.kind == 'joined' else 'left' }} <span class="muted">{{ c.at }}</span></li>{% endfor %}</ul>
-  <p class="small muted" style="margin:6px 0 0">Seen when they're scouted again: a player in their newest match who never played for them, or one of theirs in none of their newest 3 matches.</p>
+{% if s.roster_changes %}<section class="card mb4" id="roster">{# 5.61 #}
+  <h2 class="mt0">Roster changes</h2>
+  <ul class="small m0">{% for c in s.roster_changes %}<li><b translate="no">{{ c.name }}</b> {{ 'joined' if c.kind == 'joined' else 'left' }} <span class="muted">{{ c.at }}</span></li>{% endfor %}</ul>
+  <p class="small muted m-t2">Seen when they're scouted again: a player in their newest match who never played for them, or one of theirs in none of their newest 3 matches.</p>
 </section>{% endif %}
-{% if s.states %}<section class="card" id="states" style="margin-bottom:14px">{# 5.65 #}
-  <h2 style="margin-top:0">Ahead, even, behind</h2>
-  <table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Going into the round</th><th>Rounds</th><th>Won</th><th>Planted (attack)</th><th>Eco or force</th></tr>
-  {% for x in s.states %}<tr><td><b>{{ {'ahead': 'Ahead by 2+', 'even': 'Close', 'behind': 'Behind by 2+'}[x.state] }}</b></td><td style="text-align:center">{{ x.rounds }}</td>
-    <td style="text-align:center">{{ x.won_pct }}%</td><td style="text-align:center">{{ x.plant_pct if x.plant_pct is not none else '–' }}{{ '%' if x.plant_pct is not none }}</td><td style="text-align:center">{{ x.eco_pct }}%</td></tr>{% endfor %}</table>
-  <p class="small muted" style="margin:6px 0 0">From their scouted matches. A team that saves a lot behind or stops planting ahead plays differently with the score: plan for it.</p>
+{% if s.states %}<section class="card mb4" id="states">{# 5.65 #}
+  <h2 class="mt0">Ahead, even, behind</h2>
+  <table class="small w-full"><tr class="muted"><th class="ta-l">Going into the round</th><th>Rounds</th><th>Won</th><th>Planted (attack)</th><th>Eco or force</th></tr>
+  {% for x in s.states %}<tr><td><b>{{ {'ahead': 'Ahead by 2+', 'even': 'Close', 'behind': 'Behind by 2+'}[x.state] }}</b></td><td class="ta-c">{{ x.rounds }}</td>
+    <td class="ta-c">{{ x.won_pct }}%</td><td class="ta-c">{{ x.plant_pct if x.plant_pct is not none else '–' }}{{ '%' if x.plant_pct is not none }}</td><td class="ta-c">{{ x.eco_pct }}%</td></tr>{% endfor %}</table>
+  <p class="small muted m-t2">From their scouted matches. A team that saves a lot behind or stops planting ahead plays differently with the score: plan for it.</p>
 </section>{% endif %}
-{% if h2h %}<section class="card" id="h2h" style="margin-bottom:14px">{# 5.55: you played them before #}
-  <h2 style="margin-top:0">You played them before</h2>
-  {% set w = h2h|selectattr('won')|list|length %}<p class="small" style="margin:0 0 6px"><b>{{ w }}–{{ h2h|length - w }}</b> <span class="muted">against them</span></p>
-  {% for x in opp_diff %}<p class="small" style="margin:0 0 4px">↔ {{ x }}</p>{% endfor %}{# 5.74 #}
-  <ul class="small" style="margin:0">{% for x in h2h %}<li><a href="{{ url_for('team_review_page', tid=t.id, match_id=x.match_id) }}"><b class="{{ 'good' if x.won else 'bad' }}">{{ 'Won' if x.won else 'Lost' }} {{ x.score }}</b></a> <span translate="no">{{ x.map }}</span> <span class="muted">{{ x.day }}</span>
+{% if h2h %}<section class="card mb4" id="h2h">{# 5.55: you played them before #}
+  <h2 class="mt0">You played them before</h2>
+  {% set w = h2h|selectattr('won')|list|length %}<p class="small m-b2"><b>{{ w }}–{{ h2h|length - w }}</b> <span class="muted">against them</span></p>
+  {% for x in opp_diff %}<p class="small m-b1">↔ {{ x }}</p>{% endfor %}{# 5.74 #}
+  <ul class="small m0">{% for x in h2h %}<li><a href="{{ url_for('team_review_page', tid=t.id, match_id=x.match_id) }}"><b class="{{ 'good' if x.won else 'bad' }}">{{ 'Won' if x.won else 'Lost' }} {{ x.score }}</b></a> <span translate="no">{{ x.map }}</span> <span class="muted">{{ x.day }}</span>
     {# 5.73: the map you played against what the veto says now #}{% set ranked = v.rows|map(attribute='map')|list %}
     {% if x.map == v.pick %}<span class="small muted">· the veto's pick</span>{% elif x.map in (v.bans or []) %}<span class="small {{ 'muted' if x.won else 'bad' }}">· a map the veto says to ban</span>{% elif x.map in ranked %}<span class="small muted">· #{{ ranked.index(x.map) + 1 }} of {{ ranked|length }} in the veto</span>{% endif %}</li>{% endfor %}</ul>
 </section>{% endif %}
 <div class="sgrid">
   <section class="card">
     <h2>How to play them</h2>
-    {% if not s.matches %}<p class="muted" style="margin:0">No Premier matches of this team found yet.</p>{% endif %}
-    {% if wm and mlines.get(wm) %}<p class="small" style="margin:0 0 6px"><b>On {{ wm }}</b> (this week)</p><ul class="howto">{% for l in mlines[wm] %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
-    {% if lines %}{% if wm and mlines.get(wm) %}<p class="small" style="margin:12px 0 6px"><b>In general</b></p>{% endif %}<ul class="howto">{% for l in lines %}<li>{{ l }}</li>{% endfor %}</ul>
-    {% elif s.matches and not (wm and mlines.get(wm)) %}<p class="muted small" style="margin:0">Nothing stands out yet. See the maps below.</p>{% endif %}
-    {% if s.pistols.played %}<p class="small muted" style="margin:10px 0 0">Pistol rounds: won {{ s.pistols.won }} of {{ s.pistols.played }}.</p>{% endif %}
+    {% if not s.matches %}<p class="muted m0">No Premier matches of this team found yet.</p>{% endif %}
+    {% if wm and mlines.get(wm) %}<p class="small m-b2"><b>On {{ wm }}</b> (this week)</p><ul class="howto">{% for l in mlines[wm] %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+    {% if lines %}{% if wm and mlines.get(wm) %}<p class="small mt3 mb2 mx0"><b>In general</b></p>{% endif %}<ul class="howto">{% for l in lines %}<li>{{ l }}</li>{% endfor %}</ul>
+    {% elif s.matches and not (wm and mlines.get(wm)) %}<p class="muted small m0">Nothing stands out yet. See the maps below.</p>{% endif %}
+    {% if s.pistols.played %}<p class="small muted m-t3">Pistol rounds: won {{ s.pistols.won }} of {{ s.pistols.played }}.</p>{% endif %}
     {% set r = replays %}{% include "_replays_of.html" %}
   </section>
   <section class="card">
     <h2>Map veto <span class="muted" style="text-transform:none;letter-spacing:0">(playoffs)</span></h2>
-    <p class="small muted" style="margin:-4px 0 8px">Your win rate on each map against theirs (small samples pulled toward 50%). Ban from the bottom, pick from the top.
+    <p class="small muted mt-n1 mb2 mx0">Your win rate on each map against theirs (small samples pulled toward 50%). Ban from the bottom, pick from the top.
       {% if v.pick %}Suggestion: <b>ban {{ v.bans|join(', then ') }}</b>, <b>pick {{ v.pick }}</b>.{% endif %}</p>
-    <div class="vrow" style="font-size:12.5px;color:var(--muted)"><span>Map</span><span>Edge (you vs them)</span><span>You</span><span>Them</span><span class="sd">Start on</span></div>
+    <div class="vrow c-muted" style="font-size:12.5px"><span>Map</span><span>Edge (you vs them)</span><span>You</span><span>Them</span><span class="sd">Start on</span></div>
     {% for r in v.rows %}
     <div class="vrow">
       <span><b>{{ r.map }}</b> {% if r.call %}<span class="call {{ r.call }}">{{ r.call }}</span>{% endif %}</span>
@@ -84,20 +57,20 @@
       <span class="sd small">{{ r.side or '–' }}</span>
     </div>
     {% endfor %}
-    <p class="small muted" style="margin:8px 0 0">"You" counts matches with 3+ of your starters together. "Start on": the side where you're relatively stronger against them (round win rates).</p>
+    <p class="small muted m-t2">"You" counts matches with 3+ of your starters together. "Start on": the side where you're relatively stronger against them (round win rates).</p>
     {# 5.63: the team votes, the owner sets it #}
-    <div id="veto" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
-      {% if votes.lock %}<p style="margin:0 0 6px"><b>Set:</b> {% if votes.lock.bans %}ban <b translate="no">{{ votes.lock.bans|join(', then ') }}</b>{% endif %}{% if votes.lock.pick %}{{ ', ' if votes.lock.bans }}pick <b translate="no">{{ votes.lock.pick }}</b>{% endif %} <span class="muted small">({{ votes.lock.by }}, {{ votes.lock.at }})</span></p>{% endif %}
-      <p class="small" style="margin:0 0 6px"><b>The team's votes</b> <span class="muted">({{ votes.n }})</span>:
+    <div id="veto" class="mt3 bt" style="padding-top:10px">
+      {% if votes.lock %}<p class="m-b2"><b>Set:</b> {% if votes.lock.bans %}ban <b translate="no">{{ votes.lock.bans|join(', then ') }}</b>{% endif %}{% if votes.lock.pick %}{{ ', ' if votes.lock.bans }}pick <b translate="no">{{ votes.lock.pick }}</b>{% endif %} <span class="muted small">({{ votes.lock.by }}, {{ votes.lock.at }})</span></p>{% endif %}
+      <p class="small m-b2"><b>The team's votes</b> <span class="muted">({{ votes.n }})</span>:
         {% if votes.bans %}ban {% for m, who in votes.bans %}<span translate="no">{{ m }}</span> {{ who|length }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
         {% if votes.picks %} · pick {% for m, who in votes.picks %}<span translate="no">{{ m }}</span> {{ who|length }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
         {% if not votes.n %}<span class="muted">nobody yet</span>{% endif %}</p>
-      <form method="post" action="{{ url_for('team_veto_vote', tid=t.id, team_id=s.id) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+      <form method="post" action="{{ url_for('team_veto_vote', tid=t.id, team_id=s.id) }}" class="row gap2 flex-wrap ai-center">
         <span class="small">Your vote: ban</span>
         {% for m in pool_maps %}<label class="small"><input type="checkbox" name="ban" value="{{ m }}" {{ 'checked' if m in (votes.mine.bans or []) }}> <span translate="no">{{ m }}</span></label>{% endfor %}
         <label class="small">pick <select name="pick" aria-label="Pick"><option value="">–</option>{% for m in pool_maps %}<option {{ 'selected' if votes.mine.pick == m }}>{{ m }}</option>{% endfor %}</select></label>
         <button class="btn sm">Vote</button></form>
-      {% if g.team_owner %}<form method="post" action="{{ url_for('team_veto_vote', tid=t.id, team_id=s.id) }}" class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+      {% if g.team_owner %}<form method="post" action="{{ url_for('team_veto_vote', tid=t.id, team_id=s.id) }}" class="row gap2 flex-wrap ai-center mt2">
         <input type="hidden" name="act" value="lock"><span class="small">Set it: ban</span>
         <select name="lock_ban" aria-label="First ban"><option value="">–</option>{% for m in pool_maps %}<option {{ 'selected' if votes.lock and votes.lock.bans[:1] == [m] }}>{{ m }}</option>{% endfor %}</select>
         <select name="lock_ban" aria-label="Second ban"><option value="">–</option>{% for m in pool_maps %}<option {{ 'selected' if votes.lock and votes.lock.bans[1:2] == [m] }}>{{ m }}</option>{% endfor %}</select>
@@ -107,7 +80,7 @@
   </section>
 </div>
 
-<section class="card" style="margin-top:14px">
+<section class="card mt4">
   <h2>Players</h2>
   <div class="pl h"><span>Player</span><span>Agents</span><span>First duels</span><span class="x">K/D</span><span class="x">ACS</span></div>
   {% for p in s.players %}
@@ -121,15 +94,15 @@
 </section>
 
 {% set ec = s.economy or {} %}
-<section class="card" style="margin-top:14px">
+<section class="card mt4">
   <h2>Round types</h2>
-  {% if not ec.rounds %}<p class="muted small" style="margin:0">Scouted before 3.7, or the matches have no round data: press <b>Scout again</b> (matches already read are cached, so it's quick).</p>
+  {% if not ec.rounds %}<p class="muted small m0">Scouted before 3.7, or the matches have no round data: press <b>Scout again</b> (matches already read are cached, so it's quick).</p>
   {% else %}
-  <p class="small muted" style="margin:-4px 0 10px">Their buys from {{ ec.rounds }} rounds: eco under 2,000 credits average, force 2,000–3,900, full buy above.</p>
+  <p class="small muted mt-n1 mb3 mx0">Their buys from {{ ec.rounds }} rounds: eco under 2,000 credits average, force 2,000–3,900, full buy above.</p>
   <div class="rtypes">
     {% for x in ec.kinds %}<div class="rt"><span class="rt-n">{{ x.text }}</span><b>{{ (x.wr * 100)|round|int if x.wr is not none else '–' }}{{ '%' if x.wr is not none }}</b><span class="muted small">{{ x.won }} of {{ x.rounds }} won · {{ (x.share * 100)|round|int }}% of rounds</span></div>{% endfor %}
   </div>
-  <div class="rtypes" style="margin-top:10px">
+  <div class="rtypes mt3">
     {% set al = ec.after_pistol_loss %}
     <div class="rt"><span class="rt-n">After a lost pistol</span>{% if al.rounds %}<b>{{ (al.force_share * 100)|round|int }}% buy</b><span class="muted small">{{ al.force }} force, {{ al.full }} full, {{ al.eco }} save · {{ al.won }} of {{ al.rounds }} won</span>{% else %}<b>–</b>{% endif %}</div>
     <div class="rt"><span class="rt-n">Round after a won pistol</span><b>{{ (ec.bonus.wr * 100)|round|int if ec.bonus.wr is not none else '–' }}{{ '%' if ec.bonus.wr is not none }}</b><span class="muted small">{{ ec.bonus.won }} of {{ ec.bonus.rounds }} won</span></div>
@@ -140,18 +113,18 @@
   {% endif %}
 </section>
 
-<section class="card" style="margin-top:14px">
+<section class="card mt4">
   <h2>Maps</h2>
   {% for m, x in s.maps.items() %}
   <div class="mapcard {{ 'wk' if m == wm }}">
     <div class="row between"><b>{{ m }}{% if m == wm %} <span class="muted small">this week</span>{% endif %}</b><span>{{ x.wins }}–{{ x.games - x.wins }} · rounds {{ x.rounds_won }}/{{ x.rounds }}</span></div>
-    {% if x.comps %}<div style="margin:6px 0">{% for c in x.comps %}<span style="margin-right:14px">{% for a in c.agents %}{{ ai(a, 22) }}{% endfor %} <span class="muted small">{{ c.games }}×</span></span>{% endfor %}</div>{% endif %}
+    {% if x.comps %}<div class="mt2 mb2 mx0">{% for c in x.comps %}<span style="margin-right:14px">{% for a in c.agents %}{{ ai(a, 22) }}{% endfor %} <span class="muted small">{{ c.games }}×</span></span>{% endfor %}</div>{% endif %}
     <div class="small muted">
       {% if x.attack.sites_hit %}Attack: {% for site, y in x.attack.sites_hit.items() %}{{ site }} {{ y.plants }}× ({{ y.rounds_won }} won){{ ', ' if not loop.last }}{% endfor %}{% endif %}
       {% if x.attack.plant_median_s %} · plant ~{{ x.attack.plant_median_s }}s{% endif %}{% if x.attack.first_fight_median_s %} · first fight ~{{ x.attack.first_fight_median_s }}s{% endif %}
       {% if x.defense.enemy_plants %}<br>Defense: {% for site, y in x.defense.enemy_plants.items() %}retakes on {{ site }} {{ y.retakes_won }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
     </div>
-    {% if mlines.get(m) %}<ul class="howto small" style="margin-top:6px">{% for l in mlines[m] %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+    {% if mlines.get(m) %}<ul class="howto small mt2">{% for l in mlines[m] %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
     {% set pl = (s.play or {}).get(m) %}{# 4.78: how they play their rounds, per buy #}
     {% for b in boards.get(m, []) %}{# 4.84: your boards against them #}
     <div class="small prep-b"><a href="{{ url_for('strat_edit', tid=t.id, sid=b.id) }}">{{ b.name }}</a> <span class="muted">{{ b.side }}</span> ·
@@ -176,27 +149,27 @@
         <tr><td>Early picks</td>{% for b, _ in buys %}{% set d = pl.defense.get(b) %}<td>{% if d %}{{ d.early }}/{{ d.rounds }}{% if d.early_area %} <span class="muted">{{ d.early_area }}</span>{% endif %}{% else %}–{% endif %}</td>{% endfor %}</tr>
       </table>
     </details>
-    {% elif s.matches and s.play is not defined %}<p class="muted small" style="margin:6px 0 0">Press <b>Scout again</b> to see how they play their rounds (sites per buy, setups, early picks).</p>{% endif %}
-    {% set cx = counters.get(m) %}{% if cx and cx.style != 'balanced' %}<p class="small" style="margin:6px 0 0">Counter: <b>{{ style_names[cx.style] }}</b> <span class="muted">({{ cx.reasons[0] }})</span>
+    {% elif s.matches and s.play is not defined %}<p class="muted small m-t2">Press <b>Scout again</b> to see how they play their rounds (sites per buy, setups, early picks).</p>{% endif %}
+    {% set cx = counters.get(m) %}{% if cx and cx.style != 'balanced' %}<p class="small m-t2">Counter: <b>{{ style_names[cx.style] }}</b> <span class="muted">({{ cx.reasons[0] }})</span>
       · <a href="{{ url_for('team', tid=t.id, map=m, vs=team_id) }}#compmaker">comps against them</a></p>{% endif %}
   </div>
   {% else %}<p class="muted">No maps yet.</p>{% endfor %}
 </section>
 {# 5.68: shared notes about this opponent, with replies (stats/oppnotes.py) #}
-<section class="card" id="opp-notes" style="margin-top:14px">
-  <h2 style="margin-top:0">Our notes on them</h2>
-  <form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}" class="row" style="gap:6px">
-    <input type="hidden" name="act" value="add"><input type="text" name="text" maxlength="1000" required placeholder="What did you notice? (their IGL rotates late on Bind…)" style="flex:1" aria-label="Note">
+<section class="card mt4" id="opp-notes">
+  <h2 class="mt0">Our notes on them</h2>
+  <form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}" class="row gap2">
+    <input type="hidden" name="act" value="add"><input type="text" name="text" maxlength="1000" required placeholder="What did you notice? (their IGL rotates late on Bind…)" class="grow" aria-label="Note">
     <button class="btn sm primary">Add</button></form>
   {% for n in onotes %}
-  <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px">
+  <div class="bt mt2" style="padding-top:6px">
     <div class="small"><b translate="no">{{ n.by }}</b> <span class="muted">{{ n.at|epoch }}</span></div>
-    <div style="white-space:pre-wrap">{{ n.text }}</div>
-    {% for r in n.replies %}<div style="margin:4px 0 0 18px;padding-left:8px;border-left:2px solid var(--line)"><span class="small"><b translate="no">{{ r.by }}</b> <span class="muted">{{ r.at|epoch }}</span></span>
-      <div class="small" style="white-space:pre-wrap">{{ r.text }}</div>
+    <div class="pre-wrap">{{ n.text }}</div>
+    {% for r in n.replies %}<div class="pl2" style="margin:4px 0 0 18px;border-left:2px solid var(--line)"><span class="small"><b translate="no">{{ r.by }}</b> <span class="muted">{{ r.at|epoch }}</span></span>
+      <div class="small pre-wrap">{{ r.text }}</div>
       {% if r.uid == g.user.id or g.team_owner %}<form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm ghost">Remove</button></form>{% endif %}</div>{% endfor %}
-    <form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}" class="row" style="gap:6px;margin:4px 0 0 18px">
-      <input type="hidden" name="act" value="add"><input type="hidden" name="parent" value="{{ n.id }}"><input type="text" name="text" maxlength="1000" required placeholder="Reply" style="flex:1" aria-label="Reply">
+    <form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}" class="row gap2" style="margin:4px 0 0 18px">
+      <input type="hidden" name="act" value="add"><input type="hidden" name="parent" value="{{ n.id }}"><input type="text" name="text" maxlength="1000" required placeholder="Reply" class="grow" aria-label="Reply">
       <button class="btn sm">Reply</button></form>
     {% if n.uid == g.user.id or g.team_owner %}<form method="post" action="{{ url_for('team_opp_notes', tid=t.id, team_id=team_id) }}"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ n.id }}"><button class="btn sm ghost">Remove the note</button></form>{% endif %}
   </div>

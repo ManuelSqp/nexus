@@ -4,9 +4,9 @@
 {% block content %}
 {% include "_team_head.html" %}
 <section class="card" id="team-history">
-  <p class="small muted" style="margin-top:0;max-width:80ch">Every change to the strat book, the playbook, the roster and roles, and the team's
+  <p class="small muted mt0 measure">Every change to the strat book, the playbook, the roster and roles, and the team's
     settings, newest first. The same change by the same person within a few minutes counts as one line (e.g. a strat saved while you draw).</p>
-  <nav class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 12px" aria-label="Show">
+  <nav class="row gap2 flex-wrap m-b3" aria-label="Show">
     <a class="btn sm {{ 'primary' if not kind else 'ghost' }}" href="{{ url_for('team_history', tid=t.id) }}">Everything</a>
     {% for k, label in kinds.items() %}<a class="btn sm {{ 'primary' if kind == k else 'ghost' }}" href="{{ url_for('team_history', tid=t.id, kind=k) }}">{{ label }}</a>{% endfor %}
   </nav>

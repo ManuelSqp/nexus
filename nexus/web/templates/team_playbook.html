@@ -3,31 +3,31 @@
 {% block title %}Team playbook · {{ t.name }} · Nexus{% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
-<div class="grid2" style="align-items:start">
+<div class="grid2 ai-start">
   <form method="post" class="card" id="pb-form">
     <input type="hidden" name="what" value="save">
-    <div class="row between"><h2 style="margin:0">The team's playbook</h2>
+    <div class="row between"><h2 class="m0">The team's playbook</h2>
       {% if g.team_owner %}<button type="button" class="btn sm ghost" id="pb-example">Insert example</button>{% endif %}</div>
     <p class="small muted">The coach judges every round of every player in {{ t.name }} against it: your defaults, executes,
       setups and economy rules. A player's own playbook (Player &amp; playbook) is added on top of it.</p>
     <textarea name="playbook" id="playbook" rows="22" {{ 'readonly' if not g.team_owner }}
       placeholder="{{ 'Your team\'s defaults, executes, setups and economy rules (YAML).' if g.team_owner else 'No team playbook yet.' }}">{{ text }}</textarea>
     <div class="hint">Only the section for the map being coached is sent to the model, plus everything outside <code>maps</code>.</div>
-    {% if g.team_owner %}<div class="row between" style="margin-top:10px">
+    {% if g.team_owner %}<div class="row between mt3">
       <span class="hint">Empty and saved: no team playbook, each player's own counts again.</span>
       <button class="btn primary">Save</button></div>
-    {% else %}<p class="small muted" style="margin:10px 0 0">The team's owner and managers change it.</p>{% endif %}
+    {% else %}<p class="small muted m-t3">The team's owner and managers change it.</p>{% endif %}
   </form>
   <section class="card" id="players">
-    <h2 style="margin-top:0">Players</h2>
+    <h2 class="mt0">Players</h2>
     {% for p in players %}
-    <div class="row between" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
+    <div class="row between gap2 py2 flex-wrap" style="border-bottom:1px solid var(--line)">
       <div><b>{{ p.name }}</b><span class="muted">#{{ p.tag }}</span>
         <div class="small muted">{% if p.other_team %}Uses {{ p.other_team }}'s playbook (an older team of his).
           {% elif p.own == 'none' %}No playbook of his own: the team's.
           {% elif p.own == 'same' %}His own is a copy of the team's: the team's.
           {% else %}The team's, with his own on top.{% endif %}</div></div>
-      <div class="row" style="gap:6px">
+      <div class="row gap2">
         {% if g.team_owner and p.own == 'own' %}<form method="post" data-confirm="Replace the team playbook with {{ p.name }}'s own?">
           <input type="hidden" name="what" value="from"><input type="hidden" name="pid" value="{{ p.pid }}">
           <button class="btn sm ghost">Use his as the team's</button></form>{% endif %}
@@ -37,20 +37,20 @@
         {% if p.mine %}<a class="btn sm ghost" href="{{ url_for('profile_edit', pid=p.pid) }}">His own</a>{% endif %}
       </div>
     </div>
-    {% else %}<p class="muted" style="margin:0">No players in the team yet.</p>{% endfor %}
-    <p class="small muted" style="margin:10px 0 0">Teammates with their own account who linked themselves to a player here get the team's playbook for their own player with that Riot ID too.</p>
+    {% else %}<p class="muted m0">No players in the team yet.</p>{% endfor %}
+    <p class="small muted m-t3">Teammates with their own account who linked themselves to a player here get the team's playbook for their own player with that Riot ID too.</p>
   </section>
 </div>
 <section class="card" id="versions">{# 5.51: the playbook as it was before each save #}
-  <h2 style="margin-top:0">Earlier versions</h2>
+  <h2 class="mt0">Earlier versions</h2>
   {% if versions %}
-  {% for v in versions %}<details style="border-bottom:1px solid var(--line);padding:6px 0">
-    <summary class="row between" style="gap:8px;cursor:pointer"><span>{{ v.at|localtime }} {% if v.by %}<span class="muted small">· <span>before</span> <span translate="no">{{ v.by }}</span><span>'s save</span></span>{% endif %}</span>
+  {% for v in versions %}<details class="py2" style="border-bottom:1px solid var(--line)">
+    <summary class="row between gap2" style="cursor:pointer"><span>{{ v.at|localtime }} {% if v.by %}<span class="muted small">· <span>before</span> <span translate="no">{{ v.by }}</span><span>'s save</span></span>{% endif %}</span>
       {% if g.team_owner %}<form method="post" action="{{ url_for('team_playbook_restore', tid=t.id, vid=v.id) }}" data-confirm="Restore this version? The playbook as it is now is kept here too.">
         <button class="btn sm ghost">Restore</button></form>{% endif %}</summary>
-    <pre class="small" style="max-height:320px;overflow:auto;white-space:pre-wrap" translate="no">{{ v.text }}</pre>
+    <pre class="small pre-wrap" style="max-height:320px;overflow:auto" translate="no">{{ v.text }}</pre>
   </details>{% endfor %}
-  {% else %}<p class="muted small" style="margin:0">None yet: every save keeps the playbook as it was before it (the last {{ keep }}).</p>{% endif %}
+  {% else %}<p class="muted small m0">None yet: every save keeps the playbook as it was before it (the last {{ keep }}).</p>{% endif %}
 </section>
 <textarea id="example" hidden>{{ example }}</textarea>
 <script>

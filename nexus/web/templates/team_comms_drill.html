@@ -3,33 +3,33 @@
 {% block title %}Comms drill · {{ t.name }} · Nexus{% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
-<section class="card" style="max-width:820px">
-  <div class="row between"><h2 style="margin-top:0">Comms drill</h2><a class="small" href="{{ url_for('team_comms', tid=t.id) }}">Comms review</a></div>
-  <p class="small muted" style="margin-top:-4px">Pick a round, watch it and call it out loud the way you would in game. Your browser writes down what you say (or type it), and Nexus checks your calls against where the enemies really were at each kill.</p>
-  <form method="get" class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+<section class="card narrow">
+  <div class="row between"><h2 class="mt0">Comms drill</h2><a class="small" href="{{ url_for('team_comms', tid=t.id) }}">Comms review</a></div>
+  <p class="small muted mt-n1">Pick a round, watch it and call it out loud the way you would in game. Your browser writes down what you say (or type it), and Nexus checks your calls against where the enemies really were at each kill.</p>
+  <form method="get" class="row gap2 flex-wrap ai-center">
     <select name="match" aria-label="Match">{% for r in recent %}<option value="{{ r.match_id }}" {{ 'selected' if r.match_id == mid }}>{{ r.day }} {{ r.time }} · {{ r.map }} · {{ r.score }} · {{ r.who|join(', ') }}</option>{% endfor %}</select>
     <button class="btn sm">Show the rounds</button></form>
   {% if not recent %}<p class="muted small">No matches yet: import stats first.</p>{% endif %}
   {% if rounds %}
-  <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:10px" id="cd-rounds">{% for r in rounds %}
+  <div class="row gap1 flex-wrap mt3" id="cd-rounds">{% for r in rounds %}
     <a class="btn sm {{ 'primary' if rnd and rnd.n == r.n else 'ghost' }}" href="{{ url_for('team_comms_drill', tid=t.id, match=mid, round=r.n) }}#drill" title="{{ r.kills }} kills">R{{ r.n }}{{ ' ✓' if r.won }}</a>{% endfor %}</div>
   {% endif %}
 </section>
 {% if rnd %}
-<section class="card" id="drill" style="max-width:820px;margin-top:12px">
-  <h3 style="margin-top:0">{{ map }} · round {{ rnd.n }} <span class="muted small">{{ rnd.side }} · {{ 'won' if rnd.won else 'lost' }}</span></h3>
+<section class="card narrow mt3" id="drill">
+  <h3 class="mt0">{{ map }} · round {{ rnd.n }} <span class="muted small">{{ rnd.side }} · {{ 'won' if rnd.won else 'lost' }}</span></h3>
   {% if watch %}<p class="small"><a href="{{ watch }}" target="_blank" rel="noopener">Watch the round in 3D</a> and call it while it plays.</p>{% endif %}
-  <ol class="small" style="margin:0 0 10px;padding-left:20px">{% for k in kills %}<li><span class="muted">{{ k.t }}s</span> <b translate="no">{{ k.killer }}</b> {{ '▸' if k.ours else '◂' }} <span translate="no">{{ k.victim }}</span> <span class="muted">{{ k.weapon }}</span></li>{% endfor %}</ol>
+  <ol class="small m-b3 pl5">{% for k in kills %}<li><span class="muted">{{ k.t }}s</span> <b translate="no">{{ k.killer }}</b> {{ '▸' if k.ours else '◂' }} <span translate="no">{{ k.victim }}</span> <span class="muted">{{ k.weapon }}</span></li>{% endfor %}</ol>
   <form method="post" action="{{ url_for('team_comms_drill', tid=t.id, match=mid, round=rnd.n) }}#drill">
-    <textarea name="text" id="cd-text" rows="4" style="width:100%" placeholder="one b main, two a heaven, Jett dashed short…">{{ text }}</textarea>
-    <div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm" id="cd-mic" hidden>🎙 Call it</button><button class="btn sm primary">Check my calls</button>
+    <textarea name="text" id="cd-text" rows="4" class="w-full" placeholder="one b main, two a heaven, Jett dashed short…">{{ text }}</textarea>
+    <div class="row gap2 mt2"><button type="button" class="btn sm" id="cd-mic" hidden>🎙 Call it</button><button class="btn sm primary">Check my calls</button>
       <span class="small muted" id="cd-st" aria-live="polite"></span></div>
   </form>
   {% if res %}
-  <div style="margin-top:12px"><b>{{ res.score }}%</b> of the spots called
-    <p class="small" style="margin:6px 0 0">Called: {% for s in res.called %}<span class="pill">{{ s.label }}</span> {% else %}<span class="muted">none</span>{% endfor %}</p>
-    <p class="small" style="margin:4px 0 0">Missed: {% for s in res.missed %}<span class="pill" title="first at {{ s.t }}s">{{ s.label }}</span> {% else %}<span class="muted">none</span>{% endfor %}</p>
-    {% if res.extra %}<p class="small muted" style="margin:4px 0 0">Called where nobody was seen: {{ res.extra|join(', ') }}</p>{% endif %}
+  <div class="mt3"><b>{{ res.score }}%</b> of the spots called
+    <p class="small m-t2">Called: {% for s in res.called %}<span class="pill">{{ s.label }}</span> {% else %}<span class="muted">none</span>{% endfor %}</p>
+    <p class="small m-t1">Missed: {% for s in res.missed %}<span class="pill" title="first at {{ s.t }}s">{{ s.label }}</span> {% else %}<span class="muted">none</span>{% endfor %}</p>
+    {% if res.extra %}<p class="small muted m-t1">Called where nobody was seen: {{ res.extra|join(', ') }}</p>{% endif %}
   </div>
   {% endif %}
 </section>

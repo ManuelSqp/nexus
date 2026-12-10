@@ -9,8 +9,8 @@
     <div class="field"><label>Riot name</label><input type="text" name="name" value="{{ v.name }}" placeholder="Name" required autofocus></div>
     <div class="field"><label>Tag (without #)</label><input type="text" name="tag" value="{{ v.tag }}" placeholder="TAG" required></div>
     {# 5.24.1: the Riot ID checked while you type (riotcheck.py) #}
-    <div class="field" style="grid-column:1/-1;margin-top:-6px"><div class="hint" id="rid-state" aria-live="polite"></div>
-      {% if anyway %}<label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" name="anyway" value="1"> Save anyway (a brand-new account HenrikDev doesn't know yet)</label>{% endif %}</div>
+    <div class="field mt-n2" style="grid-column:1/-1"><div class="hint" id="rid-state" aria-live="polite"></div>
+      {% if anyway %}<label class="small d-flex gap2 ai-center mt2"><input type="checkbox" name="anyway" value="1"> Save anyway (a brand-new account HenrikDev doesn't know yet)</label>{% endif %}</div>
     <div class="field"><label>Region</label>
       <select name="region">{% for r in regions %}<option value="{{ r }}" {{ 'selected' if v.region == r }}>{{ r|upper }}</option>{% endfor %}</select>
       <div class="hint">Europe = EU, North America = NA, Asia-Pacific = AP</div></div>
@@ -26,9 +26,9 @@
       <div class="hint">The language the coach writes in, e.g. English or German.</div></div>
   </div>
   <div class="field">
-    <div class="row between"><label style="margin:0">{{ 'Own playbook, on top of the team\'s (YAML, optional)' if team_pb else 'Team playbook (YAML, optional)' }}</label>
+    <div class="row between"><label class="m0">{{ 'Own playbook, on top of the team\'s (YAML, optional)' if team_pb else 'Team playbook (YAML, optional)' }}</label>
       <button type="button" class="btn sm ghost" onclick="loadExample()">Insert example</button></div>
-    {% if team_pb %}<div class="hint" id="team-pb" style="margin-bottom:6px">The coach uses <a href="{{ url_for('team_playbook', tid=team_pb.id) }}">{{ team_pb.name }}'s team playbook</a> for this player. What you write here goes on top of it; leave it empty to use only the team's.</div>{% endif %}
+    {% if team_pb %}<div class="hint mb2" id="team-pb">The coach uses <a href="{{ url_for('team_playbook', tid=team_pb.id) }}">{{ team_pb.name }}'s team playbook</a> for this player. What you write here goes on top of it; leave it empty to use only the team's.</div>{% endif %}
     <textarea name="playbook" id="playbook" rows="16" placeholder="Your team's defaults, executes, setups and economy rules. The coach judges every round against it.">{{ v.playbook }}</textarea>
     <div class="hint">Only the section for the map being coached is sent to the model, plus everything outside <code>maps</code>.</div>
   </div>

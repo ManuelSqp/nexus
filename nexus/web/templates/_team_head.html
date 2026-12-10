@@ -11,10 +11,6 @@
       <b>Review</b><a href="{{ url_for('team_comms', tid=t.id) }}">Comms review</a><a href="{{ url_for('team_clips', tid=t.id) }}">Clip of the week</a><a href="{{ url_for('team_recap', tid=t.id) }}">Season recap</a><a href="{{ url_for('team_history', tid=t.id) }}">History</a><a href="{{ url_for('team_timeline', tid=t.id) }}">Timeline</a><a href="{{ url_for('team_trophies', tid=t.id) }}">Trophies</a><a href="{{ url_for('team_season_report', tid=t.id) }}">Season report</a>
       <b>Team</b><a href="{{ url_for('team_agent_pool', tid=t.id) }}">Agent pool</a><a href="{{ url_for('team_goals', tid=t.id) }}">Goals</a><a href="{{ url_for('team_calls', tid=t.id) }}">Calls</a><a href="{{ url_for('team_feedback', tid=t.id) }}">Feedback</a><a href="{{ url_for('team_welcome', tid=t.id) }}">Welcome tour</a><a href="{{ url_for('team_tryouts', tid=t.id) }}">Tryouts</a>
       <b>Server</b><a href="{{ url_for('scrim_board') }}">Find a scrim</a><a href="{{ url_for('sub_pool') }}">Find a sub</a></div></details>
-    <style>.tm-more{position:relative;display:inline-block}.tm-more summary{list-style:none;cursor:pointer}.tm-more summary::-webkit-details-marker{display:none}
-    .tm-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:190px;padding:8px 10px;display:grid;gap:2px;margin:0}
-    .tm-menu b{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}.tm-menu b:first-child{margin-top:0}
-    .tm-menu a{padding:3px 0;font-size:13.5px}</style>
     {% if g.team_owner %}{% if t.premier_info.tag %}<form method="post" action="{{ url_for('team_premier_sync', tid=t.id) }}"><button class="btn ghost sm" title="Reload the roster from Premier">Sync roster</button></form>{% endif %}
     <form method="post" action="{{ url_for('team_import', tid=t.id) }}"><button class="btn sm">Update everyone's stats</button></form>
     {% else %}<span class="muted small">shared with you by the team owner</span>{% endif %}
@@ -22,12 +18,12 @@
   </div>{% endif %}
 </div>
 {# 5.46: who of the team is online, and "Review now?" (web/online.py) #}
-{% if g.team_spectator %}<div class="card small" style="margin-top:10px;border-color:var(--accent)">You're watching this team as a spectator: you see everything and change nothing.</div>{% endif %}{# 5.69 #}
+{% if g.team_spectator %}<div class="card small mt3" style="border-color:var(--accent)">You're watching this team as a spectator: you see everything and change nothing.</div>{% endif %}{# 5.69 #}
 <div class="team-online" id="team-online" data-tid="{{ t.id }}" hidden></div>
 {% if premier_status and premier_status.status in ('queued', 'running', 'error') %}
-<div class="card" style="margin-top:12px" data-key="premier:{{ t.id }}" data-state="{{ premier_status.status }}">
+<div class="card mt3" data-key="premier:{{ t.id }}" data-state="{{ premier_status.status }}">
   <span class="pill {{ 'running' if premier_status.status != 'error' else 'error' }}">{{ 'loading Premier team' if premier_status.status != 'error' else 'Premier lookup failed' }}</span>
-  <pre class="log" style="margin-top:8px">{{ premier_status.log|join('\n') }}</pre>
+  <pre class="log mt2">{{ premier_status.log|join('\n') }}</pre>
 </div>
 <script>
 (function () {

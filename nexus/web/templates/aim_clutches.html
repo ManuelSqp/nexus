@@ -2,17 +2,8 @@
 {% import "_ui.html" as vc %}
 {% block title %}Clutches · {{ p.riot_id }} · Nexus{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='drills.css') }}?v={{ app_version }}">
-<style>
-.cl-sum{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline}
-.cl-sum b{font-size:20px}
-.cl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.cl-one{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
-.cl-one h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
-.cl-one .w{color:var(--win)}.cl-one .l{color:var(--red)}
-.cl-foes{display:flex;flex-wrap:wrap;gap:5px}.cl-foes span{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--btn)}
-.cl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cl-row form{margin:0;display:flex;gap:6px;align-items:center}
-.cl-row select{width:auto;min-width:0;padding:3px 8px}
-</style>{% endblock %}
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/aim_clutches.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {{ vc.pagehead('Clutches', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Aim on maps', url_for('aim_maps', pid=p.id))],
    'The rounds you were the last one alive, from your replays: play each one again as a drill') }}
@@ -26,11 +17,11 @@
     {% for x, wn in by_x %}<div><span translate="no">1v{{ x }}</span>: <b>{{ wn[1] }}</b>/<span>{{ wn[0] }}</span></div>{% endfor %}
   </div>
   {% else %}
-  <p class="muted" style="margin:0"><span>No clutch in your matches with a replay yet.</span> <span>A clutch is a round where you're the last one alive of your team with enemies left.</span>
+  <p class="muted m0"><span>No clutch in your matches with a replay yet.</span> <span>A clutch is a round where you're the last one alive of your team with enemies left.</span>
     {% if not matches %}<a href="{{ url_for('replay_files', pid=p.id) }}">Upload replay files</a>{% endif %}</p>
   {% endif %}
-  {% if left %}<p class="small muted" style="margin:8px 0 0"><span>{{ left }} more matches still to read.</span> <a href="{{ url_for('aim_clutches', pid=p.id) }}">Read them</a></p>{% endif %}
-  <p class="small muted" style="margin:8px 0 0"><span>As a drill you stand where you stood, looking where you looked, the moment your last teammate died; each enemy is where he was.</span>
+  {% if left %}<p class="small muted m-t2"><span>{{ left }} more matches still to read.</span> <a href="{{ url_for('aim_clutches', pid=p.id) }}">Read them</a></p>{% endif %}
+  <p class="small muted m-t2"><span>As a drill you stand where you stood, looking where you looked, the moment your last teammate died; each enemy is where he was.</span>
     <span>What each one does comes from what he did next: one who came at you rushes, one close by peeks, the others hold.</span>
     <span>It's saved as one of your own spots (Creator), so you can move things or add cover.</span></p>
 </section>

@@ -2,60 +2,7 @@
 {% block title %}Match screen · {{ sel or '' }} · {{ t.name }}{% endblock %}
 {% macro ai(agent, size=26) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% block head %}
-<style>
-main.page{max-width:1760px}
-section.card.mc-col > :not(h2){display:none!important}section.card > h2[role=button]{cursor:pointer}
-section.card.mc-col > h2::after{content:" ▸";color:var(--muted);font-weight:400}
-.ms-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:18px}
-.ms-map{font-size:clamp(56px,7vw,96px);line-height:.85;font-weight:850;font-stretch:62%;font-family:var(--font-head)}
-.ms-crumbs{font-size:13px;color:var(--muted);margin-bottom:6px}.ms-crumbs a{color:var(--muted)}
-.live{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--red);margin-left:10px;vertical-align:middle}
-.live i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.6s infinite}
-@keyframes pulse{50%{opacity:.35}}
-.ms-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.ms-ctl select{width:auto}
-.sideswitch{display:inline-flex;padding:4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
-.sideswitch button{font:inherit;font-size:16px;font-weight:700;padding:9px 22px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer}
-.sideswitch button.on[data-side=attack]{background:var(--red);color:#fff}.sideswitch button.on[data-side=defense]{background:var(--blue);color:#06121f}
-.ms-grid{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start}
-@media(max-width:1200px){.ms-grid{grid-template-columns:1fr 1fr}.ms-grid>.col3{grid-column:1/-1}}
-@media(max-width:760px){.ms-grid{grid-template-columns:1fr}}
-.ms-grid .card{margin:0 0 16px}
-.ms-grid h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ms-grid h2 a,.ms-grid h2 span{font-size:12.5px;font-weight:500;color:var(--muted)}
-.cp{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.cp:first-of-type{border-top:0}
-.cp img{width:40px;height:40px;border-radius:10px;grid-row:span 2}
-.cp .who{font-weight:700;font-size:16px}.cp .who small{font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
-.cp .fo{font-size:13px;color:var(--muted);line-height:1.35}
-.cp.me{background:var(--accent-soft);margin:0 -10px;padding:10px;border-radius:10px;border-top-color:transparent}
-.cp.me .who .youb{font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:5px;padding:0 5px;margin-left:8px;vertical-align:2px}
-.warmcard .wn b{font-size:17px}.warmcard.done{opacity:.75}
-.pl{border-top:1px solid var(--line);padding:14px 0 6px}.pl:first-of-type{border-top:0;padding-top:4px}
-.pl h3{font-size:19px;margin:0 0 4px}.pl .idea{margin:0 0 8px;color:var(--muted)}
-.pl .timing{display:inline-block;font-size:13px;font-weight:650;padding:2px 9px;border-radius:6px;background:var(--panel3);margin-bottom:8px}
-.st{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:6px 0;font-size:14.5px;border-top:1px dashed var(--line)}
-.st b{font-weight:650}.st.me{background:var(--accent-soft);border-radius:8px;padding:6px 8px;border-top-color:transparent;font-size:15.5px}
-.ift{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--muted)}.ift li{margin:2px 0}
-.sr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.sr:first-of-type{border-top:0}
-.sr b{font-weight:650}.sr .small{color:var(--muted)}
-.lu{padding:9px 0;border-top:1px solid var(--line);font-size:14px}.lu:first-of-type{border-top:0}
-.lu .h{display:flex;align-items:center;gap:8px;font-weight:650}.lu .h img{width:22px;height:22px}
-.lu .tags{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 0 30px}.lu .tags span{font-size:11.5px;padding:0 7px;border-radius:99px;background:var(--panel3);color:var(--muted)}
-.lu .note{margin:3px 0 0 30px;color:var(--muted);font-size:13px}
-.lu.mine{background:var(--accent-soft);border-radius:8px;padding:9px 8px;border-top-color:transparent}
-.opp .ln{margin:0;padding-left:18px;font-size:14px}.opp .ln li{margin:3px 0}
-.opp .oc{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 10px}
-[data-side-only]{display:none}
-body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-side-only=defense]{display:block}
-.empty-s{color:var(--muted);font-size:14px;margin:4px 0 8px}
-/* a strat, played right here */
-.stratbox{position:fixed;inset:3vh 3vw;z-index:80;background:var(--bg);border:1px solid var(--line2);border-radius:var(--radius);box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column}
-.stratbox[hidden]{display:none}.stratbox .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
-.stratbox iframe{flex:1;border:0;width:100%;border-radius:0 0 var(--radius) var(--radius)}
-.keys{font-size:12.5px;color:var(--faint);margin-top:14px}
-.slu-m{margin:-2px 0 10px;padding-left:4px;font-size:13px}.slu-m .mine{display:flex;gap:6px;align-items:flex-start;margin:3px 0}
-.slu-m .mine a{margin-left:4px}.slu-m details{margin-top:2px}.slu-u{margin:2px 0 2px 10px}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pages/team_match.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
 <div class="ms-head" data-own-keys>
@@ -92,77 +39,77 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
     {# 5.60: the buy helper: tap each round, the call for the next #}
     <section class="card buyhelp" id="buyhelp">
       <h2>Buy call<span id="bh-score" translate="no"></span></h2>
-      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+      <div class="row gap2 flex-wrap ai-center">
         <button type="button" class="btn sm primary" data-bh="won">Won</button><button type="button" class="btn sm" data-bh="lost">Lost</button>
         <label class="small" id="bh-plantl"><input type="checkbox" id="bh-plant"> we planted</label>
         <button type="button" class="btn sm ghost" data-bh="undo">Undo</button>
         <label class="small">Started on <select id="bh-start" aria-label="Started on"><option value="attack">attack</option><option value="defense">defense</option></select></label>
       </div>
-      <div class="row" style="gap:6px;align-items:center;margin-top:8px"><label class="small">Lowest credits on the team now <input type="number" id="bh-low" min="0" max="9000" step="50" inputmode="numeric" style="width:90px"></label></div>
-      <p id="bh-call" style="margin:8px 0 0"></p>
-      <p class="small muted" id="bh-next" style="margin:4px 0 0"></p>
-      <p class="small muted" style="margin:6px 0 0">Tap the result after each round: anyone of you can, everyone's screen follows. Nexus doesn't read the game.</p>
+      <div class="row gap2 ai-center mt2"><label class="small">Lowest credits on the team now <input type="number" id="bh-low" min="0" max="9000" step="50" inputmode="numeric" style="width:90px"></label></div>
+      <p id="bh-call" class="m-t2"></p>
+      <p class="small muted m-t1" id="bh-next"></p>
+      <p class="small muted m-t2">Tap the result after each round: anyone of you can, everyone's screen follows. Nexus doesn't read the game.</p>
     </section>
     {# 5.70: who's here, the caller, the pistol plan, their comp and ults, half-time #}
     <section class="card" id="md-here">
       <h2>Here &amp; calling<span id="md-round" translate="no"></span></h2>
-      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm primary" id="md-ready">I'm here</button><span class="small" id="md-readylist"></span></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px"><label class="small">This half calls
+      <div class="row gap2 flex-wrap ai-center"><button type="button" class="btn sm primary" id="md-ready">I'm here</button><span class="small" id="md-readylist"></span></div>
+      <div class="row gap2 flex-wrap ai-center mt2"><label class="small">This half calls
         <select id="md-caller" aria-label="Caller"><option value="">nobody set</option></select></label></div>
-      <p id="md-callline" style="margin:6px 0 0;font-size:18px"></p>
+      <p id="md-callline" class="m-t2" style="font-size:18px"></p>
     </section>
     <section class="card" id="pistol">
       <h2>Pistol plan</h2>
       {% for sd in ('attack', 'defense') %}{% set pp = pistol.get(sd) %}
       <div class="side-{{ sd }}"><div class="small muted">{{ 'Attack' if sd == 'attack' else 'Defense' }} pistol</div>
-        {% if pp %}<p style="margin:2px 0;font-size:20px"><b>{{ pp.buy }}</b></p><p style="margin:2px 0 6px;font-size:17px;white-space:pre-wrap">{{ pp.plan }}</p>
+        {% if pp %}<p class="mt1 mb1 mx0" style="font-size:20px"><b>{{ pp.buy }}</b></p><p class="mt1 mb2 mx0 pre-wrap" style="font-size:17px">{{ pp.plan }}</p>
         {% else %}<p class="empty-s">No plan yet{{ ' for this side' }}.</p>{% endif %}
         {% if g.team_owner %}<details class="small"><summary>Change</summary>
-        <form method="post" action="{{ url_for('team_pistol', tid=t.id) }}" style="margin-top:6px"><input type="hidden" name="map" value="{{ sel }}"><input type="hidden" name="side" value="{{ sd }}">
-          <input type="text" name="buy" maxlength="120" value="{{ pp.buy if pp }}" placeholder="Buy: Ghost + light shields, Sova dart" style="width:100%" aria-label="Buy">
-          <textarea name="plan" maxlength="400" rows="2" style="width:100%;margin-top:4px" placeholder="The plan: 5 B main, Sova dart heaven, trade the first contact" aria-label="Plan">{{ pp.plan if pp }}</textarea>
-          <button class="btn sm" style="margin-top:4px">Save</button></form></details>{% endif %}
+        <form method="post" action="{{ url_for('team_pistol', tid=t.id) }}" class="mt2"><input type="hidden" name="map" value="{{ sel }}"><input type="hidden" name="side" value="{{ sd }}">
+          <input type="text" name="buy" maxlength="120" value="{{ pp.buy if pp }}" placeholder="Buy: Ghost + light shields, Sova dart" class="w-full" aria-label="Buy">
+          <textarea name="plan" maxlength="400" rows="2" class="w-full mt1" placeholder="The plan: 5 B main, Sova dart heaven, trade the first contact" aria-label="Plan">{{ pp.plan if pp }}</textarea>
+          <button class="btn sm mt1">Save</button></form></details>{% endif %}
       </div>{% endfor %}
-      {% for x in opp_pistols %}<p class="small muted" style="margin:4px 0 0">{{ x }}</p>{% endfor %}
+      {% for x in opp_pistols %}<p class="small muted m-t1">{{ x }}</p>{% endfor %}
     </section>
     <section class="card" id="md-comp">
       <h2>Their comp &amp; ults</h2>
-      <div class="row" style="gap:4px;flex-wrap:wrap" id="md-picks">{% for i in range(5) %}<select data-pick="{{ i }}" aria-label="Their agent {{ i + 1 }}"><option value="">–</option>{% for a in agents %}<option>{{ a }}</option>{% endfor %}</select>{% endfor %}</div>
-      <p class="small" id="md-compinfo" style="margin:6px 0 0"></p>
-      <div id="md-ults" style="margin-top:6px"></div>
-      <p class="small muted" style="margin:6px 0 0">Tap an agent when they use the ult. "Probably up" is a guess from the rounds since (about 1.4 points a round).</p>
+      <div class="row gap1 flex-wrap" id="md-picks">{% for i in range(5) %}<select data-pick="{{ i }}" aria-label="Their agent {{ i + 1 }}"><option value="">–</option>{% for a in agents %}<option>{{ a }}</option>{% endfor %}</select>{% endfor %}</div>
+      <p class="small m-t2" id="md-compinfo"></p>
+      <div id="md-ults" class="mt2"></div>
+      <p class="small muted m-t2">Tap an agent when they use the ult. "Probably up" is a guess from the rounds since (about 1.4 points a round).</p>
     </section>
     {# 5.79: overtime, their star, the last games on this map #}
     <section class="card" id="md-ot" hidden>
       <h2>Overtime</h2>
-      {% if ot_plan %}<p style="font-size:18px;margin:0 0 6px;white-space:pre-wrap"><b>{{ ot_plan }}</b></p>{% endif %}
-      {% for x in ot_tips %}<p class="small" style="margin:2px 0">{{ x }}</p>{% endfor %}
+      {% if ot_plan %}<p class="m-b2 pre-wrap" style="font-size:18px"><b>{{ ot_plan }}</b></p>{% endif %}
+      {% for x in ot_tips %}<p class="small mt1 mb1 mx0">{{ x }}</p>{% endfor %}
       {% if g.team_owner %}<details class="small"><summary>Our overtime plan · <span translate="no">{{ sel }}</span></summary><form method="post" action="{{ url_for('team_ot_plan', tid=t.id) }}">
-        <input type="hidden" name="map" value="{{ sel }}"><textarea name="plan" rows="2" maxlength="400" style="width:100%" aria-label="Overtime plan">{{ ot_plan }}</textarea><button class="btn sm">Save</button></form></details>{% endif %}
+        <input type="hidden" name="map" value="{{ sel }}"><textarea name="plan" rows="2" maxlength="400" class="w-full" aria-label="Overtime plan">{{ ot_plan }}</textarea><button class="btn sm">Save</button></form></details>{% endif %}
     </section>
     {% if star %}<section class="card" id="md-star"><h2>Their star</h2>
-      <p style="margin:0;font-size:18px"><b translate="no">{{ star.name }}</b> · {{ star.agent }} <span class="muted small">ACS {{ star.acs }} · K/D {{ star.kd }}</span></p>
-      <p class="small" style="margin:4px 0 0">{{ star.line }}</p></section>{% endif %}
+      <p class="m0" style="font-size:18px"><b translate="no">{{ star.name }}</b> · {{ star.agent }} <span class="muted small">ACS {{ star.acs }} · K/D {{ star.kd }}</span></p>
+      <p class="small m-t1">{{ star.line }}</p></section>{% endif %}
     {% if last_map %}<section class="card" id="md-lastmap"><h2>Last time on {{ sel }}</h2>
-      {% for x in last_map %}<div class="small" style="padding:2px 0"><b class="{{ 'good' if x.won else 'bad' }}">{{ x.score }}</b> <span class="muted">{{ x.day }}</span> · died first {{ x.first_death if x.first_death is not none else '–' }}% · traded {{ x.traded if x.traded is not none else '–' }}% · won after planting {{ x.postplant if x.postplant is not none else '–' }}%</div>{% endfor %}
+      {% for x in last_map %}<div class="small py1"><b class="{{ 'good' if x.won else 'bad' }}">{{ x.score }}</b> <span class="muted">{{ x.day }}</span> · died first {{ x.first_death if x.first_death is not none else '–' }}% · traded {{ x.traded if x.traded is not none else '–' }}% · won after planting {{ x.postplant if x.postplant is not none else '–' }}%</div>{% endfor %}
     </section>{% endif %}
     <section class="card" id="md-timeout">{# 5.73 #}
-      <h2>Timeout<button type="button" class="btn sm" id="md-to-btn" style="margin-left:auto">Show</button></h2>
+      <h2>Timeout<button type="button" class="btn sm ml-auto" id="md-to-btn">Show</button></h2>
       <div id="md-to" hidden></div>
     </section>
     <section class="card" id="md-notes">
       <h2>Round notes</h2>
-      <div class="row" style="gap:4px"><input type="text" id="md-note" maxlength="200" placeholder="note: their Jett always dashes A main" style="flex:1" aria-label="Round note">
+      <div class="row gap1"><input type="text" id="md-note" maxlength="200" placeholder="note: their Jett always dashes A main" class="grow" aria-label="Round note">
         <button type="button" class="btn sm" id="md-note-mic" hidden title="Say it">🎙</button><button type="button" class="btn sm primary" id="md-note-add">Add</button></div>
-      <div id="md-notelist" class="small" style="margin-top:6px"></div>
-      <p class="small muted" style="margin:4px 0 0">Saved to the round; they show on the review evening page.</p>
+      <div id="md-notelist" class="small mt2"></div>
+      <p class="small muted m-t1">Saved to the round; they show on the review evening page.</p>
     </section>
     <section class="card" id="md-warm"><h2>Warmed up today</h2><div id="md-warmlist" class="small"></div></section>
     {% if post %}<section class="card" id="md-post"><h2>Last match: {{ post.map }} {{ post.score }}</h2>
-      <table class="small" style="width:100%"><tr class="muted"><th></th><th>That match</th><th>Your average</th></tr>
+      <table class="small w-full"><tr class="muted"><th></th><th>That match</th><th>Your average</th></tr>
         {% for k, lab in (('first_death', 'Rounds you died first'), ('traded', 'Deaths traded (5 s)'), ('postplant', 'Won after planting')) %}
-        <tr><td>{{ lab }}</td><td style="text-align:center"><b>{{ post['last'][k] if post['last'][k] is not none else '–' }}{{ '%' if post['last'][k] is not none }}</b></td><td style="text-align:center">{{ post.avg[k] if post.avg[k] is not none else '–' }}{{ '%' if post.avg[k] is not none }}</td></tr>{% endfor %}</table>
-      {% for x in post.lines %}<p class="small" style="margin:4px 0 0">{{ x }}</p>{% endfor %}</section>{% endif %}
+        <tr><td>{{ lab }}</td><td class="ta-c"><b>{{ post['last'][k] if post['last'][k] is not none else '–' }}{{ '%' if post['last'][k] is not none }}</b></td><td class="ta-c">{{ post.avg[k] if post.avg[k] is not none else '–' }}{{ '%' if post.avg[k] is not none }}</td></tr>{% endfor %}</table>
+      {% for x in post.lines %}<p class="small m-t1">{{ x }}</p>{% endfor %}</section>{% endif %}
     <section class="card" id="md-half" hidden>
       <h2>Half-time<span id="md-halfscore" translate="no"></span></h2>
       <div id="md-halfbody"></div>
@@ -170,14 +117,14 @@ body[data-side=attack] [data-side-only=attack],body[data-side=defense] [data-sid
     {% if warm %}{% set wr = warm.routine %}
     <section class="card warmcard {{ 'done' if warm.done }}"><h2>Warm up<a href="{{ url_for('aim', pid=warm.pid) }}#warmup">Aim</a></h2>
       <div class="wn"><b>{{ wr.name }}</b> <span class="small muted">{{ wr.minutes }} min</span></div>
-      {% if wr.kind == 'steps' and wr.steps %}<div class="small muted" style="margin:4px 0 8px">{{ wr.steps|truncate(160) }}</div>{% endif %}
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+      {% if wr.kind == 'steps' and wr.steps %}<div class="small muted mt1 mb2 mx0">{{ wr.steps|truncate(160) }}</div>{% endif %}
+      <div class="row gap2 flex-wrap mt2">
         {% if wr.kind in ('aimlabs', 'link') %}<a class="btn sm {{ 'primary' if not warm.done }}" href="{{ wr.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ 'Open in Aimlabs' if wr.kind == 'aimlabs' else 'Open link' }}</a>
         {% elif wr.kind == 'kovaaksfile' %}<a class="btn sm {{ 'primary' if not warm.done }}" href="{{ wr.url }}" download>Download for KovaaK's</a>
         {% elif wr.kind == 'trainer' %}<a class="btn sm {{ 'primary' if not warm.done }}" href="{{ wr.url }}">Open the trainer</a>
         {% elif wr.kind == 'kovaaks' %}<code class="small">{{ wr.code }}</code>{% endif %}
         {% if sel %}<a class="btn sm ghost" href="{{ url_for('aim_prep', pid=warm.pid, map=sel) }}" title="On the real map: walk its callouts, hold its angles, enter its site, a retake and a post-plant, your lineups: about 10 minutes"><span>Map prep:</span> <span translate="no">{{ sel }}</span></a>{% endif %}
-        {% if warm.done %}<span class="small" style="color:var(--win);font-weight:700">Done today</span>
+        {% if warm.done %}<span class="small c-win fw7">Done today</span>
         {% else %}<form method="post" action="{{ url_for('aim', pid=warm.pid) }}"><input type="hidden" name="action" value="done"><input type="hidden" name="rid" value="{{ wr.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn sm">Done</button></form>{% endif %}
       </div>
     </section>{% endif %}

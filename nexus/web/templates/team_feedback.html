@@ -3,15 +3,15 @@
 {% block title %}Feedback · {{ t.name }} · Nexus{% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
-<div class="grid2" style="align-items:start">
-<section class="card"><h2 style="margin-top:0">Tips for you</h2>
-  {% for m, tips in for_me %}<p class="small muted" style="margin:6px 0 2px">{{ m }}</p><ul class="small" style="margin:0">{% for x in tips %}<li>{{ x }}</li>{% endfor %}</ul>
+<div class="grid2 ai-start">
+<section class="card"><h2 class="mt0">Tips for you</h2>
+  {% for m, tips in for_me %}<p class="small muted mt2 mb1 mx0">{{ m }}</p><ul class="small m0">{% for x in tips %}<li>{{ x }}</li>{% endfor %}</ul>
   {% else %}<p class="small muted">No tips yet. They come without names: nobody, not even the owner, sees who wrote them.</p>{% endfor %}</section>
-<section class="card"><h2 style="margin-top:0">Leave a tip <span class="muted small">{{ month }}</span></h2>
-  <p class="small muted" style="margin:-4px 0 8px">One tip a month for each teammate: one thing he does well, or one to work on. Kind and concrete.</p>
+<section class="card"><h2 class="mt0">Leave a tip <span class="muted small">{{ month }}</span></h2>
+  <p class="small muted mt-n1 mb2 mx0">One tip a month for each teammate: one thing he does well, or one to work on. Kind and concrete.</p>
   {% for pid, name in mates %}{% if pid in given %}<div class="small">✓ <span translate="no">{{ name }}</span> <span class="muted">· done this month</span></div>
-  {% else %}<form method="post" class="row" style="gap:6px;align-items:center;padding:3px 0"><input type="hidden" name="pid" value="{{ pid }}">
-    <b style="min-width:100px" translate="no">{{ name }}</b><input type="text" name="tip" maxlength="280" required style="flex:1" placeholder="e.g. your info calls on B are great; call the utility used too" aria-label="Tip for {{ name }}"><button class="btn sm">Send</button></form>{% endif %}
+  {% else %}<form method="post" class="row gap2 ai-center py1"><input type="hidden" name="pid" value="{{ pid }}">
+    <b style="min-width:100px" translate="no">{{ name }}</b><input type="text" name="tip" maxlength="280" required class="grow" placeholder="e.g. your info calls on B are great; call the utility used too" aria-label="Tip for {{ name }}"><button class="btn sm">Send</button></form>{% endif %}
   {% else %}<p class="small muted">No teammates yet.</p>{% endfor %}</section>
 </div>
 {% endblock %}

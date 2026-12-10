@@ -3,27 +3,27 @@
 {% block title %}Tryouts · {{ t.name }} · Nexus{% endblock %}
 {% block content %}
 {% include "_team_head.html" %}
-<form method="post" class="card row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+<form method="post" class="card row gap2 flex-wrap ai-end">
   <input type="hidden" name="act" value="add">
   <div><label class="small muted">Riot ID</label><input type="text" name="riot_id" placeholder="Name#TAG" required></div>
   <div><label class="small muted">Role</label><select name="role"><option value="">–</option>{% for r in ('Duelist', 'Initiator', 'Controller', 'Sentinel', 'Flex', 'IGL') %}<option>{{ r }}</option>{% endfor %}</select></div>
   <button class="btn primary">Add a candidate</button>
 </form>
-{% for c in items %}<section class="card" style="margin-top:12px">
-  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+{% for c in items %}<section class="card mt3">
+  <div class="row flex-wrap gap2" style="justify-content:space-between">
     <div><b translate="no">{{ c.riot_id }}</b> {% if c.role %}<span class="pill">{{ c.role }}</span>{% endif %} <span class="pill {{ 'done' if c.status == 'accepted' else '' }}">{{ c.status }}</span>
       <span class="small muted">· yes {{ c.tally.yes }} · maybe {{ c.tally.maybe }} · no {{ c.tally.no }}</span></div>
-    <form method="post" class="row" style="gap:4px"><input type="hidden" name="id" value="{{ c.id }}"><input type="hidden" name="act" value="vote">
+    <form method="post" class="row gap1"><input type="hidden" name="id" value="{{ c.id }}"><input type="hidden" name="act" value="vote">
       {% for v in ('yes', 'maybe', 'no') %}<button class="btn sm {{ 'primary' if c.mine == v else 'ghost' }}" name="vote" value="{{ v }}">{{ v|capitalize }}</button>{% endfor %}</form>
   </div>
-  {% if c.stats and c.stats.games %}<p class="small" style="margin:8px 0 0">{{ c.stats.games }} games · K/D {{ c.stats.kd }}{% if c.stats.acs %} · ACS {{ c.stats.acs }}{% endif %} · <span translate="no">{{ c.stats.agent }}</span>{% if c.stats.best_map %} · best map <span translate="no">{{ c.stats.best_map.map }}</span> {{ c.stats.best_map.win_pct }}%{% endif %}</p>
-  {% elif not c.pid %}<form method="post" style="margin-top:6px"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn sm ghost" name="act" value="profile">Add as a player (loads his games)</button></form>
-  {% else %}<p class="small muted" style="margin:6px 0 0">His games load with the next stats update.</p>{% endif %}
-  {% if c.trials %}<ul class="small" style="margin:8px 0 0">{% for x in c.trials %}<li>{{ x.date }} · {{ x.by }}: {{ x.note }}</li>{% endfor %}</ul>{% endif %}
-  <form method="post" class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input type="hidden" name="id" value="{{ c.id }}">
-    <input type="text" name="note" placeholder="How was the trial scrim?" style="flex:1;min-width:220px" maxlength="400"><button class="btn sm" name="act" value="trial">Add note</button>
+  {% if c.stats and c.stats.games %}<p class="small m-t2">{{ c.stats.games }} games · K/D {{ c.stats.kd }}{% if c.stats.acs %} · ACS {{ c.stats.acs }}{% endif %} · <span translate="no">{{ c.stats.agent }}</span>{% if c.stats.best_map %} · best map <span translate="no">{{ c.stats.best_map.map }}</span> {{ c.stats.best_map.win_pct }}%{% endif %}</p>
+  {% elif not c.pid %}<form method="post" class="mt2"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn sm ghost" name="act" value="profile">Add as a player (loads his games)</button></form>
+  {% else %}<p class="small muted m-t2">His games load with the next stats update.</p>{% endif %}
+  {% if c.trials %}<ul class="small m-t2">{% for x in c.trials %}<li>{{ x.date }} · {{ x.by }}: {{ x.note }}</li>{% endfor %}</ul>{% endif %}
+  <form method="post" class="row gap2 mt2 flex-wrap"><input type="hidden" name="id" value="{{ c.id }}">
+    <input type="text" name="note" placeholder="How was the trial scrim?" class="grow" style="min-width:220px" maxlength="400"><button class="btn sm" name="act" value="trial">Add note</button>
     {% if g.team_owner %}<button class="btn sm ghost" name="act" value="{{ 'reopen' if c.status != 'open' else 'accept' }}">{{ 'Reopen' if c.status != 'open' else 'Accept' }}</button>
     {% if c.status == 'open' %}<button class="btn sm ghost" name="act" value="decline">Decline</button>{% endif %}
     <button class="btn sm ghost danger" name="act" value="remove">Remove</button>{% endif %}</form>
-</section>{% else %}<p class="muted" style="margin-top:12px">No candidates. Add one above; every member can vote and add notes from trial scrims.</p>{% endfor %}
+</section>{% else %}<p class="muted mt3">No candidates. Add one above; every member can vote and add notes from trial scrims.</p>{% endfor %}
 {% endblock %}

@@ -1,0 +1,8 @@
+/* strat_quiz.html: this page's own styles */
+.sq{max-width:760px}.sq-q{padding:12px 0;border-top:1px solid var(--line)}.sq-q:first-of-type{border-top:0}
+.sq-q h3{margin:0 0 6px;font-size:15px}.sq-o{display:grid;gap:6px}
+.sq-o button{text-align:left;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:14px}
+.sq-o button:hover{border-color:var(--accent)}.sq-o button.right{border-color:var(--win);background:var(--win-soft)}
+.sq-o button.wrong{border-color:var(--red);background:var(--red-soft)}.sq-o button:disabled{cursor:default}
+.sq-res{font-size:18px;font-weight:700;margin:10px 0}
+.sq-b{width:100%;border-collapse:collapse;font-size:14px}.sq-b td{padding:5px 6px;border-top:1px solid var(--line)}.sq-b .x{text-align:right}

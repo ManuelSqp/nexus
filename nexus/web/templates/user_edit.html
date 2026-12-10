@@ -14,23 +14,23 @@
   <label class="choice"><input type="checkbox" name="perm_overview" value="1" {{ 'checked' if 'overview' in (u.perms or '').split(',') }}><span><b>Can see the server overview</b><span class="muted small">HenrikDev use, the model, background jobs and disk space, without being admin (admins always see it). No keys, logs or other people's games.</span></span></label>
   <label class="choice"><input type="checkbox" name="perm_claude" value="1" {{ 'checked' if 'claude' in (u.perms or '').split(',') }}><span><b>Can use Claude</b><span class="muted small">Sees the Claude models in the model picker. Every run costs money (Settings › Claude has the monthly budget). Admins always can.</span></span></label>
   <label class="choice"><input type="checkbox" name="disabled" value="1" {{ 'checked' if u.disabled }}><span><b>Disabled</b><span class="muted small">Can't log in; data is kept.</span></span></label>
-  <div class="field" style="margin-top:14px"><label>Set a new password (optional)</label>
+  <div class="field mt4"><label>Set a new password (optional)</label>
     <input type="text" name="new_password" minlength="{{ min_password }}" placeholder="Leave empty to keep the current password" autocomplete="off">
     <div class="hint">Logs the user out everywhere.</div></div>
   <button class="btn primary" type="submit">Save</button>
 </form>
 
-<form method="post" action="{{ url_for('user_reset_link', uid=u.id) }}" class="card" style="margin-bottom:14px">{# 5.5 #}
+<form method="post" action="{{ url_for('user_reset_link', uid=u.id) }}" class="card mb4">{# 5.5 #}
   <h2>Forgot the password?</h2>
-  <p class="small muted" style="margin-top:-4px">Make a link that lets {{ u.username }} choose a new password (works once, for an hour). Send it to him
+  <p class="small muted mt-n1">Make a link that lets {{ u.username }} choose a new password (works once, for an hour). Send it to him
     any way you like.{% if u.email %} He can also use "Forgot your password?" on the login page: it goes to {{ u.email }}.{% endif %}</p>
   <button class="btn ghost">Make a password reset link</button>
 </form>
 {% if u.two_factor and u.id != user.id %}
-<form method="post" action="{{ url_for('user_two_factor_off', uid=u.id) }}" class="card" style="margin-bottom:14px"
+<form method="post" action="{{ url_for('user_two_factor_off', uid=u.id) }}" class="card mb4"
   data-q="Turn off two-factor login for {{ u.username }}? Only do this when you're sure it's really him asking." onsubmit="return confirm(this.dataset.q)">{# 5.6 #}
   <h2>Two-factor login: on</h2>
-  <p class="small muted" style="margin-top:-4px">Lost his phone and his backup codes? Turn it off so he can log in with his password alone, then he turns it
+  <p class="small muted mt-n1">Lost his phone and his backup codes? Turn it off so he can log in with his password alone, then he turns it
     on again under Account. Make sure it's really him asking (call him, or ask in person): this skips the protection.</p>
   <button class="btn ghost">Turn two-factor off for {{ u.username }}</button>
 </form>

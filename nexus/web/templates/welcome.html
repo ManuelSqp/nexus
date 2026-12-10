@@ -1,17 +1,8 @@
 {% extends "base.html" %}
 {# 5.5: the setup wizard #}
 {% block title %}Setup · Nexus{% endblock %}
-{% block head %}<style>
-.wz{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
-@media (max-width:760px){.wz{grid-template-columns:1fr}}
-.wz ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.wz ol a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;color:var(--text);text-decoration:none}
-.wz ol a:hover{background:var(--panel2)}.wz ol a.on{background:var(--accent-soft);font-weight:700}
-.wz .ck{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--panel3);color:var(--muted);flex:none}
-.wz .done .ck{background:var(--win-soft);color:var(--win)}
-.wz .body h2{margin-top:0}.wz .body .row{margin-top:12px}
-.wz .inv{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/welcome.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 <div class="pagehead"><div><div class="crumbs">Setup</div><h1>Let's set you up</h1>
   <div class="ctx">A few steps, each one can be skipped. This wizard stays under Account › Help.</div></div></div>

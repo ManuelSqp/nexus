@@ -1,0 +1,28 @@
+/* quiz.html: this page's own styles */
+.qrp{margin:10px 0 12px}.qrp[hidden]{display:none}
+.qrp .rpnote{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.qcoach{margin-top:8px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--panel2);border-radius:0 8px 8px 0}
+.qcoach ul{margin:4px 0 0;padding-left:18px}
+.qz{max-width:760px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.qtag{font-size:11px;font-weight:800;color:var(--muted)}
+.qdots{display:flex;gap:5px}.qdots span{width:10px;height:10px;border-radius:50%;background:var(--panel3);border:1px solid var(--line2)}
+.qdots span.ok{background:var(--win);border-color:var(--win)}.qdots span.bad{background:var(--red);border-color:var(--red)}.qdots span.cur{outline:2px solid var(--text);outline-offset:1px}
+.qq{font-size:17px;line-height:1.45;margin:10px 0 14px}
+.qopts{display:grid;gap:8px}
+.qo{text-align:left;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:14.5px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.qo b{color:var(--muted);min-width:18px}
+.qo:hover:not(:disabled){border-color:var(--line2);background:var(--panel3)}
+.qo:disabled{cursor:default}
+.qo.right{border-color:var(--win);background:var(--win-soft)}.qo.wrong{border-color:var(--red);background:var(--red-soft)}
+.qx{margin-top:14px;display:none}.qx.on{display:block}
+.qx .why{background:var(--panel2);border-left:3px solid var(--win);border-radius:0 8px 8px 0;padding:9px 12px;font-size:14px}
+.qx .hap{font-size:13.5px;margin-top:8px;color:var(--muted)}.qx .hap b{color:var(--text)}
+.qend{text-align:center;padding:10px 0}.qend .big{font-size:44px;font-weight:800}
+.qact{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.qact .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+.qrate.on{border-color:var(--accent);color:var(--text)}
+.kacc{display:grid;grid-template-columns:minmax(0,1fr) 130px 60px;gap:8px;align-items:center;font-size:13px;padding:5px 0}
+.kacc .bar{height:8px;background:var(--panel3);border-radius:99px;overflow:hidden}.kacc .bar i{display:block;height:100%}
+.hist{display:flex;gap:4px;align-items:flex-end;height:40px;margin-top:6px}
+.hist span{flex:1;max-width:22px;background:var(--line2);border-radius:3px 3px 0 0;min-height:3px}

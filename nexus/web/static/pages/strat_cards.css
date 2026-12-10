@@ -1,0 +1,10 @@
+/* strat_cards.html: this page's own styles */
+.cc{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.ccard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;break-inside:avoid}
+.ccard h3{margin:0;font-size:16px}.ccard .k{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+.ccard .k.attack{color:var(--red)}.ccard .k.defense{color:var(--blue)}
+.ccard ol{margin:6px 0 0;padding-left:18px;font-size:13.5px}.ccard ol li b{font-weight:650}
+.ccard dl{margin:6px 0 0;font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}.ccard dt{font-weight:650}.ccard dd{margin:0}
+.ccard .n{font-size:12px;color:var(--muted);margin-top:6px;white-space:pre-line}
+@media print{.vc-side,.mobilebar,.ptabs,.noprint,#toasts{display:none!important}body,.page{background:#fff!important;color:#000!important}
+  .print-only{display:block!important}.ccard{border-color:#999;background:#fff;color:#000}.ccard .n,.ccard .k{color:#444}.cc{grid-template-columns:1fr 1fr}}

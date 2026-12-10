@@ -1,8 +1,12 @@
 """4.67.1: the drag & drop editors on a phone: smaller tiles, swipe to scroll, hold to drag, edge scroll, tap."""
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
+from helpers import page_template  # noqa: E402
+
 ROOT = Path(__file__).parents[2]
-TPL = (ROOT / "nexus/web/templates/team_sheet.html").read_text()
+TPL = page_template("team_sheet")
 
 
 def test_phone_parts():

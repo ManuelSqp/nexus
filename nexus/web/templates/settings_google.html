@@ -4,7 +4,7 @@
 {% block content %}
 <div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('settings') }}">Settings</a></div><h1>Google Calendar</h1>
   <div class="ctx">Lets each team sync its calendar with Google, both ways</div></div></div>
-<section class="card" style="max-width:820px">
+<section class="card narrow">
   <ol class="small">
     <li>On <b>console.cloud.google.com</b>: make a project, turn on the <b>Google Calendar API</b>, set up the OAuth consent screen (External; add yourselves as test users).</li>
     <li>Credentials › Create credentials › <b>OAuth client ID</b> › Web application, with this redirect URI:<br><code>{{ redirect_uri }}</code></li>

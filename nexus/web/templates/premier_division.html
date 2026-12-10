@@ -5,13 +5,13 @@
 {% if pi.tag %}
 {% if status and status.status in ('queued', 'running', 'error') %}
 <div class="card statusbox" data-key="scout:{{ t.id }}" data-state="{{ status.status }}"><span class="pill {{ 'running' if status.status != 'error' else 'error' }}">{{ 'scouting' if status.status != 'error' else 'scouting failed' }}</span>
-  <pre class="log" style="margin-top:8px">{{ status.log[-12:]|join('\n') }}</pre></div>
+  <pre class="log mt2">{{ status.log[-12:]|join('\n') }}</pre></div>
 {% endif %}
 <section class="card">
   <div class="row between">
-    <h2 style="margin:0">{% if div.division %}Division {{ div.division }} · {{ div.conference|replace('_', ' ')|title }}{% else %}Your division{% endif %}</h2>
-    <div class="row" style="gap:6px">
-      <form method="post" action="{{ url_for('team_scout', tid=t.id) }}" class="row" style="gap:6px" role="search">
+    <h2 class="m0">{% if div.division %}Division {{ div.division }} · {{ div.conference|replace('_', ' ')|title }}{% else %}Your division{% endif %}</h2>
+    <div class="row gap2">
+      <form method="post" action="{{ url_for('team_scout', tid=t.id) }}" class="row gap2" role="search">
         <label for="q" class="sr-only">Team</label>
         <input id="q" name="q" placeholder="Opponent Name#TAG" style="width:200px" autocomplete="off">
         <button class="btn sm" {{ 'disabled' if status and status.status in ('queued', 'running') }}>Scout</button>
@@ -20,7 +20,7 @@
         <button class="btn sm {{ 'primary' if not rows }}" {{ 'disabled' if status and status.status in ('queued', 'running') }}>{{ 'Scout whole division' if not rows else 'Scout division again' }}</button></form>
     </div>
   </div>
-  <p class="small muted" style="margin:6px 0 10px">Premier finds your opponent in your division when you queue. Every team here is scouted in advance (their last Premier matches, refreshed every night), so when you get matched their page is ready. Teams from outside the list (playoffs): type their name above.
+  <p class="small muted mt2 mb3 mx0">Premier finds your opponent in your division when you queue. Every team here is scouted in advance (their last Premier matches, refreshed every night), so when you get matched their page is ready. Teams from outside the list (playoffs): type their name above.
     {% if wm %}Outlined map = this week's map ({{ wm }}).{% endif %}</p>
   {% if rows %}
   <div class="tablewrap"><table>
@@ -39,7 +39,7 @@
   </table></div>
   {% else %}<p class="muted">Not scouted yet. <b>Scout whole division</b> reads every team's recent Premier matches (the first time takes a few minutes because of the HenrikDev rate limit; after that it's quick and runs every night).</p>{% endif %}
   {% if others %}
-  <h2 style="margin-top:16px">Other teams you scouted</h2>
+  <h2 class="mt4">Other teams you scouted</h2>
   <div class="mrow">{% for s in others %}<a class="btn sm ghost" href="{{ url_for('team_scouted', tid=t.id, team_id=s.id) }}">{{ s.name }}#{{ s.tag }}</a>{% endfor %}</div>
   {% endif %}
 </section>

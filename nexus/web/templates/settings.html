@@ -1,47 +1,42 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/settings.css') }}?v={{ app_version }}">{% endblock %}
 {% block title %}Settings · Nexus{% endblock %}
 {% block content %}
 <div class="pagehead"><div><div class="crumbs">Admin</div><h1>Settings</h1><div class="ctx">Server-wide settings, shared by all users. Only admins see this page. Nexus {{ app_version }}</div></div></div>
 <nav class="setnav" aria-label="Settings sections">
   <a href="#henrik">Match data</a><a href="#ollama">Local model</a><a href="#claude">Claude</a><a href="#search">Web search</a><a href="#replays">Replay files</a><a href="#video">Video</a><a href="#comprules">Comp rules</a><a href="#pros">Pros &amp; videos</a><a href="#server">Server</a><a href="#backup">Backups</a><a href="{{ url_for('settings_update') }}">Update</a><a href="{{ url_for('settings_google') }}">Google Calendar</a><a href="{{ url_for('settings_demo') }}">Demo</a><a href="{{ url_for('settings_usage') }}">Usage</a>
 </nav>
-<style>
-.setnav{position:sticky;top:0;z-index:5;display:flex;gap:4px;flex-wrap:wrap;padding:8px 0 10px;margin-bottom:6px;background:var(--bg)}
-.setnav a{text-decoration:none;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
-.setnav a:hover{color:var(--text);border-color:var(--line2)}
-section.card[id]{scroll-margin-top:60px}
-</style>
 <form method="post" autocomplete="off">
 
 <section class="card" id="henrik">
   <h2>HenrikDev API</h2>
   <div class="field">
-    <label>API key {% if key_set %}<span style="color:var(--win)">✓ set ({{ key_hint }})</span>{% endif %}</label>
+    <label>API key {% if key_set %}<span class="c-win">✓ set ({{ key_hint }})</span>{% endif %}</label>
     <input type="password" name="henrik_api_key" placeholder="{{ 'Leave empty to keep the current key' if key_set else 'HDEV-…' }}">
     <div class="hint">Get one instantly in the HenrikDev Discord: verify, go to <b>#get-a-key</b>, choose <b>VALORANT (Basic Key)</b>.</div>
-    {% if key_set %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="clear_api_key" value="1"><span>Remove the key</span></label>{% endif %}
-    <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm ghost tbtn" data-test="henrik">Test</button><span class="tres small" data-for="henrik"></span></div>
+    {% if key_set %}<label class="choice mt2"><input type="checkbox" name="clear_api_key" value="1"><span>Remove the key</span></label>{% endif %}
+    <div class="row gap2 mt2"><button type="button" class="btn sm ghost tbtn" data-test="henrik">Test</button><span class="tres small" data-for="henrik"></span></div>
   </div>
   <details><summary>Advanced</summary>
-    <div class="field" style="margin-top:10px"><label>API base URL</label><input type="text" name="henrik_base_url" value="{{ s.henrik_base_url }}"></div>
+    <div class="field mt3"><label>API base URL</label><input type="text" name="henrik_base_url" value="{{ s.henrik_base_url }}"></div>
   </details>
 </section>
 
 <section class="card" id="discord-app">{# 4.98 #}
   <h2>Discord app</h2>
-  <p class="small muted" style="margin-top:-4px">For buttons people press (Yes / Maybe / No) and the commands /next, /availability, /strat and /prep. A webhook can only post; this needs an app of your own, once per Nexus:
+  <p class="small muted mt-n1">For buttons people press (Yes / Maybe / No) and the commands /next, /availability, /strat and /prep. A webhook can only post; this needs an app of your own, once per Nexus:
     <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">discord.com/developers</a> → New Application → copy the <b>Application ID</b> and the <b>Public Key</b>; Bot → Reset Token → copy the <b>token</b>; Installation → Guild Install with the scopes <code>bot</code> and <code>applications.commands</code> (Send Messages) → open the link to add it to your server.
     Last, under General Information, set the <b>Interactions Endpoint URL</b> to <code>{{ dapp.endpoint }}</code> (Nexus must be reachable from the internet over https).</p>
   <div class="grid2">
     <div class="field"><label>Application ID</label><input type="text" name="discord_app_id" value="{{ dapp.app_id }}" inputmode="numeric"></div>
     <div class="field"><label>Public key</label><input type="text" name="discord_public_key" value="{{ dapp.public_key }}" spellcheck="false"></div>
-    <div class="field"><label>Client secret (log in with Discord) {% if s.discord_client_secret %}<span style="color:var(--win)">✓ set</span>{% endif %}</label>{# 5.14 #}
+    <div class="field"><label>Client secret (log in with Discord) {% if s.discord_client_secret %}<span class="c-win">✓ set</span>{% endif %}</label>{# 5.14 #}
       <input type="password" name="discord_client_secret" placeholder="{{ 'Leave empty to keep it' if s.discord_client_secret else 'OAuth2 › Client secret' }}" autocomplete="off">
       <div class="hint">Also add the redirect <code>{{ (s.site_url or request.host_url)|trim('/') }}/login/discord/callback</code> under OAuth2 › Redirects.</div>
-      {% if s.discord_client_secret %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="clear_discord_secret" value="1"><span>Remove it (Discord login off)</span></label>{% endif %}</div>
-    <div class="field"><label>Bot token {% if dapp.token %}<span style="color:var(--win)">✓ set</span>{% endif %}</label>
+      {% if s.discord_client_secret %}<label class="choice mt2"><input type="checkbox" name="clear_discord_secret" value="1"><span>Remove it (Discord login off)</span></label>{% endif %}</div>
+    <div class="field"><label>Bot token {% if dapp.token %}<span class="c-win">✓ set</span>{% endif %}</label>
       <input type="password" name="discord_bot_token" placeholder="{{ 'Leave empty to keep it' if dapp.token else 'The bot token' }}" autocomplete="off">
-      {% if dapp.token %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="clear_discord_token" value="1"><span>Remove the token</span></label>{% endif %}</div>
+      {% if dapp.token %}<label class="choice mt2"><input type="checkbox" name="clear_discord_token" value="1"><span>Remove the token</span></label>{% endif %}</div>
   </div>
   <div class="hint">Then each team: ⚙ Settings › Discord bot (the server, the channel, the team's role).</div>
 </section>
@@ -50,13 +45,13 @@ section.card[id]{scroll-margin-top:60px}
   <h2>Ollama</h2>
   {% if ollama_error %}<div class="flash error">Ollama is not reachable at {{ s.ollama_url }}: {{ ollama_error }}</div>
   {% else %}<div class="flash ok">Ollama is reachable · {{ models|length }} model{{ '' if models|length == 1 else 's' }} installed</div>{% endif %}
-  <div class="row" style="gap:8px;margin-bottom:10px"><button type="button" class="btn sm ghost tbtn" data-test="ollama">Test</button><span class="tres small" data-for="ollama"></span><span class="small muted">checks that the model below is installed</span></div>
+  <div class="row gap2 mb3"><button type="button" class="btn sm ghost tbtn" data-test="ollama">Test</button><span class="tres small" data-for="ollama"></span><span class="small muted">checks that the model below is installed</span></div>
   <div class="grid2">
     <div class="field"><label>Ollama URL</label><input type="text" name="ollama_url" value="{{ s.ollama_url }}"></div>
     <div class="field"><label>Model</label>
       <input type="text" name="ollama_model" value="{{ s.ollama_model }}" list="models">
       <datalist id="models">{% for m in models %}<option value="{{ m }}">{% endfor %}</datalist>
-      {% if models and s.ollama_model not in models %}<div class="hint" style="color:var(--amber)">This model is not installed: <code>ollama pull {{ s.ollama_model }}</code></div>{% endif %}</div>
+      {% if models and s.ollama_model not in models %}<div class="hint c-amber">This model is not installed: <code>ollama pull {{ s.ollama_model }}</code></div>{% endif %}</div>
     <div class="field"><label>Temperature</label><input type="number" step="0.05" name="ollama_temperature" value="{{ s.ollama_temperature }}"></div>
     <div class="field"><label>Context size (num_ctx)</label><input type="number" name="ollama_num_ctx" value="{{ s.ollama_num_ctx }}"></div>
     <div class="field"><label>Rounds coached in parallel</label><input type="number" name="ollama_parallel" value="{{ s.ollama_parallel }}" min="1">
@@ -80,14 +75,14 @@ section.card[id]{scroll-margin-top:60px}
 
 <section class="card" id="claude">
   <h2>Claude (Anthropic API, optional)</h2>
-  <p class="hint" style="margin-top:-6px">With a key, the Claude models show up in the model picker next to every button that runs the model,
+  <p class="hint mt-n2">With a key, the Claude models show up in the model picker next to every button that runs the model,
     for admins and for users you give <i>Can use Claude</i> under Users. The local model stays the default.</p>
   <div class="grid2">
-    <div class="field"><label>Anthropic API key {% if claude_hint %}<span style="color:var(--win)">✓ set ({{ claude_hint }})</span>{% endif %}</label>
+    <div class="field"><label>Anthropic API key {% if claude_hint %}<span class="c-win">✓ set ({{ claude_hint }})</span>{% endif %}</label>
       <input type="password" name="claude_api_key" autocomplete="off" placeholder="{{ 'Leave empty to keep the current key' if claude_hint else 'sk-ant-…' }}">
       <div class="hint">console.anthropic.com → API keys. Pay as you go: set a spending limit there as well.</div>
-      {% if claude_hint %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="clear_claude_key" value="1"><span>Remove the key</span></label>{% endif %}
-      <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm ghost tbtn" data-test="claude">Test</button><span class="tres small" data-for="claude"></span></div></div>
+      {% if claude_hint %}<label class="choice mt2"><input type="checkbox" name="clear_claude_key" value="1"><span>Remove the key</span></label>{% endif %}
+      <div class="row gap2 mt2"><button type="button" class="btn sm ghost tbtn" data-test="claude">Test</button><span class="tres small" data-for="claude"></span></div></div>
     <div class="field"><label>Claude models offered</label>
       <input type="text" name="claude_models" value="{{ s.claude_models }}">
       <div class="hint">Model names, comma separated. Haiku is cheapest, Sonnet the best value for coaching, Opus the strongest.</div></div>
@@ -104,13 +99,13 @@ section.card[id]{scroll-margin-top:60px}
 
 <section class="card" id="search">
   <h2>Web search (optional)</h2>
-  <p class="hint" style="margin-top:-6px">The coach can look things up instead of guessing: agent abilities and patch changes when you ask the coach{{ ',' if kovaaks_on else '.' }}
+  <p class="hint mt-n2">The coach can look things up instead of guessing: agent abilities and patch changes when you ask the coach{{ ',' if kovaaks_on else '.' }}
     {% if kovaaks_on %}KovaaK's playlists and share codes on the Aim page. {% endif %}Answers show the pages they used.</p>
   <div class="grid2">
     <div class="field"><label>Search with</label>
       <select name="search_provider">{% for k, v in search_providers.items() %}<option value="{{ k }}" {{ 'selected' if s.search_provider == k }}>{{ v }}</option>{% endfor %}</select>
       <div class="hint">SearXNG is the most reliable: free and on your own server. DuckDuckGo needs no setup, but it has no official search API and often refuses searches from programs, sometimes from the first one, so use it as the backup at most. Claude's search costs US$ 10 per 1,000 searches plus the tokens (counted in the Claude budget).</div>
-      <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm ghost tbtn" data-test="search">Test</button><span class="small muted">save first</span></div><div class="tres small" data-for="search" style="margin-top:6px"></div></div>
+      <div class="row gap2 mt2"><button type="button" class="btn sm ghost tbtn" data-test="search">Test</button><span class="small muted">save first</span></div><div class="tres small mt2" data-for="search"></div></div>
     <div class="field"><label>Backup search</label>
       <select name="search_backup">{% for k, v in search_providers.items() %}<option value="{{ k }}" {{ 'selected' if s.search_backup == k }}>{{ 'None' if not k else v }}</option>{% endfor %}</select>
       <div class="hint">Used when the main search fails or finds nothing, e.g. when DuckDuckGo blocks for a while.</div></div>
@@ -122,7 +117,7 @@ section.card[id]{scroll-margin-top:60px}
 
 <section class="card" id="replays">
   <h2>Replay files</h2>
-  <p class="hint" style="margin-top:-6px">A replay downloaded in the game (match history › replay) is saved as a <code>.vrf</code> file in
+  <p class="hint mt-n2">A replay downloaded in the game (match history › replay) is saved as a <code>.vrf</code> file in
     <code>%LOCALAPPDATA%\VALORANT\Saved\Demos</code>. It has every player's position for the whole match, so the coach and the report's
     replay see all ten players instead of what your minimap showed. Players upload it on the match's coach page, or the Nexus app sends it
     by itself. Only Competitive and Premier have replays, and the game deletes them at the next patch. Files on the server: <b>{{ replays_n }}</b>.</p>
@@ -136,13 +131,13 @@ section.card[id]{scroll-margin-top:60px}
     <div class="field"><label>vrfkit program</label>
       <input type="text" name="vrfkit_path" value="{{ s.vrfkit_path }}" placeholder="{{ vrfkit_found }}">
       <div class="hint">Reads the replay files (<a href="https://github.com/yakisoba0728/vrfkit" target="_blank" rel="noopener">vrfkit</a>). Empty = found automatically (now: <code>{{ vrfkit_found }}</code>). The Docker image has it; without Docker see the README, section <i>Replay files</i>.</div>
-      <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm ghost tbtn" data-test="vrfkit">Test</button><span class="tres small" data-for="vrfkit"></span><span class="small muted">save first</span></div></div>
+      <div class="row gap2 mt2"><button type="button" class="btn sm ghost tbtn" data-test="vrfkit">Test</button><span class="tres small" data-for="vrfkit"></span><span class="small muted">save first</span></div></div>
   </div>
 </section>
 
 <section class="card" id="video">
   <h2>Video analysis</h2>
-  <p class="hint" style="margin-top:-6px">Each user's recordings folder is set under <a href="{{ url_for('users') }}">Users</a>.</p>
+  <p class="hint mt-n2">Each user's recordings folder is set under <a href="{{ url_for('users') }}">Users</a>.</p>
   <div class="grid2">
     <div class="field"><label>Minimap area (x, y, width, height)</label><input type="text" name="minimap_roi" value="{{ s.minimap_roi }}">
       <div class="hint">Fractions of the game picture (black bars of an ultrawide recording are left out automatically). The default fits 16:9 with the minimap top-left at default size.</div></div>
@@ -153,31 +148,31 @@ section.card[id]{scroll-margin-top:60px}
 
 <section class="card" id="comprules">
   <h2>Map rules for team comps</h2>
-  <p class="hint" style="margin-top:-6px">Used by teams whose <i>Comp suggestions</i> (team settings) are set to <b>Map rules + your stats</b>:
+  <p class="hint mt-n2">Used by teams whose <i>Comp suggestions</i> (team settings) are set to <b>Map rules + your stats</b>:
     which role mixes work on each map, which agents a map really wants and why, and what every comp needs. Your players' own results still
     decide who plays what; the rules add what the stats can't know. A team's own map meta (team settings) still wins over these rules.</p>
   <div class="field">
     <label>Rules {% if rules_custom %}<span class="muted">(edited)</span>{% else %}<span class="muted">(built-in)</span>{% endif %}</label>
     <textarea name="comp_rules_yaml" rows="16" spellcheck="false" style="font-family:var(--mono, monospace);font-size:12.5px">{{ rules_text }}</textarea>
     <div class="hint">The meta moves with patches and map changes: adjust the agents here when it does. Maps that aren't listed only get the general rules.</div>
-    {% if rules_custom %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="reset_comp_rules" value="1"><span>Reset to the built-in rules</span></label>{% endif %}
+    {% if rules_custom %}<label class="choice mt2"><input type="checkbox" name="reset_comp_rules" value="1"><span>Reset to the built-in rules</span></label>{% endif %}
   </div>
 </section>
 
 <section class="card" id="pros">
   <h2>Pro players &amp; videos</h2>
   <div class="field">
-    <label>YouTube Data API key (optional) {% if yt_hint %}<span style="color:var(--win)">✓ set ({{ yt_hint }})</span>{% endif %}</label>
+    <label>YouTube Data API key (optional) {% if yt_hint %}<span class="c-win">✓ set ({{ yt_hint }})</span>{% endif %}</label>
     <input type="password" name="youtube_api_key" placeholder="{{ 'Leave empty to keep the current key' if yt_hint else 'AIza…' }}">
     <div class="hint">Without a key the <i>Pro &amp; videos</i> page shows YouTube search links. With one it shows the videos themselves
       (Google Cloud console → enable <b>YouTube Data API v3</b> → Credentials → API key; free quota ≈ 100 searches a day, results are cached for a day).</div>
-    {% if yt_hint %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="clear_youtube_key" value="1"><span>Remove the key</span></label>{% endif %}
+    {% if yt_hint %}<label class="choice mt2"><input type="checkbox" name="clear_youtube_key" value="1"><span>Remove the key</span></label>{% endif %}
   </div>
   <div class="field">
     <label>Pro players to compare with {% if pros_custom %}<span class="muted">(edited)</span>{% else %}<span class="muted">(built-in list)</span>{% endif %}</label>
     <textarea name="pros_yaml" rows="14">{{ pros_text }}</textarea>
     <div class="hint">Rosters change: remove who's no longer relevant and add who you like. Style values are 0–1, relative to other pros.</div>
-    {% if pros_custom %}<label class="choice" style="margin-top:8px"><input type="checkbox" name="reset_pros" value="1"><span>Reset to the built-in list</span></label>{% endif %}
+    {% if pros_custom %}<label class="choice mt2"><input type="checkbox" name="reset_pros" value="1"><span>Reset to the built-in list</span></label>{% endif %}
   </div>
 </section>
 
@@ -199,7 +194,7 @@ section.card[id]{scroll-margin-top:60px}
 
 <section class="card" id="backup">
   <h2>Backups</h2>
-  <p class="hint" style="margin-top:-6px">Every night from 04:00: the database, players, teams, notes, strats and reports in one .tar.gz.
+  <p class="hint mt-n2">Every night from 04:00: the database, players, teams, notes, strats and reports in one .tar.gz.
     Left out: the match cache, VODs and clips (they can be loaded or cut again). Restore: stop Nexus, unpack the archive into the data folder, start it again.</p>
   <label class="choice"><input type="checkbox" name="backup_on" value="1" {{ 'checked' if s.backup_on == '1' }}><span><b>Back up every night</b></span></label>
   <div class="grid2">
@@ -210,37 +205,37 @@ section.card[id]{scroll-margin-top:60px}
   </div>
   <div class="field">{# 5.57 #}<label>Off-site copy</label><input type="text" name="backup_remote" value="{{ s.backup_remote or '' }}" placeholder="nas:nexus-backups  or  backup@192.168.1.20:/srv/nexus">
     <div class="hint">After each backup, a copy goes to another machine: an rclone remote (set up with <code>rclone config</code> as the user Nexus runs as) or an SSH target with a key that needs no password. Empty = no copy.</div>
-    {% if backup_remote_last.at %}<div class="small" style="margin-top:4px">Last copy: {{ backup_remote_last.at|epoch }} ·
-      {% if backup_remote_last.ok %}<span style="color:var(--win)">✓ {{ backup_remote_last.file }} ({{ backup_remote_last.secs }} s)</span>{% else %}<span style="color:var(--red)">✗ {{ backup_remote_last.error }}</span>{% endif %}</div>{% endif %}</div>
-  <p class="small" style="margin:6px 0 0">{% if backup_last.at %}Last backup: {{ backup_last.at|epoch }} ·
-    {% if backup_last.ok %}<span style="color:var(--win)">✓ {{ backup_last.file }} ({{ '%.1f'|format(backup_last.size / 1048576) }} MB, {{ backup_last.secs }} s)</span>
-    {% else %}<span style="color:var(--red)">✗ {{ backup_last.error }}</span>{% endif %}{% else %}No backup yet.{% endif %}
+    {% if backup_remote_last.at %}<div class="small mt1">Last copy: {{ backup_remote_last.at|epoch }} ·
+      {% if backup_remote_last.ok %}<span class="c-win">✓ {{ backup_remote_last.file }} ({{ backup_remote_last.secs }} s)</span>{% else %}<span class="c-red">✗ {{ backup_remote_last.error }}</span>{% endif %}</div>{% endif %}</div>
+  <p class="small m-t2">{% if backup_last.at %}Last backup: {{ backup_last.at|epoch }} ·
+    {% if backup_last.ok %}<span class="c-win">✓ {{ backup_last.file }} ({{ '%.1f'|format(backup_last.size / 1048576) }} MB, {{ backup_last.secs }} s)</span>
+    {% else %}<span class="c-red">✗ {{ backup_last.error }}</span>{% endif %}{% else %}No backup yet.{% endif %}
     {% if backups %}<br><span class="muted">In {{ backup_folder }}: {% for b in backups %}<a href="{{ url_for('backup_download', name=b.name) }}" title="Download">{{ b.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</p>
-  {% if backup_verify.at %}<p class="small" style="margin:4px 0 0">Restore test: {{ backup_verify.at|epoch }} ·
-    {% if backup_verify.ok %}<span style="color:var(--win)">✓ {{ backup_verify.file }} reads back whole ({{ backup_verify.users }} accounts, {{ backup_verify.profiles }} players, {{ backup_verify.teams }} teams, {{ backup_verify.files }} files)</span>
-    {% else %}<span style="color:var(--red)">✗ {{ backup_verify.error }}</span>{% endif %}</p>{% endif %}
-  <p class="hint" style="margin:4px 0 0">After every nightly backup Nexus tests it: the whole archive is read back and SQLite checks its database.</p>
+  {% if backup_verify.at %}<p class="small m-t1">Restore test: {{ backup_verify.at|epoch }} ·
+    {% if backup_verify.ok %}<span class="c-win">✓ {{ backup_verify.file }} reads back whole ({{ backup_verify.users }} accounts, {{ backup_verify.profiles }} players, {{ backup_verify.teams }} teams, {{ backup_verify.files }} files)</span>
+    {% else %}<span class="c-red">✗ {{ backup_verify.error }}</span>{% endif %}</p>{% endif %}
+  <p class="hint m-t1">After every nightly backup Nexus tests it: the whole archive is read back and SQLite checks its database.</p>
 </section>
 
 <button class="btn primary" type="submit">Save settings</button>
 </form>
-<div class="row" style="margin-top:10px">
+<div class="row mt3">
   <form method="post" action="{{ url_for('backup_now') }}"><button class="btn ghost">Back up now</button></form>
   <form method="post" action="{{ url_for('backup_verify') }}"><button class="btn ghost">Test the newest backup</button></form>
   <form method="post" action="{{ url_for('backup_new_download') }}"><button class="btn ghost" title="A fresh backup of everything, downloaded">Export everything</button></form>
 </div>
-{% if backups %}<form method="post" action="{{ url_for('backup_restore_part') }}" class="card" id="restore-part" style="margin-top:18px">{# 5.90 #}
+{% if backups %}<form method="post" action="{{ url_for('backup_restore_part') }}" class="card mt4" id="restore-part">{# 5.90 #}
   <h2>Bring back one player or one team</h2>
-  <p class="hint" style="margin-top:-6px">From a backup: that player's trainer runs, aim, callouts and other practice data, or that team's files and settings (goals, calls, duties…). Everything else stays as it is now. Nexus makes a fresh backup first, so you can go back.</p>
-  <div class="row wrap" style="gap:8px">
-    <select name="name" style="width:auto">{% for b in backups %}<option>{{ b.name }}</option>{% endfor %}</select>
-    <select name="what" style="width:auto">{% for p in restore_players %}<option value="player:{{ p.id }}">Player: {{ p.name }}#{{ p.tag }}</option>{% endfor %}
+  <p class="hint mt-n2">From a backup: that player's trainer runs, aim, callouts and other practice data, or that team's files and settings (goals, calls, duties…). Everything else stays as it is now. Nexus makes a fresh backup first, so you can go back.</p>
+  <div class="row wrap gap2">
+    <select name="name" class="w-auto">{% for b in backups %}<option>{{ b.name }}</option>{% endfor %}</select>
+    <select name="what" class="w-auto">{% for p in restore_players %}<option value="player:{{ p.id }}">Player: {{ p.name }}#{{ p.tag }}</option>{% endfor %}
       {% for t in restore_teams %}<option value="team:{{ t.id }}">Team: {{ t.name }}</option>{% endfor %}</select>
     <button class="btn" onclick="return confirm('Put this back from the backup? Its current data is replaced.')">Bring it back</button></div>
 </form>{% endif %}
-<form method="post" action="{{ url_for('settings_mail') }}" class="card" id="mail" style="margin-top:18px" autocomplete="off">{# 5.5 #}
+<form method="post" action="{{ url_for('settings_mail') }}" class="card mt4" id="mail" autocomplete="off">{# 5.5 #}
   <h2>Email (password reset)</h2>
-  <p class="small muted" style="margin-top:-4px">Only for "Forgot your password?": Nexus mails a reset link to the address in the person's Account.
+  <p class="small muted mt-n1">Only for "Forgot your password?": Nexus mails a reset link to the address in the person's Account.
     Any SMTP server works (your own, or e.g. the one of your mail provider). Without it, make a reset link on the user's page
     under Users and send it to him yourself.</p>
   <div class="grid2">

@@ -3,7 +3,7 @@
 {% block content %}
 <div class="pagehead"><div><h1>All teams</h1></div></div>
 <p class="sub">Comps per map from everyone's stats, who fills in when someone's missing, and team roles.</p>
-<div class="grid" style="margin-bottom:24px">
+<div class="grid mb5">
   {% for t in teams %}
   <a class="player" href="{{ url_for('team', tid=t.id) }}">
     <div class="name">{{ t.name }}{% if t.premier_info.tag %} <span class="muted">#{{ t.premier_info.tag }}</span>{% endif %}</div>
@@ -15,27 +15,27 @@
 <div class="grid2">
   <section class="card">
     <h2>From your Premier team</h2>
-    <p class="small muted" style="margin-top:-4px">Loads the roster from HenrikDev, adds every player, picks the starters from who played the
+    <p class="small muted mt-n1">Loads the roster from HenrikDev, adds every player, picks the starters from who played the
       latest Premier matches and imports everyone's stats in the background.</p>
-    <form method="post" class="row" style="align-items:flex-end;flex-wrap:wrap">
+    <form method="post" class="row ai-end flex-wrap">
       <div style="flex:2;min-width:180px"><label>Premier team</label><input type="text" name="premier_name" placeholder="Team name#TAG" required></div>
-      <div style="flex:1;min-width:90px"><label>Region</label><select name="premier_region">
+      <div class="grow" style="min-width:90px"><label>Region</label><select name="premier_region">
         {% for r in ('eu', 'na', 'ap', 'kr', 'latam', 'br') %}<option value="{{ r }}">{{ r|upper }}</option>{% endfor %}</select></div>
       <button class="btn primary">Load team</button>
     </form>
   </section>
   <section class="card">
     <h2>Or by hand</h2>
-    <p class="small muted" style="margin-top:-4px">For a team that isn't a Premier team (scrims, 5-stack ranked). You choose the players yourself.</p>
-    <form method="post" class="row" style="align-items:flex-end">
-      <div style="flex:1"><label>Team name</label><input type="text" name="name" maxlength="60" required></div>
+    <p class="small muted mt-n1">For a team that isn't a Premier team (scrims, 5-stack ranked). You choose the players yourself.</p>
+    <form method="post" class="row ai-end">
+      <div class="grow"><label>Team name</label><input type="text" name="name" maxlength="60" required></div>
       <button class="btn">Create</button>
     </form>
   </section>
   <section class="card">{# 5.72 #}
     <h2>Or from another Nexus</h2>
-    <p class="small muted" style="margin-top:-4px">A team file from Team settings › Export on another Nexus server: players, strats, lineups, scrims, check-ins and notes.</p>
-    <form method="post" action="{{ url_for('team_import_file') }}" enctype="multipart/form-data" class="row" style="align-items:flex-end">
+    <p class="small muted mt-n1">A team file from Team settings › Export on another Nexus server: players, strats, lineups, scrims, check-ins and notes.</p>
+    <form method="post" action="{{ url_for('team_import_file') }}" enctype="multipart/form-data" class="row ai-end">
       <input type="file" name="file" accept=".json,application/json" required aria-label="Team file"><button class="btn">Import</button></form>
   </section>
 </div>

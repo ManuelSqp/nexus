@@ -1,0 +1,8 @@
+/* wrapped.html: this page's own styles, after the skin */
+.wr{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.wr .c{border-radius:18px;padding:22px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden}
+.wr .c:nth-child(6n+1){background:linear-gradient(135deg,#ff4655,#b3122c)}.wr .c:nth-child(6n+2){background:linear-gradient(135deg,#2a9d8f,#16525a)}
+.wr .c:nth-child(6n+3){background:linear-gradient(135deg,#6c5ce7,#30227a)}.wr .c:nth-child(6n+4){background:linear-gradient(135deg,#f4a261,#b5562c)}
+.wr .c:nth-child(6n+5){background:linear-gradient(135deg,#1d3557,#0b1626)}.wr .c:nth-child(6n){background:linear-gradient(135deg,#e76f51,#7a2617)}
+.wr .k{font-size:13px;opacity:.85;text-transform:uppercase;letter-spacing:.08em}.wr .v{font-size:46px;font-weight:800;line-height:1.05}.wr .s{font-size:14px;opacity:.9}
+.wr .c.big{grid-column:1/-1;min-height:200px}.wr .c.big .v{font-size:64px}

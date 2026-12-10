@@ -1,0 +1,17 @@
+/* team_aimboard.html: this page's own styles */
+.ab-ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:16px;align-items:start}
+@media(max-width:900px){.ab-ch{grid-template-columns:1fr}}
+.ab-name{font-family:var(--font-head);font-size:clamp(26px,3vw,36px);font-weight:850;font-stretch:72%;line-height:1;margin:2px 0 8px}
+.ab-lb{list-style:none;margin:0;padding:0}
+.ab-lb li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.ab-lb li:first-child{border-top:0}
+.ab-lb .pl{font-family:var(--font-num);font-weight:800;width:24px}
+.ab-lb .sc{margin-left:auto;font-family:var(--font-num);font-weight:800;font-size:18px}
+.ab-lb .ab-me{color:var(--accent)}
+.ab-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.ab-tbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ab-tbl td{padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ab-tbl td.r b{font-size:16px}
+.ab-tbl .up{color:var(--win);font-size:12px;font-weight:650;margin-left:4px}.ab-tbl .down{color:var(--red);font-size:12px;font-weight:650;margin-left:4px}
+.ab-tbl tr.ab-me td:first-child{color:var(--accent);font-weight:650}
+.ab-wrap{overflow-x:auto}

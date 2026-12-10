@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from test_3d_comments_utility import UID, _replay  # noqa: E402
 from test_game_files import _fmt, box, usd_mesh, write_game  # noqa: E402
-from helpers import add_profile, make_user, setup_admin  # noqa: E402,F401
+from helpers import add_profile, make_user, page_template, setup_admin  # noqa: E402,F401
 
 from nexus import gamefiles as gf  # noqa: E402
 from nexus.stats import agentanim as aa  # noqa: E402
@@ -249,7 +249,7 @@ def test_scripts():
               "/agent-icon/", "navigator.keyboard.lock", "prep(d);", "window.nexusMap3D.anims(C.anims)",
               "'death_back'", "'death_left'", "[[hold, t, 1]]"):
         assert s in rj, s
-    html = (TEMPLATES / "replay_view.html").read_text()
+    html = page_template("replay_view")
     assert ".rv-a img{" in html and ".rv-a.dead::after" in html
 
 

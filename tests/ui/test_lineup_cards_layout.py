@@ -5,9 +5,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from helpers import _premier_team, _wait_stats, setup_admin  # noqa: E402,F401
+from helpers import _premier_team, _wait_stats, page_template, setup_admin  # noqa: E402,F401
 
-TPL = (Path(__file__).parents[2] / "nexus" / "web" / "templates" / "team_overview.html").read_text()
+TPL = page_template("team_overview")
 
 
 class MP:

@@ -1,19 +1,8 @@
 {% extends "base.html" %}
 {% import "_ui.html" as vc %}
 {% block title %}Which agent? · {{ p.riot_id }} · Nexus{% endblock %}
-{% block head %}<style>
-.rq{max-width:720px}
-.rq .qtext{font-size:19px;font-weight:700;margin:6px 0 14px}
-.rq .opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin:0 0 8px;padding:12px 14px;border-radius:10px;
-  border:1px solid var(--line2);background:var(--panel2);color:var(--text);font-size:15px;cursor:pointer}
-.rq .opt input{margin-top:3px;width:17px;height:17px;flex:none}.rq .opt:hover,.rq .opt:focus-within{border-color:var(--accent)}
-.rq .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
-.rq .prog{height:6px;border-radius:3px;background:var(--ink);overflow:hidden;margin:8px 0 4px}.rq .prog i{display:block;height:100%;background:var(--accent)}
-.aqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.aq-row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
-.aq-row .w{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.aq-row.first b{color:var(--accent)}
-.rtop{font-family:var(--font-head);font-size:30px;font-weight:850}
-</style>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/agent_quiz.css') }}?v={{ app_version }}">
+{% endblock %}
 {% block content %}
 {% call vc.pagehead('Which agent suits you?', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
      'About 4 minutes: ' ~ total ~ ' situations, put together with your agent roles and your games') %}{% endcall %}
@@ -26,7 +15,7 @@
   <div class="qtext">{{ cur.q.q }}</div>
   <form method="post" id="rq-form"><input type="hidden" name="act" value="answer"><input type="hidden" name="q" value="{{ cur.q.id }}">
     {% for i, text in cur.opts %}<label class="opt"><input type="checkbox" name="a" value="{{ i }}"> <span>{{ text }}</span></label>{% endfor %}
-    <div class="row" style="margin-top:4px"><button class="btn primary" id="rq-next" disabled>{{ 'Show my agents' if cur.n == cur.of else 'Next' }}</button>
+    <div class="row mt1"><button class="btn primary" id="rq-next" disabled>{{ 'Show my agents' if cur.n == cur.of else 'Next' }}</button>
       <span class="small muted">Tick one, or several when more than one fits you.</span></div></form>
   <script>(function () { const f = document.getElementById('rq-form'), b = document.getElementById('rq-next');
     const upd = () => { b.disabled = !f.querySelector('input[name=a]:checked'); };
@@ -35,24 +24,24 @@
 </section>
 {% else %}
 {% if res %}
-<section class="card" id="result" style="margin-bottom:14px">
+<section class="card mb4" id="result">
   <span class="muted small">{{ "Your" if can_edit else p.name ~ "'s" }} agents{% if role %} as {{ role }}{% endif %}</span>
   <div class="rtop">{{ res.top3|join(', ') }}</div>
-  <p class="small muted" style="margin:2px 0 12px">{% if src == 'team' %}Only the agent roles your team set for you (Roles page: Main / Also).{% elif src == 'team role' %}Only the agent roles of your team role.{% elif src == 'role quiz' %}Only the agent roles of your role from the role quiz.{% else %}All agent roles: do the <a href="{{ url_for('role_quiz', pid=p.id) }}">role quiz</a> first to narrow it down.{% endif %}
+  <p class="small muted mt1 mb3 mx0">{% if src == 'team' %}Only the agent roles your team set for you (Roles page: Main / Also).{% elif src == 'team role' %}Only the agent roles of your team role.{% elif src == 'role quiz' %}Only the agent roles of your role from the role quiz.{% else %}All agent roles: do the <a href="{{ url_for('role_quiz', pid=p.id) }}">role quiz</a> first to narrow it down.{% endif %}
     The score is 80 % your answers and up to 20 for games on the agent.</p>
-  <div class="aqg">{% for c in res.classes %}<div><h3 style="margin:0 0 4px">{{ c }}</h3>
+  <div class="aqg">{% for c in res.classes %}<div><h3 class="m-b1">{{ c }}</h3>
     {% for r in res.by_class[c][:4] %}<div class="aq-row {{ 'first' if loop.first }}"><b>{{ r.agent }}</b><span>{% if r.score is not none %}{{ r.score }}{% else %}<span class="muted small">no profile yet</span>{% endif %}</span>
       <span class="w">{% if r.why %}{{ r.why|join(', ') }}{% endif %}{% if r.games %}{{ ' · ' if r.why }}{{ r.games }} game{{ 's' if r.games != 1 }}{% if r.wr is not none %}, {{ (100 * r.wr)|round|int }} % won{% endif %}{% elif r.score is not none %}{{ ' · ' if r.why }}not played yet{% endif %}</span></div>{% endfor %}
   </div>{% endfor %}</div>
-  <a class="btn primary" style="margin-top:12px" href="{{ res.ask }}">Ask the coach about it</a>
+  <a class="btn primary mt3" href="{{ res.ask }}">Ask the coach about it</a>
 </section>{% endif %}
 <section class="card rq">
-  <p style="margin-top:0">{{ total }} situations, one at a time: the round start, a 1v1, a clutch, a retake, the post-plant, an eco…
+  <p class="mt0">{{ total }} situations, one at a time: the round start, a 1v1, a clutch, a retake, the post-plant, an eco…
     and, for each agent role you play, its own ones (a controller gets asked about smokes, a sentinel about setups).
     After the first few, every question is the one that best tells apart the agents your answers lead to.
     {% if classes %}Your agent roles: {{ classes|join(', ') }}.{% else %}All agent roles.{% endif %}</p>
   {% if can_edit %}<form method="post"><input type="hidden" name="act" value="start"><button class="btn primary">{{ 'Take it again' if res else 'Start the quiz' }}</button></form>
-  {% else %}<p class="small muted" style="margin:0">{% if not res %}{{ p.name }} hasn't taken it yet. {% endif %}Only {{ p.name }} can take this quiz,
+  {% else %}<p class="small muted m0">{% if not res %}{{ p.name }} hasn't taken it yet. {% endif %}Only {{ p.name }} can take this quiz,
     logged in with his own Nexus account (Account › in-game name = his Riot ID, or linked to him in the team).</p>{% endif %}
 </section>
 {% endif %}
