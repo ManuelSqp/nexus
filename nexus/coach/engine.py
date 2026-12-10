@@ -312,7 +312,8 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
     if engine == "findings":                      # 5.11: one call, every claim checked against the findings
         if llm is not None:
             from .findings_coach import coach as findings_coach
-            coaching = findings_coach(llm, found, who, language, score, playbook)
+            coaching = findings_coach(llm, found, who, language, score, playbook,
+                                      examples=_examples_block([], liked, disliked))
             if progress:
                 progress(len(inputs), len(inputs))
         llm_rounds = None
@@ -356,7 +357,8 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         # "Complete" starts with "What cost rounds" too: one more call, every issue checked against the findings
         if found:
             from .findings_coach import coach as findings_coach
-            coaching = findings_coach(llm, found, who, language, score, playbook)
+            coaching = findings_coach(llm, found, who, language, score, playbook,
+                                      examples=_examples_block([], liked, disliked))
 
     # ---- assemble -----------------------------------------------------
     rounds_out = []
