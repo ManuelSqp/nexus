@@ -58,7 +58,7 @@
         <label>They shoot back<select name="skill"><option value="">No (classic)</option>{% for k, n in skills %}<option value="{{ k }}" {{ 'selected' if k == 'gold' }}>{{ n }}</option>{% endfor %}</select></label>
         <label>Gun<select name="gun">{% for gname in guns %}<option {{ 'selected' if gname == 'Vandal' }} translate="no">{{ gname }}</option>{% endfor %}</select></label>
         <label>Reps<select name="reps"><option>5</option><option selected>10</option><option>20</option></select></label>
-        <button class="btn primary sm">Play it</button>
+        <button class="btn sm">Play it</button>
       </form>
       {% if can_edit %}<div class="cr-row">
         <a class="btn sm ghost" href="{{ url_for('aim_create_map', pid=p.id, map_name=x.map, id=x.id) }}">Edit</a>

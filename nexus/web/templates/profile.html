@@ -83,7 +83,7 @@
       <td class="muted small hide-sm">{{ j.created_at|localtime }}</td>
       <td style="text-align:right;white-space:nowrap">
         <a class="btn sm hide-sm" href="{{ url_for('job', jid=j.id) }}">Details</a>
-        {% if j.status == 'done' %}<a class="btn sm primary" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>{% endif %}
+        {% if j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>{% endif %}
       </td>
     </tr>
     {% endfor %}

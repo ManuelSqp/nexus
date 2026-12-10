@@ -53,7 +53,7 @@
 {% if playlists %}{# 5.67: playlists from the coach #}
 <section class="card" id="playlists" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:15px">From your coach</h3>
   {% for pl in playlists %}<div class="row between" style="padding:4px 0"><span><b>{{ pl.name }}</b> <span class="muted small">{{ pl.team }}{% if pl.by %} · {{ pl.by }}{% endif %} · {{ pl.n }} {{ 'drill' if pl.n == 1 else 'drills' }}</span></span>
-    {% if pl.url %}<a class="btn sm primary" href="{{ pl.url }}">Start</a>{% else %}<span class="muted small">no drills yet: import your matches</span>{% endif %}</div>{% endfor %}
+    {% if pl.url %}<a class="btn sm" href="{{ pl.url }}">Start</a>{% else %}<span class="muted small">no drills yet: import your matches</span>{% endif %}</div>{% endfor %}
 </section>
 {% endif %}
 

@@ -255,7 +255,7 @@
           <span class="kmeta"><span class="ft">{{ focus.get(it.focus, it.focus|capitalize) }}</span><span class="lv" title="Level {{ it.level }} of 3">{% for i in range(3) %}<i class="{{ 'on' if i < it.level }}"></i>{% endfor %}</span>
           {% if it.best is not none %}<span class="muted">best {{ num(it.best) }} · last {{ num(it['last']) }}</span>{% endif %}
           {% if it.mastered %}<span class="mst">steady at your best</span>{% endif %}</span></li>{% endfor %}</ol>
-      <a class="btn sm primary" href="{{ url_for('aim_kovaaks', pid=p.id, kind=pl.kind) }}" download>Download for KovaaK's</a>
+      <a class="btn sm" href="{{ url_for('aim_kovaaks', pid=p.id, kind=pl.kind) }}" download>Download for KovaaK's</a>
     </div>
     {% endfor %}
   </div>
@@ -280,7 +280,7 @@
       <div>{% for f in x.focus %}<span class="ft">{{ focus.get(f, f) }}</span>{% endfor %}</div>
       {% if x.why %}<div class="small muted">{{ x.why }}</div>{% endif %}
       <code class="shcode" translate="no">{{ x.code }}</code>
-      <div class="shacts"><button type="button" class="btn sm primary" data-copy="{{ x.code }}">Copy code</button>{{ shared_add(x, 'Add to routines') }}</div>
+      <div class="shacts"><button type="button" class="btn sm" data-copy="{{ x.code }}">Copy code</button>{{ shared_add(x, 'Add to routines') }}</div>
     </div>
     {% else %}<p class="muted small">Every playlist that fits is already in your routines.</p>{% endfor %}
   </div>

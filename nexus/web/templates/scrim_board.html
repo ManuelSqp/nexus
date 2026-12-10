@@ -9,7 +9,7 @@
     <span><b translate="no">{{ p.team }}</b> · {{ p.date }} {{ p.time }}{% if p.maps %} · {{ p.maps|join(', ') }}{% endif %}{% if p.note %} <span class="muted small">· {{ p.note }}</span>{% endif %}
       {% if p.tid in mine %}<span class="small muted"> · {{ p.asks|length }} asked</span>{% endif %}</span>
     {% if p.tid in mine %}
-      <span class="row" style="gap:4px;flex-wrap:wrap">{% for a in p.asks %}<form method="post"><input type="hidden" name="act" value="accept"><input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="tid" value="{{ a.tid }}"><button class="btn sm primary" title="{{ a.msg }}">Accept {{ a.team }}</button></form>{% endfor %}
+      <span class="row" style="gap:4px;flex-wrap:wrap">{% for a in p.asks %}<form method="post"><input type="hidden" name="act" value="accept"><input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="tid" value="{{ a.tid }}"><button class="btn sm" title="{{ a.msg }}">Accept {{ a.team }}</button></form>{% endfor %}
         <form method="post"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm ghost">Remove</button></form></span>
     {% elif mine %}
       <form method="post" class="row" style="gap:4px"><input type="hidden" name="act" value="ask"><input type="hidden" name="id" value="{{ p.id }}">

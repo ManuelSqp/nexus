@@ -19,6 +19,7 @@
 .wk-meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--muted)}
 .wk-meta b{color:var(--text);font-weight:650}
 .wk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.wk-links{display:inline-flex;align-items:center;gap:14px;margin-left:6px;font-size:14px}.wk-links a{color:var(--muted)}.wk-links a:hover{color:var(--text)}
 .wk-side{align-self:end;background:color-mix(in srgb,var(--panel2) 82%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .wk-side h3{margin:0 0 2px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .wk-side h3 a{font-size:12.5px;font-weight:600;color:var(--muted)}
@@ -92,12 +93,14 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
         {% if x.warm %}<span>Warm up first: <a href="{{ url_for('aim', pid=x.warm.pid) }}#warmup"><b>{{ x.warm.routine.name }}</b></a> ({{ x.warm.routine.minutes }} min)</span>{% endif %}
         {% if not x.map and not a %}<span>Set match days under Premier to see who can play.</span>{% endif %}
       </div>
+      {# one main action (match screen when live, else the brief), one second, the rest as links #}
       <div class="wk-acts">
-        {% if x.live %}<a class="btn primary" href="{{ url_for('team_match', tid=x.t.id) }}">Open match screen</a>{% endif %}
-        {% if x.map %}<a class="btn {{ '' if x.live else 'primary' }}" href="{{ url_for('team_brief', tid=x.t.id) }}">Open match-day brief</a>{% endif %}
-        {% if not x.live %}<a class="btn" href="{{ url_for('team_match', tid=x.t.id) }}">Match screen</a>{% endif %}
-        <a class="btn" href="{{ url_for('team', tid=x.t.id) }}">Team comps</a>
-        <a class="btn ghost" href="{{ url_for('team_strats', tid=x.t.id) }}">Strat book</a>
+        {% if x.live %}<a class="btn primary" href="{{ url_for('team_match', tid=x.t.id) }}">Open match screen</a>
+        {% if x.map %}<a class="btn" href="{{ url_for('team_brief', tid=x.t.id) }}">Match-day brief</a>{% endif %}
+        {% elif x.map %}<a class="btn primary" href="{{ url_for('team_brief', tid=x.t.id) }}">Open match-day brief</a>
+        <a class="btn" href="{{ url_for('team_match', tid=x.t.id) }}">Match screen</a>
+        {% else %}<a class="btn" href="{{ url_for('team_match', tid=x.t.id) }}">Match screen</a>{% endif %}
+        <span class="wk-links"><a href="{{ url_for('team', tid=x.t.id) }}">Team comps</a><a href="{{ url_for('team_strats', tid=x.t.id) }}">Strat book</a></span>
       </div>
     </div>
     {% if a %}
@@ -204,7 +207,7 @@ document.querySelectorAll('.avq').forEach(box => box.addEventListener('click', a
       <td><span class="pill {{ j.status }}">{{ j.status }}</span></td>
       <td class="muted small hide-sm">{{ j.created_at|localtime }}</td>
       <td style="text-align:right">
-        {% if j.status == 'done' %}<a class="btn sm primary" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>
+        {% if j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>
         {% else %}<a class="btn sm" href="{{ url_for('job', jid=j.id) }}">View</a>{% endif %}
       </td>
     </tr>

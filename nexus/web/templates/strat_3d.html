@@ -18,8 +18,8 @@
 #s3-walks .me{font-weight:700}
 </style>{% endblock %}
 {% block content %}
-<div class="muted small" style="margin-bottom:6px"><a href="{{ url_for('team_strats', tid=t.id, map=s.map) }}">{{ t.name }} · Strat book</a> › <span translate="no">{{ s.map }}</span> › <a href="{{ url_for('strat_edit', tid=t.id, sid=s.id) }}">{{ s.name }}</a></div>
-<h1 style="margin:0 0 10px">{{ s.name }} <span class="muted" style="font-size:16px">· 3D</span></h1>
+<div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('team_strats', tid=t.id, map=s.map) }}">{{ t.name }} · Strat book</a> › <span translate="no">{{ s.map }}</span> › <a href="{{ url_for('strat_edit', tid=t.id, sid=s.id) }}">{{ s.name }}</a></div>
+<h1>{{ s.name }} <span class="muted">· 3D</span></h1></div></div>
 <div class="s3">
   <div class="m3-stage" id="m3-stage">
     <canvas id="m3-canvas"></canvas><canvas id="m3-over"></canvas><canvas id="m3-radar" width="400" height="400"></canvas>

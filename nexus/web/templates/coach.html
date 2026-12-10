@@ -100,7 +100,7 @@
     {% for j in jobs %}
     <tr><td>{{ j.created_at|localtime }}</td><td>{{ j.mode|mode_label }}</td><td class="muted small">{{ j.vod_name or 'no VOD' }}</td>
       <td><span class="pill {{ j.status }}">{{ j.status }}</span></td>
-      <td style="text-align:right">{% if j.status == 'done' %}<a class="btn sm primary" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>{% else %}<a class="btn sm" href="{{ url_for('job', jid=j.id) }}">View</a>{% endif %}</td></tr>
+      <td style="text-align:right">{% if j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>{% else %}<a class="btn sm" href="{{ url_for('job', jid=j.id) }}">View</a>{% endif %}</td></tr>
     {% endfor %}
   </table>
 </section>

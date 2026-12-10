@@ -20,7 +20,7 @@
     <div><b translate="no">{{ r.player }}</b> · <span translate="no">{{ r.j.map or 'match' }}</span>{% if r.j.score %} {{ r.j.score }}{% endif %}
       {% if r.notes %}<span class="n">{{ r.notes }} comment{{ 's' if r.notes != 1 }}</span>{% endif %}
       <div class="meta">{{ r.j.created_at[:10] }} · <span translate="no">{{ r.j.vod_name }}</span>{% if r.last %} · <span>last comment</span> <span>{{ r.last|epoch }}</span>{% endif %}</div></div>
-    <a class="btn sm primary" href="{{ url_for('vod_review', jid=r.j.id) }}">Review</a>
+    <a class="btn sm" href="{{ url_for('vod_review', jid=r.j.id) }}">Review</a>
   </div>
   {% else %}<p class="muted small" style="margin:0">No recordings yet. When a player makes a coaching report with a match recording
     (or the Nexus app cuts one from Medal), it shows up here.</p>{% endfor %}

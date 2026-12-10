@@ -40,7 +40,7 @@
 {% for m, xs in by_map|dictsort %}
 <section class="card lu-map">
   <h2>{{ m }} <span class="muted small">{{ xs|length }} {{ 'lineup' if xs|length == 1 else 'lineups' }}{% if best.get(m) is not none %} · best session {{ '%.1f'|format(best[m]) }}° off{% endif %}</span>
-    {% if m in maps %}<a class="btn sm primary" href="{{ url_for('aim_lineup_play', pid=p.id, map_name=m) }}">Practise them</a>{% endif %}</h2>
+    {% if m in maps %}<a class="btn sm" href="{{ url_for('aim_lineup_play', pid=p.id, map_name=m) }}">Practise them</a>{% endif %}</h2>
   <div class="lu-list">{% for x in xs %}
     <div class="lu"><span><b>{{ x.name }}</b><span class="muted small">{{ x.agent }} {{ x.ability }}{{ ' · crouched' if x.crouch }}</span></span>
       <span class="row" style="gap:6px">
