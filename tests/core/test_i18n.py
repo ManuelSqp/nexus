@@ -55,7 +55,7 @@ def test_german_catalog_loads_and_covers_the_menu():
     i18n.catalog.cache_clear()
     c = i18n.catalog("de")
     assert c is not None
-    for en in ("Match day", "Strategy", "Performance", "Practice", "Roster & setup", "Review evening", "Log out"):
+    for en in ("Match day", "Strategy", "Training", "Practice", "Roster", "Me", "Review evening", "Log out"):
         assert c.lookup(en), en
     data = json.loads((Path(i18n.__file__).parent / "de.json").read_text(encoding="utf-8"))
     for k, v in data.items():                       # numbers and parts survive the translation

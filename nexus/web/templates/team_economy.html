@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Economy · {{ t.name }} · Nexus{% endblock %}
+{% block title %}Team buys · {{ t.name }} · Nexus{% endblock %}
 {% macro pct(x) %}{% if x is none %}–{% else %}{{ (x * 100)|round|int }} %{% endif %}{% endmacro %}
 {% macro vc(v) %}{{ 'eg' if v == 'good' else ('eb' if v == 'bad' else '') }}{% endmacro %}
 {% block head %}
@@ -77,6 +77,6 @@ table.econ .sub{display:block;font-size:12px;color:var(--muted);font-weight:400}
 {% endif %}
 <p class="small muted">Buys from each team's average loadout at the start of the round: eco under 2,000 credits, force / half buy
   2,000–3,900, full buy from 3,900; rounds 1 and 13 are pistols. Green / red: 8 points or more better / worse than the teams in your
-  lobbies. Your own buys (all your games): Performance › Rounds &amp; economy.</p>
+  lobbies. Your own buys (all your games): Stats › Rounds.</p>
 {% endif %}
 {% endblock %}

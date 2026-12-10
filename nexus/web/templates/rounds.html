@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Rounds & economy · {{ p.riot_id }} · Nexus{% endblock %}
+{% block title %}Rounds · {{ p.riot_id }} · Nexus{% endblock %}
 {% macro wr(v, n=None) %}{% if v is none %}<span class="muted">–</span>{% else %}<span class="{{ 'up' if v >= 0.55 else ('down' if v < 0.45 else '') }}">{{ (v * 100)|round|int }}%</span>{% endif %}{% endmacro %}
 {% block head %}
 <style>
@@ -18,7 +18,7 @@
 {% endblock %}
 {% block content %}
 {% import "_ui.html" as vc %}
-{{ vc.pagehead('Rounds & economy', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
+{{ vc.pagehead('Rounds', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
    (e.rounds ~ ' rounds from ' ~ e.games ~ ' games with round data') if e.rounds else 'No rounds with buy data yet') }}
 <nav class="subtabs" aria-label="Queue">{% for val, label in queues %}<a class="{{ 'on' if queue == val }}" href="{{ url_for('rounds_page', pid=p.id, queue=val) }}">{{ label }}</a>{% endfor %}</nav>
 {% include "_oldrows.html" %}

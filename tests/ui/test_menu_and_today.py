@@ -17,7 +17,7 @@ def test_sidebar_topics_and_tabs(app):  # noqa: F811 (fixture)
     pid = add_profile(c)
     page = c.get(f"/profiles/{pid}/today").data.decode()
     side = page.split('class="ptabs"')[0]
-    for topic in ("Today", "Aim", "Game sense", "Ask the coach", "Matches", "Stats"):
+    for topic in ("Daily", "Aim", "Game sense", "Ask the coach", "Matches", "Stats", "Stats &amp; maps", "Agents &amp; roles"):
         assert f">{topic}<" in side, topic
     tabs = _tabs(page)
     assert len(tabs) == 1
