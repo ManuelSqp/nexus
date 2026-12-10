@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **"What cost rounds" uses more of what it gets**: on matches with a replay file the coach may now talk about the utility findings it is given (it was told to ignore utility, even when there was a utility finding); your 👍/👎 on earlier report lines now shape these issues too, not only the round texts; and an issue the model wrote without a valid finding behind it gets one more try with the list of valid ids instead of being dropped straight away (the report still drops it if it can't be backed). `nexus eval` is unchanged: it scores without your votes.
+
 ## 5.94.1
 
 - **Desktop app: the new logo** in the window, the taskbar and the tray (was still the old green diamond).

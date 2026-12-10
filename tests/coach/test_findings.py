@@ -90,8 +90,9 @@ def test_findings_first_run(app, monkeypatch):  # noqa: F811 (fixture)
     assert rep["meta"]["engine"] == "findings" and rep["findings"] and rep["coaching"]["kept"] == 1
     assert rep["coaching"]["dropped"] == ["Comms"] and rep["match_review"] == {}
     assert all(not r["feedback"] for r in rep["rounds"])
-    # one call for the match (the team review, which is on in this helper, makes one per player)
-    assert len(calls) == 1 + len(rep["team_review"]["players"])
+    # one call for the match, one repair call for "Comms" (5.95; it still cites nothing, so it stays dropped),
+    # and the team review, which is on in this helper, makes one per player
+    assert len(calls) == 2 + len(rep["team_review"]["players"]) and rep["coaching"]["repaired"] == 0
     html = open(j.html_path).read()
     assert "What cost rounds" in html and "Untraded deaths" in html and "1 claim dropped" in html
     assert "What the data shows" in html                        # in the round cards
@@ -251,3 +252,54 @@ def test_labels_stay_fast_on_odd_input():
     labels, bad = q.parse_labels(("1 " * 5000) + "\n" + ("7," * 3000) + ": x" + "\n" + ":" * 10000 + "\n7-9: " + "a" * 9000)
     assert time.perf_counter() - t < 0.5
     assert labels[-1]["rounds"] == [7, 8, 9] and len(labels[-1]["text"]) == 300 and len(bad) >= 2
+
+
+# 5.95: utility only when a utility finding is there; the user's votes; one repair call for uncited issues
+class _Seq:
+    def __init__(self, *answers):
+        self.answers, self.calls = list(answers), []
+
+    def chat_json(self, system, user, schema):
+        self.calls.append((system, user))
+        return self.answers.pop(0)
+
+
+_FS = [{"id": "F1", "round": 3, "kind": "untraded", "line": "F1 R3 0:20: died untraded"},
+       {"id": "F2", "round": 7, "kind": "untraded", "line": "F2 R7 0:40: died untraded"}]
+
+
+def _issue(title, ids):
+    return {"title": title, "findings": ids, "what_happened": "x", "do_instead": "y", "practice": "z",
+            "confidence": "early sign"}
+
+
+def test_utility_rule_follows_the_findings():
+    assert "Don't mention utility, comms or aim" in fc.system(_FS, "me", "English")
+    util = _FS + [{"id": "F3", "round": 9, "kind": "utility", "line": "F3 R9: smoke late"}]
+    s = fc.system(util, "me", "English")
+    assert "Don't mention utility" not in s and "Utility only as far as a utility finding says it" in s
+
+
+def test_votes_reach_the_findings_prompt():
+    llm = _Seq({"headline": "h", "issues": [_issue("Trades", ["F1"])]})
+    fc.coach(llm, _FS, "me", "English", "5-13", examples="\nmarked as NOT helpful:\n- be nicer\n")
+    assert "be nicer" in llm.calls[0][0] and len(llm.calls) == 1
+
+
+def test_repair_call_brings_back_uncited_issues():
+    llm = _Seq({"headline": "h", "issues": [_issue("Trades", ["F1"]), _issue("Alone mid", [])]},
+               {"headline": "", "issues": [_issue("Alone mid", ["F2"]), _issue("Trades", ["F1"])]})
+    out = fc.coach(llm, _FS, "me", "English", "5-13")
+    assert len(llm.calls) == 2 and "Alone mid" in llm.calls[1][1] and "F1, F2" in llm.calls[1][1]
+    assert [i["title"] for i in out["issues"]] == ["Trades", "Alone mid"] and out["issues"][1]["rounds"] == [7]
+    assert out["dropped"] == [] and out["kept"] == 2 and out["repaired"] == 1
+
+
+def test_repair_that_fails_keeps_the_first_answer():
+    llm = _Seq({"headline": "h", "issues": [_issue("Trades", ["F1"]), _issue("Made up", ["F99"])]},
+               {"headline": "", "issues": [_issue("Made up", [])]})
+    out = fc.coach(llm, _FS, "me", "English", "5-13")
+    assert len(llm.calls) == 2 and out["dropped"] == ["Made up"] and out["kept"] == 1 and out["repaired"] == 0
+    clean = _Seq({"headline": "h", "issues": [_issue("Trades", ["F1"])]})
+    fc.coach(clean, _FS, "me", "English", "5-13")
+    assert len(clean.calls) == 1                    # nothing dropped: no second call

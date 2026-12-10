@@ -26,9 +26,13 @@ Your job:
 - Say what happened (with the rounds), what to do instead, and one thing to practise this week (doable in a scrim,
   a custom game or the range).
 - An issue seen in only one or two rounds is an early sign: say "in rounds X and Y", never "you always".
-- A missing number is unknown, not zero. Don't mention utility, comms or aim: the findings don't contain them.
+- A missing number is unknown, not zero. {silence}
 - Short, direct sentences. Write in {language}.
-{playbook}{fields}"""
+{playbook}{examples}{fields}"""
+# 5.95: utility findings exist on matches with a replay file (5.32); only then may the model talk about utility
+SILENT = "Don't mention utility, comms or aim: the findings don't contain them."
+SILENT_UTIL = ("Utility only as far as a utility finding says it. Don't mention comms or aim: the findings don't "
+               "contain them.")
 
 SCHEMA = {
     "type": "object",
@@ -88,12 +92,43 @@ def verify(answer: dict, findings: list[dict]) -> dict:
             "dropped": dropped, "kept": len(kept)}
 
 
-def coach(llm, findings: list[dict], who: str, language: str, score: str, playbook: str = "") -> dict:
-    """One call; the checked result (or {"error"} when the model failed)."""
+def system(findings: list[dict], who: str, language: str, playbook: str = "", examples: str = "") -> str:
+    silence = SILENT_UTIL if any(f.get("kind") == "utility" for f in findings) else SILENT
+    return SYSTEM.format(who=who, language=language, playbook=playbook, examples=examples, silence=silence,
+                         fields=prompts.field_guide(SCHEMA))
+
+
+def repair_text(dropped: list[str], findings: list[dict]) -> str:
+    """5.95: the follow-up when issues cited no valid finding id."""
+    ids = ", ".join(f["id"] for f in findings)
+    return ("These issues from your answer cite no valid finding id, so they were thrown away:\n" +
+            "\n".join(f"- {t}" for t in dropped) +
+            f"\nThe valid ids are: {ids}. Write each of these issues again with the ids it rests on. "
+            "Leave an issue out if no finding supports it. Return only these issues.")
+
+
+def coach(llm, findings: list[dict], who: str, language: str, score: str, playbook: str = "",
+          examples: str = "") -> dict:
+    """One call; the checked result (or {"error"} when the model failed). examples: the user's 👍/👎 lines (5.95).
+    5.95: when issues were dropped for citing nothing, one more call asks for them again with valid ids."""
+    sys_txt = system(findings, who, language, playbook, examples)
+    user = user_text(findings, score)
     try:
-        ans = llm.chat_json(SYSTEM.format(who=who, language=language, playbook=playbook,
-                                          fields=prompts.field_guide(SCHEMA)),
-                            user_text(findings, score), SCHEMA)
+        ans = llm.chat_json(sys_txt, user, SCHEMA)
     except Exception as e:                      # noqa: BLE001 (the report keeps the findings)
         return {"error": str(e) or e.__class__.__name__, "issues": [], "dropped": [], "kept": 0}
-    return verify(ans, findings)
+    out = verify(ans, findings)
+    if out["dropped"] and findings and len(out["issues"]) < 5:
+        try:
+            again = verify(llm.chat_json(sys_txt, user + "\n\n" + repair_text(out["dropped"], findings), SCHEMA),
+                           findings)
+        except Exception:                       # noqa: BLE001 (keep what the first answer had)
+            return out
+        have = {i["title"].lower() for i in out["issues"]}
+        new = [i for i in again["issues"] if i["title"].lower() not in have][:5 - len(out["issues"])]
+        back = {i["title"].lower() for i in new}
+        out["issues"] += new
+        out["dropped"] = [t for t in out["dropped"] if t.strip().lower() not in back]
+        out["kept"] = len(out["issues"])
+        out["repaired"] = len(new)
+    return out
