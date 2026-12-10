@@ -8,6 +8,7 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **README**: a short front page with screenshots and a quick start; the details moved to `docs/` (install, the web app, recordings and replay files, coaching, command line, how it works). Messages that pointed to a README section point to the doc now.
 - **One spacing scale** (4, 8, 12, 16, 24, 32 px) for every page: the pages' own styles moved from the templates into `static/pages/`, and fixed inline styles became shared classes, so spacing is the same everywhere and each skin styles everything.
 - **Calmer pages**: one amber button per card (lists use plain buttons), the team header folds Month, Rounds and Records into *Team pages*, the home card shows one main and one second button, and Wrapped, 3D strat, scouted Premier team and Premier review use the same page header as every other page.
 - **A clearer menu**: two halves, *Team* (Match day, Strategy, Practice, Roster) under the team picker and *Me* (Matches, Stats, Training, Ask the coach, Player & playbook) under the player picker. Only the group you're in is open; a group with one page is a plain link. Every page has its own name: *Rounds* (was Rounds & economy), *Team buys* (was Economy), Stats has *Stats & maps* and *Agents & roles* (with the role and agent quizzes), the daily practice topic is *Daily*. *Help* holds what's new, the version and feedback; *Admin* holds Server, Users and Settings. An update shows as one badge on Help instead of a banner on every page.

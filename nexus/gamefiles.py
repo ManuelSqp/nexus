@@ -1,7 +1,7 @@
 """The game's own files, exported with FModel (4.48): map layouts, meshes and agent models as USD text (.usda).
 
 Nexus never ships these files. They're exported on a PC that has VALORANT installed (FModel, meshes as USD, LOD0, no
-textures) and copied to the server under data/game/ (README › 3D maps from the game files). From them Nexus builds
+textures) and copied to the server under data/game/ (docs/recordings-and-replays.md › 3D maps from the game's files). From them Nexus builds
 plain one-colour maps and agent models (stats/mapmesh.py, stats/agentmesh.py); the built files stay in data/ too.
 
 What's read:

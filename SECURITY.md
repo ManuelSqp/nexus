@@ -10,7 +10,7 @@ Please report security problems **privately**: on GitHub, open the repository's 
 
 ## Supported versions
 
-Fixes go into the newest release only. Update with `git pull` and `pip install -e .` (see the README).
+Fixes go into the newest release only. Update with `git pull` and `pip install -e .` (see docs/install.md).
 
 ## What Nexus protects, and how
 

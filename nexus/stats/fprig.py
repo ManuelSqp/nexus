@@ -182,7 +182,7 @@ def summary(idx: dict) -> list[str]:
     """5.29: what `nexus build-game` prints about the first-person view: whose arms, which guns on which idle, what
     the export still lacks."""
     if not idx.get("arms") and not idx.get("idles"):
-        return ["first person: no first-person arms or idles in the export (README › First-person view)"]
+        return ["first person: no first-person arms or idles in the export (docs/recordings-and-replays.md › First-person view)"]
     out = [f"first person: arms for {len(idx.get('arms', {}))} agents: " + ", ".join(sorted(idx.get("arms", {})))]
     if idx.get("skipped"):
         out.append("first person: arms that don't fit the idles (Jett's are shown instead): "
