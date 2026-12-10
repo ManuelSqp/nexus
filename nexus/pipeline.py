@@ -19,6 +19,7 @@ from .maps import MapInfo, MapRegistry
 from .models import Match
 from .parse import parse_match
 from .safepath import MATCH_ID_RE, safe_join, valid_match_id  # noqa: F401  (MATCH_ID_RE: kept for importers)
+from . import atomic
 
 Log = Callable[[str], None]
 
@@ -358,7 +359,7 @@ def write_notes(cfg: Config, match: Match, puuid: str, notes: dict[int, str]) ->
     clean = {int(k): v.strip() for k, v in notes.items() if v and v.strip()}
     doc = {"match_id": match.match_id, "player": match.players[puuid].riot_id,
            "map": match.map_name, "rounds": clean}
-    p.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120))
+    atomic.write_text(p, yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120))
     return p
 
 

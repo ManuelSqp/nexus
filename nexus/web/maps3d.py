@@ -5,7 +5,6 @@ moves in the browser (static/map3d.js).
 them (stats/mapmesh.py); otherwise it's rebuilt from the replays on the server (stats/map3d.py)."""
 from __future__ import annotations
 
-import json
 import time
 import threading
 
@@ -18,6 +17,7 @@ from ..stats import map3d as m3
 from .aim import _read
 from .gamebuild import GameBuilder
 from .gamebuild import register as register_game
+from .. import atomic
 
 _lock = threading.Lock()
 
@@ -48,7 +48,7 @@ def register(app, store, sr, view_profile, known_maps: list[str]) -> None:
             idx = _read(out_dir / "index.json", {})
             idx[mid] = name
             out_dir.mkdir(parents=True, exist_ok=True)
-            (out_dir / "index.json").write_text(json.dumps(idx))
+            atomic.write_json(out_dir / "index.json", idx)
         return name
 
     def built(name: str, ids: list[str]) -> dict | None:
@@ -72,7 +72,7 @@ def register(app, store, sr, view_profile, known_maps: list[str]) -> None:
         d["no_minimap"] = mask is None
         with _lock:
             out_dir.mkdir(parents=True, exist_ok=True)
-            f.write_text(json.dumps(d, separators=(",", ":")))
+            atomic.write_json(f, d, separators=(",", ":"))
         return d
 
     warmed: dict[str, list[str]] = {}

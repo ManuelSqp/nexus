@@ -24,6 +24,7 @@ import numpy as np
 
 from .. import gamefiles as gf
 from .mapmesh import simplify
+from .. import atomic
 
 VERSION = 2                   # 2 (5.22.1): finer (20,000 triangles, welded at 2 mm, not 2 cm), the normals outward
 TARGET_TRIS = 20000
@@ -155,7 +156,7 @@ def build_all(files: gf.GameFiles, dest: Path, log=None, only: set[str] | None =
         idx[code] = {"hash": hashlib.sha1(blob).hexdigest()[:12], "tris": head["nt"], "height": head["height"],
                      "src": sig}
         say(f"{code}: {head['nt']} triangles, {len(blob) // 1024} KB ({time.time() - t0:.1f} s)")
-    (dest / "index.json").write_text(json.dumps(idx, indent=1))
+    atomic.write_json(dest / "index.json", idx, indent=1)
     return idx
 
 
@@ -222,7 +223,7 @@ def build_guns(files: gf.GameFiles, dest: Path, log=None) -> dict:
         head = json.loads(blob[8:8 + struct.unpack("<I", blob[4:8])[0]])
         idx[code] = {"hash": hashlib.sha1(blob).hexdigest()[:12], "tris": head["nt"], "src": sig}
         say(f"gun {code}: {head['nt']} triangles")
-    (out / "index.json").write_text(json.dumps(idx, indent=1))
+    atomic.write_json(out / "index.json", idx, indent=1)
     return idx
 
 

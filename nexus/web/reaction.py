@@ -8,6 +8,7 @@ import threading
 import time
 
 from flask import abort, jsonify, render_template, request
+from .. import atomic
 
 TRIES = 5
 KEEP = 300
@@ -61,5 +62,5 @@ def register(app, store, sr, view_profile) -> None:
         with _lock:
             runs = (read(pid) + [run])[-KEEP:]
             path(pid).parent.mkdir(parents=True, exist_ok=True)
-            path(pid).write_text(json.dumps({"runs": runs}))
+            atomic.write_json(path(pid), {"runs": runs})
         return jsonify(ok=True, run=run, summary=summary(runs))

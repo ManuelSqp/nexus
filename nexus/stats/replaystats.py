@@ -26,6 +26,7 @@ from pathlib import Path
 from .. import replayfile
 from ..maps import MapRegistry
 from ..parse import parse_match
+from .. import atomic
 
 VERSION = 2
 UNITS_PER_M = 100.0
@@ -181,7 +182,7 @@ def for_match(replays_dir: Path, cache_dir: Path, match_id: str, registry: MapRe
         log_.warning("replay metrics for %s: %s", match_id, e)
         return None
     try:
-        f.write_text(json.dumps(out))
+        atomic.write_json(f, out)
     except OSError:
         pass
     return out

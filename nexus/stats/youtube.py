@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+from .. import atomic
 
 API = "https://www.googleapis.com/youtube/v3/search"
 CACHE_S = 24 * 3600
@@ -50,5 +51,5 @@ def search(api_key: str, query: str, cache_dir: Path, n: int = 3, session=None) 
                     "thumb": (thumbs.get("medium") or thumbs.get("default") or {}).get("url", ""),
                     "url": f"https://www.youtube.com/watch?v={vid}"})
     cache.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(out))
+    atomic.write_json(f, out)
     return out

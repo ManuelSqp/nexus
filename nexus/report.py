@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from jinja2 import Environment, select_autoescape
+from . import atomic
 
 TEMPLATE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -389,7 +390,7 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
         replay_json=replay_json, weapons=weapons,
         replay_js=(Path(__file__).parent / "replay.js").read_text(encoding="utf-8"),
     )
-    out_path.write_text(html, encoding="utf-8")
+    atomic.write_text(out_path, html, encoding="utf-8")
     return out_path
 
 

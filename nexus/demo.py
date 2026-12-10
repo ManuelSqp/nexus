@@ -10,6 +10,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from .stats.games import ROW_VERSION
+from . import atomic
 
 PLAYERS = [("Ace", "Duelist", ["Jett", "Raze"], "Entry"), ("Smokes", "Controller", ["Omen", "Clove"], "Controller"),
            ("Recon", "Initiator", ["Sova", "Fade"], "Initiator"), ("Anchor", "Sentinel", ["Killjoy", "Cypher"], "Anchor"),
@@ -68,7 +69,7 @@ def create(store, sr, uid: int, seed: int | None = None) -> int:
         p = sr.games(pid).path
         p.parent.mkdir(parents=True, exist_ok=True)
         rows = rows_for(role, agents, rnd)
-        p.write_text(json.dumps({"version": 1, "games": {r["match_id"]: r for r in rows}, "updated": "", "puuid": ""}))
+        atomic.write_json(p, {"version": 1, "games": {r["match_id"]: r for r in rows}, "updated": "", "puuid": ""})
         members.append({"pid": pid, "kind": "starter", "roles": [role]})
     tid = store.create_team(uid, "Demo team")
     day = (datetime.now() + timedelta(days=2)).date().isoformat()
@@ -84,7 +85,7 @@ def create(store, sr, uid: int, seed: int | None = None) -> int:
         for pid in pids} for d in (1, 4, 8, 12)}
     td = sr.team_dir(tid)
     td.mkdir(parents=True, exist_ok=True)
-    (td / "checkins.json").write_text(json.dumps(ck))
+    atomic.write_json(td / "checkins.json", ck)
     store.set("demo", json.dumps({"tid": tid, "pids": pids, "by": uid}))
     return tid
 

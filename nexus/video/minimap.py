@@ -34,6 +34,7 @@ from ..maps import MapInfo
 from ..models import Match
 from .io import crop, frame_at, iter_frames, open_video, video_info, video_roi
 from .sync import SyncResult
+from .. import atomic
 
 # OpenCV HSV: H 0..180, S 0..255, V 0..255
 COLOR_RANGES: dict[str, list[tuple[tuple[int, int, int], tuple[int, int, int]]]] = {
@@ -81,7 +82,7 @@ class Calibration:
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(asdict(self), indent=2))
+        atomic.write_json(path, asdict(self), indent=2)
 
     @classmethod
     def load(cls, path: Path) -> "Calibration":

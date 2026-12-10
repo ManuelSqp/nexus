@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from .. import atomic
 
 WINDOW = 15
 KEEP = 100
@@ -33,7 +34,7 @@ def note(sdir: Path, sens, crosshair, crosshair_name: str = "", now: float | Non
     entry = {"at": int(now or time.time()), "sens": sens, "xh": xh, "xh_name": crosshair_name or ""}
     hist = (hist + [entry])[-KEEP:]
     path(sdir).parent.mkdir(parents=True, exist_ok=True)
-    path(sdir).write_text(json.dumps(hist))
+    atomic.write_json(path(sdir), hist)
     return entry
 
 

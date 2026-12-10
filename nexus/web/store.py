@@ -23,6 +23,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from ..safepath import safe_join
 from ..config import (ClaudeCfg, CoachCfg, Config, HenrikCfg, OllamaCfg, PathsCfg, PlayerCfg, ReplayCfg,
                       VideoCfg, load_config)
+from .. import atomic
 
 PROFILES_TABLE = """
 CREATE TABLE IF NOT EXISTS {name} (
@@ -1035,7 +1036,7 @@ class Store:
         p = self.profile_dir(pid) / "playbook.yaml"
         if text.strip():
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(text)
+            atomic.write_text(p, text)
         elif p.exists():
             p.unlink()
 

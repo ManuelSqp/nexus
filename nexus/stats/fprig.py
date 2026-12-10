@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import gzip
 import hashlib
-import io
 import json
 import struct
 import time
@@ -35,6 +34,7 @@ import numpy as np
 from .. import gamefiles as gf
 from . import agentanim as aa
 from . import agentmesh as am
+from .. import atomic
 
 VERSION = 3                                 # 2 (5.23.2): the arms keep their per-vertex colours (gloves); 3 (5.29): fit
 FIT = 0.5                                   # 5.29: the least share of the arms' skin on joints the idles move (Jett: 0.97)
@@ -278,7 +278,5 @@ def build(files: gf.GameFiles, dest: Path, log=None) -> dict:
     if not idx["idles"]:
         idx["guns"] = {}
     idx["no_idle"] = sorted(c for c in guns if c not in idx["guns"])    # 5.29: for summary()
-    buf = io.StringIO()
-    json.dump(idx, buf, indent=1)
-    (dest / "index.json").write_text(buf.getvalue())
+    atomic.write_json(dest / "index.json", idx, indent=1)
     return idx

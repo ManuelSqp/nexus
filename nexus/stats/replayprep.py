@@ -26,6 +26,7 @@ from pathlib import Path
 from .. import replayfile
 from ..maps import MapRegistry
 from ..parse import parse_match
+from .. import atomic
 
 VERSION = 2
 TIMES = (10, 20, 30, 45)           # seconds into the round at which positions are kept
@@ -140,7 +141,7 @@ def for_match(replays_dir: Path, cache_dir: Path, match_id: str, registry: MapRe
         log_.warning("replay prep for %s: %s", match_id, e)
         return None
     try:
-        f.write_text(json.dumps(out))
+        atomic.write_json(f, out)
     except OSError:
         pass
     return out
