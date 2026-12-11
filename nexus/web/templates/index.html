@@ -3,7 +3,7 @@
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='pages/index.css') }}?v={{ app_version }}">
 {% endblock %}
-{% macro ic(name) %}<svg viewBox="0 0 24 24" aria-hidden="true">{% if name == 'fire' %}<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.4 2.6-5.3 3.9-8.4.6 2 1.7 3 2.9 3.5.2-2.4 1.5-4.6 3.4-6 .1 3.3 2.8 5.4 2.8 9.3 0 4.1-2.6 7.7-6.5 7.7z"/>{% elif name == 'rank' %}<path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/>{% elif name == 'quiz' %}<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/>{% elif name == 'report' %}<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>{% elif name == 'dl' %}<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>{% elif name == 'run' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>{% elif name == 'warn' %}<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>{% elif name == 'target' %}<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>{% elif name == 'new' %}<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>{% endif %}</svg>{% endmacro %}
+{% macro ic(name) %}<svg viewBox="0 0 24 24" aria-hidden="true">{% if name == 'fire' %}<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.4 2.6-5.3 3.9-8.4.6 2 1.7 3 2.9 3.5.2-2.4 1.5-4.6 3.4-6 .1 3.3 2.8 5.4 2.8 9.3 0 4.1-2.6 7.7-6.5 7.7z"/>{% elif name == 'quiz' %}<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/>{% elif name == 'run' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>{% elif name == 'warn' %}<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>{% elif name == 'new' %}<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>{% endif %}</svg>{% endmacro %}
 {% block content %}
 {% if ui and ui.style == 'pitch' and td.me %}<header class="greet"><p class="kick">Today</p><h1>{{ td.me.p.name }}, here's your day.</h1></header>{% endif %}{# 5.95 #}
 {% if onboard %}{# 5.1 #}<section class="card onb" id="onboard">
@@ -67,6 +67,7 @@
   </div>
 </section>
 {% endif %}
+{% if pf and (td.teams or td.me) %}<div class="sec"><div><h2>This week</h2></div></div>{% endif %}
 {% for x in td.teams %}{% set a = x.avail %}{% set f = x.own or x.focus %}
 <section class="wk" aria-label="{{ x.t.name }} this week">
   <div class="wk-grid"></div>
@@ -110,19 +111,13 @@
 <div class="cols">
   {% set me = td.me %}
   {% if me %}
-  <section class="panel" aria-label="You">
-    <header><h2>{{ me.p.name }}</h2><a href="{{ url_for('stats', pid=me.p.id) }}">Stats &amp; maps</a></header>
-    {% if not me.games %}<div class="li"><span class="li-i warn">{{ ic('dl') }}</span><span class="li-t">No games yet<span class="li-s">Import your match history to get stats and reports.</span></span>
-      <form method="post" action="{{ url_for('stats_import', pid=me.p.id) }}"><button class="btn sm primary">Import</button></form></div>{% endif %}
+  <section class="panel" aria-label="Today">
+    <header><h2>Today</h2></header>
     <a class="li" href="{{ url_for('training', pid=me.p.id) }}#routine"><span class="li-i {{ 'ok' if me.warmup_done else 'warn' }}">{{ ic('fire') }}</span>
       <span class="li-t">{{ 'Warm-up done today' if me.warmup_done else 'Warm-up not done yet' }}<span class="li-s">{{ me.streak }}-day streak</span></span><span class="go">Training</span></a>
-    {% if me.rank %}<a class="li" href="{{ url_for('progress', pid=me.p.id) }}"><span class="li-i">{{ ic('rank') }}</span>
-      <span class="li-t">{{ me.rank.name }}{% if me.rank.rr is not none %}, {{ me.rank.rr }} RR{% endif %}<span class="li-s">{% if me.rank.delta14 is not none %}<span class="{{ 'up' if me.rank.delta14 > 0 else ('down' if me.rank.delta14 < 0 else '') }}">{{ '+' if me.rank.delta14 > 0 }}{{ me.rank.delta14 }} RR</span> in the last 14 days{% else %}Rank over time{% endif %}</span></span><span class="go">Progress</span></a>{% endif %}
     <a class="li" href="{{ url_for('quiz', pid=me.p.id) }}"><span class="li-i {{ 'warn' if me.quiz }}">{{ ic('quiz') }}</span>
       <span class="li-t">{% if me.quiz %}{{ me.quiz }} quiz questions waiting{% elif me.has_quiz %}Quiz done{% else %}No quiz yet{% endif %}<span class="li-s">{% if me.quiz %}Decisions from your own rounds{% elif me.has_quiz %}A new one is made after a few more games{% else %}Questions from your own rounds{% endif %}</span></span>
       {% if me.quiz %}<span class="btn sm primary">Play</span>{% else %}<span class="go">Quiz</span>{% endif %}</a>
-    {% if me.report %}<a class="li" href="{{ url_for('job_report', jid=me.report.id) }}" target="_blank"><span class="li-i">{{ ic('report') }}</span>
-      <span class="li-t">Last report<span class="li-s">{{ me.report.map }} {{ me.report.score }}</span></span><span class="go">Open</span></a>{% endif %}
   </section>
   {% elif not td.teams %}
   <section class="panel steps"><header><h2>Get started</h2></header>
@@ -180,31 +175,6 @@ document.querySelectorAll('.avq').forEach(box => box.addEventListener('click', a
   
 </div>
 
-<section class="card">
-  <div class="sec mb2"><h2>Recent reports</h2></div>
-  {% if jobs %}
-  <div class="tablewrap"><table>
-    <tr><th>Player</th><th>Match</th><th>Score</th><th class="hide-sm">Mode</th><th class="hide-sm">VOD</th><th>Status</th><th class="hide-sm">Created</th><th></th></tr>
-    {% for j in jobs %}
-    <tr>
-      <td>{{ names.get(j.profile_id, '?') }}</td>
-      <td>{{ j.map or '…' }} <span class="muted small">{{ j.started_at_match|localtime }}</span></td>
-      <td>{{ j.score }}</td>
-      <td class="hide-sm">{{ j.mode|mode_label }}</td>
-      <td class="muted small hide-sm">{{ 'yes' if j.vod_path else '—' }}</td>
-      <td><span class="pill {{ j.status }}">{{ j.status }}</span></td>
-      <td class="muted small hide-sm">{{ j.created_at|localtime }}</td>
-      <td class="ta-r">
-        {% if j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Open report</a>
-        {% else %}<a class="btn sm" href="{{ url_for('job', jid=j.id) }}">View</a>{% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </table></div>
-  {% else %}
-  <div class="empty">No reports yet. Open a player, pick a match and press <b>Coach</b>.</div>
-  {% endif %}
-</section>
 <div class="toast" id="toast"></div>
 
 <script>

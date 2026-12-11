@@ -41,7 +41,7 @@ the player picked at its top: *Matches*, *Stats* (Stats & maps, Agents & roles),
 *Ask the coach* and *Player & playbook*. Opening a team or player page picks it for you. Each entry is a topic; its
 pages are tabs at the top of the page, and only the group you're in is open. At the bottom: Notifications, *Help*
 (what's new, the version, feedback) and, for admins, *Admin* (Server, Users, Settings). **Today** is the player's practice for the day in order: warm-up, map prep for this week's map, a skill to
-train, the quiz, and this week's focus. Ctrl+K searches everything. *Home* shows what's up today. The look (10 styles,
+train, the quiz, and this week's focus. Ctrl+K searches everything. *Home* opens on your profile: rank and its line, the last 20 ranked games as W/L, your score (power per round, the same parts as the report's power graph) with what adds and what costs, your top agents, and your match history with a report or *Coach it* on every game; below it your team's week and today's practice. The look (10 styles,
 light or dark, menu on the left or at the top, centred or full width) is under Account; the moon button switches
 between dark, light and *like your system* (since 5.48: follows the system's light or dark mode).
 

@@ -1,7 +1,8 @@
 """The home page: what's up today, for you and your teams, in one place.
 
 Per team: the next match day and who's playing (and whether you answered), this week's map and the
-brief, your focus. For you: today's warm-up, a quiz waiting, rank change, the newest report. Jobs that
+brief, your focus. For you: your profile (rank, score, agents, match history; profile()), today's warm-up and a
+quiz waiting. Jobs that
 run or failed. What changed since your last visit (strats, drafts, notes, Premier reviews by others)."""
 from __future__ import annotations
 
@@ -96,19 +97,15 @@ def today(app, store, sr, user, since: float) -> dict:
     # ---- me: your own player (the one named like your in-game name, else the first)
     me = next((p for p in my_profiles if user.display_name and p.riot_id.lower() == user.display_name.lower()), my_profiles[0] if my_profiles else None)
     if me is not None:
-        from ..stats import rank as rk
         done, streak = _done_today(store, me.id)
         if "practice_streak" in ext:                 # 4.95: every day you practised, not only the ticked ones
             ps = ext["practice_streak"](me.id)
             done, streak = done or ps["today"], max(streak, ps["now"])
         q = sr.read_quiz(me.id)
         played = {r.get("created") for r in q.get("results") or []}
-        pts, src = rk.series(rk.RankStore(sr.rank_path(me.id)).load(), sr.games(me.id).rows())
-        jobs = [j for j in store.jobs(me.id, 5) if j.status == "done"]
-        out["me"] = {"p": me, "warmup_done": done, "streak": streak, "rank": rk.summary(pts), "rank_src": src,
+        out["me"] = {"p": me, "warmup_done": done, "streak": streak,
                      "quiz": len(q.get("questions") or []) if q.get("questions") and q.get("created") not in played else 0,
-                     "has_quiz": bool(q.get("questions")), "report": jobs[0] if jobs else None,
-                     "games": len(sr.games(me.id).load()["games"])}
+                     "has_quiz": bool(q.get("questions"))}
     # ---- jobs: running now, or failed in the last day
     names = {"import": "history import", "tips": "playstyle tips", "premier": "Premier roster", "plans": "game plans",
              "focus": "weekly focus", "post": "Discord post", "scout": "scouting", "review": "match reviews",
