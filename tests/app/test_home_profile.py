@@ -1,5 +1,6 @@
 """Home as a player profile: the match score on game rows (stats/power.py), the header, the rating card with the
 W/L strip, and the match history by day with each game's coaching state."""
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -44,7 +45,7 @@ def test_home_shows_the_profile(app, synthetic, monkeypatch):
     assert "<b>%d</b>" % power.points(full["power"]["score"]) in page
     # a coached match links its report instead
     store = app.extensions["nexus"]["store"]
-    monkeypatch.setattr(store, "jobs", lambda p, n=50: [SimpleNamespace(match_id=full["match_id"], status="done", id="j1")])
+    monkeypatch.setattr(store, "jobs", lambda p, n=50: [SimpleNamespace(match_id=full["match_id"], status="done", id="j1", json_path="")])
     page = c.get(f"/?p={pid}").data.decode()
     assert 'href="/jobs/j1/report"' in page and "Coach it" not in page
     assert "Your players" in page                                                     # the rest of Home stays
@@ -111,3 +112,40 @@ def test_player_card_banner_and_level(app, synthetic):
     assert sr.games(pid).load()["account"]["card"] == "" and "/card-art/" not in c.get("/").data.decode()
     assert c.get("/card-art/not-a-card/small").status_code == 404
     assert c.get(f"/card-art/{card}/huge").status_code == 404
+
+
+def test_overview_numbers_and_changes():
+    from nexus.web.home import overview
+
+    def g(won, kills):
+        return {"won": won, "kills": kills, "deaths": 15, "assists": 5, "rounds": 22, "acs": 200.0, "adr": 140.0,
+                "shots": [20, 70, 10], "source": "stored"}
+    rows = [g(1.0, 20)] * 20 + [g(0.0, 15)] * 6
+    ov = overview(rows)
+    t = {x["label"]: x for x in ov["tiles"]}
+    assert ov["games"] == 20 and ov["before"] == 6 and ov["wins"] == 20
+    assert t["K/D"]["value"] == "1.33" and t["K/D"]["up"] is True and t["K/D"]["change"] == "0.33"
+    assert t["Headshot %"]["value"] == "20.0 %" and t["Headshot %"]["up"] is None      # unchanged: no arrow
+    assert t["Kills"]["change"] is None and "KAST" not in t                            # counts: no arrow; no KAST data
+    assert overview(rows[:24])["before"] == 0 and overview([]) is None                 # under 5 games before: no arrows
+
+
+def test_home_power_graph_from_cache_and_report(app, synthetic, monkeypatch):
+    c = setup_admin(app)
+    pid = add_profile(c)
+    full, _ = _rows(synthetic)
+    app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "", "puuid": "",
+                                                      "games": {full["match_id"]: full}})
+    page = c.get("/").data.decode()
+    assert '<svg class="pw-svg"' in page and 'data-href=""' in page and "Overview" in page and 'class="pf-ring"' in page
+    # coached: the graph comes from the report (its findings marked) and links into it
+    store = app.extensions["nexus"]["store"]
+    rep = store.data_dir / "reports" / "j1" / "r.json"
+    rep.parent.mkdir(parents=True)
+    pw = {"half": 12, "rounds": [{"n": 1, "power": 80, "team": 50, "won": True, "how": "E", "parts": [["base", 36]],
+                                  "marks": [["issue-1", "Died first"]]}]}
+    rep.write_text(json.dumps({"power": pw}))
+    monkeypatch.setattr(store, "jobs", lambda p, n=50: [SimpleNamespace(match_id=full["match_id"], status="done", id="j1",
+                                                                        json_path=str(rep))])
+    page = c.get("/").data.decode()
+    assert 'data-href="/jobs/j1/report"' in page and 'href="/jobs/j1/report#issue-1"' in page

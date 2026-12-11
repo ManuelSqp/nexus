@@ -8,6 +8,7 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Home: the power graph and an overview across the page**: under your profile, the power graph of your newest match (pick any of your last ten; a coached one shows its findings and opens the report), then an overview of your last 20 ranked games: score, rating, wins and losses, damage, K/D, headshots, win rate, KAST, ACS, KAD, kills per round, opening duels and the totals, each with its change against the 20 games before.
 - **The score is now 0 to 100, and your player card is on Home**: 100 is a round with two kills where you survive and win, 0 a round where you die first, untraded, and lose; every round starts at 36 and each part (kills, deaths, trades, …) adds or takes its share. Match scores, your score on Home and the report's power graph all use it. Home's header shows the player card you picked in game and your account level (after the next Update).
 
 ## 5.95.0

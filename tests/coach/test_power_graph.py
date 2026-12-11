@@ -111,3 +111,10 @@ def test_report_shows_the_graph(synthetic, tmp_path):
     assert "Power per round as a table" in html and f'id="pw-why-{len(m.rounds)}"' in html
     assert f'href="#issue-1" class="pw-mk" aria-label="Round {n}: Died first"' in html and 'id="issue-1"' in html
     assert 'class="timeline"' not in html                    # the graph replaces the strip of round squares
+
+
+def test_chart_has_a_few_grid_lines_in_points():
+    rounds = [{"n": i + 1, "power": v, "team": None} for i, v in enumerate([-16, 36, 82, 145, 60])]
+    c = power_chart({"half": 12, "rounds": rounds})
+    ticks = [t for _, t in c["ticks"]]
+    assert 3 <= len(ticks) <= 8 and ticks[0] <= -16 and ticks[-1] >= 145 and 0 in ticks

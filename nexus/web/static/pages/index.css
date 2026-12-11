@@ -86,3 +86,12 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 .pf-banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.35;-webkit-mask-image:linear-gradient(90deg,#000 20%,transparent 85%);mask-image:linear-gradient(90deg,#000 20%,transparent 85%)}
 .pf-avwrap{position:relative;flex:none}.pf-av{position:relative;overflow:hidden}.pf-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pf-lvl{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font-size:11.5px;font-weight:750;padding:1px 8px;border-radius:99px;background:var(--panel3);border:1px solid var(--line2);color:var(--text);font-variant-numeric:tabular-nums}
+.pf-graph,.pf-ov{margin-bottom:16px}
+.pf-ov-in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 26px;align-items:center;padding:6px 0 12px}
+.pf-ov-head{display:flex;align-items:center;gap:22px}.pf-ov-head>div{display:grid}.pf-big{font-size:44px;font-weight:850;font-stretch:72%;line-height:1}.pf-mid{font-size:22px;font-weight:800}
+.pf-ring{width:84px;height:84px}.pf-ring circle{fill:none;stroke-width:9}.pf-ring .bg{stroke:var(--red-soft)}.pf-ring .fg{stroke:var(--win)}.pf-ring text{fill:var(--text);font-size:12px;font-weight:750}
+.pf-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.pf-tile{display:grid;align-content:start;padding:8px 10px;border-radius:10px;border-left:2px solid var(--line2)}.pf-tile b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.pf-tile.big{background:var(--panel2)}.pf-tile .up,.pf-tile .down{font-size:12px}
+@media(max-width:800px){.pf-ov-in{grid-template-columns:1fr}}
+.pf-rkc,.pf-ring{stroke:none}
