@@ -46,7 +46,8 @@ def test_report_shows_the_radar(synthetic, tmp_path):
     jp = tmp_path / "r.json"
     rep.save(jp)
     html = render_report(json.loads(jp.read_text()), tmp_path / "r.html").read_text()
-    assert 'id="skills"' in html and 'class="sk-shape"' in html and html.count('<details class="sk-row">') == 6
+    assert 'id="skills"' in html and 'class="sk-shape"' in html and html.count('<details class="sk-row">') == 8
+    assert "Aim and Movement come from replay files" in html                       # no replay: the hint
     assert "better than" in html and "Graded against" in html and 'aria-label="Skills: Aim' in html
 
 
@@ -66,5 +67,6 @@ def test_profile_averages_the_games():
     acs = next(m for s in pr["skills"] for m in s["metrics"] if m["label"] == "ACS")
     pcts = [skills.percentile(v, [100 + 5 * i for i in range(40)], True) for v in (200, 300)]
     assert pr["games"] == 2 and acs["value"] == "250" and acs["pct"] == round(sum(pcts) / 2)   # unrated left out
-    assert [s["name"] for s in pr["skills"]] == ["Aim", "Impact", "Entry", "Game sense", "Teamplay", "Round swing"]
+    assert [s["name"] for s in pr["skills"]] == ["Aim", "Precision", "Movement", "Impact", "Entry", "Teamplay",
+                                                  "Game sense", "Round swing"]
     assert skills.profile([{**row, "peers": []}]) is None

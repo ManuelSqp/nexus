@@ -138,7 +138,7 @@ def profile(store, sr, p, history: int = 20) -> dict:
     day, each with its coaching job (report ready, running, or none yet)."""
     from ..stats import rank as rk
     from ..report import skills_html
-    from ..stats import power, skills
+    from ..stats import power, replayskills, skills
     from ..stats.aggregate import RANKED, by_agent, by_map, filter_rows
     gs = sr.games(p.id)
     rows = gs.rows()                                       # newest first
@@ -166,7 +166,9 @@ def profile(store, sr, p, history: int = 20) -> dict:
             "updated": gs.load().get("updated", ""), "account": card_of(rows, gs.load().get("account") or {}),
             "score": power.summary(filter_rows(rows)), "agents": agents,
             "overview": overview([r for r in rows if r.get("queue") in RANKED]),
-            "skills_html": skills_html(skills.profile(rows), "Power graph", "panel pf-graph"),
+            "skills_html": skills_html(skills.profile(rows, replays=replay_numbers(store, gs.load().get("puuid") or ""),
+                                                      rpool=replayskills.pool(store.data_dir / "replays")),
+                                       "Power graph", "panel pf-graph"),
             "busy": sr.busy(f"import:{p.id}"), "days": days}
 
 
@@ -261,3 +263,21 @@ def newest_card(sr, pid: int) -> str:
     data = sr.games(pid).load()
     best = max((r for r in data["games"].values() if r.get("card")), key=lambda r: r.get("started_at", ""), default=None)
     return best["card"] if best else (data.get("account") or {}).get("card") or ""
+
+
+def replay_numbers(store, puuid: str):
+    """match id -> your aim and movement numbers from that game's replay (replayskills), measured on first use."""
+    from .. import pipeline, replayfile
+    from ..stats import replayskills
+    rd = store.data_dir / "replays"
+
+    def of(mid: str) -> dict | None:
+        got = replayskills.cached(rd, mid)
+        if got is None and pipeline.valid_match_id(mid) and replayfile.has_replay(rd, mid.lower()):
+            try:
+                got = replayskills.cached(rd, mid, pipeline.load_match_from_file(
+                    store.data_dir / "cache" / "matches" / f"{mid}.json"))
+            except Exception:                        # noqa: BLE001 (no cached match: no numbers for it)
+                got = None
+        return (got or {}).get(puuid) if puuid else None
+    return of
