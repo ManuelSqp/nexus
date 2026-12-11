@@ -1,0 +1,73 @@
+/* Pitch (5.95): near-black, one lime accent for what you can do, Geist for text and Geist Mono for numbers.
+   Calm lists with thin lines instead of boxes in boxes; every menu group stays open so you see where everything is. */
+@font-face{font-family:"Geist";font-weight:100 900;font-display:swap;src:url(../fonts/geist.woff2) format("woff2")}
+@font-face{font-family:"Geist Mono";font-weight:100 900;font-display:swap;src:url(../fonts/geist-mono.woff2) format("woff2")}
+:root,:root[data-theme]{
+  --bg:#0c0e11;--side:#111418;--panel:#15191e;--panel2:#121519;--panel3:#1d2229;--line:#252a31;--line2:#343a43;
+  --text:#f1f3f5;--muted:#a3aab4;--faint:#8b929d;
+  --accent:#c8f135;--accent-ink:#0c0e11;--accent-soft:rgba(200,241,53,.11);--on-accent:#0c0e11;
+  --win:#3fd68a;--win-soft:rgba(63,214,138,.12);--red:#ff6b62;--red-soft:rgba(255,107,98,.12);--amber:#f5c04a;--blue:#7fb0ff;
+  --ink:#0a0c0f;--btn:#15191e;--logtext:#b9bfc8;--navbg:#111418;
+  --radius:10px;--radius-sm:6px;--shadow:none;--focus:0 0 0 3px rgba(200,241,53,.4);
+  --font:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--font-head:var(--font);
+  --font-num:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;color-scheme:dark}
+#themebtn{display:none}
+body{letter-spacing:-.006em}
+::selection{background:var(--accent);color:var(--accent-ink)}
+
+/* menu: a quiet column, groups are labels and always open */
+.logo{font-weight:700;font-stretch:normal;letter-spacing:-.04em;font-size:22px;text-transform:none}
+.logo-mark{background:var(--accent);border-radius:5px;transform:none;width:16px;height:16px}
+.side-search{background:var(--panel);border-radius:6px}
+kbd{font-family:var(--font-num);background:transparent}
+.ctxs{background:transparent;border-color:var(--line)}
+.si{font-weight:500;color:var(--muted);border-radius:6px}
+.si.on{background:var(--panel);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+body:not(.nav-top) .sg-head{font-family:var(--font-num);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px;background:none}
+body:not(.nav-top) .sg-head svg{display:none}
+body:not(.nav-top) .sg-head::after{opacity:.6;width:5px;height:5px}
+body:not(.nav-top) .sg-items{margin:0 0 4px;padding-left:0;border-left:0}
+body:not(.nav-top) .sn{padding:6px 10px 6px 24px}
+body:not(.nav-top) .sn.on::before{left:10px}
+.sn{border-radius:6px}
+.sn.on{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.avatar{background:var(--panel3);border-color:var(--line2);font-weight:600}
+.me-link .avatar{background:var(--accent);color:var(--accent-ink);border:0}
+
+/* type: big tight headings, numbers in mono */
+h1{font-weight:700;font-stretch:normal;letter-spacing:-.035em;font-size:42px;line-height:1.02}
+h2{font-weight:600;font-stretch:normal;letter-spacing:-.012em}
+h3{font-weight:600}
+.stat b,.tile b,.wk-name,.big,.num{font-family:var(--font-num);font-weight:500;font-stretch:normal;letter-spacing:-.04em}
+.wk-name{font-family:var(--font);font-weight:700;letter-spacing:-.05em}
+th{font-family:var(--font-num);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+td{font-variant-numeric:tabular-nums}
+.pill,.badge{font-family:var(--font-num);font-weight:500;letter-spacing:.02em}
+
+/* surfaces: one level of card, thin lines, no glow */
+.card,.panel,.wk,.player{background:var(--panel);border-color:var(--line);box-shadow:none}
+.wk-grid{display:none}
+.wk-map img{opacity:.22}
+.wk-side{background:var(--panel2)}
+
+/* buttons: lime only for the one thing to do */
+.btn{border-radius:6px;font-weight:500;border-color:var(--line2);background:transparent}
+.btn:hover{border-color:var(--faint)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{background:#d6f765;border-color:#d6f765}
+.btn.ghost{border-color:var(--line)}.btn.ghost:hover{background:var(--panel3)}
+
+/* tabs: an underline, not pills */
+.ptabs{gap:20px;padding:0;border-bottom-color:var(--line)}
+.ptabs a{padding:10px 0;border-radius:0;background:none}
+.ptabs a:hover{background:none;color:var(--text)}
+.ptabs a.on{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.subtabs{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:20px;width:auto}
+.subtabs a{padding:8px 0;border-radius:0}
+.subtabs a.on{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+
+/* the greeting on Home */
+.greet{margin:4px 0 28px}
+.greet .kick{margin:0 0 8px;font-family:var(--font-num);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.greet h1{font-size:56px;margin:0}
+@media(max-width:900px){h1{font-size:32px}.greet h1{font-size:40px}}

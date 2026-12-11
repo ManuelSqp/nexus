@@ -625,7 +625,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         if request.method == "POST" and request.form.get("look"):
             from .ui import ANIMATIONS, STYLES
             f = request.form
-            prefs = {"style": f.get("style") if f.get("style") in STYLES else "classic",
+            prefs = {"style": f.get("style") if f.get("style") in STYLES else "pitch",
                      "anim": {k: bool(f.get(f"anim_{k}")) for k in ANIMATIONS}, "llm": last_choice(g.user)}
             try:
                 old_prefs = json.loads(g.user.prefs or "{}")

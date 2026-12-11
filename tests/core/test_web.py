@@ -1409,7 +1409,9 @@ def test_look_and_feel_search_and_lineups(app):
     store = app.extensions["nexus"]["store"]
     me = add_profile(c)
     page = c.get("/").data.decode()
-    assert 'class="skin-classic a-count a-lift a-tabs a-loaders a-toasts"' in page and "ui.js" in page and "styles/" not in page
+    assert 'class="skin-pitch a-count a-lift a-tabs a-loaders a-toasts"' in page and "ui.js" in page and "styles/pitch.css" in page   # 5.95
+    assert "here's your day." in page and ">Today</a>" in page and re.search(r'class="ngroup" data-g="\w+" open', page)   # every group open
+    assert c.get("/static/fonts/geist.woff2").status_code == 200
     # pick a style and switch two animations off
     r = c.post("/account", data={"look": "1", "style": "hud", "anim_count": "1", "anim_tabs": "1", "anim_loaders": "1"})
     assert r.status_code == 302
@@ -1418,8 +1420,11 @@ def test_look_and_feel_search_and_lineups(app):
     assert "fonts.googleapis.com" not in page                                  # fonts ship with Nexus
     assert c.get("/static/fonts/rajdhani-600.woff2").status_code == 200
     assert c.get("/static/styles/hud.css").status_code == 200
-    c.post("/account", data={"look": "1", "style": "<script>"})            # unknown style -> classic
-    assert "skin-classic" in c.get("/").data.decode()
+    c.post("/account", data={"look": "1", "style": "<script>"})            # unknown style -> pitch
+    assert "skin-pitch" in c.get("/").data.decode()
+    c.post("/account", data={"look": "1", "style": "classic"})              # the old look stays one click away
+    page = c.get("/").data.decode()
+    assert "skin-classic" in page and "styles/" not in page and ">Home</a>" in page
     assert "Look &amp; feel" in c.get("/account").data.decode()
     # menu at the top or on the left; a form without the field keeps the choice
     assert " nav-top" not in c.get("/").data.decode()

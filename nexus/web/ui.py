@@ -3,7 +3,8 @@ from __future__ import annotations
 
 # name -> (label, one line, Google Fonts css2 query or "")
 STYLES = {
-    "classic": ("Nexus", "The standard look: calm navy, amber for things you can do. Light or dark with the moon button.", ""),
+    "pitch": ("Pitch", "The standard look: near-black, lime for the one thing to do, every menu group open.", ""),   # 5.95
+    "classic": ("Nexus classic", "The look before 5.95: calm navy, amber for things you can do. Light or dark with the moon button.", ""),
     "original": ("Original red", "The colours from before 3.0: Valorant red on deep navy.", ""),
     "broadcast": ("Esports broadcast", "Like a VCT stream overlay: big condensed type, angled corners, red, black and white.",
                   "family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700"),
@@ -39,7 +40,7 @@ ANIMATIONS = {
 
 def ui_prefs(raw: dict | None) -> dict:
     raw = raw if isinstance(raw, dict) else {}
-    style = raw.get("style") if raw.get("style") in STYLES else "classic"
+    style = raw.get("style") if raw.get("style") in STYLES else "pitch"
     anim = raw.get("anim") if isinstance(raw.get("anim"), dict) else {}
     nav = raw.get("nav") if raw.get("nav") in NAVS else "side"
     width = raw.get("width") if raw.get("width") in WIDTHS else "auto"

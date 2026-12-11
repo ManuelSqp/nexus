@@ -127,8 +127,9 @@
   {% macro nav_ok(need) %}{{ '1' if (need == 't' and navT) or (need == 'o' and navT and nav_manage) or (need == 'p' and navP) }}{% endmacro %}
   {% macro nav_url(e, need) %}{{ url_for(e, tid=navT.id) if need in ('t', 'o') else url_for(e, pid=navP.id) }}{% endmacro %}
   <nav class="side-nav">
-    <a class="si home {{ 'on' if ep == 'index' }}" href="{{ url_for('index') }}">{{ nav_ico('home') }}Home</a>
-    {% for sid, slabel, groups in nav_sections %}
+    {% set pitch = ui.style == 'pitch' %}{# 5.95: Pitch shows Me before Team, with every group open #}
+    <a class="si home {{ 'on' if ep == 'index' }}" href="{{ url_for('index') }}">{{ nav_ico('home') }}{{ 'Today' if pitch else 'Home' }}</a>
+    {% for sid, slabel, groups in (nav_sections|reverse|list if pitch else nav_sections) %}
     <div class="nsec" data-s="{{ sid }}">
       {# what this half works on: one team, or one player #}
       <div class="ctxs">
@@ -154,7 +155,7 @@
       {% if usable|length == 1 and topics|length == 1 %}{% set ps = usable[0][1] %}{% set badge = ps|map(attribute=4)|select|first %}
       <a class="si sg-link {{ 'on' if has_on }}" data-g="{{ gid }}" href="{{ nav_url(ps[0][0], ps[0][3]) }}" {% if has_on %}aria-current="page"{% endif %}>{{ nav_ico(gico) }}<span class="sg-name">{{ glabel }}</span>{% if badge %}<span class="badge">{{ badge }}</span>{% endif %}</a>
       {% else %}
-      <details class="ngroup" data-g="{{ gid }}" {{ 'open' if has_on and ui.nav != 'top' }} {{ 'data-here' if has_on }}>
+      <details class="ngroup" data-g="{{ gid }}" {{ 'open' if (has_on or pitch) and ui.nav != 'top' }} {{ 'data-here' if has_on }}>
         <summary class="si sg-head" title="{{ glabel }}">{{ nav_ico(gico) }}<span class="sg-name">{{ glabel }}</span></summary>
         <div class="sg-items">
           {% for tl, ps in usable %}{% set on = [] %}{% for x in ps if ep in x[2] %}{% set _ = on.append(1) %}{% endfor %}
