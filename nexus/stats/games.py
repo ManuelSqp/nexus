@@ -21,9 +21,10 @@ from .. import timeline
 from . import power, roles
 
 QUEUES = ("competitive", "premier", "unrated")
-ROW_VERSION = 9            # bump when rows from full matches gain fields; old rows are rebuilt from the cache
+ROW_VERSION = 10           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
 ISOLATED_UNITS = 2000      # ~20 m to the nearest living teammate
 TRADE_MS = 3000
+CARD_RE = __import__("re").compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")   # a player card id
 Log = Callable[[str], None]
 
 
@@ -77,6 +78,8 @@ def row_from_match(match: Match, puuid: str, mi: MapInfo | None) -> dict | None:
         "retake": [0, 0],     # defense rounds they planted while you were alive: [rounds, won]
         "postplant": [0, 0],  # attack rounds your team planted while you were alive: [rounds, won]
         "tier": me.tier or "",   # v4: rank shown in the match (Progress › rank over time)
+        # v10: the player card and account level in this match (Home's header shows the newest)
+        "card": me.card if CARD_RE.fullmatch(me.card) else "", "level": me.level,
         # 4.15 (row v6): the patch, how strong both lobbies were (mean rank id, 3 = Iron 1 ... 27 = Radiant)
         "patch": patch_of(match.game_version),
         "own_tier": _mean_tier(match.players_on(team)), "opp_tier": _mean_tier(match.players_on(opp)),

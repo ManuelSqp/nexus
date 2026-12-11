@@ -163,7 +163,7 @@ def profile(store, sr, p, history: int = 20) -> dict:
         a["best"] = max(maps, key=lambda m: m["wr_s"]) if maps else None
     return {"p": p, "rank": rk.summary(pts), "chart": rk.chart(pts, width=330, height=140, last=40),
             "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
-            "updated": gs.load().get("updated", ""), "account": gs.load().get("account") or {},
+            "updated": gs.load().get("updated", ""), "account": card_of(rows, gs.load().get("account") or {}),
             "score": power.summary(filter_rows(rows)), "agents": agents,
             "overview": overview([r for r in rows if r.get("queue") in RANKED]),
             "skills_html": skills_html(skills.profile(rows), "Power graph", "panel pf-graph"),
@@ -245,3 +245,19 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
         won = m.team_rounds_won.get(team, 0) > max((v for t, v in m.team_rounds_won.items() if t != team), default=0)
         teams.append({"mine": team == ours, "won": won, "players": sorted(rows, key=lambda r: -r["acs"])})
     return {"teams": teams, "map": m.map_name}
+
+
+def card_of(rows: list[dict], account: dict) -> dict:
+    """The player card and level for Home's header: from your newest game that has them (what you picked in game
+    then), else from the account lookup an Update makes."""
+    new = next((r for r in rows if r.get("card")), None)           # rows: newest first
+    if new is None:
+        return account
+    return {"card": new["card"], "level": max(x for x in (new.get("level"), account.get("level"), 0) if x is not None)}
+
+
+def newest_card(sr, pid: int) -> str:
+    """The player card of a player's newest game that has one, else the account lookup's (the menu's avatars)."""
+    data = sr.games(pid).load()
+    best = max((r for r in data["games"].values() if r.get("card")), key=lambda r: r.get("started_at", ""), default=None)
+    return best["card"] if best else (data.get("account") or {}).get("card") or ""

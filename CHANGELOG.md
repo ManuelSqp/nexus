@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Your banner is the one you play with**: Home's profile picture and banner now come from your newest game (the player card you had in it), so a new card shows after your next match is imported, without waiting for HenrikDev's account lookup. Your account level comes from there too. Older games pick it up from cached data on the next Update.
+
 ## 5.96.1
 
 - **Home's power graph is now a skill radar, like OP.GG's**: six skills over your last 20 ranked games (Aim, Impact, Entry, Game sense, Teamplay, Round swing), each a percentile and grade from S to D against players of your rank in your other lobbies, across the full width with the numbers behind each skill. The round-by-round line stays in the match report. The report's skills use the same six names.

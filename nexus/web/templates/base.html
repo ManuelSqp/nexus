@@ -141,7 +141,7 @@
         </details>
       {% else %}
         <details class="ctxpick">
-          <summary><span class="avatar" aria-hidden="true">{{ navP.name[:1]|upper if navP else '+' }}</span><span class="ctx-t"><small>{{ 'Me' if navP and nav_me and navP.id == nav_me.id else 'Player' }}</small><b>{{ navP.name if navP else 'No player yet' }}</b></span></summary>
+          <summary><span class="avatar" aria-hidden="true">{% set nc = nav_card(navP.id if navP else 0) %}{% if nc %}<img class="av-img" src="{{ url_for('card_art', cid=nc, kind='small') }}" alt="" onerror="this.remove()">{% endif %}{{ navP.name[:1]|upper if navP else '+' }}</span><span class="ctx-t"><small>{{ 'Me' if navP and nav_me and navP.id == nav_me.id else 'Player' }}</small><b>{{ navP.name if navP else 'No player yet' }}</b></span></summary>
           <div class="ctx-menu">{% for np in nav_profiles %}<a href="{{ url_for(ep if ep in player_eps else 'stats', pid=np.id) }}" class="{{ 'on' if navP and np.id == navP.id }}" data-pid="{{ np.id }}">{{ np.name }}<span class="tagname">#{{ np.tag }}</span>{% if nav_me and np.id == nav_me.id %}<span class="you">you</span>{% endif %}</a>{% endfor %}
             <a class="add" href="{{ url_for('profile_new') }}" data-nav="new">Add a player</a></div>
         </details>
@@ -197,7 +197,7 @@
     <div class="online-wrap"><button type="button" class="online-btn" id="online-btn" aria-expanded="false" aria-controls="online-pop" title="Who's online"><span class="odot" aria-hidden="true"></span><span id="online-n">…</span> <span>online</span></button>
       <div class="online-pop" id="online-pop" hidden role="dialog" aria-label="Who's online"></div></div>
     <div class="me">
-      <a class="me-link {{ 'on' if ep == 'account' }}" href="{{ url_for('account') }}" title="Account and look"><span class="avatar" aria-hidden="true">{{ (user.display_name or user.username)[:1]|upper }}</span><span class="me-text"><b>{{ user.username }}</b>
+      <a class="me-link {{ 'on' if ep == 'account' }}" href="{{ url_for('account') }}" title="Account and look"><span class="avatar" aria-hidden="true">{% set mc = nav_card(nav_me.id if nav_me else 0) %}{% if mc %}<img class="av-img" src="{{ url_for('card_art', cid=mc, kind='small') }}" alt="" onerror="this.remove()">{% endif %}{{ (user.display_name or user.username)[:1]|upper }}</span><span class="me-text"><b>{{ user.username }}</b>
         {% if user.can('overview') %}<span class="uptime" id="uptime" data-start="{{ app_started }}" data-now="{{ server_now }}" {% if host_boot %}data-host="{{ host_boot|int }}"{% endif %}><span class="dot"></span><span class="t">up</span></span>{% endif %}</span></a>
       <button type="button" class="iconbtn" id="themebtn" title="Dark, light or like your system"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Switch between dark, light and like your system</span></button>
       <form method="post" action="{{ url_for('logout') }}"><button class="iconbtn" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span class="sr-only">Log out</span></button></form>

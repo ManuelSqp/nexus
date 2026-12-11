@@ -14,13 +14,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .. import pipeline
-from ..stats.games import GameStore, import_games
+from ..stats.games import CARD_RE, GameStore, import_games
 from .store import Store
 from .. import atomic
 
 FULL_LIMIT = 60          # recent full matches per queue (10 per request)
 STORED_LIMIT = 300       # archive summaries per queue (20 per request)
-CARD_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")   # a player card id
 
 
 def slug(s: str) -> str:
