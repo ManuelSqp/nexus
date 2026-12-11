@@ -133,7 +133,7 @@ def today(app, store, sr, user, since: float) -> dict:
     return out
 
 
-def profile(store, sr, p, history: int = 20) -> dict:
+def profile(store, sr, p, history: int = 20, mid: str | None = None) -> dict:
     """The profile at the top of Home: rank and its line, the last ranked games as W/L, and the newest games by
     day, each with its coaching job (report ready, running, or none yet)."""
     from ..stats import rank as rk
@@ -163,4 +163,89 @@ def profile(store, sr, p, history: int = 20) -> dict:
     return {"p": p, "rank": rk.summary(pts), "chart": rk.chart(pts, width=330, height=140, last=40),
             "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
             "updated": gs.load().get("updated", ""), "account": gs.load().get("account") or {},
-            "score": power.summary(filter_rows(rows)), "agents": agents, "busy": sr.busy(f"import:{p.id}"), "days": days}
+            "score": power.summary(filter_rows(rows)), "agents": agents,
+            "overview": overview([r for r in rows if r.get("queue") in RANKED]), "graph": match_graph(store, sr, p, rows, jobs, mid), "busy": sr.busy(f"import:{p.id}"), "days": days}
+
+
+TILES = (  # key, label, format, higher is better (None: a count, no arrow)
+    ("adr", "Damage / round", "{:.1f}", True), ("kd", "K/D", "{:.2f}", True), ("hs", "Headshot %", "{:.1f} %", True),
+    ("wr", "Win %", "{:.1f} %", True), ("kast", "KAST", "{:.1f} %", True), ("acs", "ACS", "{:.1f}", True),
+    ("kad", "KAD", "{:.2f}", True), ("kpr", "Kills / round", "{:.2f}", True), ("opening", "Opening duels won", "{:.0f} %", True),
+    ("wins", "Wins", "{:.0f}", None), ("kills", "Kills", "{:.0f}", None), ("deaths", "Deaths", "{:.0f}", None),
+    ("assists", "Assists", "{:.0f}", None), ("fk", "First kills", "{:.0f}", None))
+
+
+def numbers(rows: list[dict]) -> dict:
+    """The overview's numbers over some games (None where they don't have it)."""
+    from ..stats.aggregate import summary
+    if not rows:
+        return {}
+    s = summary(rows)
+    k, d, a = (sum(r.get(x, 0) for r in rows) for x in ("kills", "deaths", "assists"))
+    rounds = sum(r.get("rounds", 0) for r in rows)
+    shots = [sum(x) for x in zip(*[r["shots"] for r in rows if r.get("shots")])] or [0, 0, 0]
+    return {"adr": s["adr"], "kd": s["kd"], "hs": 100 * shots[0] / sum(shots) if sum(shots) else None,
+            "wr": 100 * s["wr"], "kast": 100 * s["kast"] if s.get("kast") is not None else None, "acs": s["acs"],
+            "kad": (k + a) / d if d else None, "kpr": k / rounds if rounds else None,
+            "opening": 100 * s["opening_wr"] if s.get("opening_wr") is not None else None,
+            "wins": sum(r.get("won") == 1.0 for r in rows), "kills": k, "deaths": d, "assists": a, "fk": s.get("fk")}
+
+
+def overview(ranked: list[dict], n: int = 20) -> dict | None:
+    """The overview strip: your last n ranked games, each rate with its change against the n before."""
+    now, before = numbers(ranked[:n]), numbers(ranked[n:2 * n]) if len(ranked) >= n + 5 else {}
+    if not now:
+        return None
+    tiles = []
+    for key, label, fmt, better in TILES:
+        v, v0 = now.get(key), before.get(key)
+        if v is None:
+            continue
+        ch = None if better is None or v0 is None else v - v0
+        tiles.append({"label": label, "value": fmt.format(v), "change": None if ch is None else fmt.format(abs(ch)),
+                      "up": None if ch is None or abs(ch) < 1e-9 else ch > 0, "big": better is not None})
+    return {"games": len(ranked[:n]), "before": len(ranked[n:2 * n]) if before else 0, "tiles": tiles,
+            "wins": now["wins"]}
+
+
+_GRAPHS: dict = {}
+
+
+def match_graph(store, sr, p, rows: list[dict], jobs: dict, mid: str | None) -> dict | None:
+    """The power graph of one of the newest full matches (picked with ?m=, else the newest): from its report when
+    it was coached (findings marked, links into the report), else computed from the cached match."""
+    from flask import url_for
+
+    from .. import pipeline, timeline
+    from ..parse import half_length_for_queue
+    from ..report import power_chart, power_html
+    from ..stats import power
+    full = [r for r in rows if r.get("source") == "full"][:10]
+    pick = next((r for r in full if r.get("match_id") == mid), full[0] if full else None)
+    if pick is None or not pipeline.valid_match_id(pick["match_id"]):
+        return None
+    j = jobs.get(pick["match_id"])
+    data, href = None, ""
+    if j is not None and j.status == "done" and j.json_path:
+        try:
+            data = json.loads(store.resolve(j.json_path).read_text()).get("power")
+            href = url_for("job_report", jid=j.id) if data else ""
+        except (OSError, ValueError, AttributeError):
+            data = None
+    if data is None:
+        key = (pick["match_id"], p.id)
+        if key not in _GRAPHS:
+            f = store.data_dir / "cache" / "matches" / f"{pick['match_id']}.json"
+            try:
+                m = pipeline.load_match_from_file(f)
+                me = m.find_player(p.name, p.tag) or m.players.get(sr.games(p.id).load().get("puuid") or "")
+                _GRAPHS[key] = power.build(timeline.of(m), me.puuid, half_length_for_queue(m.queue)) if me else None
+            except Exception:                        # noqa: BLE001 (no cached match: no graph, Home still works)
+                _GRAPHS[key] = None
+            if len(_GRAPHS) > 64:
+                _GRAPHS.pop(next(iter(_GRAPHS)))
+        data = _GRAPHS[key]
+    chart = power_chart(data)
+    if chart is None:
+        return None
+    return {"html": power_html(chart, href), "row": pick, "choices": full}
