@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
+from . import atomic
 
 VALORANT_API_MAPS = "https://valorant-api.com/v1/maps"
 VALORANT_API_AGENTS = "https://valorant-api.com/v1/agents?isPlayableCharacter=true"
@@ -192,7 +193,7 @@ class AgentRegistry:
             r = requests.get(VALORANT_API_AGENTS, timeout=30)
             r.raise_for_status()
             self.dir.mkdir(parents=True, exist_ok=True)
-            self.list_file.write_text(r.text)
+            atomic.write_text(self.list_file, r.text)
         data = json.loads(self.list_file.read_text()).get("data", []) or []
         self._agents = [{
             "uuid": a.get("uuid", ""), "name": a.get("displayName", ""), "dev": a.get("developerName", ""),

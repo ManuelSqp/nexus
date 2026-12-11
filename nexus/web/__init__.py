@@ -69,6 +69,7 @@ from .twofactor import begin as two_factor_begin, register as register_two_facto
 from .. import docstore
 from .security import note_login, public_origin, record as security_log, register as register_security, wants_login_mail
 from .models import choices as model_choices, last_choice, picked as picked_model
+from .. import atomic
 
 # one-click tags on the notes page (they add the words to the note; your own sentence is still the best part)
 NOTE_TAGS = ["died alone", "not traded", "late rotate", "over-rotated", "peeked too early", "util too early",
@@ -1246,7 +1247,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                           "vote": b["vote"], "t": time.time(), **meta, **({"why": why} if why else {})})
         f = votes_file(j.profile_id)
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps({"votes": votes[-300:]}, ensure_ascii=False))
+        atomic.write_json(f, {"votes": votes[-300:]}, ensure_ascii=False)
         return jsonify(ok=True)
 
     @app.get("/jobs/<jid>/vod")

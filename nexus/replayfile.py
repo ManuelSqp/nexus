@@ -33,6 +33,7 @@ from pathlib import Path
 
 from .maps import MapInfo
 from .models import Match
+from . import atomic
 
 FORMAT = 1                     # version of the compact json.gz
 SAMPLE_MS = 100                # kept per player: one position every 100 ms (250 before 4.34; the map rebuild
@@ -623,7 +624,7 @@ def keep_pending(vrf: Path, replays_dir: Path, err: "UnsupportedBuild", name: st
             meta["added"] = json.loads(old.read_text()).get("added", meta["added"])
         except (OSError, ValueError):
             pass
-    old.write_text(json.dumps(meta))
+    atomic.write_json(old, meta)
     return meta
 
 
@@ -671,7 +672,7 @@ def retry_pending(replays_dir: Path, work_dir: Path, vrfkit: str, lock=None) -> 
             log_.info("kept replay %s read: match %s", m.get("name"), info.get("match_id"))
             continue
         waiting += 1
-        mf.write_text(json.dumps(m))
+        atomic.write_json(mf, m)
     return {"read": read, "waiting": waiting}
 
 

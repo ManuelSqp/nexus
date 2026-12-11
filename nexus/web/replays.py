@@ -20,6 +20,7 @@ from flask import abort, g, jsonify, render_template, request, url_for
 from .. import pipeline, replayfile, vrfkit_update
 from ..safepath import UnsafePath, safe_join, valid_match_id
 from .uploads import CHUNK_BYTES, UploadError
+from .. import atomic
 
 log_ = logging.getLogger(__name__)
 
@@ -116,7 +117,7 @@ def fetch_match(store, mid: str, region: str = "", force: bool = False) -> bool:
             break
         if (d or {}).get("data"):
             if not match_file(store, mid).is_file():     # an unfinished match isn't cached by the client
-                match_file(store, mid).write_text(json.dumps(d))
+                atomic.write_json(match_file(store, mid), d)
             return True
     _note_miss(store, mid, err or "not found")
     return False

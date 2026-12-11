@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 
 from . import rank as rk
+from .. import atomic
 
 PACE_GAMES = 20
 READY_GAMES = 10          # games on the agent to learn before it can count as learned
@@ -44,7 +45,7 @@ def save_goal(sdir: Path, tier: str, by: str = "") -> dict | None:
         by = ""
     g = {"tier": rk.tier_name(rk.tier_id(tier)), "by": by}
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(g))
+    atomic.write_json(p, g)
     return g
 
 

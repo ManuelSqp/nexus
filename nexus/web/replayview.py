@@ -23,6 +23,7 @@ from ..parse import parse_match
 from ..safepath import UnsafePath, safe_join, valid_match_id
 from ..stats import replayview as rv
 from .replays import fetch_match
+from .. import atomic
 
 MAX_COMMENT = 600
 KEEP = 3                                   # matches kept lined up in memory (a replay is a few MB)
@@ -341,7 +342,7 @@ def register(app, store, view_profile) -> None:
         with _lock:
             items = clip_index(mid)
             items.append(item)
-            (d / "index.json").write_text(json.dumps(items[-CLIP_KEEP:]))
+            atomic.write_json(d / "index.json", items[-CLIP_KEEP:])
             for old in items[:-CLIP_KEEP]:
                 (d / f"{old['id']}.{old.get('ext', 'webm')}").unlink(missing_ok=True)
         posted = ""
@@ -406,7 +407,7 @@ def register(app, store, view_profile) -> None:
             if it.get("uid") != g.user.id and not getattr(g.user, "is_admin", False):
                 return jsonify(error="Only the person who shared it can delete it."), 403
             (clip_dir(match_id) / f"{it['id']}.{it.get('ext', 'webm')}").unlink(missing_ok=True)
-            (clip_dir(match_id) / "index.json").write_text(json.dumps([x for x in items if x["id"] != cid]))
+            atomic.write_json(clip_dir(match_id) / "index.json", [x for x in items if x["id"] != cid])
         return jsonify(ok=True)
 
     app.extensions["nexus"]["replay_rooms"] = rooms

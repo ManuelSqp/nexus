@@ -20,6 +20,7 @@ from . import prompts
 from .ollama import Ollama
 from .replay import build_replay
 from .summarize import match_stats_block, round_summary
+from .. import atomic
 
 
 @dataclass
@@ -208,7 +209,7 @@ class CoachReport:
     utility: dict | None = None       # 5.44: every ability use of our team per round (replay file; utility_table)
 
     def save(self, path: Path) -> None:
-        path.write_text(json.dumps(asdict(self), indent=2, default=str))
+        atomic.write_json(path, asdict(self), indent=2, default=str)
 
 
 PLACEHOLDERS = {"", "n/a", "na", "none", "-", "nothing", "null"}

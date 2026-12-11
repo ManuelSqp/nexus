@@ -20,6 +20,7 @@ from . import pipeline
 from .coach.ollama import OllamaError
 from .config import Config, load_config
 from .henrik import HenrikError
+from . import atomic
 
 
 def log(msg: str) -> None:
@@ -202,7 +203,7 @@ def cmd_notes(cfg: Config, args) -> None:
     for r in pipeline.notes_rounds(match, puuid):
         lines.append(f"  {r['number']}: \"\"   # {r['side']} {'W' if r['won'] else 'L'} at {r['score_before']}"
                      + (f", plant {r['plant']}" if r["plant"] else ""))
-    p.write_text("\n".join(lines) + "\n")
+    atomic.write_text(p, "\n".join(lines) + "\n")
     print(p)
 
 

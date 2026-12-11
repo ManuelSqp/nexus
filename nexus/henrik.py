@@ -13,6 +13,7 @@ from pathlib import Path
 import requests
 
 from .safepath import safe_join, valid_match_id
+from . import atomic
 
 
 log = logging.getLogger("nexus.henrik")
@@ -166,7 +167,7 @@ class HenrikClient:
             return json.loads(cp.read_text())
         data = self._get(f"/valorant/v4/match/{region}/{match_id}")
         if data.get("data", {}).get("metadata", {}).get("is_completed", True):
-            cp.write_text(json.dumps(data))
+            atomic.write_json(cp, data)
         return data
 
     def match_history(self, region: str, platform: str, name: str, tag: str,
@@ -183,7 +184,7 @@ class HenrikClient:
         for m in matches:
             mid = m.get("metadata", {}).get("match_id")
             if mid and m.get("metadata", {}).get("is_completed", True):
-                (self.cache / "matches" / f"{mid}.json").write_text(json.dumps({"status": 200, "data": m}))
+                atomic.write_json(self.cache / "matches" / f"{mid}.json", {"status": 200, "data": m})
         return matches
 
 

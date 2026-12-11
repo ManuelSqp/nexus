@@ -17,6 +17,7 @@ from flask import abort, g, jsonify, request
 
 from ..safepath import safe_join
 from .replays import FETCH_PER_TICK, MATCH_RETRY_S, _misses, fetch_match, match_file
+from .. import atomic
 
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 KEEP = 500
@@ -61,7 +62,7 @@ def add(store, pid: int, items) -> int:
         if len(d["matches"]) > KEEP:
             keep = sorted(d["matches"].items(), key=lambda kv: kv[1].get("added", 0))[-KEEP:]
             d["matches"] = dict(keep)
-        log_file(store, pid).write_text(json.dumps(d))
+        atomic.write_json(log_file(store, pid), d)
     return n
 
 

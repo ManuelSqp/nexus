@@ -16,6 +16,7 @@ from pathlib import Path
 from .. import pipeline
 from ..stats.games import GameStore, import_games
 from .store import Store
+from .. import atomic
 
 FULL_LIMIT = 60          # recent full matches per queue (10 per request)
 STORED_LIMIT = 300       # archive summaries per queue (20 per request)
@@ -231,7 +232,7 @@ class StatsRunner:
             out["_created"] = time.time()
             path = self.tips_path(pid, map_name, queue)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(out, ensure_ascii=False))
+            atomic.write_json(path, out, ensure_ascii=False)
             self._set(key, status="done")
         except Exception as e:
             self._log(key, "✗ " + str(e))
@@ -303,7 +304,7 @@ class StatsRunner:
             saved["by_pro"][pro] = out
             path = self.watch_path(pid, queue)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(saved, ensure_ascii=False))
+            atomic.write_json(path, saved, ensure_ascii=False)
         if not produced:
             self._set(key, status="error", error="; ".join(dict.fromkeys(all_errors)) or "nothing produced")
         else:
@@ -535,7 +536,7 @@ class StatsRunner:
             p.unlink(missing_ok=True)
             return
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({**focus, "week": week_id(), "set_at": time.time()}, ensure_ascii=False))
+        atomic.write_json(p, {**focus, "week": week_id(), "set_at": time.time()}, ensure_ascii=False)
 
     def submit_quiz(self, pid: int, llm_choice: str = "") -> str:
         key = f"quiz:{pid}"
@@ -684,7 +685,7 @@ class StatsRunner:
                     out = write_plans(llm, it["map"], it["facts"], it["lineup"], it["callouts"], it["notes"], it["tips"], language,
                                       opponent=it.get("opponent"), playbook=pb)
                     out["_created"] = time.time()
-                    (d / f"{slug(it['map'])}.json").write_text(json.dumps(out, ensure_ascii=False))
+                    atomic.write_json(d / f"{slug(it['map'])}.json", out, ensure_ascii=False)
                 except Exception as e:
                     self._log(key, f"  ! {it['map']}: {e}")
             self._set(key, status="done")
@@ -762,7 +763,7 @@ class StatsRunner:
                 self._focus_goal(it["pid"], f)
             d = self.team_dir(tid) / "focus"
             d.mkdir(parents=True, exist_ok=True)
-            (d / f"{week}.json").write_text(json.dumps(out, ensure_ascii=False))
+            atomic.write_json(d / f"{week}.json", out, ensure_ascii=False)
             self._set(key, status="done")
             if post:
                 self.post_focus(tid, key)

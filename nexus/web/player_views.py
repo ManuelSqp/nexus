@@ -15,6 +15,7 @@ from ..stats import records as rec
 from ..stats import roles
 from ..stats import training as tr
 from ..stats.aggregate import by_map, filter_rows, local_meta
+from .. import atomic
 
 
 
@@ -288,7 +289,7 @@ def register(app, store, sr, helpers: dict) -> None:
         done.symmetric_difference_update({today})
         data["done"] = sorted(done)[-400:]
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(data))
+        atomic.write_json(f, data)
         return redirect(url_for("training", pid=pid) + "#routine")
 
     def team_learning(t, pid: int, rows: list[dict]) -> dict | None:

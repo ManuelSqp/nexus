@@ -24,6 +24,7 @@ import numpy as np
 
 from ..models import Match
 from .io import crop, iter_frames, open_video, video_info, video_roi
+from .. import atomic
 
 
 @dataclass
@@ -48,7 +49,7 @@ class SyncResult:
     def save(self, path: Path) -> None:
         d = asdict(self)
         d["per_round_offset_s"] = {str(k): v for k, v in self.per_round_offset_s.items()}
-        path.write_text(json.dumps(d, indent=2))
+        atomic.write_json(path, d, indent=2)
 
     @classmethod
     def load(cls, path: Path) -> "SyncResult":

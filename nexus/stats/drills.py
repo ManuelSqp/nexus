@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 
 from ..safepath import safe_join, valid_match_id
+from .. import atomic
 
 VERSION = 5                   # 5 (4.59): who died in a fight (the drills a match suggests);
                               # 2 (4.52): the fights of every match too (the general drills' spots); 3 (4.54): the
@@ -880,7 +881,7 @@ def save_replay(sdir: Path, at: int, rep: dict, did: str, kills: int = 0, deaths
     d = _replay_dir(sdir)
     d.mkdir(parents=True, exist_ok=True)
     rid = str(int(at))
-    (d / f"{rid}.json").write_text(json.dumps({**rep, "at": int(at), "drill": did, "kills": int(kills), "deaths": int(deaths)}))
+    atomic.write_json(d / f"{rid}.json", {**rep, "at": int(at), "drill": did, "kills": int(kills), "deaths": int(deaths)})
     files = sorted(d.glob("*.json"), key=lambda f: f.stem)
     for f in files[:-REPLAY_KEEP]:
         f.unlink(missing_ok=True)

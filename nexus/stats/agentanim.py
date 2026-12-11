@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import gamefiles as gf
+from .. import atomic
 
 VERSION = 3                              # 3 (4.55): sprinting
 FPS = 30.0
@@ -400,7 +401,7 @@ def save(dest: Path, files: gf.GameFiles, log=None) -> dict | None:
     tmp.replace(dest / "anims.bin.gz")
     info = {"src": sig, "hash": hashlib.sha1(blob).hexdigest()[:12], "clips": sorted(head["clips"]),
             "kb": len(blob) // 1024}
-    meta.write_text(json.dumps(info, indent=1))
+    atomic.write_json(meta, info, indent=1)
     say(f"animations: {len(head['clips'])} clips, {len(blob) // 1024} KB")
     return info
 
