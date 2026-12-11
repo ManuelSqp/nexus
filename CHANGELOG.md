@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.96.0
+
 - **Skills in the report, graded against your rank**: a radar of six skills (impact, opening duels, survival, precision, teamplay, rounds swung) and the numbers behind each, every one with a percentile and a grade from S to D against players of your rank (one division either way) from the lobbies of your other matches. Too few such players: the number shows without a grade. Imported games gain everyone's 0-100 score after the next Update (rebuilt from cached data, no new API calls).
 - **Home: open a game for its scoreboard**: click a game in your match history and both teams open underneath, with everyone's score (0 to 100), K/D/A, ACS, ADR, headshots and first kills and deaths, you highlighted. It comes from the match data Nexus already has, so opening it costs no API request.
 - **Home: the power graph and an overview across the page**: under your profile, the power graph of your newest match (pick any of your last ten; a coached one shows its findings and opens the report), then an overview of your last 20 ranked games: score, rating, wins and losses, damage, K/D, headshots, win rate, KAST, ACS, KAD, kills per round, opening duels and the totals, each with its change against the 20 games before.
