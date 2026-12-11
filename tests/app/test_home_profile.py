@@ -149,3 +149,20 @@ def test_home_power_graph_from_cache_and_report(app, synthetic, monkeypatch):
                                                                         json_path=str(rep))])
     page = c.get("/").data.decode()
     assert 'data-href="/jobs/j1/report"' in page and 'href="/jobs/j1/report#issue-1"' in page
+
+
+def test_scoreboard_opens_from_the_history(app, synthetic):
+    c = setup_admin(app)
+    pid = add_profile(c)
+    full, stored = _rows(synthetic)
+    app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "", "puuid": "",
+                                                      "games": {full["match_id"]: full, "old-1": stored}})
+    page = c.get("/").data.decode()
+    url = f"/profiles/{pid}/games/{full['match_id']}/scoreboard"
+    assert f'<details class="pf-g" data-sb="{url}">' in page and '<details class="pf-g" data-sb="">' in page
+    sb = c.get(url).data.decode()
+    assert sb.count('class="pf-sbt"') == 2 and "Your team" in sb and "Enemy team" in sb
+    assert sb.count('<tr class="pf-me">') == 1 and "adv1ce#LFT" in sb and sb.count("<tr") == 2 + 10
+    assert "only a summary" in c.get(f"/profiles/{pid}/games/old-1/scoreboard").data.decode()
+    assert "only a summary" in c.get(f"/profiles/{pid}/games/a.b/scoreboard").data.decode()   # not a match id: no file read
+    assert c.get(f"/profiles/{pid + 99}/games/{full['match_id']}/scoreboard").status_code == 404

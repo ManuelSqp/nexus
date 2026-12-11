@@ -114,6 +114,12 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             abort(404)
         return send_file(f, mimetype="image/png", max_age=86400)
 
+    @app.get("/profiles/<int:pid>/games/<match_id>/scoreboard")
+    def game_scoreboard(pid: int, match_id: str):
+        """Home › match history: the scoreboard of one game, as a piece of HTML for the opened row."""
+        from .home import scoreboard
+        return render_template("_scoreboard.html", sb=scoreboard(store, sr, get_profile(pid), match_id))
+
     @app.get("/card-art/<cid>/<kind>")
     def card_art(cid: str, kind: str):
         """The player card picked in game (valorant-api.com's art, kept in data/cache/cards after the first view)."""
