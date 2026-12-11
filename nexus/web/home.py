@@ -140,7 +140,8 @@ def profile(store, sr, p, history: int = 20) -> dict:
     """The profile at the top of Home: rank and its line, the last ranked games as W/L, and the newest games by
     day, each with its coaching job (report ready, running, or none yet)."""
     from ..stats import rank as rk
-    from ..stats.aggregate import RANKED
+    from ..stats import power
+    from ..stats.aggregate import RANKED, by_agent, by_map, filter_rows
     gs = sr.games(p.id)
     rows = gs.rows()                                       # newest first
     pts, _ = rk.series(rk.RankStore(sr.rank_path(p.id)).load(), rows)
@@ -156,6 +157,12 @@ def profile(store, sr, p, history: int = 20) -> dict:
         days[-1]["games"].append({**r, "job": jobs.get(r.get("match_id"))})
         days[-1]["won"] += r.get("won") == 1.0
     wins = sum(r.get("won") == 1.0 for r in ranked)
+    agents = by_agent(filter_rows(rows))[:3]
+    for a in agents:                                       # the agent's best map (2+ games, win rate pulled to 50 %)
+        maps = [m for m in by_map([r for r in rows if r.get("agent") == a["agent"] and r.get("queue") in RANKED])
+                if m["games"] >= 2]
+        a["best"] = max(maps, key=lambda m: m["wr_s"]) if maps else None
     return {"p": p, "rank": rk.summary(pts), "chart": rk.chart(pts, width=330, height=140, last=40),
             "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
-            "updated": gs.load().get("updated", ""), "busy": sr.busy(f"import:{p.id}"), "days": days}
+            "updated": gs.load().get("updated", ""),
+            "score": power.summary(filter_rows(rows)), "agents": agents, "busy": sr.busy(f"import:{p.id}"), "days": days}
