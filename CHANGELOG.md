@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **The score is now 0 to 100, and your player card is on Home**: 100 is a round with two kills where you survive and win, 0 a round where you die first, untraded, and lose; every round starts at 36 and each part (kills, deaths, trades, …) adds or takes its share. Match scores, your score on Home and the report's power graph all use it. Home's header shows the player card you picked in game and your account level (after the next Update).
+
 ## 5.95.0
 
 - **Home, tidied up**: your team's week (who can play, the map, the brief) and today's practice now sit under *This week*, below your profile. The *Recent reports* table and the rank and last-report lines are gone: the match history above has every report.

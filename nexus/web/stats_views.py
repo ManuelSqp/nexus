@@ -7,6 +7,7 @@ from pathlib import Path
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
+from .. import atomic
 from ..maps import AgentRegistry
 from ..stats import roles
 from ..stats.aggregate import by_agent, by_map, by_role, filter_rows, local_meta, map_detail, summary
@@ -111,6 +112,27 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         if not f or not f.exists():
             icon_misses[name] = time.time()
             abort(404)
+        return send_file(f, mimetype="image/png", max_age=86400)
+
+    @app.get("/card-art/<cid>/<kind>")
+    def card_art(cid: str, kind: str):
+        """The player card picked in game (valorant-api.com's art, kept in data/cache/cards after the first view)."""
+        from .statsjobs import CARD_RE
+        if kind not in ("small", "wide") or not CARD_RE.fullmatch(cid):
+            abort(404)
+        f = cache_dir / "cards" / f"{cid}_{kind}.png"
+        if not f.exists():
+            if time.time() - icon_misses.get(cid, 0) < 600:
+                abort(404)
+            try:
+                import requests
+                r = requests.get(f"https://media.valorant-api.com/playercards/{cid}/{kind}art.png", timeout=15)
+                r.raise_for_status()
+                f.parent.mkdir(parents=True, exist_ok=True)
+                atomic.write_bytes(f, r.content)
+            except Exception:                        # noqa: BLE001 (offline or unknown card: the letter stays)
+                icon_misses[cid] = time.time()
+                abort(404)
         return send_file(f, mimetype="image/png", max_age=86400)
 
     # ------------------------------------------------------------------ stats

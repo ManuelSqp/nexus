@@ -20,6 +20,7 @@ from .. import atomic
 
 FULL_LIMIT = 60          # recent full matches per queue (10 per request)
 STORED_LIMIT = 300       # archive summaries per queue (20 per request)
+CARD_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")   # a player card id
 
 
 def slug(s: str) -> str:
@@ -33,6 +34,7 @@ class StatsRunner:
         self._state: dict[str, dict] = {}
         self._lock = threading.Lock()
         self.last_tick = 0.0             # when the scheduler last looked at the clock (admin overview)
+        self._accounts: dict[int, dict] = {}   # pid -> the account follow_rename just looked up (save_account)
 
     # ---- paths ------------------------------------------------------------
     def games(self, pid: int) -> GameStore:
@@ -108,6 +110,7 @@ class StatsRunner:
             res = import_games(client, p.region, p.platform, p.name, p.tag, self.games(pid),
                                cfg.path(cfg.paths.cache_dir), lambda m: self._log(key, m),
                                full_limit=FULL_LIMIT, stored_limit=STORED_LIMIT)
+            self.save_account(pid, client)
             self._log(key, f"✓ {res['total']} games ({res['full']} new with round data, {res['stored']} new from the archive)")
             # rank + RR per game for Progress (optional). 4.16.4: the live history (last games, current) and the
             # stored one (longer, but only updated when HenrikDev looks the account up) are both merged.
@@ -168,6 +171,7 @@ class StatsRunner:
         except Exception as e:                       # not worth stopping the import for
             log(f"  ! couldn't check the Riot ID: {e}")
             return p
+        self._accounts[p.id] = acc
         name, tag = str(acc.get("name") or "").strip(), str(acc.get("tag") or "").strip().lstrip("#")
         if not name or not tag or (name.lower(), tag.lower()) == (p.name.lower(), p.tag.lower()):
             return p
@@ -184,6 +188,25 @@ class StatsRunner:
         self.store.update_profile(p.id, name=name, tag=tag)
         log(f"· {p.riot_id} is now {new}: renamed (their games stay)")
         return self.store.profile(p.id) or p
+
+    def save_account(self, pid: int, client) -> None:
+        """The player card picked in game (its id) and the account level, kept with the games for Home's header.
+        Uses the lookup follow_rename just made; a first import (no account id before it) asks once."""
+        from ..henrik import account_by_puuid
+        gs = self.games(pid)
+        data = gs.load()
+        acc = self._accounts.pop(pid, None)
+        if acc is None and data.get("puuid"):
+            try:
+                acc = account_by_puuid(client, data["puuid"])
+            except Exception:                        # noqa: BLE001 (the banner isn't worth failing an import for)
+                return
+        if not acc:
+            return
+        card = acc.get("card")
+        cid = str((card.get("id") if isinstance(card, dict) else card) or "").lower()
+        data["account"] = {"card": cid if CARD_RE.fullmatch(cid) else "", "level": acc.get("account_level")}
+        gs.save(data)
 
     def _fold(self, gone: int, keep: int) -> None:
         """A duplicate without games goes; its team places go to the one we keep."""
