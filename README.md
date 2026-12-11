@@ -1,6 +1,6 @@
 # Nexus
 
-**Version 5.96.0** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
+**Version 5.96.1** · what changed in each version: [CHANGELOG.md](CHANGELOG.md) · the running version is shown
 in the web app under *Help*, in *Settings*, at the top of every report, and in `nexus --version`.
 
 A Valorant coach you run yourself. After a match, it tells **your team** which decisions cost rounds and what to
