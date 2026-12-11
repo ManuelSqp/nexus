@@ -2,7 +2,9 @@
 
 Run by the nexus-self-update timer (deploy/). One check:
 1. `git fetch --tags`; the newest vX.Y.Z tag newer than the running version, else "up to date". Only releases, never
-   plain main commits: what's merged but not released isn't installed.
+   plain main commits: what's merged but not released isn't installed. Only tags on origin's main branch count
+   (release-tag.yml tags merged main commits): a tag pushed on any other branch is skipped and shown, never installed.
+   NEXUS_UPDATE_BRANCH picks another branch.
 2. It waits while a coaching job runs (a restart would stop it) and refuses with local changes in the repo or when the
    release isn't a fast-forward of what's checked out (someone changed the code by hand).
 3. A backup first (when backups are switched on; a failed backup stops the update).
@@ -61,6 +63,31 @@ def version_tuple(v: str) -> tuple[int, int, int] | None:
     return tuple(int(x) for x in m.groups()) if m else None
 
 
+def branch() -> str:
+    return os.environ.get("NEXUS_UPDATE_BRANCH") or "main"
+
+
+def on_branch(repo: Path, tag: str) -> bool:
+    """Is the tag's commit part of origin's release branch?"""
+    try:
+        _git(repo, "merge-base", "--is-ancestor", tag, f"origin/{branch()}")
+        return True
+    except UpdateError:
+        return False
+
+
+def release_tag(repo: Path, current: str, tags: list[str]) -> tuple[str | None, list[str]]:
+    """The newest tag newer than `current` that is on the release branch; and the newer ones skipped (not on it)."""
+    now = version_tuple(current) or (0, 0, 0)
+    newer = sorted((t for t in tags if (version_tuple(t) or (0, 0, 0)) > now), key=version_tuple, reverse=True)
+    skipped = []
+    for t in newer:
+        if on_branch(repo, t):
+            return t, skipped
+        skipped.append(t)
+    return None, skipped
+
+
 def newest_tag(tags: list[str]) -> str | None:
     vs = [(version_tuple(t), t) for t in tags if version_tuple(t)]
     return max(vs)[1] if vs else None
@@ -99,10 +126,14 @@ def run(repo: Path, data_dir: Path, current: str, store=None, dry_run: bool = Fa
     st.update(checked=now, current=current)
     try:
         _git(repo, "fetch", "--quiet", "--tags", "origin", timeout=120)
-        tag = newest_tag(_git(repo, "tag", "--list", "v*").split())
-        st.update(latest=tag or "")
-        if not tag or version_tuple(tag) <= (version_tuple(current) or (0, 0, 0)):
-            st.update(result="up to date", error="")
+        tags = _git(repo, "tag", "--list", "v*").split()
+        tag, skipped = release_tag(repo, current, tags)
+        st.update(latest=tag or newest_tag(tags) or "", skipped=skipped)
+        if skipped:
+            log_.warning("skipped tags that aren't on origin/%s: %s", branch(), ", ".join(skipped))
+        if not tag:
+            st.update(result="up to date" + (f" ({', '.join(skipped)} not on {branch()}: skipped)" if skipped else ""),
+                      error="")
             return st
         if dry_run:
             st.update(result=f"{tag} available, not installed (dry run)", error="")
