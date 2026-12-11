@@ -75,6 +75,32 @@ def round_power(tr: TRound, puuid: str, team_of: dict[str, str]) -> tuple[float 
                                                                 for t, p in parts]
 
 
+def part_key(label: str) -> str:
+    """"2 kills" -> "kill", "1 trade kill" -> "trade kill": the part's name without its count."""
+    name = label.split(" ", 1)[1] if label[:1].isdigit() else label
+    return name.removesuffix("s") if name.endswith("kills") else name
+
+
+def match_score(tl: Timeline, puuid: str) -> dict | None:
+    """One match's score: the player's mean power over the rounds with data, and each part per round."""
+    if puuid not in tl.team_of:
+        return None
+    vals: list[float] = []
+    parts: dict[str, float] = {}
+    for tr in tl.rounds:
+        val, ps = round_power(tr, puuid, tl.team_of)
+        if val is None:
+            continue
+        vals.append(val)
+        for label, pts in ps:
+            if pts is not None:
+                parts[part_key(label)] = parts.get(part_key(label), 0.0) + pts
+    if not vals:
+        return None
+    n = len(vals)
+    return {"score": round(sum(vals) / n, 2), "rounds": n, "parts": {k: round(v / n, 3) for k, v in parts.items()}}
+
+
 def marks(findings: list[dict] | None, coaching: dict | None) -> dict[int, list[list]]:
     """Round -> [[anchor, label], ...]: the issues of "What cost rounds" whose findings are in that round
     (#issue-1, ...), or, without issues, every round with a finding (#findings)."""

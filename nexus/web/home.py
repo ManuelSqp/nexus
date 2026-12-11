@@ -134,3 +134,28 @@ def today(app, store, sr, user, since: float) -> dict:
             out["jobs"].append({"what": f"coaching {j.map or 'a match'}", "who": pname.get(j.profile_id, ""), "status": j.status,
                                 "error": (j.error or "")[:140], "age": int(now - _ts(j.created_at)), "jid": j.id})
     return out
+
+
+def profile(store, sr, p, history: int = 20) -> dict:
+    """The profile at the top of Home: rank and its line, the last ranked games as W/L, and the newest games by
+    day, each with its coaching job (report ready, running, or none yet)."""
+    from ..stats import rank as rk
+    from ..stats.aggregate import RANKED
+    gs = sr.games(p.id)
+    rows = gs.rows()                                       # newest first
+    pts, _ = rk.series(rk.RankStore(sr.rank_path(p.id)).load(), rows)
+    ranked = [r for r in rows if r.get("queue") in RANKED][:history]
+    jobs: dict = {}
+    for j in store.jobs(p.id, 200):                        # newest job per match
+        jobs.setdefault(j.match_id, j)
+    days: list[dict] = []
+    for r in rows[:history]:
+        day = (r.get("started_at") or "")[:10]
+        if not days or days[-1]["day"] != day:
+            days.append({"day": day, "label": ".".join(reversed(day.split("-"))), "games": [], "won": 0})
+        days[-1]["games"].append({**r, "job": jobs.get(r.get("match_id"))})
+        days[-1]["won"] += r.get("won") == 1.0
+    wins = sum(r.get("won") == 1.0 for r in ranked)
+    return {"p": p, "rank": rk.summary(pts), "chart": rk.chart(pts, width=330, height=140, last=40),
+            "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
+            "updated": gs.load().get("updated", ""), "busy": sr.busy(f"import:{p.id}"), "days": days}

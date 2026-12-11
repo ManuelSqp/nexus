@@ -812,7 +812,10 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         if new_visit or now_ - last_seen > 300:
             prefs["home_seen"] = now_
             store.update_user(g.user.id, prefs=json.dumps(prefs))
-        return render_template("index.html", profiles=profiles, jobs=store.jobs_for_owner(g.user.id, 20),
+        from .home import profile
+        pick = next((p for p in profiles if str(p.id) == request.args.get("p")), td["me"]["p"] if td["me"] else None)
+        pf = profile(store, app.extensions["nexus"]["stats"], pick) if pick else None
+        return render_template("index.html", profiles=profiles, jobs=store.jobs_for_owner(g.user.id, 20), pf=pf,
                                names=names, counts=counts, teams=teams, td=td, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
                                onboard=app.extensions["nexus"]["onboarding"](g.user) if "onboarding" in app.extensions["nexus"] else None)
 
