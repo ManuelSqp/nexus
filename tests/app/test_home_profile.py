@@ -1,6 +1,5 @@
 """Home as a player profile: the match score on game rows (stats/power.py), the header, the rating card with the
 W/L strip, and the match history by day with each game's coaching state."""
-import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -130,25 +129,25 @@ def test_overview_numbers_and_changes():
     assert overview(rows[:24])["before"] == 0 and overview([]) is None                 # under 5 games before: no arrows
 
 
-def test_home_power_graph_from_cache_and_report(app, synthetic, monkeypatch):
+def test_home_power_graph_is_the_skill_radar(app, synthetic):
     c = setup_admin(app)
     pid = add_profile(c)
     full, _ = _rows(synthetic)
-    app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "", "puuid": "",
-                                                      "games": {full["match_id"]: full}})
+    sr = app.extensions["nexus"]["stats"]
+    sr.games(pid).save({"version": 1, "updated": "", "puuid": "", "games": {full["match_id"]: full}})
+    assert 'id="skills"' not in c.get("/").data.decode()            # nobody of your rank to grade against yet
+    tier = full["tier"]
+    from nexus.stats.rank import tier_id
+    t = tier_id(tier)
+    others = {f"g{i}": {"match_id": f"g{i}", "source": "full", "queue": "competitive", "rounds": 20, "won": 1.0,
+                        "started_at": "2026-01-01T00:00:00Z", "map": "Bind", "agent": "Jett", "kills": 1, "deaths": 1,
+                        "assists": 1, "acs": 1.0, "score": "13-1", "kast": 14, "fk": 1, "fd": 1,
+                        "peers": [[t, 150 + i, 0.7, 0.7, 0.3, 140.0, 0.2, 0.7, 1, 1, 50]]} for i in range(40)}
+    sr.games(pid).save({"version": 1, "updated": "", "puuid": "", "games": {full["match_id"]: {**full, "queue": "competitive"},
+                                                                            **others}})
     page = c.get("/").data.decode()
-    assert '<svg class="pw-svg"' in page and 'data-href=""' in page and "Overview" in page and 'class="pf-ring"' in page
-    # coached: the graph comes from the report (its findings marked) and links into it
-    store = app.extensions["nexus"]["store"]
-    rep = store.data_dir / "reports" / "j1" / "r.json"
-    rep.parent.mkdir(parents=True)
-    pw = {"half": 12, "rounds": [{"n": 1, "power": 80, "team": 50, "won": True, "how": "E", "parts": [["base", 36]],
-                                  "marks": [["issue-1", "Died first"]]}]}
-    rep.write_text(json.dumps({"power": pw}))
-    monkeypatch.setattr(store, "jobs", lambda p, n=50: [SimpleNamespace(match_id=full["match_id"], status="done", id="j1",
-                                                                        json_path=str(rep))])
-    page = c.get("/").data.decode()
-    assert 'data-href="/jobs/j1/report"' in page and 'href="/jobs/j1/report#issue-1"' in page
+    assert '<section class="panel pf-graph sk" id="skills">' in page and "<h2>Power graph</h2>" in page
+    assert 'class="sk-shape"' in page and "ranked games, each graded against" in page and ">Aim<" in page
 
 
 def test_scoreboard_opens_from_the_history(app, synthetic):

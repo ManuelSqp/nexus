@@ -133,11 +133,12 @@ def today(app, store, sr, user, since: float) -> dict:
     return out
 
 
-def profile(store, sr, p, history: int = 20, mid: str | None = None) -> dict:
+def profile(store, sr, p, history: int = 20) -> dict:
     """The profile at the top of Home: rank and its line, the last ranked games as W/L, and the newest games by
     day, each with its coaching job (report ready, running, or none yet)."""
     from ..stats import rank as rk
-    from ..stats import power
+    from ..report import skills_html
+    from ..stats import power, skills
     from ..stats.aggregate import RANKED, by_agent, by_map, filter_rows
     gs = sr.games(p.id)
     rows = gs.rows()                                       # newest first
@@ -164,7 +165,9 @@ def profile(store, sr, p, history: int = 20, mid: str | None = None) -> dict:
             "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
             "updated": gs.load().get("updated", ""), "account": gs.load().get("account") or {},
             "score": power.summary(filter_rows(rows)), "agents": agents,
-            "overview": overview([r for r in rows if r.get("queue") in RANKED]), "graph": match_graph(store, sr, p, rows, jobs, mid), "busy": sr.busy(f"import:{p.id}"), "days": days}
+            "overview": overview([r for r in rows if r.get("queue") in RANKED]),
+            "skills_html": skills_html(skills.profile(rows), "Power graph", "panel pf-graph"),
+            "busy": sr.busy(f"import:{p.id}"), "days": days}
 
 
 TILES = (  # key, label, format, higher is better (None: a count, no arrow)
@@ -206,49 +209,6 @@ def overview(ranked: list[dict], n: int = 20) -> dict | None:
                       "up": None if ch is None or abs(ch) < 1e-9 else ch > 0, "big": better is not None})
     return {"games": len(ranked[:n]), "before": len(ranked[n:2 * n]) if before else 0, "tiles": tiles,
             "wins": now["wins"]}
-
-
-_GRAPHS: dict = {}
-
-
-def match_graph(store, sr, p, rows: list[dict], jobs: dict, mid: str | None) -> dict | None:
-    """The power graph of one of the newest full matches (picked with ?m=, else the newest): from its report when
-    it was coached (findings marked, links into the report), else computed from the cached match."""
-    from flask import url_for
-
-    from .. import pipeline, timeline
-    from ..parse import half_length_for_queue
-    from ..report import power_chart, power_html
-    from ..stats import power
-    full = [r for r in rows if r.get("source") == "full"][:10]
-    pick = next((r for r in full if r.get("match_id") == mid), full[0] if full else None)
-    if pick is None or not pipeline.valid_match_id(pick["match_id"]):
-        return None
-    j = jobs.get(pick["match_id"])
-    data, href = None, ""
-    if j is not None and j.status == "done" and j.json_path:
-        try:
-            data = json.loads(store.resolve(j.json_path).read_text()).get("power")
-            href = url_for("job_report", jid=j.id) if data else ""
-        except (OSError, ValueError, AttributeError):
-            data = None
-    if data is None:
-        key = (pick["match_id"], p.id)
-        if key not in _GRAPHS:
-            f = store.data_dir / "cache" / "matches" / f"{pick['match_id']}.json"
-            try:
-                m = pipeline.load_match_from_file(f)
-                me = m.find_player(p.name, p.tag) or m.players.get(sr.games(p.id).load().get("puuid") or "")
-                _GRAPHS[key] = power.build(timeline.of(m), me.puuid, half_length_for_queue(m.queue)) if me else None
-            except Exception:                        # noqa: BLE001 (no cached match: no graph, Home still works)
-                _GRAPHS[key] = None
-            if len(_GRAPHS) > 64:
-                _GRAPHS.pop(next(iter(_GRAPHS)))
-        data = _GRAPHS[key]
-    chart = power_chart(data)
-    if chart is None:
-        return None
-    return {"html": power_html(chart, href), "row": pick, "choices": full}
 
 
 def scoreboard(store, sr, p, mid: str) -> dict | None:

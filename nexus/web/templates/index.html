@@ -32,9 +32,7 @@
     <div class="pf-acts">{% if profiles|length > 1 %}<form method="get" action="{{ url_for('index') }}"><select name="p" aria-label="Show player" onchange="this.form.submit()">{% for q in profiles %}<option value="{{ q.id }}" {{ 'selected' if q.id == pf.p.id }}>{{ q.name }}#{{ q.tag }}</option>{% endfor %}</select><noscript><button class="btn sm">Show</button></noscript></form>{% endif %}
       <form method="post" action="{{ url_for('stats_import', pid=pf.p.id) }}"><button class="btn primary" {{ 'disabled' if pf.busy }}>{{ 'Updating…' if pf.busy else 'Update' }}</button></form></div>
   </header>
-  {% if pf.graph %}{% set gr = pf.graph %}<section class="panel pf-graph" aria-label="Power graph"><header><h2>Power graph</h2>
-    <form method="get" action="{{ url_for('index') }}"><input type="hidden" name="p" value="{{ pf.p.id }}"><select name="m" aria-label="Match" onchange="this.form.submit()">{% for r in gr.choices %}<option value="{{ r.match_id }}" {{ 'selected' if r.match_id == gr.row.match_id }}>{{ r.map }} {{ r.score }} · {{ r.started_at|localtime }}</option>{% endfor %}</select><noscript><button class="btn sm">Show</button></noscript></form></header>
-    {{ gr.html|safe }}</section>{% endif %}
+  {{ pf.skills_html|safe }}
   {% set ov = pf.overview %}{% if ov %}<section class="panel pf-ov" aria-label="Overview"><header><h2>Overview</h2><span class="li-s">Last {{ ov.games }} ranked games{% if ov.before %}; arrows: against the {{ ov.before }} before{% endif %}</span></header>
     <div class="pf-ov-in"><div class="pf-ov-head">
       {% if pf.score %}<div><span class="li-s">Score</span><b class="pf-big">{{ pf.score.score }}</b><span class="li-s">/100</span></div>{% endif %}
