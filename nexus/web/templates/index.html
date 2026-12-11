@@ -21,6 +21,41 @@
   .onb-list .done .ck{background:var(--win-soft);color:var(--win)}.onb-list .done a{color:var(--muted);text-decoration:line-through}
   .onb-list .next .ck{background:var(--accent);color:var(--accent-ink)}.onb-list .next a{font-weight:700}</style>
 </section>{% endif %}
+{% if pf %}{% set rk = pf.rank %}
+<section class="pf" aria-label="Profile">
+  <header class="pf-head"><span class="avatar pf-av" aria-hidden="true">{{ pf.p.name[:1]|upper }}</span>
+    <div class="pf-id"><h1>{{ pf.p.name }} <span class="muted">#{{ pf.p.tag }}</span></h1>
+      <span class="li-s">{{ pf.p.region|upper }}{% if rk %} · {{ rk.name }}{% endif %} · {% if pf.updated %}<span>Last updated</span> {{ pf.updated|localtime }}{% else %}<span>Not imported yet</span>{% endif %}</span></div>
+    <div class="pf-acts">{% if profiles|length > 1 %}<form method="get" action="{{ url_for('index') }}"><select name="p" aria-label="Show player" onchange="this.form.submit()">{% for q in profiles %}<option value="{{ q.id }}" {{ 'selected' if q.id == pf.p.id }}>{{ q.name }}#{{ q.tag }}</option>{% endfor %}</select><noscript><button class="btn sm">Show</button></noscript></form>{% endif %}
+      <form method="post" action="{{ url_for('stats_import', pid=pf.p.id) }}"><button class="btn primary" {{ 'disabled' if pf.busy }}>{{ 'Updating…' if pf.busy else 'Update' }}</button></form></div>
+  </header>
+  <div class="pf-grid">
+    <div class="pf-side">
+      <section class="panel" aria-label="Rating"><header><h2>Rating</h2><a href="{{ url_for('progress', pid=pf.p.id) }}">Progress</a></header>
+        {% if rk %}<div class="pf-tier"><b>{{ rk.name }}</b>{% if rk.rr is not none %} <span>{{ rk.rr }} RR</span>{% endif %}
+          <span class="li-s"><span>Peak</span> {{ rk.peak }}{% if rk.delta14 is not none %} · <span class="{{ 'up' if rk.delta14 > 0 else ('down' if rk.delta14 < 0 else '') }}">{{ '+' if rk.delta14 > 0 }}{{ rk.delta14 }} RR</span> in the last 14 days{% endif %}</span></div>
+        {% else %}<p class="li-s">No rank yet: play ranked games and press Update.</p>{% endif %}
+        {% if pf.chart %}{% set c = pf.chart %}<svg class="pf-rkc" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="Rank over the last {{ c.dots|length }} ranked games">
+          {% for l in c.lines %}<line x1="{{ c.x0 }}" x2="{{ c.x1 }}" y1="{{ l.y }}" y2="{{ l.y }}"/><text x="4" y="{{ l.ly }}">{{ l.label }}</text>{% endfor %}
+          <path d="{{ c.path }}"/>{% for d in c.dots %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="3.5"><title>{{ d.title }}</title></circle>{% endfor %}</svg>{% endif %}
+        {% if pf.strip %}<div class="pf-wl" role="img" aria-label="Last {{ pf.strip|length }} ranked games: {{ pf.wins }} won, {{ pf.losses }} not won">{% for w in pf.strip %}<i class="{{ 'w' if w == 1 else ('l' if w == 0 else 'd') }}">{{ 'W' if w == 1 else ('L' if w == 0 else 'D') }}</i>{% endfor %}</div>
+        <p class="li-s">Last {{ pf.strip|length }} ranked: {{ pf.wins }} W, {{ pf.losses }} L or draw · {{ (100 * pf.wins / pf.strip|length)|round|int }} % won</p>{% endif %}
+      </section>
+    </div>
+    <section class="panel pf-hist" aria-label="Match history"><header><h2>Match history</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">All games</a></header>
+      {% for d in pf.days %}<div class="pf-day"><b>{{ d.label }}</b><span>{{ d.won }} of {{ d.games|length }} won</span></div>
+      {% for r in d.games %}{% set j = r.job %}<div class="pf-m {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}">
+        <span class="pf-r wl {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}">{{ 'Won' if r.won == 1 else ('Lost' if r.won == 0 else 'Draw') }}</span>
+        <span class="pf-mp"><b>{{ r.map }}</b><span class="li-s">{{ r.agent }} · {{ r.queue|capitalize }}</span></span>
+        <span class="pf-sc">{{ r.score }}</span>
+        <span class="pf-kda"><b>{{ r.kills }} / {{ r.deaths }} / {{ r.assists }}</b><span class="li-s">{{ r.acs }} ACS</span></span>
+        <span class="pf-pw" title="Match score: your power per round (the report's power graph)"><b>{{ '%+.1f'|format(r.power.score) if r.power else '–' }}</b><span class="li-s">score</span></span>
+        <span class="pf-co">{% if j and j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Report</a>{% elif j and j.status in ('queued', 'running') %}<a class="btn sm ghost" href="{{ url_for('job', jid=j.id) }}">Coaching…</a>{% elif r.source == 'full' %}<a class="btn sm ghost" href="{{ url_for('coach', pid=pf.p.id, match_id=r.match_id) }}">Coach it</a>{% endif %}</span>
+      </div>{% endfor %}{% else %}<div class="empty">No games yet. Press <b>Update</b> to import your match history.</div>{% endfor %}
+    </section>
+  </div>
+</section>
+{% endif %}
 {% for x in td.teams %}{% set a = x.avail %}{% set f = x.own or x.focus %}
 <section class="wk" aria-label="{{ x.t.name }} this week">
   <div class="wk-grid"></div>

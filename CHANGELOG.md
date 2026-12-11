@@ -8,6 +8,7 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Home opens on your profile**: your rank with its line over time, the last 20 ranked games as W/L, an Update button, and your match history by day with map, score, K/D/A, ACS, the match score (your power per round, from the same formula as the report's power graph) and a Report or *Coach it* button on every game. Several players: pick one at the top. Games imported before this show their score after the next Update.
 - **Power graph on the match report**: a line across the rounds shows how much each round went your way (and, if you switch it on, your team's average), with the half and overtime marked, won/lost and how each round ended, and a ◆ on the rounds behind "What cost rounds" that jumps to that issue. Hover or tab to a round to see every part of its number; code computes it from the match data (kills, deaths, first kill/death, trades, plant/defuse, survival, the win, weighted by both teams' buys), a round without data shows as a gap. It replaces the row of round squares.
 - **Self-update only installs real releases**: a version tag counts only when its commit is on `main` (the release workflow tags merged main commits). A tag pushed on any other branch is skipped and named on *Admin › Server*, never installed. `NEXUS_UPDATE_BRANCH` picks another branch.
 

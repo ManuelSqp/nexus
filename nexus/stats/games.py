@@ -17,10 +17,11 @@ from ..analysis.core import death_infos
 from ..maps import MapInfo, MapRegistry
 from ..models import Match
 from ..parse import parse_match
-from . import roles
+from .. import timeline
+from . import power, roles
 
 QUEUES = ("competitive", "premier", "unrated")
-ROW_VERSION = 7            # bump when rows from full matches gain fields; old rows are rebuilt from the cache
+ROW_VERSION = 8            # bump when rows from full matches gain fields; old rows are rebuilt from the cache
 ISOLATED_UNITS = 2000      # ~20 m to the nearest living teammate
 TRADE_MS = 3000
 Log = Callable[[str], None]
@@ -164,6 +165,7 @@ def row_from_match(match: Match, puuid: str, mi: MapInfo | None) -> dict | None:
     row["lobby"] = lobby_metrics(match)
     row["lobby_agents"] = lobby_agents(match, puuid)
     row["peers"] = peer_metrics(match, puuid)      # v7 (4.18): everyone else with rank, for "you vs your rank"
+    row["power"] = power.match_score(timeline.of(match), puuid)   # v8: the match score (stats/power.py)
     return row
 
 

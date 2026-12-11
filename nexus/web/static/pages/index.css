@@ -57,3 +57,22 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 .teamcard .mem{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 6px}.teamcard .mem span{font-size:12.5px;padding:1px 8px;border-radius:99px;background:var(--panel3);color:var(--text)}
 .teamcard .mem span.sub{color:var(--muted);background:transparent;border:1px dashed var(--line2)}
 .teamcard .fo{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.teamcard .fo b{color:var(--text)}
+
+/* the profile at the top: header, rating, match history */
+.pf{margin-bottom:22px}.pf-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.pf-av{width:64px;height:64px;font-size:28px;border-radius:16px;background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.pf-id{flex:1;min-width:0}.pf-id h1{margin:0;font-size:32px;font-weight:850;font-stretch:72%;line-height:1}
+.pf-acts{display:flex;gap:8px;align-items:center}.pf-acts select{height:34px}
+.pf-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+.pf-side{display:grid;gap:16px}.pf-tier{padding:6px 0 10px}.pf-tier b{font-size:22px;font-weight:800}.pf-tier>span:not(.li-s){color:var(--muted);font-weight:650}
+.pf-rkc{width:100%;height:auto;display:block;margin:4px 0 8px}.pf-rkc line{stroke:var(--line);stroke-width:1}.pf-rkc text{fill:var(--muted);font-size:11px}
+.pf-rkc path{fill:none;stroke:var(--accent);stroke-width:2}.pf-rkc circle{fill:var(--accent)}
+.pf-wl{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:6px 0}.pf-wl i{font-style:normal;font-size:11px;font-weight:800;text-align:center;padding:3px 0;border-radius:5px;background:var(--panel3);color:var(--muted)}
+.pf-wl i.w{background:var(--win-soft);color:var(--win)}.pf-wl i.l{background:var(--red-soft);color:var(--red)}
+.pf-day{display:flex;justify-content:space-between;gap:10px;padding:12px 0 6px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.pf-day b{color:var(--text)}
+.pf-m{display:grid;grid-template-columns:58px minmax(0,1.3fr) 56px minmax(0,1fr) 54px 112px;gap:10px;align-items:center;padding:8px 10px;margin:4px 0;border-radius:10px;background:var(--panel2);border-left:3px solid var(--line2);font-size:14px}
+.pf-m.w{border-left-color:var(--win)}.pf-m.l{border-left-color:var(--red)}.pf-sc{font-weight:800;font-variant-numeric:tabular-nums}.pf-co{text-align:right}
+@media(max-width:1000px){.pf-grid{grid-template-columns:1fr}.pf-hist{order:9}}
+.pf-kda b{white-space:nowrap}.pf-r{text-align:center}
+@media(max-width:600px){.pf-m{grid-template-columns:52px minmax(0,1fr) auto auto;grid-template-areas:"r mp sc co" "r kda pw co";row-gap:2px}
+  .pf-r{grid-area:r}.pf-mp{grid-area:mp}.pf-sc{grid-area:sc}.pf-kda{grid-area:kda}.pf-pw{grid-area:pw}.pf-co{grid-area:co}.pf-pw .li-s{display:inline;margin-left:4px}.pf-kda .li-s{display:none}}
