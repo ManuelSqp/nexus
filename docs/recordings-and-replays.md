@@ -107,6 +107,14 @@ the jump buttons.
   saving), the round after a won pistol, who buys or saves against the team's call, and the rounds per match lost
   to buys (`stats/teamecon.py`). The weekly focus coach gets it too.
 
+**Aim and movement from replay files.** Every replay also measures, for each player, the fights they were in (every
+kill and death between two players): how often they stood still (under 1.5 m/s in the quarter second before the
+fight ended), how far their view was from the opponent half a second before the end (the pre-aim angle, left and
+right only) and how often that was under 20°. The numbers are kept next to the replay (`<match id>.duels.json`) and
+grade the *Aim* and *Movement* skills in the report and on Home against players of your rank in your other replays.
+The file has no up and down view, no shots and no moment an enemy came into view, so there is no reaction time
+or head-level aim: OP.GG's *Reflexes* has no counterpart.
+
 ## 3D maps from the game's files
 
 Nexus doesn't ship any of the game's files. You export them yourself on a PC with VALORANT installed, with

@@ -414,6 +414,7 @@ def power_html(pw: dict | None, href: str = "") -> str:
 
 # The skill radar (stats/skills.py): the report's skills of one match, and Home's power graph over your last games.
 SKILLS = r"""{% if skills %}<section class="{{ cls }} sk" id="skills"><style>
+.sk>.sk-h{display:block;padding:0;margin:0 0 8px;border:0;background:none}.sk>.sk-h h2{margin:0}
 .sk-in{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:900px){.sk-in{grid-template-columns:1fr}}
 .sk-radar{position:relative}.sk-radar svg{width:100%;height:auto;display:block}.sk-ring{fill:none;stroke:var(--line2);stroke-width:1}.sk-radar svg{stroke:none}
 .sk-shape{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}.sk-dot{fill:var(--accent);stroke:var(--panel);stroke-width:1.5}
@@ -429,7 +430,7 @@ SKILLS = r"""{% if skills %}<section class="{{ cls }} sk" id="skills"><style>
 {% if skills.games %}<p class="muted small">Your last {{ skills.games }} ranked games, each graded against {{ skills.rank }} players (one division either way) from the lobbies of your other matches, then averaged. S top 10 %, A top 30 %, B top 60 %, C top 85 %, D the rest.</p>
 {% else %}<p class="muted small">Graded against {{ skills.rank }} players (one division either way) in the lobbies of your other matches: {{ skills.peers }} player-games. S top 10 %, A top 30 %, B top 60 %, C top 85 %, D the rest.</p>{% endif %}
 <div class="sk-in"><div class="sk-radar">{% set rd = radar %}
-<svg viewBox="-80 0 460 300" role="img" aria-label="Skills: {% for s in skills.skills %}{{ s.name }} {{ s.pct if s.pct is not none else 'not graded' }}{{ ', ' if not loop.last }}{% endfor %}">
+<svg viewBox="-115 0 530 300" role="img" aria-label="Skills: {% for s in skills.skills %}{{ s.name }} {{ s.pct if s.pct is not none else 'not graded' }}{{ ', ' if not loop.last }}{% endfor %}">
 {% for ring in rd.rings %}<polygon class="sk-ring" points="{{ ring }}"/>{% endfor %}{% for x, y in rd.axes %}<line class="sk-ring" x1="{{ rd.c }}" y1="{{ rd.c }}" x2="{{ x }}" y2="{{ y }}"/>{% endfor %}
 <polygon class="sk-shape" points="{{ rd.shape }}"/>{% for x, y in rd.dots %}<circle class="sk-dot" cx="{{ x }}" cy="{{ y }}" r="4.5"/>{% endfor %}
 {% for x, y in rd.labels %}{% set s = skills.skills[loop.index0] %}<text class="sk-lbl" x="{{ x }}" y="{{ y + 4 }}" text-anchor="{{ 'middle' if (x - rd.c)|abs < 20 else ('start' if x > rd.c else 'end') }}">{{ s.name }} <tspan>{{ s.pct if s.pct is not none else '–' }}</tspan></text>{% endfor %}
@@ -439,6 +440,7 @@ SKILLS = r"""{% if skills %}<section class="{{ cls }} sk" id="skills"><style>
 <span class="sk-bar"><i style="width:{{ s.pct or 0 }}%"></i></span><b>{{ s.pct if s.pct is not none else '–' }}</b><span class="sk-g {{ s.grade or '' }}">{{ s.grade or '–' }}</span></summary>
 <table class="sk-m">{% for m in s.metrics %}<tr><td>{{ m.label }}</td><td><span class="sk-bar"><i style="width:{{ m.pct or 0 }}%"></i></span></td><td><b>{{ m.value or '–' }}</b></td>
 <td class="muted small">{% if m.pct is not none %}better than {{ m.pct }} %{% else %}too few to grade ({{ m.n }}){% endif %}</td><td><span class="sk-g {{ m.grade or '' }}">{{ m.grade or '–' }}</span></td></tr>{% endfor %}</table></details>{% endfor %}
+{% set aim = skills.skills|selectattr('name', 'in', ['Aim', 'Movement'])|list %}{% if aim and not aim|selectattr('pct', 'ne', none)|list %}<p class="muted small">Aim and Movement come from replay files: upload the game's replay of a match (Replay files) and they're measured, graded against players of your rank in your other replays.</p>{% endif %}
 {% if skills.extra %}<p class="muted small">Without a lobby yardstick: {% for k, v in skills.extra %}{{ k }} {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
 </div></div></section>{% endif %}"""
 

@@ -500,8 +500,15 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
     from .stats.games import GameStore, row_from_match
     games = cfg.path(cfg.coach.notes_dir).parent / "stats" / "games.json" if cfg.coach.notes_dir else None
     score = power.match_score(timeline.of(match), puuid)
+    from .stats import replayskills
+    try:                                             # Aim and Movement: this match's replay file, if there is one
+        mine = (replayskills.cached(replays_dir(cfg), match.match_id, match) or {}).get(puuid)
+    except Exception as e:                           # noqa: BLE001 (the report never fails over a replay)
+        log(f"! Aim and movement from the replay: {e}")
+        mine = None
     report.skills = skills.build(row_from_match(match, puuid, map_info), power.points((score or {}).get("score")),
-                                 me.tier, GameStore(games).rows() if games else [])
+                                 me.tier, GameStore(games).rows() if games else [], mine,
+                                 replayskills.pool(replays_dir(cfg)))
     from .coach.replay import agent_icons, map_meta
     from .maps import AgentRegistry
     report.map = map_meta(map_info, MapRegistry(cfg.path(cfg.paths.cache_dir)))
