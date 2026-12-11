@@ -8,6 +8,7 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **License: AGPL-3.0-or-later.** Nexus now has a license (`LICENSE`): anyone may use, change and host it, and whoever runs a changed version for others has to offer them its source. *Help › Source code* links to the code of the running version (a fork sets `NEXUS_SOURCE_URL`).
 - **Files can't be left half-written anymore**: the files Nexus keeps in `data/` outside the database (your 👍/👎 votes, round notes, sync offsets, reports, records, caches and about 30 more) are now written in one step: the new version goes into a temporary file first and only a finished file replaces the old one. A crash, a full disk or two writes at once used to be able to leave such a file empty or cut off; now the old version stays until the new one is complete. Nothing changes in how Nexus looks or works.
 
 - **Install on any server**: the systemd files in `deploy/` no longer carry one server's user and folders; they use `User=nexus` and `/opt/nexus` as placeholders, and `sudo deploy/install-services.sh nexus` (or `nexus-worker`, `nexus-self-update`, `nexus-vrfkit-update`) installs them with your user and your Nexus folder filled in, timers included. The sudoers line on *Settings › Update* shows the user your server runs as. Links to the desktop app point to the repo's current name.
