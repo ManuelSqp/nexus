@@ -24,7 +24,7 @@ def _rows(synthetic):
 def test_rows_carry_the_match_score(synthetic):
     full, _ = _rows(synthetic)
     pw = full["power"]
-    assert full["v"] == games.ROW_VERSION == 8 and pw["rounds"] > 0
+    assert full["v"] == games.ROW_VERSION == 9 and pw["rounds"] > 0
     assert abs(sum(pw["parts"].values()) - pw["score"]) < 0.05           # the score is the sum of its parts
     assert set(pw["parts"]) <= {"kill", "first kill", "trade kill", "died", "first death", "died untraded",
                                 "survived", "planted", "defused", "round won"}

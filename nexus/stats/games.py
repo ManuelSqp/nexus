@@ -21,7 +21,7 @@ from .. import timeline
 from . import power, roles
 
 QUEUES = ("competitive", "premier", "unrated")
-ROW_VERSION = 8            # bump when rows from full matches gain fields; old rows are rebuilt from the cache
+ROW_VERSION = 9            # bump when rows from full matches gain fields; old rows are rebuilt from the cache
 ISOLATED_UNITS = 2000      # ~20 m to the nearest living teammate
 TRADE_MS = 3000
 Log = Callable[[str], None]
@@ -227,7 +227,7 @@ def lobby_agents(match: Match, puuid: str) -> list[list]:
 
 def peer_metrics(match: Match, puuid: str) -> list[list]:
     """Everyone else in the match with a known rank: [rank id, ACS, kills, deaths, assists (per round), ADR,
-    headshot share (None without shots), KAST share, first kills, first deaths]."""
+    headshot share (None without shots), KAST share, first kills, first deaths, 0-100 score (v9, stats/power.py)]."""
     from .rank import tier_id
     n = len(match.rounds) or 1
     dmg: dict[str, int] = {}
@@ -257,6 +257,7 @@ def peer_metrics(match: Match, puuid: str) -> list[list]:
         for p in match.players.values():
             if p.puuid in good or p.puuid not in dead:
                 kast[p.puuid] = kast.get(p.puuid, 0) + 1
+    tl = timeline.of(match)
     out = []
     for p in match.players.values():
         t = tier_id(p.tier)
@@ -265,7 +266,8 @@ def peer_metrics(match: Match, puuid: str) -> list[list]:
         shots = p.headshots + p.bodyshots + p.legshots
         out.append([t, round(p.score / n, 1), round(p.kills / n, 3), round(p.deaths / n, 3), round(p.assists / n, 3),
                     round(dmg.get(p.puuid, 0) / n, 1), round(p.headshots / shots, 3) if shots else None,
-                    round(kast.get(p.puuid, 0) / n, 3), fk.get(p.puuid, 0), fd.get(p.puuid, 0)])
+                    round(kast.get(p.puuid, 0) / n, 3), fk.get(p.puuid, 0), fd.get(p.puuid, 0),
+                    power.points((power.match_score(tl, p.puuid) or {}).get("score"))])
     return out
 
 
