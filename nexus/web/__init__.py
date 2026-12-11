@@ -784,7 +784,6 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     @app.get("/")
     def index():
         profiles = store.profiles(g.user.id)
-        names = {p.id: p.riot_id for p in profiles}
         counts = {p.id: store.job_count(p.id, 1000) for p in profiles}
         teams = []
         for t in store.teams_for_user(g.user.id):
@@ -815,8 +814,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from .home import profile
         pick = next((p for p in profiles if str(p.id) == request.args.get("p")), td["me"]["p"] if td["me"] else None)
         pf = profile(store, app.extensions["nexus"]["stats"], pick) if pick else None
-        return render_template("index.html", profiles=profiles, jobs=store.jobs_for_owner(g.user.id, 20), pf=pf,
-                               names=names, counts=counts, teams=teams, td=td, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        return render_template("index.html", profiles=profiles, pf=pf, counts=counts, teams=teams, td=td, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
                                onboard=app.extensions["nexus"]["onboarding"](g.user) if "onboarding" in app.extensions["nexus"] else None)
 
     # --------------------------------------------------------------- profiles

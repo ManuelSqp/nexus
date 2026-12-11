@@ -73,3 +73,14 @@ def test_home_score_and_agents(app, synthetic):
     page = c.get("/").data.decode()
     assert "Your score" in page and "%+.2f</b>" % full["power"]["score"] in page and "(an early sign)" in page
     assert "Top agents" in page and f'<b>{full["agent"]}</b>' in page
+
+
+def test_home_order_profile_then_week(app, synthetic):
+    c = setup_admin(app)
+    pid = add_profile(c)
+    store = app.extensions["nexus"]["store"]
+    tid = store.create_team(store.user_by_name("manuel").id, "Squad")
+    store.update_team(tid, members=[{"pid": pid, "kind": "starter"}])
+    page = c.get("/").data.decode()
+    assert page.index('class="pf"') < page.index("<h2>This week</h2>") < page.index('aria-label="Today"')
+    assert "Recent reports" not in page and "Last report" not in page and "streak" in page
