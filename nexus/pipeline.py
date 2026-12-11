@@ -491,6 +491,11 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
                                     parallel=cfg.ollama.parallel,
                                     progress=lambda n, N: log(f"  reviewed player {n}/{N}"),
                                     playbook=_playbook_for(cfg, match.map_name))
+    from . import timeline
+    from .parse import half_length_for_queue
+    from .stats import power
+    report.power = power.build(timeline.of(match), puuid, half_length_for_queue(match.queue), report.findings,
+                               report.coaching)
     from .coach.replay import agent_icons, map_meta
     from .maps import AgentRegistry
     report.map = map_meta(map_info, MapRegistry(cfg.path(cfg.paths.cache_dir)))

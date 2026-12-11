@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -26,8 +27,16 @@ h2{font-size:18px;font-weight:750;font-stretch:80%;color:var(--text);margin:0 0 
 h3{font-size:15px;margin:14px 0 6px}ul{margin:4px 0;padding-left:18px}li{margin:3px 0}
 .rfilter{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.rfilter button{font:inherit;font-size:12.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:inherit;cursor:pointer;opacity:.75}
 .rfilter button.on{opacity:1;border-color:var(--accent);background:var(--accent);color:#1b1305;font-weight:650}
-.timeline{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0 14px}.tl{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;cursor:pointer;border:2px solid transparent;color:#0b1017}
-.tl.w{background:var(--win)}.tl.l{background:var(--loss)}.tl.i3{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}.tl.half{margin-left:10px}
+.pw{position:relative;margin:4px 0 10px}.pw-scroll{overflow-x:auto;max-width:100%}.pw-svg{display:block;font-size:11px}
+.pw-legend{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;font-size:12.5px;margin-bottom:6px}.pw-legend input{accent-color:var(--accent);vertical-align:-2px}
+.pw-key::before{content:"";display:inline-block;width:18px;margin-right:6px;vertical-align:middle;border-top:2px solid var(--accent)}.pw-key.team::before{border-top:2px dashed var(--muted)}
+.pw-grid{stroke:var(--line);stroke-width:1}.pw-zero{stroke:var(--line2);stroke-width:1}.pw-half{stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.pw-ax,.pw-n,.pw-how{fill:var(--muted)}.pw-you{fill:none;stroke:var(--accent);stroke-width:2}.pw-team{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:5 4}
+.pw:has(#pw-team:not(:checked)) .pw-tm{display:none}.pw-lbl{fill:var(--text);font-weight:650}
+.pw-dot{fill:var(--accent);stroke:var(--panel);stroke-width:1.5}.pw-r{cursor:pointer;outline:none}.pw-r:hover .pw-hit,.pw-r:focus-visible .pw-hit{fill:var(--accent-soft)}
+.pw-wl{font-weight:800}.pw-wl.w{fill:var(--win)}.pw-wl.l{fill:var(--loss)}.pw-mark{fill:var(--amber);stroke:var(--panel)}.pw-unk{fill:var(--faint)}
+.pw-tip{position:absolute;z-index:3;max-width:280px;background:var(--panel3);border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font-size:12.5px;pointer-events:none}
+.pw-part{display:inline-block;margin-right:10px}.pw-tip .pw-part{display:block}.pw-tab td{vertical-align:top}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px}.stat b{display:block;font-size:18px}
 .badge{font-size:12px;padding:2px 8px;border-radius:999px;font-weight:650}
 .rounds{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,560px);gap:18px;align-items:start}
@@ -93,9 +102,29 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 <div class="wrap"><main>
 {% if meta.llm_failed_rounds %}<section class="card err">The model failed on {{ meta.llm_failed_rounds|length }} of {{ rounds|length }} rounds (R{{ meta.llm_failed_rounds|join(', R') }}). They show facts only. Use <i>Run again</i> on the job page to retry.</section>{% endif %}
 
-<section class="card"><h2>Rounds</h2><div class="timeline">
-{% for r in rounds %}<div class="tl {{ 'w' if r.team_facts.won else 'l' }} {{ 'i3' if r.feedback.importance == 3 }} {{ 'half' if r.number in halves }}" title="R{{ r.number }} {{ r.team_facts.side }} {{ r.feedback.summary|default('') }}" onclick="openRound({{ r.number }})">{{ r.number }}</div>{% endfor %}
-</div><span class="muted">Amber border = round with a big lesson. Click a round to open it{% if vod %} and jump the VOD{% endif %}.</span>
+<section class="card"><h2>Rounds</h2>
+{% if pw %}<div class="pw" id="power">
+<div class="pw-legend"><span class="pw-key">You</span><label><input type="checkbox" id="pw-team"> <span class="pw-key team">Team average</span></label>
+<span class="muted small">Power: how much each round went your way. E elimination, S spike detonated, D defused, T time ran out, ◆ a finding (click it for the issue).</span></div>
+<div class="pw-scroll"><svg class="pw-svg" viewBox="0 0 {{ pw.w }} {{ pw.h }}" width="{{ pw.w }}" height="{{ pw.h }}" role="img" aria-label="Power graph of {{ pw.rounds|length }} rounds: your power per round, from {{ pw.lo }} to {{ pw.hi }}. The table below has every value.">
+{% for y, t in pw.ticks %}<line class="pw-grid" x1="{{ pw.x0 }}" x2="{{ pw.x1 }}" y1="{{ y }}" y2="{{ y }}"/><text class="pw-ax" x="{{ pw.x0 - 6 }}" y="{{ y + 4 }}" text-anchor="end">{{ t }}</text>{% endfor %}
+<line class="pw-zero" x1="{{ pw.x0 }}" x2="{{ pw.x1 }}" y1="{{ pw.zero }}" y2="{{ pw.zero }}"/>
+{% for x, t in pw.lines %}<line class="pw-half" x1="{{ x }}" x2="{{ x }}" y1="{{ pw.top - 14 }}" y2="{{ pw.bottom }}"/><text class="pw-ax" x="{{ x + 3 }}" y="{{ pw.top - 6 }}">{{ t }}</text>{% endfor %}
+<g class="pw-tm"><path class="pw-team" d="{{ pw.team }}"/>{% if pw.team_end %}<text class="pw-lbl" x="{{ pw.team_end[0] + 8 }}" y="{{ pw.team_end[1] + 4 }}">Team</text>{% endif %}</g>
+<path class="pw-you" d="{{ pw.you }}"/>{% if pw.you_end %}<text class="pw-lbl" x="{{ pw.you_end[0] + 8 }}" y="{{ pw.you_end[1] + 4 }}">You</text>{% endif %}
+{% for p in pw.rounds %}<g class="pw-r" data-r="{{ p.n }}" tabindex="0" aria-label="Round {{ p.n }}: {{ 'power %.1f' % p.power if p.power is not none else 'power unknown' }}" aria-describedby="pw-why-{{ p.n }}" onclick="openRound({{ p.n }})" onkeydown="if(event.key==='Enter')openRound({{ p.n }})">
+<rect class="pw-hit" x="{{ p.x - pw.step / 2 }}" y="{{ pw.top }}" width="{{ pw.step }}" height="{{ pw.bottom - pw.top + 40 }}" fill="transparent"/>
+{% if p.y is not none %}<circle class="pw-dot" cx="{{ p.x }}" cy="{{ p.y }}" r="4.5"/>{% else %}<text class="pw-unk" x="{{ p.x }}" y="{{ pw.zero + 4 }}" text-anchor="middle">?</text>{% endif %}
+<text class="pw-n" x="{{ p.x }}" y="{{ pw.bottom + 13 }}" text-anchor="middle">{{ p.n }}</text>
+<text class="pw-wl {{ 'w' if p.won else 'l' }}" x="{{ p.x }}" y="{{ pw.bottom + 26 }}" text-anchor="middle">{{ 'W' if p.won else ('L' if p.won is sameas false else '?') }}</text>
+<text class="pw-how" x="{{ p.x }}" y="{{ pw.bottom + 38 }}" text-anchor="middle">{{ p.how }}</text></g>
+{% for a, t in p.marks[:3] %}<a href="#{{ a }}" class="pw-mk" aria-label="Round {{ p.n }}: {{ t }}"><path class="pw-mark" d="M{{ p.x }} {{ pw.top - 13 - loop.index0 * 11 }}l5 5l-5 5l-5-5z"/></a>{% endfor %}{% endfor %}
+</svg></div><div class="pw-tip" id="pw-tip" hidden></div>
+<details><summary>Power per round as a table</summary><table class="pw-tab"><tr><th>Round</th><th>Result</th><th>You</th><th>Team average</th><th>Why</th></tr>
+{% for p in pw.rounds %}<tr><td>{{ p.n }}</td><td>{{ 'Won' if p.won else ('Lost' if p.won is sameas false else 'unknown') }} <small>{{ p.how }}</small></td><td>{{ '%.1f'|format(p.power) if p.power is not none else 'unknown' }}</td><td>{{ '%.1f'|format(p.team) if p.team is not none else 'unknown' }}</td>
+<td id="pw-why-{{ p.n }}">{% for t, v in p.parts %}<span class="pw-part">{{ t }}{% if v is not none %} <b>{{ '%+.1f'|format(v) }}</b>{% endif %}</span>{% endfor %}</td></tr>{% endfor %}</table></details>
+</div>{% endif %}
+<span class="muted">Click a round to open it{% if vod %} and jump the VOD{% endif %}.</span>
 {% set lessons = rounds|selectattr('feedback.importance', 'equalto', 3)|list %}
 {% set thrown = rounds|selectattr('team_facts.threw_advantage')|list %}
 {% set died = rounds|rejectattr('player_facts', 'none')|selectattr('player_facts.survived', 'sameas', false)|list %}
@@ -111,7 +140,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 <h2>{{ 'What cost rounds' if coaching and coaching.issues else 'What the data shows' }}</h2>
 {% if coaching and coaching.error %}<p class="err">The model failed on the findings: {{ coaching.error }}. The findings below are from the data alone.</p>{% endif %}
 {% if coaching and coaching.headline %}<p class="headline">{{ coaching.headline }}</p>{% endif %}
-{% for i in (coaching.issues if coaching else []) %}<div class="issue"><b>{{ i.title }}</b>
+{% for i in (coaching.issues if coaching else []) %}<div class="issue" id="issue-{{ loop.index }}"><b>{{ i.title }}</b>
 <span class="chip {{ 'g' if i.confidence == 'solid' else 'a' }}">{{ i.confidence }}</span>
 {% for n in i.rounds %}<a class="rref" href="#r{{ n }}" onclick="openRound({{ n }});return false">R{{ n }}</a>{% endfor %}
 <div>{{ i.what_happened }}</div>{% if i.do_instead %}<div>→ {{ i.do_instead }}</div>{% endif %}
@@ -324,7 +353,6 @@ document.querySelectorAll('.rfilter button').forEach(b => b.addEventListener('cl
   document.querySelectorAll('.rfilter button').forEach(x => x.classList.toggle('on', x === b));
   const keep = b.dataset.f === 'all' ? null : new Set(b.dataset.f.split(',').filter(Boolean).map(Number));
   document.querySelectorAll('.round[id^="r"]').forEach(el => { el.style.display = !keep || keep.has(+el.id.slice(1)) ? '' : 'none'; });
-  document.querySelectorAll('.timeline .tl').forEach(el => { el.style.opacity = !keep || keep.has(+el.textContent) ? '' : '.3'; });
   if (keep && keep.size) openRound(Math.min(...keep));
 }));
 function selectRound(n, toggleBody) {
@@ -339,6 +367,15 @@ function selectRound(n, toggleBody) {
   el.classList.add('sel');
   if (CUR !== n) { CUR = n; showReplay(n); showTab('map'); }
 }
+document.querySelectorAll('.pw-r').forEach(g => {
+  const tip = document.getElementById('pw-tip'), box = document.getElementById('power');
+  const show = () => { const why = document.getElementById('pw-why-' + g.dataset.r); if (!why) return;
+    tip.innerHTML = '<b>' + g.getAttribute('aria-label') + '</b>' + why.innerHTML; tip.hidden = false;
+    const a = g.getBoundingClientRect(), b = box.getBoundingClientRect();
+    tip.style.left = Math.max(0, Math.min(a.left - b.left + a.width, b.width - 280)) + 'px'; tip.style.top = (a.top - b.top + 24) + 'px'; };
+  const hide = () => { tip.hidden = true; };
+  g.addEventListener('mouseenter', show); g.addEventListener('focus', show); g.addEventListener('mouseleave', hide); g.addEventListener('blur', hide);
+});
 function teamTab(i) {
   document.querySelectorAll('.tpanel').forEach(p => p.classList.toggle('on', Number(p.dataset.i) === i));
   document.querySelectorAll('.ttb').forEach((b, j, all) => b.classList.toggle('on', i === -1 ? j === all.length - 1 : j === i));
@@ -365,8 +402,6 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
             vod_rel = os.path.relpath(Path(vod_path).resolve(), out_path.parent.resolve())
         except ValueError:          # different drive on Windows
             vod_rel = Path(vod_path).resolve().as_uri()
-    half = 4 if "swift" in (report["meta"].get("queue") or "").lower() else 12
-    halves = {half + 1, 2 * half + 1}
     starts = {r["number"]: (r["vod"] or {}).get("start") for r in report["rounds"]}
     better = {}
     for r in report["rounds"]:
@@ -386,12 +421,51 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
         findings=report.get("findings") or [], coaching=report.get("coaching"), utility=report.get("utility"),
         fmap={f["id"]: f for f in report.get("findings") or []},
         fround=_by_round(report.get("findings") or []),
-        vod=vod_rel, sync=report.get("sync") or {}, halves=halves, starts=json.dumps(starts),
+        pw=power_chart(report.get("power")),
+        vod=vod_rel, sync=report.get("sync") or {}, starts=json.dumps(starts),
         replay_json=replay_json, weapons=weapons,
         replay_js=(Path(__file__).parent / "replay.js").read_text(encoding="utf-8"),
     )
     atomic.write_text(out_path, html, encoding="utf-8")
     return out_path
+
+
+def power_chart(power: dict | None, step: int = 28, height: int = 150) -> dict | None:
+    """Where the power graph's parts go in the SVG: one y-axis for both lines, a gap for unknown rounds."""
+    rs = (power or {}).get("rounds") or []
+    vals = [v for r in rs for v in (r.get("power"), r.get("team")) if v is not None]
+    if not vals:
+        return None
+    lo, hi = math.floor(min(vals + [0])), math.ceil(max(vals + [0]))
+    hi = hi if hi > lo else lo + 1
+    x0, top = 34, 36
+    bottom = top + height
+
+    def y(v):
+        return round(bottom - (v - lo) / (hi - lo) * height, 1)
+
+    def path(key):
+        d, prev, end = [], False, None
+        for r in out:
+            if r[key] is None:
+                prev = False
+                continue
+            end = (r["x"], y(r[key]))
+            d.append(f"{'L' if prev else 'M'}{end[0]} {end[1]}")
+            prev = True
+        return " ".join(d), end
+
+    out = [{**r, "x": x0 + step // 2 + i * step, "y": None if r.get("power") is None else y(r["power"])}
+           for i, r in enumerate(rs)]
+    half = int(power.get("half") or 12)
+    lines = [(x0 + n * step, t) for n, t in ((half, "Half"), (2 * half, "OT")) if n < len(rs)]
+    tick = 1 if hi - lo <= 6 else 2
+    you, you_end = path("power")
+    team, team_end = path("team")
+    return {"rounds": out, "step": step, "x0": x0, "x1": x0 + len(rs) * step, "w": x0 + len(rs) * step + 44,
+            "h": bottom + 44, "top": top, "bottom": bottom, "zero": y(0), "lo": lo, "hi": hi, "lines": lines,
+            "ticks": [(y(v), v) for v in range(lo, hi + 1, tick)], "you": you, "you_end": you_end, "team": team,
+            "team_end": team_end}
 
 
 ROUND_PREFIX = re.compile(r"^\s*round\s*:?\s*\d+\s*[:.\-–—]\s*", re.I)

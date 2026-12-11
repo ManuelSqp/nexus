@@ -1,0 +1,109 @@
+"""Power graph: how much one player (and their team) swung each round of a match, computed from the timeline.
+
+One transparent score per round, the sum of these parts (weights in WEIGHTS):
+
+    kill +1.0 each, death -0.7, opening kill +0.6, opening death -0.6, trade kill +0.3 each,
+    died untraded -0.3, planted +0.4, defused +0.8, survived +0.3, round won +0.5
+
+Economy: buy tiers eco 0, force/half 1, light 2, full 3 (pistol rounds are level). Kill parts count
+x(1 + ECON_STEP * (their tier - our tier)), death parts x(1 + ECON_STEP * (our tier - their tier)).
+A round without a winner or without any events is unknown (None), never 0. Reads only the timeline."""
+from __future__ import annotations
+
+from ..timeline import Timeline, TRound
+
+WEIGHTS = {"kill": 1.0, "death": -0.7, "opening_kill": 0.6, "opening_death": -0.6, "trade_kill": 0.3,
+           "untraded": -0.3, "plant": 0.4, "defuse": 0.8, "survived": 0.3, "won": 0.5}
+ECON_STEP = 0.15
+TIERS = {"eco": 0, "force/half buy": 1, "light buy": 2, "full buy": 3}
+TRADE_S = 5.0
+HOW = (("detonat", "S"), ("defus", "D"), ("elimin", "E"), ("time", "T"), ("expire", "T"))
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def econ(buys: dict[str, str], ours: str, theirs: str) -> tuple[float, float, str]:
+    """(kill factor, death factor, label). Unknown or level buys count 1.0."""
+    a, b = buys.get(ours), buys.get(theirs)
+    if not a or not b:
+        return 1.0, 1.0, "economy unknown"
+    if a == "pistol" or b == "pistol":
+        return 1.0, 1.0, "pistol round"
+    d = TIERS.get(b, 0) - TIERS.get(a, 0)
+    return 1 + ECON_STEP * d, 1 - ECON_STEP * d, ("" if d == 0 else f"{a} vs {b}")
+
+
+def round_power(tr: TRound, puuid: str, team_of: dict[str, str]) -> tuple[float | None, list]:
+    """The player's score for one round and its parts [(label, points), ...]; (None, [why]) when unknown."""
+    if not tr.winner or not tr.events:
+        return None, [("unknown: no events in the data", None)]
+    team = team_of.get(puuid, "")
+    other = next((t for t in set(team_of.values()) if t != team), "")
+    fk, fd, elabel = econ(tr.buys, team, other)
+    kills = [e for e in tr.events if e.kind == "kill"]
+    mine = [k for k in kills if k.actor == puuid and team_of.get(k.target) != team]
+    died = next((k for k in kills if k.target == puuid), None)
+    trades = [k for k in mine if any(p.actor == k.target and team_of.get(p.target) == team
+                                     and 0 <= k.t - p.t <= TRADE_S for p in kills)]
+    w = WEIGHTS
+    parts = []
+    if mine:
+        parts.append((_plural(len(mine), "kill"), w["kill"] * len(mine) * fk))
+    if mine and kills[0] is mine[0]:
+        parts.append(("first kill", w["opening_kill"] * fk))
+    if trades:
+        parts.append((_plural(len(trades), "trade kill"), w["trade_kill"] * len(trades) * fk))
+    if died:
+        parts.append(("died", w["death"] * fd))
+        if kills[0] is died:
+            parts.append(("first death", w["opening_death"] * fd))
+        if died.actor and not any(k.target == died.actor and team_of.get(k.actor) == team
+                                  and 0 <= k.t - died.t <= TRADE_S for k in kills):
+            parts.append(("died untraded", w["untraded"] * fd))
+    else:
+        parts.append(("survived", w["survived"]))
+    for e in tr.events:
+        if e.kind in ("plant", "defuse") and e.actor == puuid:
+            parts.append(("planted" if e.kind == "plant" else "defused", w[e.kind]))
+    if tr.winner == team:
+        parts.append(("round won", w["won"]))
+    if elabel:
+        parts.append((elabel, None))
+    return round(sum(p for _, p in parts if p is not None), 2), [(t, None if p is None else round(p, 2))
+                                                                for t, p in parts]
+
+
+def marks(findings: list[dict] | None, coaching: dict | None) -> dict[int, list[list]]:
+    """Round -> [[anchor, label], ...]: the issues of "What cost rounds" whose findings are in that round
+    (#issue-1, ...), or, without issues, every round with a finding (#findings)."""
+    rnd = {f.get("id"): int(f.get("round") or 0) for f in findings or []}
+    out: dict[int, list[list]] = {}
+    issues = (coaching or {}).get("issues") or []
+    for i, iss in enumerate(issues, 1):
+        for n in sorted({rnd[f] for f in iss.get("findings") or [] if f in rnd}):
+            out.setdefault(n, []).append([f"issue-{i}", iss.get("title") or f"Issue {i}"])
+    if not issues:
+        for n in sorted(set(rnd.values())):
+            out.setdefault(n, []).append(["findings", "What the data shows"])
+    return out
+
+
+def build(tl: Timeline, puuid: str, half: int = 12, findings: list[dict] | None = None,
+          coaching: dict | None = None) -> dict | None:
+    """The graph's data for the report: per round the player's score and parts, the team average, the result."""
+    team = tl.team_of.get(puuid)
+    if not team:
+        return None
+    mates = [p for p, t in tl.team_of.items() if t == team]
+    mk = marks(findings, coaching)
+    rounds = []
+    for tr in tl.rounds:
+        n = tr.number if tr.number else len(rounds) + 1
+        val, parts = round_power(tr, puuid, tl.team_of)
+        vals = [v for v in (round_power(tr, p, tl.team_of)[0] for p in mates) if v is not None]
+        how = next((c for k, c in HOW if k in (tr.result or "").lower()), "")
+        rounds.append({"n": n, "power": val, "parts": parts, "team": round(sum(vals) / len(vals), 2) if vals else None,
+                       "won": (tr.winner == team) if tr.winner else None, "how": how, "marks": mk.get(n, [])})
+    return {"half": half, "weights": WEIGHTS, "econ_step": ECON_STEP, "rounds": rounds}
