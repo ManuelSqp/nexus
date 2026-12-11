@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.97.0
+
 - **Aim and Movement from your replay files, like OP.GG**: the skill radar has eight axes now. *Aim* is your pre-aim angle (how far your view was from the enemy half a second before a fight ended, left and right) and how often you were facing them; *Movement* is how often you stood still in your fights; *Precision* is your headshot share (it was called Aim). Aim and Movement come from the replay files you upload and are graded against players of your rank in your other replays; matches without a replay leave them out. Reflexes isn't measurable from a replay file.
 - **Your banner is the one you play with**: Home's profile picture and banner now come from your newest game (the player card you had in it), so a new card shows after your next match is imported, without waiting for HenrikDev's account lookup. Your account level comes from there too. Older games pick it up from cached data on the next Update.
 
