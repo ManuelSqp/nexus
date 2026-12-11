@@ -7,7 +7,13 @@ One transparent score per round, the sum of these parts (weights in WEIGHTS):
 
 Economy: buy tiers eco 0, force/half 1, light 2, full 3 (pistol rounds are level). Kill parts count
 x(1 + ECON_STEP * (their tier - our tier)), death parts x(1 + ECON_STEP * (our tier - their tier)).
-A round without a winner or without any events is unknown (None), never 0. Reads only the timeline."""
+A round without a winner or without any events is unknown (None), never 0. Reads only the timeline.
+
+Points (what people see, 0 to 100): a straight line through two named rounds, both made of the weights above:
+    0 points    LOW:  died first, untraded, round lost            (-0.7 - 0.6 - 0.3 = -1.6)
+    100 points  HIGH: two kills, survived, round won               (2 x 1.0 + 0.3 + 0.5 = 2.8)
+so every round starts at BASE (about 36) and each part adds or takes its share (1.0 power = about 23 points). A
+round can go past either end (a 4k is more than 100); a match or a run of games is clamped to 0..100."""
 from __future__ import annotations
 
 from ..timeline import Timeline, TRound
@@ -17,6 +23,18 @@ WEIGHTS = {"kill": 1.0, "death": -0.7, "opening_kill": 0.6, "opening_death": -0.
 ECON_STEP = 0.15
 TIERS = {"eco": 0, "force/half buy": 1, "light buy": 2, "full buy": 3}
 TRADE_S = 5.0
+LOW = WEIGHTS["death"] + WEIGHTS["opening_death"] + WEIGHTS["untraded"]
+HIGH = 2 * WEIGHTS["kill"] + WEIGHTS["survived"] + WEIGHTS["won"]
+SCALE = 100 / (HIGH - LOW)                     # points per 1.0 power
+BASE = -LOW * SCALE                            # the points of a round with nothing in it
+
+
+def points(power: float | None, clamp: bool = True) -> int | None:
+    """Power per round -> points (0 = LOW's round, 100 = HIGH's round); clamped to 0..100 unless clamp=False."""
+    if power is None:
+        return None
+    v = round((power - LOW) * SCALE)
+    return max(0, min(100, v)) if clamp else v
 HOW = (("detonat", "S"), ("defus", "D"), ("elimin", "E"), ("time", "T"), ("expire", "T"))
 
 
@@ -121,9 +139,9 @@ def summary(rows: list[dict], n: int = 20, min_before: int = 5) -> dict | None:
     if score is None:
         return None
     s0, p0 = mean(before) if len(before) >= min_before else (None, {})
-    return {"score": round(score, 2), "games": len(now), "before": len(before) if s0 is not None else 0,
-            "change": None if s0 is None else round(score - s0, 2),
-            "parts": sorted(({"name": k, "now": round(v, 2), "change": round(v - p0[k], 2) if k in p0 else None}
+    return {"score": points(score), "power": round(score, 2), "games": len(now), "before": len(before) if s0 is not None else 0,
+            "change": None if s0 is None else points(score) - points(s0), "base": round(BASE),
+            "parts": sorted(({"name": k, "now": round(v * SCALE), "change": round((v - p0[k]) * SCALE) if k in p0 else None}
                              for k, v in parts.items()), key=lambda x: -abs(x["now"]))}
 
 
@@ -156,6 +174,8 @@ def build(tl: Timeline, puuid: str, half: int = 12, findings: list[dict] | None 
         val, parts = round_power(tr, puuid, tl.team_of)
         vals = [v for v in (round_power(tr, p, tl.team_of)[0] for p in mates) if v is not None]
         how = next((c for k, c in HOW if k in (tr.result or "").lower()), "")
-        rounds.append({"n": n, "power": val, "parts": parts, "team": round(sum(vals) / len(vals), 2) if vals else None,
+        pts = [("base", round(BASE, 1))] + [(t, None if v is None else round(v * SCALE, 1)) for t, v in parts]
+        rounds.append({"n": n, "power": points(val, False), "parts": pts if val is not None else parts,
+                       "team": points(sum(vals) / len(vals), False) if vals else None,
                        "won": (tr.winner == team) if tr.winner else None, "how": how, "marks": mk.get(n, [])})
-    return {"half": half, "weights": WEIGHTS, "econ_step": ECON_STEP, "rounds": rounds}
+    return {"half": half, "weights": WEIGHTS, "econ_step": ECON_STEP, "low": LOW, "high": HIGH, "rounds": rounds}

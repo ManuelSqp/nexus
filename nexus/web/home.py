@@ -151,7 +151,8 @@ def profile(store, sr, p, history: int = 20) -> dict:
         day = (r.get("started_at") or "")[:10]
         if not days or days[-1]["day"] != day:
             days.append({"day": day, "label": ".".join(reversed(day.split("-"))), "games": [], "won": 0})
-        days[-1]["games"].append({**r, "job": jobs.get(r.get("match_id"))})
+        days[-1]["games"].append({**r, "job": jobs.get(r.get("match_id")),
+                                  "pts": power.points((r.get("power") or {}).get("score"))})
         days[-1]["won"] += r.get("won") == 1.0
     wins = sum(r.get("won") == 1.0 for r in ranked)
     agents = by_agent(filter_rows(rows))[:3]
@@ -161,5 +162,5 @@ def profile(store, sr, p, history: int = 20) -> dict:
         a["best"] = max(maps, key=lambda m: m["wr_s"]) if maps else None
     return {"p": p, "rank": rk.summary(pts), "chart": rk.chart(pts, width=330, height=140, last=40),
             "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
-            "updated": gs.load().get("updated", ""),
+            "updated": gs.load().get("updated", ""), "account": gs.load().get("account") or {},
             "score": power.summary(filter_rows(rows)), "agents": agents, "busy": sr.busy(f"import:{p.id}"), "days": days}

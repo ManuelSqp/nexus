@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 from helpers import add_profile, setup_admin  # noqa: E402
 
 from nexus.pipeline import load_match_from_file  # noqa: E402
-from nexus.stats import games  # noqa: E402
+from nexus.stats import games, power  # noqa: E402
 
 
 def _rows(synthetic):
@@ -41,7 +41,7 @@ def test_home_shows_the_profile(app, synthetic, monkeypatch):
     assert "Match history" in page and "Last updated" in page and 'class="pf-wl"' in page
     assert f'href="/profiles/{pid}/coach/{full["match_id"]}">Coach it' in page        # a full match can be coached
     assert "/coach/old-1" not in page and ">–</b>" in page                            # a summary row: no score
-    assert "%+.1f</b>" % full["power"]["score"] in page
+    assert "<b>%d</b>" % power.points(full["power"]["score"]) in page
     # a coached match links its report instead
     store = app.extensions["nexus"]["store"]
     monkeypatch.setattr(store, "jobs", lambda p, n=50: [SimpleNamespace(match_id=full["match_id"], status="done", id="j1")])
@@ -51,16 +51,15 @@ def test_home_shows_the_profile(app, synthetic, monkeypatch):
 
 
 def test_score_summary_weights_rounds_and_compares():
-    from nexus.stats import power
-
     def row(score, rounds, kill):
         return {"power": {"score": score, "rounds": rounds, "parts": {"kill": kill, "died": score - kill}}}
     rows = [row(1.0, 20, 1.5)] * 3 + [row(0.0, 20, 0.5)] * 5           # newest first
     s = power.summary(rows, n=3, min_before=3)
-    assert s["score"] == 1.0 and s["games"] == 3 and s["before"] == 3 and s["change"] == 1.0
-    assert s["parts"][0] == {"name": "kill", "now": 1.5, "change": 1.0}
+    assert s["power"] == 1.0 and s["score"] == power.points(1.0) and s["games"] == 3 and s["before"] == 3
+    assert s["change"] == power.points(1.0) - power.points(0.0)
+    assert s["parts"][0] == {"name": "kill", "now": round(1.5 * power.SCALE), "change": round(power.SCALE)}
     s = power.summary([row(2.0, 10, 2.0), row(0.5, 30, 0.5), {"power": None}, {}], n=20)
-    assert s["score"] == round((2.0 * 10 + 0.5 * 30) / 40, 2) and s["change"] is None   # too few games before
+    assert s["power"] == round((2.0 * 10 + 0.5 * 30) / 40, 2) and s["change"] is None   # too few games before
     assert power.summary([{"power": None}]) is None
 
 
@@ -71,7 +70,7 @@ def test_home_score_and_agents(app, synthetic):
     app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "", "puuid": "",
                                                       "games": {full["match_id"]: full, "old-1": stored}})
     page = c.get("/").data.decode()
-    assert "Your score" in page and "%+.2f</b>" % full["power"]["score"] in page and "(an early sign)" in page
+    assert "Your score" in page and "<b>%d</b><span class=\"li-s\">/100</span>" % power.points(full["power"]["score"]) in page and "(an early sign)" in page
     assert "Top agents" in page and f'<b>{full["agent"]}</b>' in page
 
 
@@ -84,3 +83,31 @@ def test_home_order_profile_then_week(app, synthetic):
     page = c.get("/").data.decode()
     assert page.index('class="pf"') < page.index("<h2>This week</h2>") < page.index('aria-label="Today"')
     assert "Recent reports" not in page and "Last report" not in page and "streak" in page
+
+
+def test_points_scale():
+    assert power.points(power.LOW) == 0 and power.points(power.HIGH) == 100 and round(power.BASE) == 36
+    assert power.points(-5) == 0 and power.points(9) == 100 and power.points(9, clamp=False) > 100
+    assert power.points(None) is None
+
+
+def test_player_card_banner_and_level(app, synthetic):
+    c = setup_admin(app)
+    pid = add_profile(c)
+    sr = app.extensions["nexus"]["stats"]
+    sr.games(pid).save({"version": 1, "updated": "", "puuid": "pu-1", "games": {}})
+    card = "9fb348bc-41a0-91ad-8a3e-818035c4e561"
+
+    class Client:
+        def _get(self, path):
+            assert path.endswith("/pu-1")
+            return {"data": {"card": card.upper(), "account_level": 469}}
+    sr.save_account(pid, Client())
+    assert sr.games(pid).load()["account"] == {"card": card, "level": 469}
+    page = c.get("/").data.decode()
+    assert f'src="/card-art/{card}/small"' in page and f'src="/card-art/{card}/wide"' in page and ">469</span>" in page
+    sr._accounts[pid] = {"card": {"id": "../../etc", "small": "x"}, "account_level": 5}   # not a card id: no banner
+    sr.save_account(pid, Client())
+    assert sr.games(pid).load()["account"]["card"] == "" and "/card-art/" not in c.get("/").data.decode()
+    assert c.get("/card-art/not-a-card/small").status_code == 404
+    assert c.get(f"/card-art/{card}/huge").status_code == 404

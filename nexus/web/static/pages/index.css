@@ -82,3 +82,7 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 .pf-ag td:first-child{display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center}.pf-ag .ai{grid-row:span 2;border-radius:6px}
 .pf-mp{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:8px;align-items:center}.pf-mp .ai{grid-row:span 2;border-radius:7px}
 .pf-parts td:first-child::first-letter{text-transform:uppercase}
+.pf-head{position:relative;isolation:isolate;padding:14px 16px;border-radius:16px;overflow:hidden}
+.pf-banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.35;-webkit-mask-image:linear-gradient(90deg,#000 20%,transparent 85%);mask-image:linear-gradient(90deg,#000 20%,transparent 85%)}
+.pf-avwrap{position:relative;flex:none}.pf-av{position:relative;overflow:hidden}.pf-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pf-lvl{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font-size:11.5px;font-weight:750;padding:1px 8px;border-radius:99px;background:var(--panel3);border:1px solid var(--line2);color:var(--text);font-variant-numeric:tabular-nums}

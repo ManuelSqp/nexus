@@ -105,14 +105,14 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 <section class="card"><h2>Rounds</h2>
 {% if pw %}<div class="pw" id="power">
 <div class="pw-legend"><span class="pw-key">You</span><label><input type="checkbox" id="pw-team"> <span class="pw-key team">Team average</span></label>
-<span class="muted small">Power: how much each round went your way. E elimination, S spike detonated, D defused, T time ran out, ◆ a finding (click it for the issue).</span></div>
+<span class="muted small">Points per round: 100 = two kills, survived and the round won; 0 = died first, untraded, round lost. E elimination, S spike detonated, D defused, T time ran out, ◆ a finding (click it for the issue).</span></div>
 <div class="pw-scroll"><svg class="pw-svg" viewBox="0 0 {{ pw.w }} {{ pw.h }}" width="{{ pw.w }}" height="{{ pw.h }}" role="img" aria-label="Power graph of {{ pw.rounds|length }} rounds: your power per round, from {{ pw.lo }} to {{ pw.hi }}. The table below has every value.">
 {% for y, t in pw.ticks %}<line class="pw-grid" x1="{{ pw.x0 }}" x2="{{ pw.x1 }}" y1="{{ y }}" y2="{{ y }}"/><text class="pw-ax" x="{{ pw.x0 - 6 }}" y="{{ y + 4 }}" text-anchor="end">{{ t }}</text>{% endfor %}
 <line class="pw-zero" x1="{{ pw.x0 }}" x2="{{ pw.x1 }}" y1="{{ pw.zero }}" y2="{{ pw.zero }}"/>
 {% for x, t in pw.lines %}<line class="pw-half" x1="{{ x }}" x2="{{ x }}" y1="{{ pw.top - 14 }}" y2="{{ pw.bottom }}"/><text class="pw-ax" x="{{ x + 3 }}" y="{{ pw.top - 6 }}">{{ t }}</text>{% endfor %}
 <g class="pw-tm"><path class="pw-team" d="{{ pw.team }}"/>{% if pw.team_end %}<text class="pw-lbl" x="{{ pw.team_end[0] + 8 }}" y="{{ pw.team_end[1] + 4 }}">Team</text>{% endif %}</g>
 <path class="pw-you" d="{{ pw.you }}"/>{% if pw.you_end %}<text class="pw-lbl" x="{{ pw.you_end[0] + 8 }}" y="{{ pw.you_end[1] + 4 }}">You</text>{% endif %}
-{% for p in pw.rounds %}<g class="pw-r" data-r="{{ p.n }}" tabindex="0" aria-label="Round {{ p.n }}: {{ 'power %.1f' % p.power if p.power is not none else 'power unknown' }}" aria-describedby="pw-why-{{ p.n }}" onclick="openRound({{ p.n }})" onkeydown="if(event.key==='Enter')openRound({{ p.n }})">
+{% for p in pw.rounds %}<g class="pw-r" data-r="{{ p.n }}" tabindex="0" aria-label="Round {{ p.n }}: {{ '%d points' % p.power if p.power is not none else 'points unknown' }}" aria-describedby="pw-why-{{ p.n }}" onclick="openRound({{ p.n }})" onkeydown="if(event.key==='Enter')openRound({{ p.n }})">
 <rect class="pw-hit" x="{{ p.x - pw.step / 2 }}" y="{{ pw.top }}" width="{{ pw.step }}" height="{{ pw.bottom - pw.top + 40 }}" fill="transparent"/>
 {% if p.y is not none %}<circle class="pw-dot" cx="{{ p.x }}" cy="{{ p.y }}" r="4.5"/>{% else %}<text class="pw-unk" x="{{ p.x }}" y="{{ pw.zero + 4 }}" text-anchor="middle">?</text>{% endif %}
 <text class="pw-n" x="{{ p.x }}" y="{{ pw.bottom + 13 }}" text-anchor="middle">{{ p.n }}</text>
@@ -121,8 +121,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 {% for a, t in p.marks[:3] %}<a href="#{{ a }}" class="pw-mk" aria-label="Round {{ p.n }}: {{ t }}"><path class="pw-mark" d="M{{ p.x }} {{ pw.top - 13 - loop.index0 * 11 }}l5 5l-5 5l-5-5z"/></a>{% endfor %}{% endfor %}
 </svg></div><div class="pw-tip" id="pw-tip" hidden></div>
 <details><summary>Power per round as a table</summary><table class="pw-tab"><tr><th>Round</th><th>Result</th><th>You</th><th>Team average</th><th>Why</th></tr>
-{% for p in pw.rounds %}<tr><td>{{ p.n }}</td><td>{{ 'Won' if p.won else ('Lost' if p.won is sameas false else 'unknown') }} <small>{{ p.how }}</small></td><td>{{ '%.1f'|format(p.power) if p.power is not none else 'unknown' }}</td><td>{{ '%.1f'|format(p.team) if p.team is not none else 'unknown' }}</td>
-<td id="pw-why-{{ p.n }}">{% for t, v in p.parts %}<span class="pw-part">{{ t }}{% if v is not none %} <b>{{ '%+.1f'|format(v) }}</b>{% endif %}</span>{% endfor %}</td></tr>{% endfor %}</table></details>
+{% for p in pw.rounds %}<tr><td>{{ p.n }}</td><td>{{ 'Won' if p.won else ('Lost' if p.won is sameas false else 'unknown') }} <small>{{ p.how }}</small></td><td>{{ p.power if p.power is not none else 'unknown' }}</td><td>{{ p.team if p.team is not none else 'unknown' }}</td>
+<td id="pw-why-{{ p.n }}">{% for t, v in p.parts %}<span class="pw-part">{{ t }}{% if v is not none %} <b>{{ ('%.0f' if t == 'base' else '%+.0f')|format(v) }}</b>{% endif %}</span>{% endfor %}</td></tr>{% endfor %}</table></details>
 </div>{% endif %}
 <span class="muted">Click a round to open it{% if vod %} and jump the VOD{% endif %}.</span>
 {% set lessons = rounds|selectattr('feedback.importance', 'equalto', 3)|list %}
