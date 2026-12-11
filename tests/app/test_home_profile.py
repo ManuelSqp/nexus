@@ -23,7 +23,7 @@ def _rows(synthetic):
 def test_rows_carry_the_match_score(synthetic):
     full, _ = _rows(synthetic)
     pw = full["power"]
-    assert full["v"] == games.ROW_VERSION == 9 and pw["rounds"] > 0
+    assert full["v"] == games.ROW_VERSION == 10 and pw["rounds"] > 0
     assert abs(sum(pw["parts"].values()) - pw["score"]) < 0.05           # the score is the sum of its parts
     assert set(pw["parts"]) <= {"kill", "first kill", "trade kill", "died", "first death", "died untraded",
                                 "survived", "planted", "defused", "round won"}
@@ -165,3 +165,32 @@ def test_scoreboard_opens_from_the_history(app, synthetic):
     assert "only a summary" in c.get(f"/profiles/{pid}/games/old-1/scoreboard").data.decode()
     assert "only a summary" in c.get(f"/profiles/{pid}/games/a.b/scoreboard").data.decode()   # not a match id: no file read
     assert c.get(f"/profiles/{pid + 99}/games/{full['match_id']}/scoreboard").status_code == 404
+
+
+def test_header_card_comes_from_the_newest_game(app, synthetic):
+    import json as _json
+
+    from nexus.parse import parse_match
+    raw = _json.loads(Path(synthetic["match"]).read_text())
+    newest = "8edf22c5-4489-ab41-769a-07adb4c454d6"
+    for p in raw["data"]["players"]:
+        p["customization"] = {"card": newest.upper(), "title": ""}
+        p["account_level"] = 470
+    m = parse_match(raw)
+    row = games.row_from_match(m, m.find_player("adv1ce", "LFT").puuid, None)
+    assert row["card"] == newest and row["level"] == 470
+    raw["data"]["players"][0]["customization"]["card"] = "../../etc/passwd"         # not a card id: left out
+    assert all(games.CARD_RE.fullmatch(r["card"]) or r["card"] == "" for r in
+               [games.row_from_match(parse_match(raw), p, None) for p in parse_match(raw).players])
+    c = setup_admin(app)
+    pid = add_profile(c)
+    sr = app.extensions["nexus"]["stats"]
+    old = {**row, "match_id": "older", "started_at": "2020-01-01T00:00:00Z", "card": "", "level": 300}
+    sr.games(pid).save({"version": 1, "updated": "", "puuid": "", "games": {"older": old, row["match_id"]: row},
+                        "account": {"card": "9fb348bc-41a0-91ad-8a3e-818035c4e561", "level": 469}})
+    page = c.get("/").data.decode()
+    assert f'src="/card-art/{newest}/small"' in page and "9fb348bc" not in page and ">470</span>" in page
+    assert page.count(f'<img class="av-img" src="/card-art/{newest}/small"') == 2      # the menu: you and the player picker
+    sr.games(pid).save({"version": 1, "updated": "", "puuid": "", "games": {"older": old},
+                        "account": {"card": "9fb348bc-41a0-91ad-8a3e-818035c4e561", "level": 469}})
+    assert 'src="/card-art/9fb348bc-41a0-91ad-8a3e-818035c4e561/small"' in c.get("/").data.decode()   # no game card: the lookup's

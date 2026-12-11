@@ -108,6 +108,8 @@ def parse_match(raw: dict) -> Match:
             team=p.get("team_id", ""),
             agent=_g(p, "agent", "name", default="?"),
             agent_id=_g(p, "agent", "id", default="") or "",
+            card=str(_g(p, "customization", "card", default="") or "").lower(),
+            level=p.get("account_level") if isinstance(p.get("account_level"), int) else None,
             party_id=p.get("party_id", ""),
             tier=str(_g(p, "tier", "name", default="")),
             kills=int(st.get("kills", 0)),

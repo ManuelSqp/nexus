@@ -345,6 +345,13 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from ..stats import kovaaks as _kv
         return _kv.WEB
 
+    def _nav_card(pid) -> str:
+        from .home import newest_card
+        try:
+            return newest_card(app.extensions["nexus"]["stats"], pid) if pid else ""
+        except Exception:                            # noqa: BLE001 (the menu never fails over a picture)
+            return ""
+
     @app.context_processor
     def inject():
         user = getattr(g, "user", None)
@@ -365,6 +372,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             "nav_profiles": nav_ps,
             "nav_teams": nav_ts,
             "nav_me": nav_me,
+            "nav_card": lambda pid: _nav_card(pid),          # the player card for the menu's avatars (home.newest_card)
             "has_api_key": bool(store.get("henrik_api_key")),
             "signup_enabled": signup_enabled(),
             "min_password": MIN_PASSWORD,

@@ -115,6 +115,8 @@ class Player:
     damage_received: int
     ability_casts: dict[str, int]
     agent_id: str = ""
+    card: str = ""                  # the player card picked in game for this match (customization.card)
+    level: int | None = None        # the account level then
 
     @property
     def riot_id(self) -> str:
