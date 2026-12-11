@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.95.0
+
 - **Home, tidied up**: your team's week (who can play, the map, the brief) and today's practice now sit under *This week*, below your profile. The *Recent reports* table and the rank and last-report lines are gone: the match history above has every report.
 - **Your score and top agents on Home**: your power per round over your last 20 ranked games, its change against the 20 before, and the parts it's made of (kills, deaths, untraded deaths, first deaths, …), so you see what adds and what costs. Next to it your three most played agents with games, win rate, K/D, ACS and their best map. It's your own number from your own games, never a comparison with other players.
 - **Home opens on your profile**: your rank with its line over time, the last 20 ranked games as W/L, an Update button, and your match history by day with map, score, K/D/A, ACS, the match score (your power per round, from the same formula as the report's power graph) and a Report or *Coach it* button on every game. Several players: pick one at the top. Games imported before this show their score after the next Update.
