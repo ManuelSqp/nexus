@@ -8,6 +8,8 @@ player-games gets its value but no grade. A skill is the mean percentile of its 
 mean of the skills. Your own numbers without a lobby yardstick (trades) show as values only."""
 from __future__ import annotations
 
+from collections import Counter
+
 from .rank import tier_id, tier_name
 
 GRADES = ((90, "S"), (70, "A"), (40, "B"), (15, "C"), (0, "D"))      # percentile from -> letter
@@ -27,14 +29,15 @@ METRICS = {
     "fdr": ("First deaths / round", lambda p, n: p[9] / n, False, "{:.2f}"),
     "score": ("Score", lambda p, n: p[10] if len(p) > 10 else None, True, "{:.0f}"),
 }
-SKILLS = (  # name, what it is, metrics
-    ("Impact", "Win the fights", ("acs", "adr", "kpr")),
-    ("Opening", "Take the first duel", ("fkr", "fdr")),
-    ("Survival", "Stay in the round", ("dpr", "kast")),
-    ("Precision", "Where bullets land", ("hs",)),
+SKILLS = (  # name, what it is, metrics (OP.GG-style axes, made of numbers Nexus has)
+    ("Aim", "Land your shots", ("hs", "kpr")),
+    ("Impact", "Win the fights", ("acs", "adr")),
+    ("Entry", "Take the first duel", ("fkr", "fdr")),
+    ("Game sense", "Stay alive, stay useful", ("dpr", "kast")),
     ("Teamplay", "Fight with the team", ("apr",)),
-    ("Rounds", "Swing rounds (the power graph)", ("score",)),
+    ("Round swing", "Rounds you turned (the power graph)", ("score",)),
 )
+RANKED = ("competitive", "premier")
 
 
 def grade(pct: float | None) -> str | None:
@@ -56,31 +59,71 @@ def own(row: dict, points: int | None) -> dict:
             "kast": 100 * row["kast"] / n, "fkr": row["fk"] / n, "fdr": row["fd"] / n, "score": points}
 
 
-def build(row: dict | None, points: int | None, tier: str, rows: list[dict]) -> dict | None:
-    """The report's skills: row is this match's game row for you, rows your stored games (newest first)."""
-    me = tier_id(tier)
-    if row is None or me is None:
-        return None
-    pool = [(p, r["rounds"] or 1) for r in rows if r.get("source") == "full" and r.get("match_id") != row["match_id"]
+def _pool(row: dict, me: int, rows: list[dict]) -> list[tuple[list, int]]:
+    """Everyone of your rank (SAME divisions either way) in the lobbies of your other full matches."""
+    return [(p, r["rounds"] or 1) for r in rows if r.get("source") == "full" and r.get("match_id") != row["match_id"]
             for p in r.get("peers") or [] if abs(p[0] - me) <= SAME]
-    you = own(row, points)
-    metrics = {}
+
+
+def _graded(you: dict, pool: list) -> dict:
+    """Per metric: your value, its percentile among the pool and the grade (None with fewer than MIN_PEERS)."""
+    out = {}
     for key, (label, read, higher, fmt) in METRICS.items():
         v = you[key]
         xs = [x for x in (read(p, n) for p, n in pool) if x is not None]
-        pct = round(percentile(v, xs, higher)) if v is not None and len(xs) >= MIN_PEERS else None
-        metrics[key] = {"label": label, "value": None if v is None else fmt.format(v), "pct": pct, "grade": grade(pct),
-                        "n": len(xs)}
+        pct = percentile(v, xs, higher) if v is not None and len(xs) >= MIN_PEERS else None
+        out[key] = {"v": v, "pct": pct, "n": len(xs)}
+    return out
+
+
+def _skills(metrics: dict) -> tuple[list[dict], int | None]:
+    """Metrics -> the skills (mean percentile of their graded metrics) and the overall (mean of the skills)."""
+    for key, m in metrics.items():
+        label, _, _, fmt = METRICS[key]
+        m.update(label=label, value=None if m["v"] is None else fmt.format(m["v"]),
+                 pct=None if m["pct"] is None else round(m["pct"]), grade=grade(m["pct"]))
     skills = []
     for name, what, keys in SKILLS:
         ps = [metrics[k]["pct"] for k in keys if metrics[k]["pct"] is not None]
         pct = round(sum(ps) / len(ps)) if ps else None
         skills.append({"name": name, "what": what, "pct": pct, "grade": grade(pct), "metrics": [metrics[k] for k in keys]})
     graded = [s["pct"] for s in skills if s["pct"] is not None]
-    overall = round(sum(graded) / len(graded)) if graded else None
+    return skills, round(sum(graded) / len(graded)) if graded else None
+
+
+def build(row: dict | None, points: int | None, tier: str, rows: list[dict]) -> dict | None:
+    """The report's skills: row is this match's game row for you, rows your stored games (newest first)."""
+    me = tier_id(tier)
+    if row is None or me is None:
+        return None
+    pool = _pool(row, me, rows)
+    skills, overall = _skills(_graded(own(row, points), pool))
     traded = f"{row['traded_deaths']} of {row['deaths']}" if row.get("deaths") else None
     return {"rank": tier_name(me), "peers": len(pool), "overall": overall, "grade": grade(overall), "skills": skills,
             "extra": [x for x in (("Deaths traded", traded), ("Trade kills", str(row.get("trade_kills", 0)))) if x[1]]}
+
+
+def profile(rows: list[dict], n: int = 20) -> dict | None:
+    """Home's power graph: your last n ranked full games, each graded against players of your rank in that game,
+    then averaged per metric (a metric graded in fewer than half of them stays ungraded)."""
+    from .power import points
+    games = [r for r in rows if r.get("source") == "full" and r.get("queue") in RANKED and r.get("peers")
+             and tier_id(r.get("tier")) is not None][:n]
+    per = [_graded(own(r, points((r.get("power") or {}).get("score"))), _pool(r, tier_id(r["tier"]), rows))
+           for r in games]
+    if not per:
+        return None
+    metrics = {}
+    for key in METRICS:
+        vs = [m[key]["v"] for m in per if m[key]["v"] is not None]
+        ps = [m[key]["pct"] for m in per if m[key]["pct"] is not None]
+        metrics[key] = {"v": sum(vs) / len(vs) if vs else None, "n": len(ps),
+                        "pct": sum(ps) / len(ps) if ps and len(ps) * 2 >= len(per) else None}
+    skills, overall = _skills(metrics)
+    if overall is None:                       # nobody of your rank to grade against yet: no empty radar
+        return None
+    rank = Counter(tier_name(tier_id(r["tier"])) for r in games).most_common(1)[0][0]
+    return {"rank": rank, "games": len(per), "overall": overall, "grade": grade(overall), "skills": skills, "extra": []}
 
 
 def radar(skills: list[dict], r: float = 110, c: float = 150) -> dict:

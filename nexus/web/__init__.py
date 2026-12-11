@@ -813,7 +813,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             store.update_user(g.user.id, prefs=json.dumps(prefs))
         from .home import profile
         pick = next((p for p in profiles if str(p.id) == request.args.get("p")), td["me"]["p"] if td["me"] else None)
-        pf = profile(store, app.extensions["nexus"]["stats"], pick, mid=request.args.get("m")) if pick else None
+        pf = profile(store, app.extensions["nexus"]["stats"], pick) if pick else None
         return render_template("index.html", profiles=profiles, pf=pf, counts=counts, teams=teams, td=td, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
                                onboard=app.extensions["nexus"]["onboarding"](g.user) if "onboarding" in app.extensions["nexus"] else None)
 
