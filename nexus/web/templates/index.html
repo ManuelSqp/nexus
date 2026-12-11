@@ -41,12 +41,23 @@
         {% if pf.strip %}<div class="pf-wl" role="img" aria-label="Last {{ pf.strip|length }} ranked games: {{ pf.wins }} won, {{ pf.losses }} not won">{% for w in pf.strip %}<i class="{{ 'w' if w == 1 else ('l' if w == 0 else 'd') }}">{{ 'W' if w == 1 else ('L' if w == 0 else 'D') }}</i>{% endfor %}</div>
         <p class="li-s">Last {{ pf.strip|length }} ranked: {{ pf.wins }} W, {{ pf.losses }} L or draw · {{ (100 * pf.wins / pf.strip|length)|round|int }} % won</p>{% endif %}
       </section>
+      {% set sc = pf.score %}<section class="panel" aria-label="Your score"><header><h2>Your score</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">Stats</a></header>
+        {% if sc %}<div class="pf-score"><b>{{ '%+.2f'|format(sc.score) }}</b>{% if sc.change is not none %} <span class="{{ 'up' if sc.change > 0 else ('down' if sc.change < 0 else '') }}">{{ '%+.2f'|format(sc.change) }}</span> <span class="li-s">against the {{ sc.before }} games before</span>{% endif %}</div>
+        <p class="li-s">Your power per round over your last {{ sc.games }} ranked games{% if sc.games < 10 %} (an early sign){% endif %}: the same parts as the report's power graph. What adds and what costs, per round:</p>
+        <table class="pf-parts">{% for x in sc.parts[:6] %}<tr><td>{{ x.name }}</td><td class="{{ 'up' if x.now > 0 else 'down' }}">{{ '%+.2f'|format(x.now) }}</td><td class="li-s">{% if x.change is not none and x.change|abs >= 0.05 %}{{ '%+.2f'|format(x.change) }} since before{% endif %}</td></tr>{% endfor %}</table>
+        {% else %}<p class="li-s">No score yet: it needs ranked games with full match data. Press Update.</p>{% endif %}
+      </section>
+      {% if pf.agents %}<section class="panel" aria-label="Top agents"><header><h2>Top agents</h2><a href="{{ url_for('agents_roles', pid=pf.p.id) }}">All agents</a></header>
+        <table class="pf-ag"><tr><th>Agent</th><th>Games</th><th>Won</th><th>K/D</th><th>ACS</th></tr>
+        {% for a in pf.agents %}<tr><td><img class="ai" src="{{ url_for('agent_icon', name=a.agent) }}" width="24" height="24" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>{{ a.agent }}</b>{% if a.best %}<span class="li-s">best on {{ a.best.map }}</span>{% endif %}</td>
+          <td>{{ a.games }}</td><td>{{ (100 * a.wr)|round|int }} %</td><td>{{ '%.2f'|format(a.kd) }}</td><td>{{ a.acs|round|int }}</td></tr>{% endfor %}</table>
+      </section>{% endif %}
     </div>
     <section class="panel pf-hist" aria-label="Match history"><header><h2>Match history</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">All games</a></header>
       {% for d in pf.days %}<div class="pf-day"><b>{{ d.label }}</b><span>{{ d.won }} of {{ d.games|length }} won</span></div>
       {% for r in d.games %}{% set j = r.job %}<div class="pf-m {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}">
         <span class="pf-r wl {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}">{{ 'Won' if r.won == 1 else ('Lost' if r.won == 0 else 'Draw') }}</span>
-        <span class="pf-mp"><b>{{ r.map }}</b><span class="li-s">{{ r.agent }} · {{ r.queue|capitalize }}</span></span>
+        <span class="pf-mp"><img class="ai" src="{{ url_for('agent_icon', name=r.agent) }}" width="30" height="30" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>{{ r.map }}</b><span class="li-s">{{ r.agent }} · {{ r.queue|capitalize }}</span></span>
         <span class="pf-sc">{{ r.score }}</span>
         <span class="pf-kda"><b>{{ r.kills }} / {{ r.deaths }} / {{ r.assists }}</b><span class="li-s">{{ r.acs }} ACS</span></span>
         <span class="pf-pw" title="Match score: your power per round (the report's power graph)"><b>{{ '%+.1f'|format(r.power.score) if r.power else '–' }}</b><span class="li-s">score</span></span>

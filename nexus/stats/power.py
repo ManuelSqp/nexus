@@ -101,6 +101,32 @@ def match_score(tl: Timeline, puuid: str) -> dict | None:
     return {"score": round(sum(vals) / n, 2), "rounds": n, "parts": {k: round(v / n, 3) for k, v in parts.items()}}
 
 
+def summary(rows: list[dict], n: int = 20, min_before: int = 5) -> dict | None:
+    """Your score over the newest n games that have one (rows newest first), weighted by rounds, each part per round,
+    and the change against the n games before (only with at least min_before of them)."""
+    scored = [r for r in rows if (r.get("power") or {}).get("rounds")]
+
+    def mean(rs):
+        k = sum(r["power"]["rounds"] for r in rs)
+        if not k:
+            return None, {}
+        parts: dict[str, float] = {}
+        for r in rs:
+            for name, v in r["power"]["parts"].items():
+                parts[name] = parts.get(name, 0.0) + v * r["power"]["rounds"]
+        return sum(r["power"]["score"] * r["power"]["rounds"] for r in rs) / k, {x: v / k for x, v in parts.items()}
+
+    now, before = scored[:n], scored[n:2 * n]
+    score, parts = mean(now)
+    if score is None:
+        return None
+    s0, p0 = mean(before) if len(before) >= min_before else (None, {})
+    return {"score": round(score, 2), "games": len(now), "before": len(before) if s0 is not None else 0,
+            "change": None if s0 is None else round(score - s0, 2),
+            "parts": sorted(({"name": k, "now": round(v, 2), "change": round(v - p0[k], 2) if k in p0 else None}
+                             for k, v in parts.items()), key=lambda x: -abs(x["now"]))}
+
+
 def marks(findings: list[dict] | None, coaching: dict | None) -> dict[int, list[list]]:
     """Round -> [[anchor, label], ...]: the issues of "What cost rounds" whose findings are in that round
     (#issue-1, ...), or, without issues, every round with a finding (#findings)."""

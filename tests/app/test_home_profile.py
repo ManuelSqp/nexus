@@ -48,3 +48,28 @@ def test_home_shows_the_profile(app, synthetic, monkeypatch):
     page = c.get(f"/?p={pid}").data.decode()
     assert 'href="/jobs/j1/report"' in page and "Coach it" not in page
     assert "Your players" in page                                                     # the rest of Home stays
+
+
+def test_score_summary_weights_rounds_and_compares():
+    from nexus.stats import power
+
+    def row(score, rounds, kill):
+        return {"power": {"score": score, "rounds": rounds, "parts": {"kill": kill, "died": score - kill}}}
+    rows = [row(1.0, 20, 1.5)] * 3 + [row(0.0, 20, 0.5)] * 5           # newest first
+    s = power.summary(rows, n=3, min_before=3)
+    assert s["score"] == 1.0 and s["games"] == 3 and s["before"] == 3 and s["change"] == 1.0
+    assert s["parts"][0] == {"name": "kill", "now": 1.5, "change": 1.0}
+    s = power.summary([row(2.0, 10, 2.0), row(0.5, 30, 0.5), {"power": None}, {}], n=20)
+    assert s["score"] == round((2.0 * 10 + 0.5 * 30) / 40, 2) and s["change"] is None   # too few games before
+    assert power.summary([{"power": None}]) is None
+
+
+def test_home_score_and_agents(app, synthetic):
+    c = setup_admin(app)
+    pid = add_profile(c)
+    full, stored = _rows(synthetic)
+    app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "", "puuid": "",
+                                                      "games": {full["match_id"]: full, "old-1": stored}})
+    page = c.get("/").data.decode()
+    assert "Your score" in page and "%+.2f</b>" % full["power"]["score"] in page and "(an early sign)" in page
+    assert "Top agents" in page and f'<b>{full["agent"]}</b>' in page
