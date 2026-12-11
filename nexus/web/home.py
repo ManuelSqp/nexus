@@ -249,3 +249,39 @@ def match_graph(store, sr, p, rows: list[dict], jobs: dict, mid: str | None) -> 
     if chart is None:
         return None
     return {"html": power_html(chart, href), "row": pick, "choices": full}
+
+
+def scoreboard(store, sr, p, mid: str) -> dict | None:
+    """Both teams of one match from the cached match data (no API call): per player agent, rank, K/D/A, ACS, ADR,
+    HS%, first kills and deaths, and the 0-100 score (stats/power.py); your team first, sorted by ACS."""
+    from .. import pipeline, timeline
+    from ..stats import power
+    if not pipeline.valid_match_id(mid):
+        return None
+    try:
+        m = pipeline.load_match_from_file(store.data_dir / "cache" / "matches" / f"{mid}.json")
+    except Exception:                                # noqa: BLE001 (not cached: only the summary was imported)
+        return None
+    me = m.find_player(p.name, p.tag) or m.players.get(sr.games(p.id).load().get("puuid") or "")
+    tl, n = timeline.of(m), len(m.rounds) or 1
+    fk: dict[str, int] = {}
+    fd: dict[str, int] = {}
+    for r in m.rounds:
+        if r.kills:
+            fk[r.kills[0].killer] = fk.get(r.kills[0].killer, 0) + 1
+            fd[r.kills[0].victim] = fd.get(r.kills[0].victim, 0) + 1
+    ours = me.team if me else m.teams[0]
+    teams = []
+    for team in [ours] + [t for t in m.teams if t != ours]:
+        rows = []
+        for x in m.players_on(team):
+            dmg = sum((r.stats.get(x.puuid).damage_dealt or 0) for r in m.rounds if r.stats.get(x.puuid))
+            shots = x.headshots + x.bodyshots + x.legshots
+            ms = power.match_score(tl, x.puuid)
+            rows.append({"name": x.riot_id, "agent": x.agent, "tier": x.tier, "me": me is not None and x.puuid == me.puuid,
+                         "k": x.kills, "d": x.deaths, "a": x.assists, "acs": round(x.score / n), "adr": round(dmg / n),
+                         "hs": round(100 * x.headshots / shots) if shots else None, "fk": fk.get(x.puuid, 0),
+                         "fd": fd.get(x.puuid, 0), "pts": power.points(ms["score"]) if ms else None})
+        won = m.team_rounds_won.get(team, 0) > max((v for t, v in m.team_rounds_won.items() if t != team), default=0)
+        teams.append({"mine": team == ours, "won": won, "players": sorted(rows, key=lambda r: -r["acs"])})
+    return {"teams": teams, "map": m.map_name}

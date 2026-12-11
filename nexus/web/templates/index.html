@@ -68,16 +68,26 @@
     </div>
     <section class="panel pf-hist" aria-label="Match history"><header><h2>Match history</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">All games</a></header>
       {% for d in pf.days %}<div class="pf-day"><b>{{ d.label }}</b><span>{{ d.won }} of {{ d.games|length }} won</span></div>
-      {% for r in d.games %}{% set j = r.job %}<div class="pf-m {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}">
+      {% for r in d.games %}{% set j = r.job %}<details class="pf-g" data-sb="{{ url_for('game_scoreboard', pid=pf.p.id, match_id=r.match_id) if r.source == 'full' else '' }}"><summary class="pf-m {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}" aria-label="{{ r.map }} {{ r.score }}: show the scoreboard">
         <span class="pf-r wl {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}">{{ 'Won' if r.won == 1 else ('Lost' if r.won == 0 else 'Draw') }}</span>
         <span class="pf-mp"><img class="ai" src="{{ url_for('agent_icon', name=r.agent) }}" width="30" height="30" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>{{ r.map }}</b><span class="li-s">{{ r.agent }} · {{ r.queue|capitalize }}</span></span>
         <span class="pf-sc">{{ r.score }}</span>
         <span class="pf-kda"><b>{{ r.kills }} / {{ r.deaths }} / {{ r.assists }}</b><span class="li-s">{{ r.acs }} ACS</span></span>
         <span class="pf-pw" title="Match score from 0 to 100: your points per round (the report's power graph)"><b>{{ r.pts if r.pts is not none else '–' }}</b><span class="li-s">score</span></span>
         <span class="pf-co">{% if j and j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Report</a>{% elif j and j.status in ('queued', 'running') %}<a class="btn sm ghost" href="{{ url_for('job', jid=j.id) }}">Coaching…</a>{% elif r.source == 'full' %}<a class="btn sm ghost" href="{{ url_for('coach', pid=pf.p.id, match_id=r.match_id) }}">Coach it</a>{% endif %}</span>
-      </div>{% endfor %}{% else %}<div class="empty">No games yet. Press <b>Update</b> to import your match history.</div>{% endfor %}
+        <span class="pf-tg" aria-hidden="true">▾</span></summary>
+        <div class="pf-sb">{% if r.source != 'full' %}<p class="li-s">No scoreboard: only a summary of this game was imported.</p>{% else %}<p class="li-s">Loading the scoreboard…</p>{% endif %}</div></details>{% endfor %}{% else %}<div class="empty">No games yet. Press <b>Update</b> to import your match history.</div>{% endfor %}
     </section>
   </div>
+<script>
+document.querySelectorAll('details.pf-g').forEach(d => d.addEventListener('toggle', async () => {
+  if (!d.open || !d.dataset.sb || d.dataset.done) return;
+  d.dataset.done = '1';
+  const box = d.querySelector('.pf-sb');
+  try { const r = await fetch(d.dataset.sb); if (!r.ok) throw new Error(r.status); box.innerHTML = await r.text(); }
+  catch (e) { delete d.dataset.done; box.innerHTML = '<p class="li-s">The scoreboard could not be loaded.</p>'; }
+}));
+</script>
 </section>
 {% endif %}
 {% if pf and (td.teams or td.me) %}<div class="sec"><div><h2>This week</h2></div></div>{% endif %}

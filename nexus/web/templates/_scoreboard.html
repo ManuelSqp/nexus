@@ -1,0 +1,7 @@
+{# Home › match history: both teams of one match (home.scoreboard), loaded when a row is opened #}
+{% if sb %}{% for t in sb.teams %}<div class="tablewrap"><table class="pf-sbt">
+<tr><th class="pf-c1"><span class="{{ 'up' if t.won else 'down' }}">{{ 'Won' if t.won else 'Lost' }}</span> {{ 'Your team' if t.mine else 'Enemy team' }}</th><th>Score</th><th class="pf-c3">K / D / A</th><th>ACS</th><th>ADR</th><th>HS%</th><th>FK</th><th>FD</th></tr>
+{% for x in t.players %}<tr class="{{ 'pf-me' if x.me }}"><td><div class="pf-who"><img class="ai" src="{{ url_for('agent_icon', name=x.agent) }}" width="24" height="24" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>{{ x.name }}</b><span class="li-s">{{ x.agent }}{% if x.tier %} · {{ x.tier }}{% endif %}</span></span></div></td>
+<td><b>{{ x.pts if x.pts is not none else '–' }}</b></td><td>{{ x.k }} / {{ x.d }} / {{ x.a }}</td><td>{{ x.acs }}</td><td>{{ x.adr }}</td><td>{{ '%d %%'|format(x.hs) if x.hs is not none else '–' }}</td><td>{{ x.fk }}</td><td>{{ x.fd }}</td></tr>{% endfor %}
+</table></div>{% endfor %}
+{% else %}<p class="li-s">No scoreboard: only a summary of this game was imported.</p>{% endif %}
