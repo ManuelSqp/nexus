@@ -14,7 +14,7 @@ from pathlib import Path
 from markupsafe import Markup, escape
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from ..coach import askcoach as ac
+from ..assist import askcoach as ac
 from ..coach.llm import ClaudeError, NoAnswer, user_error
 from ..coach.ollama import OllamaError
 from ..coach import websearch as ws
@@ -133,7 +133,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                        error=st.get("error", ""), q=st.get("q", ""))
 
     # ---------------------------------------------------------------- 4.69: the weekly letter from the coach
-    from ..coach import letter as lt
+    from ..assist import letter as lt
 
     def sdir(pid: int) -> Path:
         return sr.games(pid).path.parent

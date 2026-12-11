@@ -25,7 +25,7 @@ def register(app, store, sr) -> None:
     ext = app.extensions["nexus"]
 
     def players_of(uid: int, now: dt.datetime) -> list[dict]:
-        from ..coach import letter as lt
+        from ..assist import letter as lt
         out = []
         for p in store.profiles(uid):
             try:

@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from helpers import add_profile, setup_admin  # noqa: E402,F401
 
-from nexus.coach import letter as lt  # noqa: E402
+from nexus.assist import letter as lt  # noqa: E402
 
 ROOT = Path(__file__).parents[2]
 NOW = datetime.datetime(2026, 11, 25, 12, 0).timestamp()          # Wednesday, week 48

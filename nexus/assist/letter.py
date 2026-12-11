@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ..stats import drills as dr
 from ..stats.aggregate import by_agent, by_map
-from .prompts import field_guide
+from ..coach.prompts import field_guide
 
 WEEKS_KEPT = 8
 FILE = "letters.json"
@@ -90,7 +90,7 @@ def write(llm, player: str, language: str, f: dict, playbook: str = "") -> dict:
                         "The player's week (YAML-like JSON):\n" + json.dumps(f, ensure_ascii=False, indent=1), SCHEMA)
     letter = str(out.get("letter") or "").strip()[:3000]
     if not letter:
-        from .llm import NoAnswer
+        from ..coach.llm import NoAnswer
         raise NoAnswer("the model wrote no letter")
     return {"letter": letter, "this_week": [str(x).strip()[:300] for x in (out.get("this_week") or []) if str(x).strip()][:3],
             "drill": str(out.get("drill") or "").strip()[:400]}
