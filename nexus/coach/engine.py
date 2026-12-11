@@ -208,6 +208,7 @@ class CoachReport:
     coaching: dict | None = None      # 5.11: "Findings first": the model's issues, each checked against the findings
     utility: dict | None = None       # 5.44: every ability use of our team per round (replay file; utility_table)
     power: dict | None = None         # the power graph per round (stats/power.py, filled by pipeline.py)
+    skills: dict | None = None        # skills graded against your rank's lobbies (stats/skills.py, pipeline.py)
 
     def save(self, path: Path) -> None:
         atomic.write_json(path, asdict(self), indent=2, default=str)

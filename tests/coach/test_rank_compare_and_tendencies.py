@@ -51,7 +51,7 @@ def test_peer_numbers_from_a_match(match):                 # noqa: F811 (fixture
     ps = games.peer_metrics(match, me)
     assert len(ps) == len(match.players) - 1
     for p in ps:
-        assert p[0] == 15 and len(p) == 10 and 0 <= p[7] <= 1 and p[8] >= 0 and p[9] >= 0
+        assert p[0] == 15 and len(p) == 11 and 0 <= p[7] <= 1 and p[8] >= 0 and p[9] >= 0 and 0 <= p[10] <= 100   # v9: the 0-100 score
     assert sum(p[8] for p in ps) + sum(1 for r in match.rounds if r.kills and r.kills[0].killer == me) == \
         sum(1 for r in match.rounds if r.kills and r.kills[0].killer)
     row = games.row_from_match(match, me, None)

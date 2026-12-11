@@ -496,6 +496,12 @@ def run(cfg: Config, req: CoachRequest, log: Log = _noop) -> CoachResult:
     from .stats import power
     report.power = power.build(timeline.of(match), puuid, half_length_for_queue(match.queue), report.findings,
                                report.coaching)
+    from .stats import skills
+    from .stats.games import GameStore, row_from_match
+    games = cfg.path(cfg.coach.notes_dir).parent / "stats" / "games.json" if cfg.coach.notes_dir else None
+    score = power.match_score(timeline.of(match), puuid)
+    report.skills = skills.build(row_from_match(match, puuid, map_info), power.points((score or {}).get("score")),
+                                 me.tier, GameStore(games).rows() if games else [])
     from .coach.replay import agent_icons, map_meta
     from .maps import AgentRegistry
     report.map = map_meta(map_info, MapRegistry(cfg.path(cfg.paths.cache_dir)))

@@ -84,7 +84,19 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 .rp-av{width:26px;height:26px;border-radius:50%;border:2px solid;object-fit:cover;flex:none;display:inline-block}.rp-av.sm{width:20px;height:20px}
 .rp-feed{display:grid;gap:4px;max-height:420px;overflow:auto}.rp-ev{font-size:12.5px;gap:6px;opacity:.55}.rp-ev b{font-variant-numeric:tabular-nums;color:var(--muted);margin-right:2px}
 .rp-ev.past{opacity:1}.rp-ev.now{border-color:var(--accent);background:var(--accent-soft)}.rp-arrow{font-weight:700}.rp-spike{width:10px;height:10px;transform:rotate(45deg);display:inline-block;flex:none}
-.small{font-size:12px}.duels td,.duels th{padding:4px 8px}.issue{margin-bottom:10px}.review .headline{font-size:17px;font-weight:600;margin:4px 0 6px}.review h3{margin-top:16px}.plan{width:100%}.plan td,.plan th{padding:6px 8px;vertical-align:top}.issue .ev{color:var(--muted);font-size:13px}.err{color:var(--amber)}
+.small{font-size:12px}
+.sk-in{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:900px){.sk-in{grid-template-columns:1fr}}
+.sk-radar{position:relative}.sk-radar svg{width:100%;height:auto;display:block}.sk-ring{fill:none;stroke:var(--line2);stroke-width:1}
+.sk-shape{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}.sk-dot{fill:var(--accent);stroke:var(--panel);stroke-width:1.5}
+.sk-lbl{fill:var(--muted);font-size:12.5px;font-weight:650}.sk-lbl tspan{fill:var(--text);font-weight:800}
+.sk-all{display:flex;align-items:baseline;gap:8px;justify-content:center;margin-top:-4px}.sk-all>b:not(.sk-g){font-size:28px}
+.sk-row{border-top:1px solid var(--line)}.sk-row summary{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px 34px;gap:12px;align-items:center;padding:10px 2px;cursor:pointer;list-style:none;margin:0;color:var(--text);font-size:14px}
+.sk-row summary::-webkit-details-marker{display:none}.sk-row summary>span:first-child{display:grid}
+.sk-bar{display:block;height:6px;border-radius:3px;background:var(--panel3);overflow:hidden}.sk-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.sk-g{display:inline-grid;place-items:center;min-width:26px;height:24px;border-radius:6px;border:1px solid var(--line2);font-weight:800;font-size:12.5px;color:var(--muted)}
+.sk-g.S{color:var(--accent);border-color:var(--accent)}.sk-g.A{color:var(--win);border-color:var(--win)}.sk-g.B{color:var(--text)}.sk-g.D{color:var(--red);border-color:var(--red)}
+.sk-m{margin:0 0 10px}.sk-m td{border:0;padding:4px 6px}.sk-m td:nth-child(2){width:30%}
+.duels td,.duels th{padding:4px 8px}.issue{margin-bottom:10px}.review .headline{font-size:17px;font-weight:600;margin:4px 0 6px}.review h3{margin-top:16px}.plan{width:100%}.plan td,.plan th{padding:6px 8px;vertical-align:top}.issue .ev{color:var(--muted);font-size:13px}.err{color:var(--amber)}
 </style></head><body>
 {% set _sc = (meta.score or '').split('-') if '-' in (meta.score or '') else (meta.score or '').split('–') %}{% set _won = _sc|length == 2 and (_sc[0]|trim|int(0)) > (_sc[1]|trim|int(0)) %}
 <header><h1>{{ meta.map }} <b class="{{ 'w' if _won else 'l' }}">{{ meta.score }}</b></h1>
@@ -105,6 +117,22 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
   {% if died %}<button data-f="{{ died|map(attribute='number')|join(',') }}">Your deaths {{ died|length }}</button>{% endif %}
   <button data-f="{{ rounds|rejectattr('team_facts.won')|map(attribute='number')|join(',') }}">Lost {{ rounds|rejectattr('team_facts.won')|list|length }}</button>
 </div></section>
+
+{% if skills %}<section class="card sk" id="skills"><h2>Skills</h2>
+<p class="muted small">Graded against {{ skills.rank }} players (one division either way) in the lobbies of your other matches: {{ skills.peers }} player-games. S top 10 %, A top 30 %, B top 60 %, C top 85 %, D the rest.</p>
+<div class="sk-in"><div class="sk-radar">{% set rd = skill_radar %}
+<svg viewBox="-40 0 380 300" role="img" aria-label="Skills: {% for s in skills.skills %}{{ s.name }} {{ s.pct if s.pct is not none else 'not graded' }}{{ ', ' if not loop.last }}{% endfor %}">
+{% for ring in rd.rings %}<polygon class="sk-ring" points="{{ ring }}"/>{% endfor %}{% for x, y in rd.axes %}<line class="sk-ring" x1="{{ rd.c }}" y1="{{ rd.c }}" x2="{{ x }}" y2="{{ y }}"/>{% endfor %}
+<polygon class="sk-shape" points="{{ rd.shape }}"/>{% for x, y in rd.dots %}<circle class="sk-dot" cx="{{ x }}" cy="{{ y }}" r="4.5"/>{% endfor %}
+{% for x, y in rd.labels %}{% set s = skills.skills[loop.index0] %}<text class="sk-lbl" x="{{ x }}" y="{{ y + 4 }}" text-anchor="{{ 'middle' if (x - rd.c)|abs < 20 else ('start' if x > rd.c else 'end') }}">{{ s.name }} <tspan>{{ s.pct if s.pct is not none else '–' }}</tspan></text>{% endfor %}
+</svg>
+<div class="sk-all">{% if skills.grade %}<b class="sk-g {{ skills.grade }}">{{ skills.grade }}</b><b>{{ skills.overall }}</b>{% else %}<b>–</b>{% endif %}<span class="muted small">Overall</span></div></div>
+<div class="sk-list">{% for s in skills.skills %}<details class="sk-row"><summary><span><b>{{ s.name }}</b><span class="muted small">{{ s.what }}</span></span>
+<span class="sk-bar"><i style="width:{{ s.pct or 0 }}%"></i></span><b>{{ s.pct if s.pct is not none else '–' }}</b><span class="sk-g {{ s.grade or '' }}">{{ s.grade or '–' }}</span></summary>
+<table class="sk-m">{% for m in s.metrics %}<tr><td>{{ m.label }}</td><td><span class="sk-bar"><i style="width:{{ m.pct or 0 }}%"></i></span></td><td><b>{{ m.value or '–' }}</b></td>
+<td class="muted small">{% if m.pct is not none %}better than {{ m.pct }} %{% else %}too few to grade ({{ m.n }}){% endif %}</td><td><span class="sk-g {{ m.grade or '' }}">{{ m.grade or '–' }}</span></td></tr>{% endfor %}</table></details>{% endfor %}
+{% if skills.extra %}<p class="muted small">Without a lobby yardstick: {% for k, v in skills.extra %}{{ k }} {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+</div></div></section>{% endif %}
 
 {% if coaching or findings %}<section class="card review" id="findings">{# 5.11 #}
 <h2>{{ 'What cost rounds' if coaching and coaching.issues else 'What the data shows' }}</h2>
@@ -440,6 +468,7 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
         fmap={f["id"]: f for f in report.get("findings") or []},
         fround=_by_round(report.get("findings") or []),
         power_html=power_html(power_chart(report.get("power"))),
+        skills=report.get("skills"), skill_radar=skill_radar(report.get("skills")),
         vod=vod_rel, sync=report.get("sync") or {}, starts=json.dumps(starts),
         replay_json=replay_json, weapons=weapons,
         replay_js=(Path(__file__).parent / "replay.js").read_text(encoding="utf-8"),
@@ -485,6 +514,14 @@ def power_chart(power: dict | None, step: int = 28, height: int = 150) -> dict |
             "h": bottom + 44, "top": top, "bottom": bottom, "zero": y(0), "lo": lo, "hi": hi, "lines": lines,
             "ticks": [(y(v), v) for v in range(lo, hi + 1, tick)], "you": you, "you_end": you_end, "team": team,
             "team_end": team_end}
+
+
+def skill_radar(skills: dict | None) -> dict | None:
+    """The radar's points for the report's skills (stats/skills.radar; report.py imports no module at load)."""
+    if not skills or not skills.get("skills"):
+        return None
+    from .stats.skills import radar
+    return radar(skills["skills"])
 
 
 ROUND_PREFIX = re.compile(r"^\s*round\s*:?\s*\d+\s*[:.\-–—]\s*", re.I)

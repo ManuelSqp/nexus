@@ -1,0 +1,98 @@
+"""Skills in one match, graded against players of your rank (the report's skill radar).
+
+Your numbers come from the match itself (games.row_from_match). The yardstick is everyone else in the lobbies of
+your own stored matches (games.peer_metrics: rank, ACS, kills/deaths/assists per round, ADR, HS share, KAST share,
+first kills, first deaths, 0-100 score) whose rank is within one division of yours in this match. Every metric
+gets a percentile ("better than 62 % of them") and a letter from GRADES; a metric with fewer than MIN_PEERS such
+player-games gets its value but no grade. A skill is the mean percentile of its graded metrics; the overall is the
+mean of the skills. Your own numbers without a lobby yardstick (trades) show as values only."""
+from __future__ import annotations
+
+from .rank import tier_id, tier_name
+
+GRADES = ((90, "S"), (70, "A"), (40, "B"), (15, "C"), (0, "D"))      # percentile from -> letter
+MIN_PEERS = 30
+SAME = 1                                                              # divisions either side count as your rank
+
+# metric: label, how to read it from a peer entry and its match rounds, higher is better, format
+METRICS = {
+    "acs": ("ACS", lambda p, n: p[1], True, "{:.0f}"),
+    "adr": ("ADR", lambda p, n: p[5], True, "{:.0f}"),
+    "kpr": ("Kills / round", lambda p, n: p[2], True, "{:.2f}"),
+    "dpr": ("Deaths / round", lambda p, n: p[3], False, "{:.2f}"),
+    "apr": ("Assists / round", lambda p, n: p[4], True, "{:.2f}"),
+    "hs": ("Headshot %", lambda p, n: None if p[6] is None else 100 * p[6], True, "{:.1f} %"),
+    "kast": ("KAST", lambda p, n: 100 * p[7], True, "{:.0f} %"),
+    "fkr": ("First kills / round", lambda p, n: p[8] / n, True, "{:.2f}"),
+    "fdr": ("First deaths / round", lambda p, n: p[9] / n, False, "{:.2f}"),
+    "score": ("Score", lambda p, n: p[10] if len(p) > 10 else None, True, "{:.0f}"),
+}
+SKILLS = (  # name, what it is, metrics
+    ("Impact", "Win the fights", ("acs", "adr", "kpr")),
+    ("Opening", "Take the first duel", ("fkr", "fdr")),
+    ("Survival", "Stay in the round", ("dpr", "kast")),
+    ("Precision", "Where bullets land", ("hs",)),
+    ("Teamplay", "Fight with the team", ("apr",)),
+    ("Rounds", "Swing rounds (the power graph)", ("score",)),
+)
+
+
+def grade(pct: float | None) -> str | None:
+    return None if pct is None else next(g for lim, g in GRADES if pct >= lim)
+
+
+def percentile(v: float, xs: list[float], higher: bool) -> float:
+    """Share of xs you beat (ties count half), in %."""
+    below = sum(x < v for x in xs) if higher else sum(x > v for x in xs)
+    return 100 * (below + 0.5 * sum(x == v for x in xs)) / len(xs)
+
+
+def own(row: dict, points: int | None) -> dict:
+    """Your numbers of this match in the peers' shape (games.row_from_match row)."""
+    n = row["rounds"] or 1
+    shots = sum(row.get("shots") or [])
+    return {"acs": row["acs"], "adr": row["adr"], "kpr": row["kills"] / n, "dpr": row["deaths"] / n,
+            "apr": row["assists"] / n, "hs": 100 * row["shots"][0] / shots if shots else None,
+            "kast": 100 * row["kast"] / n, "fkr": row["fk"] / n, "fdr": row["fd"] / n, "score": points}
+
+
+def build(row: dict | None, points: int | None, tier: str, rows: list[dict]) -> dict | None:
+    """The report's skills: row is this match's game row for you, rows your stored games (newest first)."""
+    me = tier_id(tier)
+    if row is None or me is None:
+        return None
+    pool = [(p, r["rounds"] or 1) for r in rows if r.get("source") == "full" and r.get("match_id") != row["match_id"]
+            for p in r.get("peers") or [] if abs(p[0] - me) <= SAME]
+    you = own(row, points)
+    metrics = {}
+    for key, (label, read, higher, fmt) in METRICS.items():
+        v = you[key]
+        xs = [x for x in (read(p, n) for p, n in pool) if x is not None]
+        pct = round(percentile(v, xs, higher)) if v is not None and len(xs) >= MIN_PEERS else None
+        metrics[key] = {"label": label, "value": None if v is None else fmt.format(v), "pct": pct, "grade": grade(pct),
+                        "n": len(xs)}
+    skills = []
+    for name, what, keys in SKILLS:
+        ps = [metrics[k]["pct"] for k in keys if metrics[k]["pct"] is not None]
+        pct = round(sum(ps) / len(ps)) if ps else None
+        skills.append({"name": name, "what": what, "pct": pct, "grade": grade(pct), "metrics": [metrics[k] for k in keys]})
+    graded = [s["pct"] for s in skills if s["pct"] is not None]
+    overall = round(sum(graded) / len(graded)) if graded else None
+    traded = f"{row['traded_deaths']} of {row['deaths']}" if row.get("deaths") else None
+    return {"rank": tier_name(me), "peers": len(pool), "overall": overall, "grade": grade(overall), "skills": skills,
+            "extra": [x for x in (("Deaths traded", traded), ("Trade kills", str(row.get("trade_kills", 0)))) if x[1]]}
+
+
+def radar(skills: list[dict], r: float = 110, c: float = 150) -> dict:
+    """SVG points for the radar: the rings, the axes with their label spots, and your shape through the graded
+    skills (an ungraded one is left out, never drawn as 0)."""
+    import math
+    n = len(skills)
+    ang = [math.pi * (-0.5 + 2 * i / n) for i in range(n)]
+
+    def at(k, f):
+        return round(c + f * r * math.cos(ang[k]), 1), round(c + f * r * math.sin(ang[k]), 1)
+    rings = [" ".join("%s,%s" % at(k, f) for k in range(n)) for f in (0.25, 0.5, 0.75, 1.0)]
+    shape = [at(k, s["pct"] / 100) for k, s in enumerate(skills) if s["pct"] is not None]   # ungraded: no corner
+    return {"rings": rings, "axes": [at(k, 1.0) for k in range(n)], "labels": [at(k, 1.22) for k in range(n)],
+            "shape": " ".join("%s,%s" % p for p in shape), "dots": shape, "c": c}
