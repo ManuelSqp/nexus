@@ -107,6 +107,19 @@
     <div class="row small muted mt3 gap4">{% for r in roles_t %}<span>{{ r.role }}: {{ r.games }} games, {{ r.wr|pct }}</span>{% endfor %}</div>
   </section>
 </div>
+{% if weapons %}
+<section class="card" id="weapons">
+  <h2>Weapons</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Weapon</th><th class="n">Rounds</th><th class="n">Round win</th><th class="n">Kills per round</th><th class="n hide-sm">Headshots</th></tr>
+    {% for w in weapons[:12] %}
+    <tr><td>{{ w.weapon }}</td><td class="n">{{ w.rounds }}</td><td class="n">{{ wr(w.wr) }}</td><td class="n">{{ w.kpr|num(2) }}</td>
+      <td class="n hide-sm">{{ w.hs|pct if w.hs is not none else '–' }}</td></tr>
+    {% endfor %}
+  </table></div>
+  <p class="small muted mt3">The weapon you had each round (what Riot lists as your loadout), whether your team won the round, your kills, and the share of your hits that were headshots. Weapons with fewer than 5 rounds are left out.</p>
+</section>
+{% endif %}
 
 {% if detail %}
 <section class="card" id="map">
