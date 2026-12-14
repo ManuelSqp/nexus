@@ -21,7 +21,7 @@ from .. import timeline
 from . import power, roles
 
 QUEUES = ("competitive", "premier", "unrated")
-ROW_VERSION = 11           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
+ROW_VERSION = 12           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
 ISOLATED_UNITS = 2000      # ~20 m to the nearest living teammate
 TRADE_MS = 3000
 CARD_RE = __import__("re").compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")   # a player card id
@@ -86,6 +86,7 @@ def row_from_match(match: Match, puuid: str, mi: MapInfo | None) -> dict | None:
         "no_util": [0, 0] if match.has_utility else None,   # [deaths in rounds you cast nothing, deaths]
         # v5: utility, economy per round, teammates, everyone's numbers by agent
         "casts": casts(me.ability_casts) if match.has_utility else None,
+        "weapons": {},        # v12: weapon -> [rounds, won, kills, head, body, legs] (stats/weapons.py)
         "econ": [],           # per round: [round number, side, won, your loadout, team average, enemy average]
         "mates": [{"name": p.riot_id, "premade": bool(me.party_id) and p.party_id == me.party_id}
                   for p in match.players_on(team) if p.puuid != puuid],
@@ -102,6 +103,11 @@ def row_from_match(match: Match, puuid: str, mi: MapInfo | None) -> dict | None:
         got_kill = assisted = died = traded = False
         if st and (st.weapon or "").lower() == "operator":
             row["op_rounds"] += 1
+        if st and st.weapon:
+            w = row["weapons"].setdefault(st.weapon, [0] * 6)
+            for i, x in enumerate((1, int(rnd.winning_team == team), st.kills, st.headshots, st.bodyshots,
+                                   st.legshots)):
+                w[i] += x
         # first engagement of your team in this round: were you in it?
         first_team = next((k for k in rnd.kills if team in (k.killer_team, k.victim_team)), None)
         if first_team and puuid in (first_team.killer, first_team.victim):
