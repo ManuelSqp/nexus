@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **"What went well" in every report**: trades made, opening kills, clutches won, post-plants and retakes won, and rounds won on a cheap buy, each with its rounds. Found by code in the match data like the findings, so nothing in it is made up; the coaching that ranks what cost rounds doesn't see them.
+
 - **"Since your last report"**: each report remembers what it put first (the kinds of mistakes its issues rest on) and the next report counts them again: "Died untraded: 6.0 → 2.5 per 24 rounds, better". Starts with the next two coached matches.
 
 - **Weapon stats** on *Stats & maps*: for each weapon you bought, the rounds you had it, how often your team won them, your kills per round and your headshot share. Older games get them on the next update.
