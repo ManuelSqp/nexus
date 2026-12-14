@@ -8,18 +8,14 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.99.0
+
 - **Today: practise from your last report**: the "Practise:" lines of your newest coached report (up to 10 days old) show on *Training › Today*, each with a Done button to tick it off.
-
 - **"Watch" on every issue**: in a report with a synced recording, each issue under "What cost rounds" jumps to 5 seconds before the first moment it rests on, and each line under "The data behind it" has its own ▶.
-
 - **"What went well" in every report**: trades made, opening kills, clutches won, post-plants and retakes won, and rounds won on a cheap buy, each with its rounds. Found by code in the match data like the findings, so nothing in it is made up; the coaching that ranks what cost rounds doesn't see them.
-
 - **"Since your last report"**: each report remembers what it put first (the kinds of mistakes its issues rest on) and the next report counts them again: "Died untraded: 6.0 → 2.5 per 24 rounds, better". Starts with the next two coached matches.
-
 - **Weapon stats** on *Stats & maps*: for each weapon you bought, the rounds you had it, how often your team won them, your kills per round and your headshot share. Older games get them on the next update.
-
 - **Lobby rank on your match history**: each game shows the average rank of everyone in it, so a rough game in a strong lobby is easy to tell apart.
-
 - **Tags on your match history**, like tracker.gg and OP.GG: MVP (best combat score of the match) or Team MVP, Ace, a won 1vX clutch (1v2 and up) and flawless rounds (won without anyone on your team dying). Older games get them on the next update.
 
 ## 5.98.0
