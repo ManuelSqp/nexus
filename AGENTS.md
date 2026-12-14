@@ -50,7 +50,6 @@ stays only while the team uses it weekly (Settings › Usage); otherwise it's re
 - **Aim, reaction or hardware training:** Aim Lab, KovaaK's and the Range already do this.
 - **Game visuals:** first-person views, guns, arms, animations, cosmetic 3D. 3D is for showing positions, not for looks.
 - **Personal life tracking:** sleep, mood, birthdays.
-- **Gamification:** badges, trophies, Wrapped, streaks, records for their own sake.
 - **Opponent scouting** beyond what our own matches against them show.
 
 Adjust the list as a team, in its own pull request, never inside a feature PR.
