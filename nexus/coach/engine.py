@@ -278,6 +278,11 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         from ..analysis import findings as fnd
         found = fnd.with_history(Path(notes_dir) / "findings_history.json", m.match_id, m.map_name, found,
                                  rounds=len(m.rounds))
+    if sync is not None:                           # where each finding is in the recording ("Watch" in the report)
+        for f in found:
+            r = m.rounds[f["round"] - 1] if 0 < f["round"] <= len(m.rounds) else None
+            if r is not None and r.start_match_ms is not None:
+                f["vod"] = round(sync.vod_time(r.start_match_ms + int(f["t"] * 1000), r.index), 2)
     me = m.players[an.focus_puuid]
     score = f"{m.team_rounds_won.get(an.team, 0)}-{m.team_rounds_won.get(m.other_team(an.team), 0)}"
     team_label = f"team {an.team} on {m.map_name}"
