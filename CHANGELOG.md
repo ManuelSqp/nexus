@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Tags on your match history**, like tracker.gg and OP.GG: MVP (best combat score of the match) or Team MVP, Ace, a won 1vX clutch (1v2 and up) and flawless rounds (won without anyone on your team dying). Older games get them on the next update.
+
 ## 5.98.0
 
 - **Badges on your profile**, like OP.GG's: under your name on Home, from your last 20 ranked games compared with the players in the same matches. Legendary Agent (first on the scoreboard), your main role, Executioner (kills), Destroyer (damage), Collaborator (assists), Survivor, and Fall Guy (many deaths, marked as something to work on), most with levels I to III. Hover or tap one for the number behind it.

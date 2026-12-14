@@ -138,7 +138,7 @@ def profile(store, sr, p, history: int = 20) -> dict:
     day, each with its coaching job (report ready, running, or none yet)."""
     from ..stats import rank as rk
     from ..report import skills_html
-    from ..stats import playbadges, power, replayskills, skills
+    from ..stats import games, playbadges, power, replayskills, skills
     from ..stats.aggregate import RANKED, by_agent, by_map, filter_rows
     gs = sr.games(p.id)
     rows = gs.rows()                                       # newest first
@@ -153,7 +153,8 @@ def profile(store, sr, p, history: int = 20) -> dict:
         if not days or days[-1]["day"] != day:
             days.append({"day": day, "label": ".".join(reversed(day.split("-"))), "games": [], "won": 0})
         days[-1]["games"].append({**r, "job": jobs.get(r.get("match_id")),
-                                  "pts": power.points((r.get("power") or {}).get("score"))})
+                                  "pts": power.points((r.get("power") or {}).get("score")),
+                                  "tags": games.tags(r)})
         days[-1]["won"] += r.get("won") == 1.0
     wins = sum(r.get("won") == 1.0 for r in ranked)
     agents = by_agent(filter_rows(rows))[:3]

@@ -21,7 +21,7 @@ from .. import timeline
 from . import power, roles
 
 QUEUES = ("competitive", "premier", "unrated")
-ROW_VERSION = 10           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
+ROW_VERSION = 11           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
 ISOLATED_UNITS = 2000      # ~20 m to the nearest living teammate
 TRADE_MS = 3000
 CARD_RE = __import__("re").compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")   # a player card id
@@ -169,7 +169,37 @@ def row_from_match(match: Match, puuid: str, mi: MapInfo | None) -> dict | None:
     row["lobby_agents"] = lobby_agents(match, puuid)
     row["peers"] = peer_metrics(match, puuid)      # v7 (4.18): everyone else with rank, for "you vs your rank"
     row["power"] = power.match_score(timeline.of(match), puuid)   # v8: the match score (stats/power.py)
+    row.update(match_tags(match, puuid, team))
     return row
+
+
+def match_tags(match: Match, puuid: str, team: str) -> dict:
+    """v11: MVP (2 = best combat score of the match, 1 = best of your team), aces (rounds with 5 kills) and
+    flawless rounds (your team won without anyone on it dying)."""
+    everyone = sorted(match.players.values(), key=lambda p: p.score, reverse=True)
+    mine = [p for p in everyone if p.team == team]
+    mvp = 2 if everyone and everyone[0].puuid == puuid else (1 if mine and mine[0].puuid == puuid else 0)
+    aces = sum(1 for rnd in match.rounds if sum(1 for k in rnd.kills if k.killer == puuid) >= 5)
+    flawless = sum(1 for rnd in match.rounds
+                   if rnd.winning_team == team and not any(k.victim_team == team for k in rnd.kills))
+    return {"mvp": mvp, "aces": aces, "flawless": flawless}
+
+
+def tags(row: dict) -> list[str]:
+    """The labels for a match history row, best first."""
+    out = []
+    if row.get("mvp") == 2:
+        out.append("MVP")
+    elif row.get("mvp") == 1:
+        out.append("Team MVP")
+    if row.get("aces"):
+        out.append("Ace" if row["aces"] == 1 else f"{row['aces']} aces")
+    won = [int(x) for x, (_, w) in (row.get("clutch") or {}).items() if w and str(x).isdigit() and int(x) >= 2]
+    if won:
+        out.append(f"1v{max(won)} clutch")
+    if row.get("flawless"):
+        out.append("Flawless" if row["flawless"] == 1 else f"{row['flawless']} flawless")
+    return out
 
 
 SLOTS = ("grenade", "ability1", "ability2", "ultimate")

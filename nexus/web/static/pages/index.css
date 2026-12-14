@@ -115,3 +115,6 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
   line-height:1.35;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .12s}
 .pfb-tip span{display:block;color:var(--muted);margin-top:3px}.pfb-tip .pfb-weak{color:var(--warn,#e0a030)}
 .pfb:hover .pfb-tip,.pfb:focus .pfb-tip{opacity:1}
+.pf-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.pf-tag{font-size:10.5px;font-weight:700;line-height:1;padding:3px 6px;border-radius:99px;background:var(--panel3);border:1px solid var(--line2);color:var(--text)}
+.pf-tag.mvp{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
