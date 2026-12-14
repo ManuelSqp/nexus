@@ -16,7 +16,12 @@ def test_engine_per_report(app, monkeypatch):
         return real(cfg, req, log)
     monkeypatch.setattr(pipeline, "run", run)
     page = c.get(f"/profiles/{pid}/coach/{MATCH_ID}").data.decode()
-    assert 'name="engine"' in page and "Complete (setting)" in page
+    assert 'name="engine"' in page and "(setting)" not in page           # two options, no duplicate
+    assert '<option value="rounds" selected>' in page                       # the setting is preselected
+    store.set("coach_engine", "findings")
+    quick = c.get(f"/profiles/{pid}/coach/{MATCH_ID}").data.decode()
+    assert '<option value="findings" selected>' in quick and '<option value="rounds">' in quick
+    store.set("coach_engine", "rounds")
     assert page.index("Complete: everything") < page.index("Quick: the main issues")   # Complete first
     r = c.post(f"/profiles/{pid}/coach/{MATCH_ID}",
                data={"mode": "player", "vod": "", "no_llm": "1", "no_minimap": "1", "engine": "findings"})
