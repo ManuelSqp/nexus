@@ -85,7 +85,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 .rp-feed{display:grid;gap:4px;max-height:420px;overflow:auto}.rp-ev{font-size:12.5px;gap:6px;opacity:.55}.rp-ev b{font-variant-numeric:tabular-nums;color:var(--muted);margin-right:2px}
 .rp-ev.past{opacity:1}.rp-ev.now{border-color:var(--accent);background:var(--accent-soft)}.rp-arrow{font-weight:700}.rp-spike{width:10px;height:10px;transform:rotate(45deg);display:inline-block;flex:none}
 .small{font-size:12px}
-.duels td,.duels th{padding:4px 8px}.issue{margin-bottom:10px}.review .headline{font-size:17px;font-weight:600;margin:4px 0 6px}.review h3{margin-top:16px}.plan{width:100%}.plan td,.plan th{padding:6px 8px;vertical-align:top}.issue .ev{color:var(--muted);font-size:13px}.err{color:var(--amber)}
+.duels td,.duels th{padding:4px 8px}.issue{margin-bottom:10px}.review .headline{font-size:17px;font-weight:600;margin:4px 0 6px}.review h3{margin-top:16px}.plan{width:100%}.plan td,.plan th{padding:6px 8px;vertical-align:top}.issue .ev{color:var(--muted);font-size:13px}.progress-box{border:1px solid var(--line, #2a2f3a);border-radius:10px;padding:8px 12px;margin:6px 0 12px}.progress-box ul{margin:4px 0 0;padding-left:18px}.err{color:var(--amber)}
 </style></head><body>
 {% set _sc = (meta.score or '').split('-') if '-' in (meta.score or '') else (meta.score or '').split('–') %}{% set _won = _sc|length == 2 and (_sc[0]|trim|int(0)) > (_sc[1]|trim|int(0)) %}
 <header><h1>{{ meta.map }} <b class="{{ 'w' if _won else 'l' }}">{{ meta.score }}</b></h1>
@@ -113,6 +113,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 <h2>{{ 'What cost rounds' if coaching and coaching.issues else 'What the data shows' }}</h2>
 {% if coaching and coaching.error %}<p class="err">The model failed on the findings: {{ coaching.error }}. The findings below are from the data alone.</p>{% endif %}
 {% if coaching and coaching.headline %}<p class="headline">{{ coaching.headline }}</p>{% endif %}
+{% if progress %}<div class="progress-box"><b>Since your last report</b> <span class="ev">({{ progress.map }})</span>
+<ul>{% for x in progress['items'] %}<li class="{{ x.trend }}">{{ x.label }}: {{ x.before }} → {{ x.now }} per 24 rounds
+<span class="chip {{ 'g' if x.trend == 'better' else ('a' if x.trend == 'same' else 'r') }}">{{ x.trend }}</span></li>{% endfor %}</ul></div>{% endif %}
 {% for i in (coaching.issues if coaching else []) %}<div class="issue" id="issue-{{ loop.index }}"><b>{{ i.title }}</b>
 <span class="chip {{ 'g' if i.confidence == 'solid' else 'a' }}">{{ i.confidence }}</span>
 {% for n in i.rounds %}<a class="rref" href="#r{{ n }}" onclick="openRound({{ n }});return false">R{{ n }}</a>{% endfor %}
@@ -479,6 +482,7 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
         rounds=[_defaults(r) for r in report["rounds"]], review=report.get("match_review") or {},
         team_review=report.get("team_review"),
         findings=report.get("findings") or [], coaching=report.get("coaching"), utility=report.get("utility"),
+        progress=report.get("progress"),
         fmap={f["id"]: f for f in report.get("findings") or []},
         fround=_by_round(report.get("findings") or []),
         power_html=power_html(power_chart(report.get("power"))),

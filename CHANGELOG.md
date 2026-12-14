@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **"Since your last report"**: each report remembers what it put first (the kinds of mistakes its issues rest on) and the next report counts them again: "Died untraded: 6.0 → 2.5 per 24 rounds, better". Starts with the next two coached matches.
+
 - **Weapon stats** on *Stats & maps*: for each weapon you bought, the rounds you had it, how often your team won them, your kills per round and your headshot share. Older games get them on the next update.
 
 - **Lobby rank on your match history**: each game shows the average rank of everyone in it, so a rough game in a strong lobby is easy to tell apart.

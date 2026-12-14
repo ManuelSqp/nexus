@@ -26,6 +26,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .. import atomic
 from .core import ISOLATION_UNITS, TRADE_WINDOW_MS, UNITS_PER_METER
 from ..timeline import TRound, Timeline
 
@@ -257,9 +258,10 @@ def _read(path: Path) -> list[dict]:
         return []
 
 
-def with_history(path: Path, match_id: str, map_name: str, found: list[dict]) -> list[dict]:
+def with_history(path: Path, match_id: str, map_name: str, found: list[dict], rounds: int | None = None) -> list[dict]:
     """Marks each finding that also happened (same kind, same place) in earlier matches on this map: "also in 3 of
-    your last 8 matches on Ascent" (numbers.similar), then remembers this match's findings (this match again: replaced).
+    your last 8 matches on Ascent" (numbers.similar), then remembers this match's findings (this match again: replaced):
+    their keys, and how many of each kind in how many rounds (for progress()).
     path: the player's findings_history.json."""
     hist = [h for h in _read(path) if h.get("match_id") != match_id]
     same_map = [h for h in hist if h.get("map") == map_name][-10:]
@@ -272,16 +274,77 @@ def with_history(path: Path, match_id: str, map_name: str, found: list[dict]) ->
             f["text"] = f.get("text", "") + note
             if "line" in f:
                 f["line"] = f["line"] + note
+    counts: dict[str, int] = {}
+    for f in found:
+        counts[f["kind"]] = counts.get(f["kind"], 0) + 1
     hist.append({"match_id": match_id, "map": map_name, "at": int(time.time()),
-                 "keys": sorted({_key(f) for f in found})})
+                 "keys": sorted({_key(f) for f in found}), "counts": counts, "rounds": rounds})
+    _write(path, hist)
+    return found
+
+
+def _write(path: Path, hist: list[dict]) -> None:
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        tmp = Path(path).with_suffix(".tmp")
-        tmp.write_text(json.dumps(hist[-HISTORY_MAX:]))
-        tmp.replace(path)
+        atomic.write_json(path, hist[-HISTORY_MAX:])
     except OSError:
         pass
-    return found
+
+
+# ---------------------------------------------------------------------------- did last report's issues get better?
+PER = 24                            # counts per 24 rounds, so a 13-3 and a 13-11 compare
+FOCUS_MAX = 3
+
+
+def focus_kinds(found: list[dict], coaching: dict | None) -> list[str]:
+    """The kinds this report puts first: those its issues cite, else the most frequent kinds in lost rounds."""
+    kind_of = {f["id"]: f["kind"] for f in found}
+    out: list[str] = []
+    for i in (coaching or {}).get("issues") or []:
+        for fid in i.get("findings") or []:
+            k = kind_of.get(fid)
+            if k and k not in out:
+                out.append(k)
+    if not out:
+        n: dict[str, int] = {}
+        for f in found:
+            if f.get("lost"):
+                n[f["kind"]] = n.get(f["kind"], 0) + 1
+        out = sorted(n, key=lambda k: -n[k])
+    return out[:FOCUS_MAX]
+
+
+def remember_focus(path: Path, match_id: str, kinds: list[str]) -> None:
+    hist = _read(path)
+    for h in hist:
+        if h.get("match_id") == match_id:
+            h["focus"] = kinds
+    _write(path, hist)
+
+
+def _rate(h: dict, kind: str) -> float | None:
+    if not h.get("rounds"):
+        return None
+    return round((h.get("counts") or {}).get(kind, 0) * PER / h["rounds"], 1)
+
+
+def progress(path: Path, match_id: str) -> dict | None:
+    """The focus of the newest earlier report, measured again in this match: {"since": match id, "at", "items":
+    [{kind, label, before, now, trend}]} with before/now per 24 rounds; None without an earlier report to compare."""
+    hist = _read(path)
+    now = next((h for h in hist if h.get("match_id") == match_id), None)
+    prev = next((h for h in reversed(hist) if h.get("match_id") != match_id and h.get("focus") and h.get("rounds")
+                 and (now is None or h.get("at", 0) <= now.get("at", 0))), None)
+    if now is None or prev is None or not now.get("rounds"):
+        return None
+    items = []
+    for k in prev["focus"]:
+        b, n = _rate(prev, k), _rate(now, k)
+        if b is None or n is None:
+            continue
+        trend = "same" if abs(n - b) < 1 else ("better" if n < b else "worse")
+        items.append({"kind": k, "label": KINDS.get(k, k), "before": b, "now": n, "trend": trend})
+    return {"since": prev["match_id"], "map": prev.get("map", ""), "at": prev.get("at"), "items": items} if items else None
 
 
 # ---------------------------------------------------------------------------- 5.43: the habits behind the findings

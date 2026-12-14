@@ -206,6 +206,7 @@ class CoachReport:
     team_review: dict | None = None   # whole-team review (coach/teamreview.py)
     findings: list | None = None      # 5.11: what code found cost rounds (analysis/findings.py), F1, F2, …
     coaching: dict | None = None      # 5.11: "Findings first": the model's issues, each checked against the findings
+    progress: dict | None = None      # the last report's issues measured again in this match (findings.progress)
     utility: dict | None = None       # 5.44: every ability use of our team per round (replay file; utility_table)
     power: dict | None = None         # the power graph per round (stats/power.py, filled by pipeline.py)
     skills: dict | None = None        # skills graded against your rank's lobbies (stats/skills.py, pipeline.py)
@@ -266,7 +267,8 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
     found = findings_of(an, mode, playbook_rules(playbook_path, team_playbook_path))
     if notes_dir is not None:                      # 5.32: the same thing in earlier matches on this map
         from ..analysis import findings as fnd
-        found = fnd.with_history(Path(notes_dir) / "findings_history.json", m.match_id, m.map_name, found)
+        found = fnd.with_history(Path(notes_dir) / "findings_history.json", m.match_id, m.map_name, found,
+                                 rounds=len(m.rounds))
     me = m.players[an.focus_puuid]
     score = f"{m.team_rounds_won.get(an.team, 0)}-{m.team_rounds_won.get(m.other_team(an.team), 0)}"
     team_label = f"team {an.team} on {m.map_name}"
@@ -396,6 +398,12 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
                                    an.vod_others.get(r.index)),
         })
 
+    prog = None
+    if notes_dir is not None:                      # what this report puts first, and how the last report's focus went
+        from ..analysis import findings as fnd
+        hist_path = Path(notes_dir) / "findings_history.json"
+        fnd.remember_focus(hist_path, m.match_id, fnd.focus_kinds(found, coaching))
+        prog = fnd.progress(hist_path, m.match_id)
     meta = {
         "match_id": m.match_id, "map": m.map_name, "queue": m.queue, "started_at": m.started_at,
         "player": me.riot_id, "agent": me.agent, "team": an.team,
@@ -417,6 +425,7 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         sync=asdict(sync) if sync is not None else None,
         findings=found,
         coaching=coaching,
+        progress=prog,
         utility=utility_table(an),
     )
 
