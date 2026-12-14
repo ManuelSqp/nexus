@@ -119,9 +119,11 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 {% for i in (coaching.issues if coaching else []) %}<div class="issue" id="issue-{{ loop.index }}"><b>{{ i.title }}</b>
 <span class="chip {{ 'g' if i.confidence == 'solid' else 'a' }}">{{ i.confidence }}</span>
 {% for n in i.rounds %}<a class="rref" href="#r{{ n }}" onclick="openRound({{ n }});return false">R{{ n }}</a>{% endfor %}
+{% set w = namespace(t=none) %}{% for fid in i.findings %}{% if w.t is none and fid in fmap and fmap[fid].vod is defined and fmap[fid].vod is not none %}{% set w.t = fmap[fid].vod %}{% endif %}{% endfor %}
+{% if vod and w.t is not none %}<button class="jump" onclick="seek({{ w.t - 5 }})" title="5 seconds before the first moment it rests on">▶ Watch</button>{% endif %}
 <div>{{ i.what_happened }}</div>{% if i.do_instead %}<div>→ {{ i.do_instead }}</div>{% endif %}
 {% if i.practice %}<div class="ev">Practise: {{ i.practice }}</div>{% endif %}
-<details class="ev"><summary>The data behind it ({{ i.findings|length }})</summary><ul>{% for fid in i.findings %}{% if fid in fmap %}<li>{{ fmap[fid].line }}</li>{% endif %}{% endfor %}</ul></details>
+<details class="ev"><summary>The data behind it ({{ i.findings|length }})</summary><ul>{% for fid in i.findings %}{% if fid in fmap %}<li>{% if vod and fmap[fid].vod is defined and fmap[fid].vod is not none %}<button class="jump" onclick="seek({{ fmap[fid].vod - 5 }})">▶</button> {% endif %}{{ fmap[fid].line }}</li>{% endif %}{% endfor %}</ul></details>
 </div>{% endfor %}
 {% if coaching and coaching.dropped %}<p class="ev">{{ coaching.dropped|length }} claim{{ '' if coaching.dropped|length == 1 else 's' }} dropped: no finding behind {{ 'it' if coaching.dropped|length == 1 else 'them' }}.</p>{% endif %}
 {% if findings and not (coaching and coaching.issues) %}<ul>{% for f in findings[:12] %}<li><a class="rref" href="#r{{ f.round }}" onclick="openRound({{ f.round }});return false">R{{ f.round }}</a> {{ f.line.split(': ', 1)[1] if ': ' in f.line else f.line }}</li>{% endfor %}</ul>

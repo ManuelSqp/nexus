@@ -259,11 +259,23 @@ def test_engine_and_report(tmp_path, match, map_info, focus, sync):
     assert "style example note" in sys_prompt
     assert any("my own note" in c[1] for c in llm.calls)
     assert rep.rounds[0]["vod"]["start"] == pytest.approx(synth.TRUE_OFFSET_S, abs=0.3)
+    # every finding knows where it is in the recording: its round's start plus its time in the round
+    assert rep.findings and all(f["vod"] == pytest.approx(rep.rounds[f["round"] - 1]["vod"]["start"] + f["t"], abs=0.05)
+                                for f in rep.findings)
     jp = tmp_path / "r.json"
     rep.save(jp)
     out = render_report(json.loads(jp.read_text()), tmp_path / "r.html", None)
     html = out.read_text()
     assert 'id="r8"' in html and "Match review" in html
+    d = json.loads(jp.read_text())
+    d["coaching"] = {"headline": "h", "issues": [{"title": "Trades", "findings": [rep.findings[0]["id"]], "rounds": [1],
+                     "what_happened": "x", "do_instead": "", "practice": "", "confidence": "early sign"}],
+                     "dropped": [], "kept": 1}
+    with_vod = render_report(d, tmp_path / "v.html", None, vod_url="game.mp4").read_text()
+    import re
+    at = re.search(r'onclick="seek\(([0-9.]+)\)"[^>]*>▶ Watch</button>', with_vod)
+    assert at and float(at.group(1)) == pytest.approx(rep.findings[0]["vod"] - 5, abs=0.01)
+    assert "▶ Watch" not in render_report(d, tmp_path / "n.html", None).read_text()     # no recording: no button
 
 
 def test_team_playbook_in_the_prompt(tmp_path, match, map_info, focus):
