@@ -185,6 +185,13 @@ def match_tags(match: Match, puuid: str, team: str) -> dict:
     return {"mvp": mvp, "aces": aces, "flawless": flawless}
 
 
+def lobby_rank(row: dict) -> str:
+    """The average rank of everyone in the match (both teams' averages, rounded to a rank), or ""."""
+    from .rank import tier_name
+    ts = [t for t in (row.get("own_tier"), row.get("opp_tier")) if t]
+    return tier_name(round(sum(ts) / len(ts))) if ts else ""
+
+
 def tags(row: dict) -> list[str]:
     """The labels for a match history row, best first."""
     out = []

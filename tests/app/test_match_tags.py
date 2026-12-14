@@ -40,3 +40,23 @@ def test_home_shows_the_tags(app, synthetic):
     page = c.get("/").data.decode()
     assert '<span class="pf-tag mvp">MVP</span>' in page and '<span class="pf-tag">Ace</span>' in page
     assert '<span class="pf-tag">1v2 clutch</span>' in page and "flawless" not in page
+
+
+def test_lobby_rank():
+    from nexus.stats.rank import tier_name, tier_id
+    g2, p1 = tier_id("Gold 2"), tier_id("Platinum 1")
+    assert games.lobby_rank({}) == "" and games.lobby_rank({"own_tier": None, "opp_tier": None}) == ""
+    assert games.lobby_rank({"own_tier": g2, "opp_tier": None}) == "Gold 2"
+    assert games.lobby_rank({"own_tier": g2, "opp_tier": p1}) == tier_name(round((g2 + p1) / 2))
+
+
+def test_home_shows_the_lobby_rank(app, synthetic):
+    from nexus.stats.rank import tier_id
+    c = setup_admin(app)
+    pid = add_profile(c)
+    m = load_match_from_file(synthetic["match"])
+    full = games.row_from_match(m, m.find_player("adv1ce", "LFT").puuid, None)
+    full.update(own_tier=tier_id("Gold 2"), opp_tier=tier_id("Gold 2"))
+    app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "2026-12-10T18:00:00+00:00",
+                                                      "puuid": "", "games": {full["match_id"]: full}})
+    assert "Lobby</span> Gold 2" in c.get("/").data.decode()
