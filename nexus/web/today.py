@@ -10,6 +10,45 @@ from ..stats import aimweek as aw
 from .aim import _read
 
 
+PRACTICE_DAYS = 10                     # a report's practice plan shows on Today for this long
+
+
+def _age_days(created: str) -> float:
+    from datetime import datetime, timezone
+    try:
+        t = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+    except ValueError:
+        return 0.0
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - t).total_seconds() / 86400
+
+
+def practice_plan(store, sr, pid: int) -> dict | None:
+    """The practice lines of the newest coached report (its issues' "Practise:"), with what's ticked off:
+    {"job", "map", "items": [{"i", "title", "practice", "done"}]}; None without a recent report that has them."""
+    import json
+    from .. import docstore
+    for j in store.jobs(pid, limit=10):
+        if j.status != "done" or not j.json_path:
+            continue
+        try:
+            rep = json.loads(open(j.json_path, encoding="utf-8").read())
+        except (OSError, ValueError):
+            continue
+        issues = [i for i in ((rep.get("coaching") or {}).get("issues") or []) if (i.get("practice") or "").strip()]
+        if not issues:
+            continue
+        started = (rep.get("meta") or {}).get("started_at") or ""
+        if _age_days(j.created_at) > PRACTICE_DAYS:
+            return None
+        done = set((docstore.read(sr.games(pid).path.parent / "practice_done.json", {}) or {}).get(j.id) or [])
+        return {"job": j.id, "map": (rep.get("meta") or {}).get("map", ""), "started": started[:10],
+                "items": [{"i": n, "title": i.get("title", ""), "practice": i["practice"], "done": n in done}
+                          for n, i in enumerate(issues)]}
+    return None
+
+
 def register(app, store, sr, view_profile) -> None:
     @app.get("/profiles/<int:pid>/today")
     def today(pid: int):
@@ -54,9 +93,28 @@ def register(app, store, sr, view_profile) -> None:
                                         {k: v["name"] for k, v in _tr.SCENARIOS.items()})          # 5.75
         wl = docstore.read(sr.games(pid).path.parent / "wellness.json", {}) or {}         # 5.71: the opt-in sleep log
         sleep = {"on": bool(wl.get("on")), "today": (wl.get("sleep") or {}).get(dt_date.today().isoformat())}
+        plan = practice_plan(store, sr, pid)
         return render_template("today.html", p=p, active_pid=pid, week=week, warm=warm, prep=prep, quiz_n=quiz_n, own=own,
+                               plan=plan,
                                tools=tools, can_edit=can_edit, streak=st, playlists=lists, sleep=sleep, aim_targets=aim_targets,
                                kudos=ext["kudos_for"](pid) if "kudos_for" in ext else [])                # 5.82
+
+    @app.post("/profiles/<int:pid>/today/practice/<job_id>/<int:i>")
+    def today_practice(pid: int, job_id: str, i: int):
+        """Tick off (or untick) one line of the report's practice plan."""
+        from .. import docstore
+        _p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        plan = practice_plan(store, sr, pid)
+        if not plan or plan["job"] != job_id or not 0 <= i < len(plan["items"]):
+            abort(404)
+        path = sr.games(pid).path.parent / "practice_done.json"
+        d = docstore.read(path, {}) or {}
+        done = set(d.get(job_id) or [])
+        done ^= {i}
+        docstore.write(path, {job_id: sorted(done)})          # only the current report's ticks are kept
+        return redirect(url_for("today", pid=pid) + "#practice")
 
     @app.post("/profiles/<int:pid>/today/sleep")
     def today_sleep(pid: int):

@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Today: practise from your last report**: the "Practise:" lines of your newest coached report (up to 10 days old) show on *Training › Today*, each with a Done button to tick it off.
+
 - **"Watch" on every issue**: in a report with a synced recording, each issue under "What cost rounds" jumps to 5 seconds before the first moment it rests on, and each line under "The data behind it" has its own ▶.
 
 - **"What went well" in every report**: trades made, opening kills, clutches won, post-plants and retakes won, and rounds won on a cheap buy, each with its rounds. Found by code in the match data like the findings, so nothing in it is made up; the coaching that ranks what cost rounds doesn't see them.

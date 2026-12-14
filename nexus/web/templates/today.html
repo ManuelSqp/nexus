@@ -34,6 +34,12 @@
     <span class="muted">Do you play better after a good night? Log how long you slept (only you see it).</span><button class="btn sm ghost">Log my sleep</button></form>{% endif %}
 </section>
 {% endif %}
+{% if plan %}<section class="card mt3" id="practice"><h3 class="m-b2 fs15">Practise from your last report</h3>
+  <p class="small muted m0">{{ plan.map }}{% if plan.started %} · {{ plan.started }}{% endif %} · <a href="{{ url_for('job_report', jid=plan.job) }}" target="_blank">the report</a></p>
+  {% for x in plan['items'] %}<form method="post" action="{{ url_for('today_practice', pid=p.id, job_id=plan.job, i=x.i) }}" class="row between py1 gap3">
+    <span{% if x.done %} class="muted"{% endif %}>{% if x.done %}<s>{% endif %}<b>{{ x.title }}</b>: {{ x.practice }}{% if x.done %}</s>{% endif %}</span>
+    {% if can_edit %}<button class="btn sm {{ 'ghost' if x.done }}">{{ 'Undo' if x.done else 'Done' }}</button>{% endif %}</form>{% endfor %}
+</section>{% endif %}
 {% if playlists %}{# 5.67: playlists from the coach #}
 <section class="card mt3" id="playlists"><h3 class="m-b2 fs15">From your coach</h3>
   {% for pl in playlists %}<div class="row between py1"><span><b>{{ pl.name }}</b> <span class="muted small">{{ pl.team }}{% if pl.by %} · {{ pl.by }}{% endif %} · {{ pl.n }} {{ 'drill' if pl.n == 1 else 'drills' }}</span></span>
