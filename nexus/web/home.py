@@ -138,7 +138,7 @@ def profile(store, sr, p, history: int = 20) -> dict:
     day, each with its coaching job (report ready, running, or none yet)."""
     from ..stats import rank as rk
     from ..report import skills_html
-    from ..stats import power, replayskills, skills
+    from ..stats import playbadges, power, replayskills, skills
     from ..stats.aggregate import RANKED, by_agent, by_map, filter_rows
     gs = sr.games(p.id)
     rows = gs.rows()                                       # newest first
@@ -163,7 +163,7 @@ def profile(store, sr, p, history: int = 20) -> dict:
         a["best"] = max(maps, key=lambda m: m["wr_s"]) if maps else None
     return {"p": p, "rank": rk.summary(pts), "chart": rk.chart(pts, width=330, height=140, last=40),
             "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
-            "updated": gs.load().get("updated", ""), "account": card_of(rows, gs.load().get("account") or {}),
+            "updated": gs.load().get("updated", ""), "account": card_of(rows, gs.load().get("account") or {}), "badges": playbadges.badges(rows),
             "score": power.summary(filter_rows(rows)), "agents": agents,
             "overview": overview([r for r in rows if r.get("queue") in RANKED]),
             "skills_html": skills_html(skills.profile(rows, replays=replay_numbers(store, gs.load().get("puuid") or ""),
