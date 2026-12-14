@@ -207,6 +207,7 @@ class CoachReport:
     findings: list | None = None      # 5.11: what code found cost rounds (analysis/findings.py), F1, F2, …
     coaching: dict | None = None      # 5.11: "Findings first": the model's issues, each checked against the findings
     progress: dict | None = None      # the last report's issues measured again in this match (findings.progress)
+    strengths: list | None = None     # what went well, found by code (analysis/strengths.py)
     utility: dict | None = None       # 5.44: every ability use of our team per round (replay file; utility_table)
     power: dict | None = None         # the power graph per round (stats/power.py, filled by pipeline.py)
     skills: dict | None = None        # skills graded against your rank's lobbies (stats/skills.py, pipeline.py)
@@ -245,6 +246,14 @@ def findings_of(an: Analysis, mode: str, rules: dict | None = None) -> list[dict
     tl = timeline.from_analysis(an)
     return fnd.as_dicts(fnd.find(tl, an.team, an.map_info, focus=an.focus_puuid if mode == "player" else None,
                                  rules=rules))
+
+
+def strengths_of(an: Analysis, mode: str) -> list[dict]:
+    """What went well, by kind (analysis/strengths.py): the team's, or for "player" the player's own and the team's."""
+    from .. import timeline
+    from ..analysis import strengths as st
+    tl = timeline.from_analysis(an)
+    return st.summary(st.find(tl, an.team, focus=an.focus_puuid if mode == "player" else None))
 
 
 def playbook_rules(own: Path | None, team: Path | None) -> dict:
@@ -426,6 +435,7 @@ def run_coach(an: Analysis, llm: Ollama | None, mode: str = "both", language: st
         findings=found,
         coaching=coaching,
         progress=prog,
+        strengths=strengths_of(an, mode),
         utility=utility_table(an),
     )
 

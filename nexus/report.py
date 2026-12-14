@@ -129,6 +129,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 <p class="ev">Findings are checked by code against the match data{% if meta.positions %} and the {{ 'replay file' if meta.positions == 'replay' else 'recording' }}{% endif %}.</p>
 </section>{% endif %}
 
+{% if strengths %}<section class="card review" id="strengths"><h2>What went well</h2>
+<ul class="good">{% for s in strengths %}<li><b>{{ s.label }}</b>: {{ s.n }} {% for n in s.rounds[:8] %}<a class="rref" href="#r{{ n }}" onclick="openRound({{ n }});return false">R{{ n }}</a>{% endfor %}{% if s.rounds|length > 8 %} <span class="ev">+{{ s.rounds|length - 8 }}</span>{% endif %}</li>{% endfor %}</ul>
+<p class="ev">Found by code in the match data, like the findings: keep doing these.</p></section>{% endif %}
+
 {% if utility and utility.players %}<section class="card" id="utility">{# 5.44: our abilities per round (replay file) #}
 <h2>Utility</h2>
 <p class="ev" style="margin-top:0">From the replay file: how many abilities each of you used per round, the rounds with none, how much of it came before the round's first fight, and the deaths with nothing used.</p>
@@ -482,7 +486,7 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
         rounds=[_defaults(r) for r in report["rounds"]], review=report.get("match_review") or {},
         team_review=report.get("team_review"),
         findings=report.get("findings") or [], coaching=report.get("coaching"), utility=report.get("utility"),
-        progress=report.get("progress"),
+        progress=report.get("progress"), strengths=report.get("strengths") or [],
         fmap={f["id"]: f for f in report.get("findings") or []},
         fround=_by_round(report.get("findings") or []),
         power_html=power_html(power_chart(report.get("power"))),
