@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Lobby rank on your match history**: each game shows the average rank of everyone in it, so a rough game in a strong lobby is easy to tell apart.
+
 - **Tags on your match history**, like tracker.gg and OP.GG: MVP (best combat score of the match) or Team MVP, Ace, a won 1vX clutch (1v2 and up) and flawless rounds (won without anyone on your team dying). Older games get them on the next update.
 
 ## 5.98.0
