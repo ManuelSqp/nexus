@@ -992,3 +992,42 @@ def test_web_pages_are_read_from_the_checked_address(monkeypatch):
     read = []
     src, _ = ws.research(lambda q, n: hits[q], ["a", "b"], read=2, reader=lambda u, n: read.append(u) or "")
     assert read == ["https://a.org/0", "https://b.org/0"] and [s["title"] for s in src[:3]] == ["a0", "b0", "a1"]
+
+
+def test_import_keeps_everything_when_henrikdev_is_down(tmp_path, cache, history):
+    """5.106: HenrikDev down: rows rebuilt from the cache and pages loaded before are kept, no error."""
+    import copy
+
+    from nexus.henrik import OFFLINE, HenrikError
+    from nexus.stats.games import ROW_VERSION, henrik_down
+    gs = GameStore(tmp_path / "games.json")
+    import_games(sh.FakeHenrik(history, full_depth=4), "eu", "pc", "adv1ce", "LFT", gs, cache)
+    data = gs.load()
+    (cache / "matches").mkdir(exist_ok=True)
+    for mid, r in data["games"].items():                    # old rows whose matches are cached
+        if r["source"] == "full":
+            r["v"] = 1
+            raw = next(d for d in history if d["metadata"]["match_id"] == mid)
+            (cache / "matches" / f"{mid}.json").write_text(json.dumps({"status": 200, "data": copy.deepcopy(raw)}))
+    updated = data["updated"]
+    gs.save(data)
+
+    class Down(sh.FakeHenrik):
+        def match_history(self, *a, **k):
+            raise HenrikError(OFFLINE)
+
+        def stored_matches(self, *a, **k):
+            raise AssertionError("not asked again once HenrikDev is down")
+    res = import_games(Down(history, full_depth=4), "eu", "pc", "adv1ce", "LFT", gs, cache)
+    assert res["offline"] == OFFLINE and res["total"] == len(data["games"])
+    after = gs.load()
+    assert all(r["v"] == ROW_VERSION for r in after["games"].values() if r["source"] == "full")   # rebuilt anyway
+    assert after["updated"] == updated                                # "last updated" stays honest
+
+    class Gone(sh.FakeHenrik):
+        def match_history(self, *a, **k):
+            raise HenrikError("Riot doesn't know this Riot ID.", status=404, code=22)
+    with pytest.raises(HenrikError):
+        import_games(Gone(history), "eu", "pc", "adv1ce", "LFT", gs, cache)       # a real problem still fails
+    assert henrik_down(HenrikError("x", status=503)) and henrik_down(HenrikError("x", status=429))
+    assert henrik_down(ConnectionError()) and not henrik_down(ValueError()) and not henrik_down(HenrikError("x", status=404))

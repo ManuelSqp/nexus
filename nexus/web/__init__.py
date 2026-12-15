@@ -822,7 +822,11 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from .home import profile
         pick = next((p for p in profiles if str(p.id) == request.args.get("p")), td["me"]["p"] if td["me"] else None)
         pf = profile(store, app.extensions["nexus"]["stats"], pick) if pick else None
-        return render_template("index.html", profiles=profiles, pf=pf, counts=counts, teams=teams, td=td, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        if pf:
+            pf["own"] = pick.owner_id == g.user.id       # 5.106: else the team player you play as (no Coach it)
+        down = store.get("henrik_down")
+        return render_template("index.html", profiles=profiles, pf=pf, counts=counts, teams=teams, td=td,
+                               henrik_down=int(down) if down.isdigit() else 0, weekday=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
                                onboard=app.extensions["nexus"]["onboarding"](g.user) if "onboarding" in app.extensions["nexus"] else None)
 
     # --------------------------------------------------------------- profiles

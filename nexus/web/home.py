@@ -96,6 +96,9 @@ def today(app, store, sr, user, since: float) -> dict:
     out["new"] = out["new"][:12]
     # ---- me: your own player (the one named like your in-game name, else the first)
     me = next((p for p in my_profiles if user.display_name and p.riot_id.lower() == user.display_name.lower()), my_profiles[0] if my_profiles else None)
+    if me is None:                                   # 5.106: no player of your own: the one you play as in a team
+        linked = next((x["mine"] for x in out["teams"] if x["mine"] and x["mine"].get("user_id") == user.id), None)
+        me = store.profile(linked["pid"]) if linked else None
     if me is not None:
         done, streak = _done_today(store, me.id)
         if "practice_streak" in ext:                 # 4.95: every day you practised, not only the ticked ones

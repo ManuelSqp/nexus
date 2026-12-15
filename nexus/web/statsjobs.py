@@ -18,6 +18,7 @@ from ..stats.games import CARD_RE, GameStore, import_games
 from .store import Store
 from .. import atomic
 
+RETRY_DOWN_S = 30 * 60   # 5.106: HenrikDev down: the next try
 FULL_LIMIT = 60          # recent full matches per queue (10 per request)
 STORED_LIMIT = 300       # archive summaries per queue (20 per request)
 
@@ -34,6 +35,7 @@ class StatsRunner:
         self._lock = threading.Lock()
         self.last_tick = 0.0             # when the scheduler last looked at the clock (admin overview)
         self._accounts: dict[int, dict] = {}   # pid -> the account follow_rename just looked up (save_account)
+        self._retries: dict[int, threading.Timer] = {}   # 5.106: pid -> the import waiting for HenrikDev to be back
 
     # ---- paths ------------------------------------------------------------
     def games(self, pid: int) -> GameStore:
@@ -110,6 +112,15 @@ class StatsRunner:
                                cfg.path(cfg.paths.cache_dir), lambda m: self._log(key, m),
                                full_limit=FULL_LIMIT, stored_limit=STORED_LIMIT)
             self.save_account(pid, client)
+            if res.get("offline"):                     # 5.106: HenrikDev is down: keep everything, try again later
+                self.store.set("henrik_down", str(int(time.time())))
+                self._log(key, f"! HenrikDev isn't answering right now. Your {res['total']} games stay as they are "
+                               f"(older ones rebuilt from the cache: {res['full']} new); Nexus tries again by itself "
+                               f"in {RETRY_DOWN_S // 60} minutes.")
+                self.retry_later(pid)
+                self._set(key, status="done")
+                return
+            self.store.set("henrik_down", "")
             self._log(key, f"✓ {res['total']} games ({res['full']} new with round data, {res['stored']} new from the archive)")
             # rank + RR per game for Progress (optional). 4.16.4: the live history (last games, current) and the
             # stored one (longer, but only updated when HenrikDev looks the account up) are both merged.
@@ -131,6 +142,22 @@ class StatsRunner:
             self._log(key, "✗ " + str(e))
             self._log(key, traceback.format_exc(limit=3))
             self._set(key, status="error", error=str(e) or e.__class__.__name__)
+
+    def retry_later(self, pid: int) -> None:
+        """5.106: one more import of this player once RETRY_DOWN_S have passed (HenrikDev was down)."""
+        with self._lock:
+            if pid in self._retries:
+                return
+            t = threading.Timer(RETRY_DOWN_S, self._retry, args=(pid,))
+            t.daemon = True
+            self._retries[pid] = t
+        t.start()
+
+    def _retry(self, pid: int) -> None:
+        with self._lock:
+            self._retries.pop(pid, None)
+        if self.store.profile(pid) is not None:
+            self.submit_import(pid)
 
     def break_check(self, pid: int, now=None) -> list[int]:
         """5.57: after new games: when tonight's session ends on 2+ losses in a row, a push ("Take a break?") to the
