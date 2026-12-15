@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Replay files from the Nexus app go up sooner and don't get stuck**: the app notices a newly downloaded replay within 30 seconds instead of at its next sync (up to 5 minutes), sends replays before recordings (a recording can take long to cut and send), sends the newest replay first, and a replay that fails on the way (the server busy, a proxy timeout) no longer stops the others: it's tried again in 15 minutes. The server answers each upload right after reading it and loads the match details in the background. Needs the new app version (it updates itself) and this server version.
+
 - **Self-update every hour** instead of once a night: a new release is on the server within about an hour. The check is one quick `git fetch`; Nexus restarts only when there is a new version, and still waits while a coaching job runs. Takes effect once the new timer is installed: `sudo deploy/install-services.sh nexus-self-update && sudo systemctl restart nexus-self-update.timer`.
 
 - **`nexus self-update` by hand says when a restart is needed**: run on the command line it can't restart the server, so the web app kept running the old version. It now prints the restart command, and suggests `sudo systemctl start nexus-self-update`, which updates and restarts.

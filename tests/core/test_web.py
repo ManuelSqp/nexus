@@ -2979,7 +2979,16 @@ def test_replay_files_settings_upload_and_app(app, monkeypatch):
     up = anon.post("/api/companion/uploads", headers=H, json={"name": "aaaaaaaa-0000-0000-0000-000000000000.vrf",
                                                               "size": len(new)}).get_json()
     anon.put(f"/api/companion/uploads/{up['id']}?offset=0", headers=H, data=new)
+    import threading
+    import time as _time
+
+    from nexus.web import replays as wrp
+    release = threading.Event()
+    monkeypatch.setattr(wrp, "fetch_match", lambda *a, **k: release.wait(10))   # HenrikDev slow / rate-limited
+    t0 = _time.monotonic()
     r = anon.post("/api/companion/replays", headers=H, json={"upload_id": up["id"]})
+    assert _time.monotonic() - t0 < 5                       # the app gets its answer without waiting for it
+    release.set()
     assert r.status_code == 200 and r.get_json()["match_id"] == new.decode()
     # an unreadable replay is refused with a reason (the app then doesn't send it again)
     monkeypatch.setattr(replayfile, "ingest", lambda *a, **k: (_ for _ in ()).throw(replayfile.ReplayError("bad file")))

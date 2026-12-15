@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
-SETTLE_S = 60                     # a file changed in the last minute may still be downloading
+SETTLE_S = 30                     # a file changed in the last half minute may still be downloading
 MAX_BYTES = 512 * 1024 ** 2
 
 
@@ -49,3 +49,9 @@ def key(f: Path) -> str:
 def match_id(f: Path) -> str:
     m = UUID_RE.search(f.name)
     return m.group(0).lower() if m else ""
+
+
+def has_new(root: Path, known: dict, now: float | None = None) -> bool:
+    """A finished replay file the app hasn't handled yet (not in Settings.replays): time to sync now, not in
+    up to five minutes."""
+    return any(key(f) not in known for f in find(root, 0, now))

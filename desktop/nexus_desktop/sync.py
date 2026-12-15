@@ -130,6 +130,7 @@ def game_log(s: Settings, api: Api, log, base: Path | None = None) -> None:
 
 
 RETRY_S = 3 * 86400        # a file the server couldn't read is tried again after this (a server fix may help)
+RETRY_BUSY_S = 15 * 60     # one that failed on the way (the server busy or not reachable, a timeout) sooner
 
 
 def replays(s: Settings, api: Api, log, now: float | None = None) -> None:
@@ -142,8 +143,11 @@ def replays(s: Settings, api: Api, log, now: float | None = None) -> None:
 
     def due(f) -> bool:
         st = s.replays.get(demos.key(f))
-        return st is None or (st.get("state") == "skipped" and now - st.get("at", 0) > RETRY_S)
-    todo = [f for f in demos.find(Path(s.demos_dir), 0, now) if due(f)]
+        wait = RETRY_BUSY_S if (st or {}).get("busy") else RETRY_S
+        return st is None or (st.get("state") == "skipped" and now - st.get("at", 0) > wait)
+    # newest first: the replay you just downloaded is the one you want to look at, and an old one that keeps
+    # failing never holds up the others
+    todo = [f for f in reversed(demos.find(Path(s.demos_dir), 0, now)) if due(f)]
     if not todo:
         return
     have = api.replays_have(sorted({demos.match_id(f) for f in todo} - {""}))
@@ -161,7 +165,16 @@ def replays(s: Settings, api: Api, log, now: float | None = None) -> None:
                 s.replays[k] = {"state": "skipped", "match_id": mid, "why": str(e), "at": now}
                 log(f"Replay: {f.name} skipped: {e}")
                 continue
-            raise
+            if e.status == 401:
+                raise
+            # the server busy or not reachable, a proxy timeout (502/504): this file again in 15 minutes, and on
+            # with the next one instead of stopping all replays here
+            s.replays[k] = {"state": "skipped", "match_id": mid, "why": str(e), "at": now, "busy": True}
+            log(f"Replay: {f.name} not sent this time ({e}), again in {RETRY_BUSY_S // 60} minutes")
+            continue
+        except OSError as e:                               # the file went away or is locked by the game
+            log(f"Replay: {f.name} not readable right now ({e})")
+            continue
         if info.get("pending"):                            # kept on the server until vrfkit reads its patch
             s.replays[k] = {"state": "done", "match_id": mid, "why": f"waiting for vrfkit (patch {info.get('patch', '?')})"}
             log(f"Replay: {f.name} is on Nexus, read once vrfkit supports patch {info.get('patch', '?')}")
@@ -246,8 +259,9 @@ def send_status(s: Settings, api: Api, ffmpeg: str, version: str) -> None:
 
 def run_once(s: Settings, api: Api, ffmpeg: str, log, workdir: Path | None = None) -> bool:
     """Everything once. -> False when the server says the device isn't logged in anymore."""
-    for step in (lambda: playlists(s, api, log), lambda: scores(s, api, log),
-                 lambda: recordings(s, api, ffmpeg, log, workdir=workdir), lambda: replays(s, api, log),
+    # replay files before the recordings: they're small and quick, a recording can take long to cut and send
+    for step in (lambda: playlists(s, api, log), lambda: scores(s, api, log), lambda: replays(s, api, log),
+                 lambda: recordings(s, api, ffmpeg, log, workdir=workdir),
                  lambda: game_settings(s, api, log), lambda: game_log(s, api, log),
                  lambda: cleanup_recordings(s, log), lambda: send_status(s, api, ffmpeg, __version__)):
         try:

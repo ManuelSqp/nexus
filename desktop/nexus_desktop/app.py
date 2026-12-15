@@ -532,6 +532,13 @@ class App:
                 except Exception:
                     pass
             was = st["running"]
+            if self.s.send_replays and self.s.demos_dir and not self.busy.locked():
+                from . import demos
+                try:                                          # a replay just downloaded: send it now
+                    if demos.has_new(Path(self.s.demos_dir), self.s.replays):
+                        self.wake.set()
+                except OSError:
+                    pass
             time.sleep(GAME_WATCH_S)
 
     def on_game_start(self) -> None:
