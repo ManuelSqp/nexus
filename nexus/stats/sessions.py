@@ -167,6 +167,70 @@ def break_nudge(rows: list[dict], now: datetime | None = None) -> dict | None:
     return out
 
 
+# ---------------------------------------------------------------- 5.111: your last session in one card (Home)
+AFTER_LOSS_GAP = 60      # score points lower after a loss than after a win: worth saying
+
+
+def last_session(rows: list[dict], rank_pts: list[dict] | None = None, now: datetime | None = None) -> dict | None:
+    """Your newest session (games less than SESSION_GAP_MIN apart): games, wins, RR change (from the rank history:
+    the RR changes of its games, or the points before and after), your average match score (0-1000), the best and
+    the worst game, how you played after a loss there, and whether it ended on a losing run. -> dict or None."""
+    from . import power
+    ss = sessions(rows)
+    if not ss:
+        return None
+    cur = ss[-1]
+    now = now or datetime.now().astimezone()
+    start, end = _local(cur[0]), _local(cur[-1])
+    ids = {r.get("match_id") for r in cur}
+    rr = None
+    if rank_pts:
+        ch = [p["change"] for p in rank_pts if p.get("match_id") in ids and p.get("change") is not None]
+        if ch:
+            rr = sum(ch)
+        else:
+            before = [p for p in rank_pts if str(p.get("date", "")) < str(cur[0].get("started_at", ""))]
+            inside = [p for p in rank_pts if p.get("match_id") in ids]
+            if before and inside:
+                rr = round(inside[-1]["pts"] - before[-1]["pts"])
+    games = []
+    for r in cur:
+        x = power.row_rating(r)
+        games.append({"match_id": r.get("match_id"), "map": r.get("map", ""), "agent": r.get("agent", ""),
+                      "won": r.get("won"), "score": r.get("score", ""), "kda": f"{r.get('kills', 0)}/{r.get('deaths', 0)}/{r.get('assists', 0)}",
+                      "rating": x["rating"] if x else None, "place": power.place_text(x)})
+    rated = [g for g in games if g["rating"] is not None]
+    wins = sum(1 for g in games if g["won"] == 1.0)
+    out = {"date": start.strftime("%d.%m.%Y") if start else "", "start": start.strftime("%H:%M") if start else "",
+           "end": end.strftime("%H:%M") if end else "", "games": len(games), "wins": wins, "losses": len(games) - wins,
+           "rr": rr, "avg": round(sum(g["rating"] for g in rated) / len(rated)) if rated else None,
+           "best": max(rated, key=lambda g: g["rating"]) if len(rated) >= 2 else None,
+           "worst": min(rated, key=lambda g: g["rating"]) if len(rated) >= 2 else None,
+           "ago_h": round((now - end).total_seconds() / 3600, 1) if end else None, "lines": []}
+    after_l = [b["rating"] for a, b in zip(games, games[1:]) if a["won"] == 0.0 and b["rating"] is not None]
+    after_w = [b["rating"] for a, b in zip(games, games[1:]) if a["won"] == 1.0 and b["rating"] is not None]
+    if len(after_l) >= 2 and len(after_w) >= 2:
+        al, aw = sum(after_l) / len(after_l), sum(after_w) / len(after_w)
+        if aw - al >= AFTER_LOSS_GAP:
+            out["lines"].append(f"After a loss you played worse: score {al:.0f} in the next game, {aw:.0f} after a win.")
+        elif al - aw >= AFTER_LOSS_GAP:
+            out["lines"].append(f"You bounced back after losses: score {al:.0f} in the next game, {aw:.0f} after a win.")
+    tail = 0
+    for g in reversed(games):
+        if g["won"] != 0.0:
+            break
+        tail += 1
+    if tail >= BREAK_AFTER:
+        out["lines"].append(f"It ended on {tail} losses in a row: next time, a break after {BREAK_AFTER}.")
+    if len(games) >= 6 and len(rated) >= 6:
+        first, second = rated[: len(rated) // 2], rated[len(rated) // 2:]
+        f, s2 = sum(g["rating"] for g in first) / len(first), sum(g["rating"] for g in second) / len(second)
+        if f - s2 >= AFTER_LOSS_GAP:
+            out["lines"].append(f"Your second half was weaker ({s2:.0f} against {f:.0f}): {len(first)} games may be a "
+                                "better length for you.")
+    return out
+
+
 # ---------------------------------------------------------------- 5.71: sleep (opt-in, Practice › Today)
 SLEEP_BINS = (("short", "under 6 h", 0, 6), ("mid", "6–7½ h", 6, 7.5), ("long", "7½ h or more", 7.5, 24))
 

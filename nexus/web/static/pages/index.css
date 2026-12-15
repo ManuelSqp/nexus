@@ -122,3 +122,6 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 .pf-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
 .pf-tag{font-size:10.5px;font-weight:700;line-height:1;padding:3px 6px;border-radius:99px;background:var(--panel3);border:1px solid var(--line2);color:var(--text)}
 .pf-tag.mvp{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+
+/* 5.111: last session, rank forecast */
+.pf-ss{font-size:22px;margin:6px 0 4px}.pf-ss .li-s{font-size:13px}.pf-fc{margin-top:6px}
