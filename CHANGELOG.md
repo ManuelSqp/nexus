@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.102.0
+
 - **Solo, duo or 5-stack**: each game in your match history shows the party you queued in and the other team's parties ("Duo vs 5-stack"; hover for both teams, e.g. 2+2+1). *Stats & maps* has a new card with your win rate, ACS and K/D by party size, and how you do against a 5-stack. From HenrikDev's match data; older games get it on the next update.
 
 ## 5.101.0
