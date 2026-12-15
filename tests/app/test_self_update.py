@@ -125,3 +125,24 @@ def test_only_tags_on_main_are_installed(repos):
     st = su.run(server, data, "5.92.0")
     assert st["result"] == "updated to v5.93.0" and st["skipped"] == ["v9.9.9"]
     assert (server / "v.txt").read_text() == "5.93.0"
+
+
+def test_by_hand_it_says_a_restart_is_needed(tmp_path, monkeypatch, capsys):
+    """`nexus self-update` run by hand can't restart the server: it says so while the restart flag is there."""
+    from types import SimpleNamespace
+
+    from nexus import cli
+    data = tmp_path / "data"
+    data.mkdir()
+    monkeypatch.setattr(su, "run", lambda *a, **k: {"result": "updated to v9.0.0", "error": ""})
+    monkeypatch.delenv("INVOCATION_ID", raising=False)
+    args = SimpleNamespace(data=str(data), dry_run=False)
+    cli.cmd_self_update(None, args)
+    assert "Restart needed" not in capsys.readouterr().out          # no flag: nothing to say
+    (data / su.RESTART_FLAG).write_text("v9.0.0")
+    cli.cmd_self_update(None, args)
+    out = capsys.readouterr().out
+    assert "Nexus: updated to v9.0.0" in out and "sudo systemctl restart nexus" in out
+    monkeypatch.setenv("INVOCATION_ID", "abc")                       # run by systemd: it restarts by itself
+    cli.cmd_self_update(None, args)
+    assert "Restart needed" not in capsys.readouterr().out
