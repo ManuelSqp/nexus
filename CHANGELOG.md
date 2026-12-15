@@ -8,6 +8,9 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **The app's match videos shrink after the report**: the Nexus app uploads each match as the full recording (often 5–6 GB). Once its report is done, the highlights are cut as clips first, then a 720p copy (about 5 % of the size) replaces the full recording. The clips stay and every ▶ Watch button in the report keeps working. Recordings already on the server are shrunk too, one at a time in the background. Switch: *Admin › Storage › Automatic*.
+- **Agents by map**: *Agents & roles* has a new card showing, per map, which agent works best for you (by your 0–1000 match score against the lobby, with games and win rate), which one you play most, and when to switch ("Play Raze more"). For maps you've barely played it suggests your strongest agents that teams at your level pick there.
+
 ## 5.109.0
 
 - **Backups in seconds instead of minutes**: backups leave out the game's exported files (`data/game`, often many GB) and the 3D maps built from them (`data/maps3d`): both can be exported or built again, and the game's files should never end up in an off-site copy anyway. They also compress lightly now, since most of what's packed is compressed already. The database, players, teams, reports, notes and replay data stay in, as before.

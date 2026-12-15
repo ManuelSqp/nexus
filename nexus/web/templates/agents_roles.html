@@ -61,6 +61,22 @@
 </div>
 
 {% include "_oldrows.html" %}
+{% if picks and picks.maps %}{# 5.110: agent & map suggestions #}
+<section class="card" id="agent-maps">
+  <div class="sec mb2"><div><h2>Agents by map</h2><p>Your ranked games per map: which agent works best for you there, by your match score (0–1000 against each lobby, 500 = its average; your average is {{ picks.base }}). An agent counts as best on a map after 3 games; few games are steadied toward your usual score with that agent.</p></div></div>
+  {% if picks.lines %}<ul class="ap-lines">{% for l in picks.lines %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+  {% if picks.top %}<p class="small"><b>Your strongest agents:</b> {% for t in picks.top %}{{ ai(t.agent, 20) }} {{ t.agent }} <span class="muted">{{ t.adj|round|int }} · {{ t.games }} games · {{ (100 * t.wr)|round|int }} % won</span>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+  <div class="tablewrap"><table class="ap-t">
+    <tr><th>Map</th><th>Games</th><th>Won</th><th>Best for you</th><th>Most played</th><th></th></tr>
+    {% for m in picks.maps %}<tr>
+      <td><b>{{ m.map }}</b></td><td>{{ m.games }}</td><td>{{ (100 * m.wr)|round|int }} %</td>
+      <td>{% if m.best %}{{ ai(m.best.agent, 20) }} {{ m.best.agent }} <span class="muted small">{{ m.best.adj|round|int }} · {{ m.best.games }} g · {{ (100 * m.best.wr)|round|int }} %</span>{% else %}<span class="muted small">no agent with 3+ games yet</span>{% endif %}</td>
+      <td>{% if m.most %}{{ ai(m.most.agent, 20) }} {{ m.most.agent }} <span class="muted small">{{ m.most.games }} g</span>{% endif %}</td>
+      <td>{% if m.switch %}<span class="pill queued" title="+{{ m.switch.gain }} score points">Play {{ m.switch.to }} more</span>{% elif m.try %}<span class="pill" >Try {{ m.try|join(' / ') }}</span>{% elif m.best and m.most and m.best.agent == m.most.agent %}<span class="pill done">Fits</span>{% endif %}</td>
+    </tr>{% endfor %}
+  </table></div>
+</section>
+{% endif %}
 {% if detail %}{% set D = detail %}
 <section class="card" id="detail">
   <div class="sec"><div><h2 class="d-flex ai-center gap3">{{ ai(D.agent, 34) }}{{ D.agent }} in detail</h2>

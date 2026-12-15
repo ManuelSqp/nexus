@@ -211,10 +211,14 @@ def register(app, store, admin_required) -> None:
                 keep = request.form.get("companion_keep_days", "14")
                 store.set("companion_keep_days", keep if keep in {str(d) for d in DAY_CHOICES} else "14")
                 store.set("auto_clips", "1" if request.form.get("auto_clips") else "0")
+                store.set("shrink_app_vods", "1" if request.form.get("shrink_app_vods") else "0")      # 5.110
                 flash("Saved.")
             return redirect(url_for("admin_storage", days=days))
         return render_template("admin_storage.html", disk=disk(store.data_dir), rows=preview(store.data_dir, days),
                                days=days, choices=DAY_CHOICES, auto_days=store.get("storage_auto_days") or "0",
-                               keep_days=store.get("companion_keep_days") or "14", auto_clips=store.get("auto_clips") != "0")
+                               keep_days=store.get("companion_keep_days") or "14", auto_clips=store.get("auto_clips") != "0",
+                               shrink=store.get("shrink_app_vods") != "0")
 
     ext.setdefault("ticks", []).append(lambda: auto_tick(store))
+    from . import vodshrink
+    ext["ticks"].append(lambda: vodshrink.tick(store))                  # 5.110: older reports, one at a time

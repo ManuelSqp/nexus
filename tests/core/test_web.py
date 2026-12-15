@@ -472,6 +472,7 @@ def test_stats_teams_and_pick_helper(app, monkeypatch):
     page = c.get(f"/profiles/{me}/agents").data.decode()
     assert "What you pick" in page and "What your habits fit" in page and "All your agents" in page
     assert 'data-agent="Jett"' in page and "Not played yet" in page
+    assert 'id="agent-maps"' in page and "Agents by map" in page and "Best for you" in page    # 5.110
     assert c.get(f"/profiles/{me}/agents?queue=premier").status_code == 200
     jett = c.get(f"/profiles/{me}/agents?agent=Jett").data.decode()
     assert "Jett in detail" in jett and "Utility per round" in jett and "Agent × map" in jett
