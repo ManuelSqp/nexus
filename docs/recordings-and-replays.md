@@ -84,6 +84,21 @@ the jump buttons.
 - **Replays of a brand-new patch** (4.43): when vrfkit can't read a replay's patch yet, the upload is kept on the
   server (*Replay files › Waiting for vrfkit*) instead of being refused, and read by itself within 5 minutes of
   vrfkit being updated. No need to keep the files on your PC until then.
+- **The backup reader** (5.107): [ValorantReplayParser](https://github.com/michel-giehl/ValorantReplayParser)
+  (MIT, C#) often supports a new patch before vrfkit. When it's installed and vrfkit can't read a file, Nexus reads
+  it with ValorantReplayParser instead: players, round starts, every death with its killer, the spike and all
+  positions (on a full 13.09 match the same as vrfkit's to 0.1 units), but **no ability casts or effects** (smokes,
+  walls). Once vrfkit reads that patch, those files are read again with vrfkit within 5 minutes and get them.
+  It needs the .NET 10 SDK and is built from source into `~/.local/share/nexus/vrp`:
+
+  ```bash
+  sudo apt install -y dotnet-sdk-10.0
+  .venv/bin/nexus vrp-install          # in the Nexus folder, as the user Nexus runs as; --force builds again
+  ```
+
+  The vrfkit update service updates it too (when it's installed). A full match exports to about 5 GB of text for a
+  moment, so the work folder (`data/cache/vrf_work`) needs 8 GB free; reading one takes about a minute. The
+  *Server* page shows whether it's installed.
 - **How many are there**: the *Server* page (admins) lists the stored replay files: count, size, uploads in the
   last 7 / 30 days, the last upload, how many were lined up with the match data and have ability casts, per map,
   and whether vrfkit works.

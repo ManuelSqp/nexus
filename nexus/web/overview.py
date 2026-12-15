@@ -253,6 +253,8 @@ def replays(data_dir: Path, vrfkit: str = "") -> dict:
         from .. import replayfile
         return replayfile.check_vrfkit(replayfile.vrfkit_path(vrfkit))
     out["vrfkit_error"] = _cached(f"vrfkit:{vrfkit}", 600, probe)
+    from .. import vrpread as _vp                                   # 5.107: the backup reader
+    out["vrp"] = {"ok": _vp.available(), "commit": _vp.installed_commit()[:7]}
     return out
 
 

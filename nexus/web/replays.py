@@ -215,11 +215,13 @@ def register(app, store, uploads, get_profile) -> None:
     app.extensions["nexus"].setdefault("ticks", []).append(reread)
 
     def retry() -> None:
-        """Every 5 minutes: kept files of a patch vrfkit couldn't read are tried again once vrfkit changed."""
-        if not replayfile.pending(replays_dir(store)):
-            return
-        replayfile.retry_pending(replays_dir(store), store.data_dir / "cache" / "vrf_work",
-                                 replayfile.vrfkit_path(store.get("vrfkit_path")), lock=_ingest_lock)
+        """Every 5 minutes: kept files of a patch vrfkit couldn't read are tried again once vrfkit changed; files
+        the backup reader read are read again with vrfkit then (5.107: casts and effects)."""
+        vk = replayfile.vrfkit_path(store.get("vrfkit_path"))
+        work = store.data_dir / "cache" / "vrf_work"
+        if replayfile.pending(replays_dir(store)):
+            replayfile.retry_pending(replays_dir(store), work, vk, lock=_ingest_lock)
+        replayfile.upgrade_vrp_reads(replays_dir(store), work, vk, lock=_ingest_lock)
     app.extensions["nexus"]["ticks"].append(retry)
     app.extensions["nexus"]["replays_retry"] = retry         # for tests
 
