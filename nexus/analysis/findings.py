@@ -419,3 +419,37 @@ def week(path: Path, now: float | None = None) -> dict | None:
                       "matches": seen.get(k, 0)})
     focus = max(items, key=lambda x: (x["matches"], x["now"])) if items else None    # in the most matches, then most
     return {"matches": len(this), "rounds": rounds, "before_matches": len(before), "items": items[:5], "focus": focus}
+
+
+TEAM_DAYS = 30
+TEAM_KINDS = 6
+
+
+def team_costs(paths: dict[str, Path], now: float | None = None, days: int = TEAM_DAYS) -> dict | None:
+    """What cost rounds across a team: each member's coached matches of the last `days`, per kind per 24 rounds.
+    paths: member name -> findings_history.json. {"members": [{name, matches, rounds}], "rows": [{kind, label,
+    team, by: {name: rate or None}, worst}]}; team = all members' counts over all their rounds. None without data."""
+    import time as _t
+    now = now or _t.time()
+    members, rows_by = [], {}
+    tot_counts: dict[str, int] = {}
+    tot_rounds = 0
+    for name, path in paths.items():
+        recent = [h for h in _read(path) if h.get("rounds") and now - h.get("at", 0) <= days * 86400]
+        rate, _, rounds = _week_rates(recent)
+        members.append({"name": name, "matches": len(recent), "rounds": rounds})
+        rows_by[name] = rate if rounds else None
+        tot_rounds += rounds
+        for h in recent:
+            for k, n in (h.get("counts") or {}).items():
+                tot_counts[k] = tot_counts.get(k, 0) + int(n)
+    if not tot_rounds:
+        return None
+    team = {k: round(n * PER / tot_rounds, 1) for k, n in tot_counts.items()}
+    rows = []
+    for k in sorted(team, key=lambda k: (-team[k], k))[:TEAM_KINDS]:
+        by = {m["name"]: (rows_by[m["name"]].get(k, 0.0) if rows_by[m["name"]] is not None else None) for m in members}
+        known = {n: v for n, v in by.items() if v is not None}
+        worst = max(known, key=known.get) if known and max(known.values()) > 0 else None
+        rows.append({"kind": k, "label": KINDS.get(k, k), "team": team[k], "by": by, "worst": worst})
+    return {"members": members, "rows": rows, "days": days}

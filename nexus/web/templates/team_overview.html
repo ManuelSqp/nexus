@@ -16,6 +16,17 @@
   <a class="{{ 'on' if view == 'all' }}" href="{{ url_for('team_overview', tid=t.id, view='all') }}">All agents</a>
 </div>
 
+{% if costs %}<section class="card" id="team-costs">
+  <div class="row between"><h2 class="m0">What cost our rounds</h2>
+    <span class="muted small">coached matches of the last {{ costs.days }} days · per 24 rounds</span></div>
+  <div class="tablewrap mt2"><table class="mx">
+    <thead><tr><th></th><th class="n">Team</th>{% for m in costs.members %}<th class="n">{{ m.name }}<br><span class="muted small">{{ m.matches }} matches</span></th>{% endfor %}</tr></thead>
+    <tbody>{% for r in costs['rows'] %}<tr><td>{{ r.label }}</td><td class="n"><b>{{ r.team }}</b></td>
+      {% for m in costs.members %}{% set v = r.by[m.name] %}<td class="n{{ ' warnc' if r.worst == m.name }}">{{ v if v is not none else '–' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small m-t2">From each player's own coached matches (the findings in their reports). Team = everyone's together. The highest in each row is marked. "–": no coached match in that time.</p>
+</section>{% endif %}
+
 <section class="card">
   <div class="row between"><h2 class="m0">The team at a glance</h2>
     <span class="muted small">from {{ dict(queues)[t.queue] }} games · <a href="{{ url_for('team_roles_page', tid=t.id) }}">assign roles</a></span></div>
