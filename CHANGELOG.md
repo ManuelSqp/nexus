@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.112.0
+
 - **Clutches & post-plants** (*Stats › Clutches & post-plants*): every late round of yours, one by one: clutches (you last alive, 1v1 to 1v5, with your kills and whether you survived), post-plants and retakes (players alive on each side at the plant). On top: how often you win each, by 1vX and by being ahead, even or behind at the plant, plus what stands out (e.g. post-plants lost while ahead). Each round links to its report, or to coaching it.
 - **Utility in the scoreboard**: a new **UT** column with the abilities each player used per round; hover it for C, Q, E and ultimate. From the match data, or from the replay file when the match data has none.
 
