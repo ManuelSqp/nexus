@@ -6,7 +6,9 @@ older entries are kept locally). Source 2, when that's empty: the rank shown in 
 "Points" = (tier - Iron 1) * 100 + RR, so one tier is 100 points."""
 from __future__ import annotations
 
+
 import json
+import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -149,3 +151,38 @@ def summary(pts: list[dict], now: datetime | None = None) -> dict | None:
             "delta14": round(cur["pts"] - before[-1]["pts"]) if before and recent else None,
             "games14": len(recent), "peak": peak["name"] + (f" {peak['rr']} RR" if peak.get("rr") is not None else ""),
             "peak_date": peak["date"][:10]}
+
+
+FORECAST_GAMES = 20       # 5.111: the pace over your last this many ranked games
+IMMORTAL = 24             # from Immortal 1 on, ranks go by the leaderboard: no "games to the next rank"
+
+
+def forecast(pts: list[dict], last: int = FORECAST_GAMES) -> dict | None:
+    """5.111: where your rank is heading at your current pace: RR per game over the last `last` games (points,
+    so promotions and demotions count), and how many games to the next rank (or down to the one below) at that
+    pace. With RR changes per game: the RR a win and a loss are worth, and the share of wins you need to climb.
+    None with fewer than 6 games."""
+    pts = pts[-(last + 1):]
+    if len(pts) < 6:
+        return None
+    n = len(pts) - 1
+    cur = pts[-1]
+    per = (cur["pts"] - pts[0]["pts"]) / n
+    out = {"games": n, "per_game": round(per, 1), "name": cur["name"], "trend": "flat", "to": None, "in_games": None}
+    tid = cur.get("tier")
+    if tid is not None and tid < IMMORTAL and cur.get("rr") is not None:
+        floor = (cur["pts"] // 100) * 100
+        if per >= 0.5:
+            out.update(trend="up", to=tier_name(tid + 1), in_games=max(1, math.ceil((floor + 100 - cur["pts"]) / per)))
+        elif per <= -0.5 and tid > 3:
+            out.update(trend="down", to=tier_name(tid - 1), in_games=max(1, math.ceil((cur["pts"] - floor + 1) / -per)))
+    elif per >= 0.5:
+        out["trend"] = "up"
+    elif per <= -0.5:
+        out["trend"] = "down"
+    ch = [p["change"] for p in pts[1:] if p.get("change") is not None]
+    wins, losses = [c for c in ch if c > 0], [-c for c in ch if c < 0]
+    if len(wins) >= 3 and len(losses) >= 3:
+        w, lo = sum(wins) / len(wins), sum(losses) / len(losses)
+        out.update(win_rr=round(w), loss_rr=round(lo), need=round(100 * lo / (w + lo)))
+    return out

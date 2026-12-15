@@ -56,23 +56,53 @@ def compare(items: list) -> dict | None:
 
 # ---------------------------------------------------------------- 5.83: the result card in your Discord
 def card(m, team: str, avg: dict, kind: str = "") -> dict:
-    """A Discord embed for one of your matches: the score, your MVP (your best ACS) and the three numbers against
-    your average. Only your team's players: nothing about the other team's."""
+    """A Discord embed for one of your matches: the score, your MVP (best of all ten) or Team MVP, the three numbers
+    against your average and (5.111) your team's scoreboard. Only your team's players' names."""
     us = sum(1 for r in m.rounds if r.winning_team == team)
     them = len(m.rounds) - us
     n = numbers(m, team)
-    ours = sorted(m.players_on(team), key=lambda p: -(p.score or 0))
-    rounds = max(1, len(m.rounds))
+    board = scoreboard(m, team)
     lines = []
-    if ours:
-        p = ours[0]
-        lines.append(f"**MVP:** {p.name} ({p.agent}) {p.kills}/{p.deaths}/{p.assists}, ACS {round((p.score or 0) / rounds)}")
+    if board:
+        top = board[0]
+        badge = "MVP" if top["place"] == 1 else "Team MVP"
+        lines.append(f"**{badge}:** {top['name']} ({top['agent']}) {top['kda']}, score {top['rating']}"
+                     + (" · best of all 10" if top["place"] == 1 else f" · {top['place_text']}"))
     lab = {"first_death": "Rounds you died first", "traded": "Deaths traded (5 s)", "postplant": "Won after planting"}
     for k, name in lab.items():
         if n[k] is not None:
             a = avg.get(k)
             lines.append(f"{name}: **{n[k]}%**" + (f" (usually {a}%)" if a is not None else ""))
     won = us > them
+    if board:                                        # 5.111: the scoreboard of your team
+        lines.append("")
+        lines.append("```")
+        lines.append(f"{'':2}{'Player':<14}{'Agent':<9}{'K/D/A':>9}{'ACS':>5}{'Score':>6} Place")
+        for i, x in enumerate(board):
+            mark = "★ " if i == 0 else "  "
+            lines.append(f"{mark}{x['name'][:13]:<14}{x['agent'][:8]:<9}{x['kda']:>9}{x['acs']:>5}{x['rating']:>6} {x['place_short']}")
+        lines.append("```")
     return {"title": f"{'WIN' if won else 'LOSS' if us < them else 'DRAW'} {us}–{them} on {m.map_name}" + (f" · {kind}" if kind else ""),
             "description": "\n".join(lines)[:3800], "color": 0x35D0A0 if won else 0xFF4655,
-            "footer": {"text": "Nexus · your team only"}}
+            "footer": {"text": "Nexus · score 0–1000 against the lobby, 500 = its average · your team only"}}
+
+
+def scoreboard(m, team: str) -> list[dict]:
+    """5.111: your team's players, best first, each with K/D/A, ACS and the 0-1000 score with the place among all
+    ten (stats/power.py: the same numbers as the scoreboard on Home). Only names of your own team."""
+    from .. import timeline
+    from . import power
+    tl = timeline.of(m)
+    pts = {}
+    for p in m.players.values():
+        ms = power.match_score(tl, p.puuid)
+        pts[p.puuid] = power.points(ms["score"]) if ms else None
+    rounds = max(1, len(m.rounds))
+    out = []
+    for p in m.players_on(team):
+        r = power.rating(pts.get(p.puuid), [v for k, v in pts.items() if k != p.puuid])
+        out.append({"name": p.name, "agent": p.agent, "kda": f"{p.kills}/{p.deaths}/{p.assists}",
+                    "acs": round((p.score or 0) / rounds), "rating": r["rating"] if r else "–",
+                    "place": r["place"] if r else 99, "place_text": power.place_text(r),
+                    "place_short": f"{r['place']}/{r['of']}" if r else "–"})
+    return sorted(out, key=lambda x: (x["place"], -x["acs"]))

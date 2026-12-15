@@ -38,3 +38,26 @@ def test_a_couple_of_games_dont_decide_and_unranked_is_left_out():
     assert bind["best"]["agent"] == "Jett" and bind["switch"] is None               # Neon: 2 games only
     assert all(a["agent"] != "Yoru" for a in bind["agents"])
     assert agentpicks.suggestions([]) == {"maps": [], "top": [], "lines": [], "base": power.RATING_MID}
+
+
+def test_rank_forecast():
+    from nexus.stats import rank as rk
+
+    def pts(seq, changes=None):
+        out = []
+        for i, (tier, rr) in enumerate(seq):
+            out.append({"date": f"2026-12-{i + 1:02d}", "tier": tier, "rr": rr, "pts": rk.points(tier, rr),
+                        "name": rk.tier_name(tier), "change": (changes or [None] * len(seq))[i]})
+        return out
+    up = pts([(20, 10 + 8 * i) for i in range(11)])                       # +8 RR a game, now at 90
+    f = rk.forecast(up)
+    assert f["trend"] == "up" and f["per_game"] == 8.0 and f["to"] == rk.tier_name(21) and f["in_games"] == 2
+    down = pts([(20, 60 - 5 * i) for i in range(11)])                     # -5 a game, now at 10
+    f = rk.forecast(down)
+    assert f["trend"] == "down" and f["to"] == rk.tier_name(19) and f["in_games"] == 3
+    flat = pts([(20, 50)] * 8, [None] + [20, -18, 21, -17, 20, -19, 22])
+    f = rk.forecast(flat)
+    assert f["trend"] == "flat" and f["to"] is None and f["win_rr"] == 21 and f["loss_rr"] == 18 and f["need"] == 46
+    assert rk.forecast(up[:5]) is None
+    imm = pts([(24, 10 * i) for i in range(8)])                            # Immortal: leaderboard, no "next rank"
+    assert rk.forecast(imm)["to"] is None and rk.forecast(imm)["trend"] == "up"

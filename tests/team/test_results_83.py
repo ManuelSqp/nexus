@@ -1,17 +1,23 @@
 """5.83: the result card (your team only) and the weekly digest."""
 from datetime import datetime
-from types import SimpleNamespace as NS
 
 from nexus.stats import postmatch as pm
 
 
-def test_card_only_us():
-    p = lambda name, team, score: NS(name=name, agent="Jett", kills=20, deaths=10, assists=3, score=score, team=team)   # noqa: E731
-    ps = [p("Ours", "Red", 4000), p("Theirs", "Blue", 9000)]
-    m = NS(map_name="Bind", queue="custom", rounds=[NS(kills=[], plant=None, winning_team="Red", side_of=lambda t: "attack")] * 13,
-           players_on=lambda t: [x for x in ps if x.team == t])
-    c = pm.card(m, "Red", {"first_death": 40}, "custom")
-    assert c["title"] == "WIN 13–0 on Bind · custom" and "Ours" in c["description"] and "Theirs" not in c["description"]
+def test_card_only_us(synthetic):
+    from nexus.pipeline import load_match_from_file
+    m = load_match_from_file(synthetic["match"])
+    me = m.find_player("adv1ce", "LFT")
+    c = pm.card(m, me.team, {"first_death": 40}, "custom")
+    ours = {p.name for p in m.players_on(me.team)}
+    theirs = {p.name for p in m.players.values() if p.team != me.team}
+    d = c["description"]
+    assert c["title"].endswith(f"on {m.map_name} · custom") and all(n[:13] in d for n in ours)
+    assert not any(n in d for n in theirs - ours)                       # nothing about the other team
+    assert ("**MVP:**" in d or "**Team MVP:**" in d) and "```" in d and "Place" in d    # 5.111: the scoreboard
+    board = pm.scoreboard(m, me.team)
+    assert len(board) == len(ours) and board == sorted(board, key=lambda x: (x["place"], -x["acs"]))
+    assert all(0 <= x["rating"] <= 1000 for x in board if x["rating"] != "–")
 
 
 def test_digest_tick(app, monkeypatch):

@@ -8,6 +8,10 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **The Discord result card has the scoreboard**: after each team match, the card in your team channel now names the **MVP** (best of all 10) or **Team MVP**, and shows your team's scoreboard: K/D/A, ACS, the 0–1000 score and each player's place in the lobby (only your own team's names, as before).
+- **Rank forecast**: Home's *Rating* card shows your RR per game over the last 20 ranked games and, at that pace, in how many games you reach the next rank (or drop to the one below). With RR history it also shows what a win and a loss are worth, and the share of wins you need to climb.
+- **Last session**: a new card on Home for up to 3 days after you played: the night's W–L, RR, your average score, the best and the worst game, and what stood out: whether you played worse after losses, whether it ended on a losing run, and whether the second half was weaker than the first (maybe a shorter session suits you).
+
 ## 5.110.0
 
 - **The app's match videos shrink after the report**: the Nexus app uploads each match as the full recording (often 5–6 GB). Once its report is done, the highlights are cut as clips first, then a 720p copy (about 5 % of the size) replaces the full recording. The clips stay and every ▶ Watch button in the report keeps working. Recordings already on the server are shrunk too, one at a time in the background. Switch: *Admin › Storage › Automatic*.

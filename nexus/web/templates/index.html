@@ -55,7 +55,18 @@
           <path d="{{ c.path }}"/>{% for d in c.dots %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="3.5"><title>{{ d.title }}</title></circle>{% endfor %}</svg>{% endif %}
         {% if pf.strip %}<div class="pf-wl" role="img" aria-label="Last {{ pf.strip|length }} ranked games: {{ pf.wins }} won, {{ pf.losses }} not won">{% for w in pf.strip %}<i class="{{ 'w' if w == 1 else ('l' if w == 0 else 'd') }}">{{ 'W' if w == 1 else ('L' if w == 0 else 'D') }}</i>{% endfor %}</div>
         <p class="li-s">Last {{ pf.strip|length }} ranked: {{ pf.wins }} W, {{ pf.losses }} L or draw · {{ (100 * pf.wins / pf.strip|length)|round|int }} % won</p>{% endif %}
+        {% set fc = pf.forecast %}{% if fc %}<p class="li-s pf-fc">{# 5.111 #}<b class="{{ 'up' if fc.trend == 'up' else ('down' if fc.trend == 'down' else '') }}">{{ '%+.1f'|format(fc.per_game) }} RR per game</b> over your last {{ fc.games }}.
+          {% if fc.to and fc.trend == 'up' %}At this pace: <b>{{ fc.to }}</b> in about {{ fc.in_games }} game{{ 's' if fc.in_games != 1 }}.{% elif fc.to %}At this pace: down to {{ fc.to }} in about {{ fc.in_games }} game{{ 's' if fc.in_games != 1 }}.{% else %}Holding steady.{% endif %}
+          {% if fc.need is defined %}A win is worth about +{{ fc.win_rr }}, a loss −{{ fc.loss_rr }}: you climb when you win more than {{ fc.need }} %.{% endif %}</p>{% endif %}
       </section>
+      {% set ss = pf.session %}{% if ss %}<section class="panel" aria-label="Last session" id="last-session">{# 5.111 #}
+        <header><h2>Last session</h2><a href="{{ url_for('today', pid=pf.p.id) }}">Today</a></header>
+        <p class="li-s m0">{{ ss.date }} · {{ ss.start }}–{{ ss.end }}</p>
+        <div class="pf-ss"><b>{{ ss.wins }}–{{ ss.losses }}</b>{% if ss.rr is not none %} <span class="{{ 'up' if ss.rr > 0 else ('down' if ss.rr < 0 else '') }}">{{ '%+d'|format(ss.rr) }} RR</span>{% endif %}{% if ss.avg is not none %} <span class="li-s">· score {{ ss.avg }}</span>{% endif %}</div>
+        {% if ss.best %}<p class="li-s m0">Best: <b>{{ ss.best.map }}</b> {{ ss.best.agent }} {{ ss.best.kda }} · {{ ss.best.rating }}{% if ss.worst and ss.worst.match_id != ss.best.match_id %}<br>Worst: <b>{{ ss.worst.map }}</b> {{ ss.worst.agent }} {{ ss.worst.kda }} · {{ ss.worst.rating }}{% endif %}</p>{% endif %}
+        {% for l in ss.lines %}<p class="small m-t1">{{ l }}</p>{% endfor %}
+        <p class="small m-t1"><a href="{{ url_for('today', pid=pf.p.id) }}">Next time: warm up on Today</a></p>
+      </section>{% endif %}
       {% set sc = pf.score %}<section class="panel" aria-label="Your score"><header><h2>Your score</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">Stats</a></header>
         {% if sc %}<div class="pf-score"><b>{{ sc.score }}</b>{% if sc.change is not none %} <span class="{{ 'up' if sc.change > 0 else ('down' if sc.change < 0 else '') }}">{{ '%+d'|format(sc.change) }}</span> <span class="li-s">against the {{ sc.before }} games before</span>{% endif %}</div>
         <p class="li-s">Your average over your last {{ sc.games }} ranked games{% if sc.games < 10 %} (an early sign){% endif %}, each game measured against everyone in it: {{ sc.mid }} is the lobby's average, 700 and up a game well ahead of it, 300 and down well behind. Kills, assists, first kills, trades, plants, defuses, surviving and winning rounds count; deaths cost.</p>

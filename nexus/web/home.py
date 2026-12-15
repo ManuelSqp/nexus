@@ -136,6 +136,9 @@ def today(app, store, sr, user, since: float) -> dict:
     return out
 
 
+SESSION_SHOWN_H = 72       # 5.111: the last session's card shows for this long after its last game
+
+
 def profile(store, sr, p, history: int = 20) -> dict:
     """The profile at the top of Home: rank and its line, the last ranked games as W/L, and the newest games by
     day, each with its coaching job (report ready, running, or none yet)."""
@@ -165,7 +168,11 @@ def profile(store, sr, p, history: int = 20) -> dict:
         maps = [m for m in by_map([r for r in rows if r.get("agent") == a["agent"] and r.get("queue") in RANKED])
                 if m["games"] >= 2]
         a["best"] = max(maps, key=lambda m: m["wr_s"]) if maps else None
-    return {"p": p, "rank": rk.summary(pts), "chart": rk.chart(pts, width=330, height=140, last=40),
+    from ..stats.sessions import last_session                     # 5.111
+    sess = last_session([r for r in rows if r.get("queue") in RANKED], pts)
+    if sess and (sess["ago_h"] is None or sess["ago_h"] > SESSION_SHOWN_H):
+        sess = None
+    return {"p": p, "rank": rk.summary(pts), "forecast": rk.forecast(pts), "session": sess, "chart": rk.chart(pts, width=330, height=140, last=40),
             "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
             "updated": gs.load().get("updated", ""), "account": card_of(rows, gs.load().get("account") or {}), "badges": playbadges.badges(rows),
             "score": power.summary(filter_rows(rows)), "agents": agents,
