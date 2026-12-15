@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.105.0
+
 - **The Nexus app updates itself in the background**: it looks for a new version every 6 hours (was once a day), downloads it by itself and installs it the next time the app starts (after a PC restart, or when you close and open it). The download is checked against the release's SHA-256 when it comes in and again right before it runs. *This PC* shows "downloaded: installed the next time the app starts", with **Install now** if you don't want to wait, and a switch to turn it off. Needs this app version once (update it by hand one last time).
 - **Party marks without labels**: the scoreboard keeps only the coloured bar for players who queued together (hover the name cell for who with), and the match row no longer says "Duo vs 3+1+1". The team header still shows the party sizes.
 - **Update now on the server tells you when it's stuck**: *Settings › Update* and *Admin › Server* wait for the update and reload by themselves (also while Nexus restarts, without landing on an error page). A request the update service didn't pick up within 2 minutes is shown in red with the commands to check it, and you can request it again.
