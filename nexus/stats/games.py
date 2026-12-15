@@ -318,7 +318,6 @@ def peer_metrics(match: Match, puuid: str) -> list[list]:
     from .rank import tier_id
     n = len(match.rounds) or 1
     dmg: dict[str, int] = {}
-    kast: dict[str, int] = {}
     fk: dict[str, int] = {}
     fd: dict[str, int] = {}
     for rnd in match.rounds:
@@ -330,20 +329,7 @@ def peer_metrics(match: Match, puuid: str) -> list[list]:
                 fk[k0.killer] = fk.get(k0.killer, 0) + 1
             if k0.victim:
                 fd[k0.victim] = fd.get(k0.victim, 0) + 1
-        good: set[str] = set()
-        dead: set[str] = set()
-        for i, k in enumerate(rnd.kills):
-            if k.killer:
-                good.add(k.killer)
-            good.update(k.assistants or [])
-            dead.add(k.victim)
-            # traded: the killer died within 3 s to the victim's team
-            if any(k2.victim == k.killer and k2.killer_team == k.victim_team
-                   and 0 <= k2.t_round_ms - k.t_round_ms <= TRADE_MS for k2 in rnd.kills[i + 1:]):
-                good.add(k.victim)
-        for p in match.players.values():
-            if p.puuid in good or p.puuid not in dead:
-                kast[p.puuid] = kast.get(p.puuid, 0) + 1
+    kast = kast_rounds(match)
     tl = timeline.of(match)
     out = []
     for p in match.players.values():
@@ -355,6 +341,41 @@ def peer_metrics(match: Match, puuid: str) -> list[list]:
                     round(dmg.get(p.puuid, 0) / n, 1), round(p.headshots / shots, 3) if shots else None,
                     round(kast.get(p.puuid, 0) / n, 3), fk.get(p.puuid, 0), fd.get(p.puuid, 0),
                     power.points((power.match_score(tl, p.puuid) or {}).get("score"))])
+    return out
+
+
+def kast_rounds(match: Match) -> dict[str, int]:
+    """puuid -> rounds with a Kill, an Assist, Survived or a Traded death (the killer died within TRADE_MS to the
+    victim's team)."""
+    kast: dict[str, int] = {}
+    for rnd in match.rounds:
+        good: set[str] = set()
+        dead: set[str] = set()
+        for i, k in enumerate(rnd.kills):
+            if k.killer:
+                good.add(k.killer)
+            good.update(k.assistants or [])
+            dead.add(k.victim)
+            if any(k2.victim == k.killer and k2.killer_team == k.victim_team
+                   and 0 <= k2.t_round_ms - k.t_round_ms <= TRADE_MS for k2 in rnd.kills[i + 1:]):
+                good.add(k.victim)
+        for p in match.players.values():
+            if p.puuid in good or p.puuid not in dead:
+                kast[p.puuid] = kast.get(p.puuid, 0) + 1
+    return kast
+
+
+def multi_kills(match: Match, least: int = 3) -> dict[str, int]:
+    """puuid -> rounds in which the player got at least `least` kills (tracker.gg's "MK")."""
+    out: dict[str, int] = {}
+    for rnd in match.rounds:
+        per: dict[str, int] = {}
+        for k in rnd.kills:
+            if k.killer and k.victim_team != k.killer_team:
+                per[k.killer] = per.get(k.killer, 0) + 1
+        for pu, c in per.items():
+            if c >= least:
+                out[pu] = out.get(pu, 0) + 1
     return out
 
 

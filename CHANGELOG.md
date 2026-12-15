@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **More numbers in the scoreboard**: like tracker.gg, each player now has **DDΔ** (damage dealt minus damage taken, per round; green above 0, red below), **KAST** (rounds with a kill, an assist, survived or traded) and **MK** (multi-kills: rounds with 3 or more kills). Hover a column's name for what it means. For every game with full match data, no new import needed.
+
 ## 5.106.3
 
 - No changes: a release to check that **Update now** installs a new version and restarts Nexus by itself.
