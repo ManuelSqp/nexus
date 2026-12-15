@@ -117,7 +117,8 @@
     <header><h2>App</h2></header>
     <div class="pc-switches">
       <label class="switch"><input type="checkbox" data-key="autostart"><span class="tr" aria-hidden="true"></span><span>Start with Windows (in the tray)</span></label>
-      <label class="switch"><input type="checkbox" data-key="check_updates"><span class="tr" aria-hidden="true"></span><span>Look for updates once a day</span></label>
+      <label class="switch"><input type="checkbox" data-key="check_updates"><span class="tr" aria-hidden="true"></span><span>Look for updates (every 6 hours)</span></label>
+      <label class="switch"><input type="checkbox" data-key="auto_update"><span class="tr" aria-hidden="true"></span><span>Download updates by themselves and install them the next time the app starts</span></label>
     </div>
     <div class="row between mb3">
       <span class="small muted">Version <span id="pc-version" translate="no"></span> · <span id="pc-device" translate="no"></span></span>
@@ -181,12 +182,12 @@
     const u = s.update, box = $('pc-update');
     box.hidden = !u;
     if (u) {
-      $('pc-update-text').textContent = s.update_error ? s.update_error : `Version ${u.version} is available (you have ${s.version}).`;
+      $('pc-update-text').textContent = s.update_error ? s.update_error : (u.ready ? `Version ${u.version} is downloaded: it's installed the next time the app starts.` : `Version ${u.version} is available (you have ${s.version}).`);
       const btn = $('pc-update-btn'), bar = $('pc-update-bar');
       bar.hidden = s.update_progress === null;
       if (s.update_progress !== null) bar.firstElementChild.style.width = Math.round(s.update_progress * 100) + '%';
       btn.disabled = s.update_progress !== null;
-      btn.textContent = s.update_progress !== null ? 'Downloading…' : (s.update_error ? 'Try again' : (u.can_install ? 'Update now' : 'Open download'));
+      btn.textContent = s.update_progress !== null ? 'Downloading…' : (s.update_error ? 'Try again' : (u.can_install ? (u.ready ? 'Install now' : 'Update now') : 'Open download'));
     }
   }
 

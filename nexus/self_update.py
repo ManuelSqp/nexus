@@ -70,11 +70,19 @@ def request(data_dir: Path, who: str = "") -> None:
     atomic.write_json(Path(data_dir) / REQUEST_FILE, {"at": int(time.time()), "by": who})
 
 
+STALE_S = 120            # a request the update service hasn't picked up by then: something's wrong with its units
+
+
 def requested(data_dir: Path) -> dict | None:
+    """The waiting Update now request, with "stale": True once nobody picked it up for STALE_S (the service
+    removes the file the moment it starts, so normally it's gone within seconds)."""
     try:
-        return json.loads((Path(data_dir) / REQUEST_FILE).read_text())
+        d = json.loads((Path(data_dir) / REQUEST_FILE).read_text())
     except (OSError, ValueError):
         return None
+    if not isinstance(d, dict):
+        return None
+    return {**d, "stale": time.time() - float(d.get("at") or 0) > STALE_S}
 
 
 def state(data_dir: Path) -> dict:

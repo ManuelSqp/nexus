@@ -47,6 +47,6 @@ def test_pages_show_it(app, synthetic):
     app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "2026-12-10T18:00:00+00:00",
                                                       "puuid": "", "games": {full["match_id"]: full}})
     home = c.get("/").data.decode()
-    assert 'title="Your team: 2+2+1 · their team: 5-stack">Duo vs 5-stack</span>' in home
+    assert "Duo vs" not in home                       # 5.105: the row no longer names the parties (the scoreboard marks them)
     stats = c.get(f"/profiles/{pid}/stats").data.decode()
     assert 'id="parties"' in stats and "<td>Duo</td>" in stats

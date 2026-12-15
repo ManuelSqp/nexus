@@ -154,10 +154,7 @@ def profile(store, sr, p, history: int = 20) -> dict:
             days.append({"day": day, "label": ".".join(reversed(day.split("-"))), "games": [], "won": 0})
         days[-1]["games"].append({**r, "job": jobs.get(r.get("match_id")),
                                   "rate": power.row_rating(r), "place": power.place_text(power.row_rating(r)),
-                                  "tags": games.tags(r), "lobby": games.lobby_rank(r),
-                                  "party": games.party_name(r["party"]) if r.get("party") else "",
-                                  "stacks": (games.stacks_text(r.get("our_stacks") or []),
-                                             games.stacks_text(r.get("opp_stacks") or []))})
+                                  "tags": games.tags(r), "lobby": games.lobby_rank(r)})
         days[-1]["won"] += r.get("won") == 1.0
     wins = sum(r.get("won") == 1.0 for r in ranked)
     agents = by_agent(filter_rows(rows))[:3]

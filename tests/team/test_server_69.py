@@ -159,7 +159,14 @@ def test_update_page(app, monkeypatch):
     assert req and req["by"] == "manuel" and (store.data_dir / core.REQUEST_FILE).is_file()
     assert "Update requested" in a.get("/settings/update").data.decode()
     ov = a.get("/admin/overview").data.decode()
-    assert "Update requested…" in ov and "next automatic update" in ov
+    assert "Update requested…" in ov and "next automatic update" in ov and "data-upd-pending" in ov
+    assert req["stale"] is False and "reloads by itself" in a.get("/settings/update").data.decode()
+    import json as _json
+    (store.data_dir / core.REQUEST_FILE).write_text(_json.dumps({"at": 1, "by": "manuel"}))   # never picked up
+    assert core.requested(store.data_dir)["stale"] is True
+    page = a.get("/settings/update").data.decode()
+    assert "didn't pick up the request" in page and "journalctl -u nexus-self-update" in page and "data-upd-pending" not in page
+    assert "wasn't picked up" in a.get("/admin/overview").data.decode()
     assert a.post("/settings/update", data={"act": "rollback"}).status_code == 400
 
 

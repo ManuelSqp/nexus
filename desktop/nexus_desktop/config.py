@@ -52,6 +52,7 @@ class Settings:
     warmup_on_start: bool = False        # 5.56: open your warm-up in the app when VALORANT starts
     autostart: bool = False
     check_updates: bool = True
+    auto_update: bool = True             # 5.105: download new versions by themselves, install them at the next start
     last_update_check: float = 0.0
     every_min: int = 5
     since: float = field(default_factory=lambda: time.time() - 86400)   # older recordings and scores are left alone

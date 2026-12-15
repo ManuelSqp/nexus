@@ -28,10 +28,10 @@ from .api import Api, ApiError
 TITLE = "Nexus"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 OLD_RUN_VALUE = "valcoach companion"          # the autostart entry up to 4.4
-UPDATE_EVERY_S = 24 * 3600
+UPDATE_EVERY_S = 6 * 3600                # 5.105: was once a day
 BG = "#0e131b"
 SWITCHES = ("put_playlists", "send_scores", "upload_matches", "send_replays", "send_game_settings", "send_game_log", "autostart",
-            "check_updates", "notify", "send_playing", "warmup_on_start")
+            "check_updates", "auto_update", "notify", "send_playing", "warmup_on_start")
 GAME_WATCH_S = 30                       # 5.56: how often the app looks at VALORANT's log file's time
 PLAYING_EVERY_S = 120                   # … and tells Nexus while it runs
 NOTIFY_EVERY_S = 60                     # 4.92: how often the app asks the server for new notifications
@@ -220,6 +220,7 @@ class App:
         self.update_info: dict | None = None
         self.update_progress: float | None = None
         self.update_error = ""
+        self.update_ready = ""                   # 5.105: the version downloaded and waiting for the next start
         self.start_hidden = start_hidden
         self.setup_mode = not self.s.server
         self.quitting = False
@@ -361,7 +362,8 @@ class App:
             "matches_uploaded": sum(len(x.get("matches", [])) for x in s.recordings.values()),
             "medal_keep_days": s.medal_keep_days, "medal_gb": self.medal_gb,
             "busy": self.busy.locked(), "last_sync": self.last_sync, "log": list(self.lines),
-            "update": {"version": info["version"], "can_install": updater.can_install()} if info else None,
+            "update": {"version": info["version"], "can_install": updater.can_install(),
+                       "ready": self.update_ready == info["version"]} if info else None,
             "update_progress": self.update_progress, "update_error": self.update_error,
         }
 
@@ -419,11 +421,37 @@ class App:
         if info is None:
             if not quiet:
                 self.say(f"Updates: version {__version__} is the newest")
+        elif self.s.auto_update and updater.can_install():
+            self.stage_update(info)
         elif quiet and self.tray:
             try:
                 self.tray.notify(f"Version {info['version']} is available. Open This PC in the app to update.", TITLE)
             except Exception:
                 pass
+
+    def stage_update(self, info: dict) -> None:
+        """5.105: download the new version in the background; it's installed the next time the app starts."""
+        if self.update_ready == info["version"] or getattr(self, "_staging", False):
+            return
+        self._staging = True
+
+        def work():
+            try:
+                updater.stage(info, updater.stage_dir())
+            except (updater.UpdateError, OSError) as e:
+                self.say(f"Update {info['version']}: the download didn't work ({e}); next try in a few hours")
+                return
+            finally:
+                self._staging = False
+            self.update_ready = info["version"]
+            self.say(f"Update {info['version']} downloaded: it's installed the next time Nexus starts")
+            if self.tray:
+                try:
+                    self.tray.notify(f"Version {info['version']} is downloaded and installs the next time Nexus starts "
+                                     "(or now: This PC › Install now).", TITLE)
+                except Exception:
+                    pass
+        threading.Thread(target=work, daemon=True).start()
 
     def update_now(self) -> None:
         info = self.update_info
@@ -441,7 +469,8 @@ class App:
         def work():
             try:
                 with self.busy:                       # never update in the middle of an upload
-                    setup = updater.download(info, Path(tempfile.gettempdir()), progress)
+                    setup = updater.staged(updater.stage_dir()) if self.update_ready == info["version"] else None
+                    setup = setup or updater.download(info, Path(tempfile.gettempdir()), progress)
                     updater.install(setup)
             except (updater.UpdateError, OSError) as e:
                 self.update_progress, self.update_error = None, f"Update: {e}"
@@ -704,5 +733,23 @@ class Bridge:
         return {"ok": True}
 
 
+def apply_staged() -> bool:
+    """5.105: a downloaded update waiting for this start is installed now (the installer closes this process,
+    replaces the files and starts the app again). True when it was started."""
+    try:
+        s = config.load()
+        if not (s.check_updates and s.auto_update and updater.can_install()):
+            return False
+        setup = updater.staged(updater.stage_dir())
+        if setup is None:
+            return False
+        updater.install(setup)
+        return True
+    except Exception:                                    # noqa: BLE001 (never keep the app from starting)
+        return False
+
+
 def main() -> None:
+    if apply_staged():
+        return
     App(start_hidden="--tray" in sys.argv).run()
