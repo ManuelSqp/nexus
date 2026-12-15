@@ -1221,8 +1221,11 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             pros = load_pros()
         ov = overview_team(checkin_igl(t, team_roles(members, local_meta(filter_rows(owner_rows(t.owner_id), t.queue)), maps)),
                            pros) if members else None
+        from ..analysis import findings as fnd
+        costs = fnd.team_costs({c["byid"][m["pid"]].name: store.profile_dir(m["pid"]) / "notes" / "findings_history.json"
+                                for m in c["members"]})
         return render_template("team_overview.html", t=t, tab="overview", ov=ov, view=view, queues=QUEUE_TABS,
-                               premier_status=sr.status(f"premier:{tid}"), duos=team_duos(t))
+                               premier_status=sr.status(f"premier:{tid}"), duos=team_duos(t), costs=costs)
 
     def team_duos(t) -> dict | None:
         """4.17: every pair of members in the matches they played together."""
