@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Fix: Update now reloaded before the update was done**: the page reloaded as soon as the update service started, while it was still loading and installing the release (a minute or two, longer if it waits for a coaching job), so it looked like nothing happened. *Settings › Update* and *Admin › Server* now show **Updating…** until the service has finished and Nexus has restarted.
+
 ## 5.106.0
 
 - **Home for teammates without a player of their own**: an account that has no player but is linked to one in a team ("plays as") now gets the full Home: This week, the Today box (warm-up, quiz), their match history and scoreboards. They can also use their quiz, practice, warm-up and **Update** for that player; Coach it and reports stay with whoever added the player.

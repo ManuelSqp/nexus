@@ -167,6 +167,13 @@ def test_update_page(app, monkeypatch):
     page = a.get("/settings/update").data.decode()
     assert "didn't pick up the request" in page and "journalctl -u nexus-self-update" in page and "data-upd-pending" not in page
     assert "wasn't picked up" in a.get("/admin/overview").data.decode()
+    # 5.106.1: the service took the request but is still installing: the pages keep waiting
+    (store.data_dir / core.REQUEST_FILE).unlink()
+    units[core.SERVICE] = {"active": False, "state": "activating"}
+    page = a.get("/settings/update").data.decode()
+    assert "Updating…" in page and "data-upd-pending" in page and "Updating…" in a.get("/admin/overview").data.decode()
+    units[core.SERVICE] = {"active": False, "state": "inactive"}
+    assert core.progress(store.data_dir) is None and "data-upd-pending" not in a.get("/settings/update").data.decode()
     assert a.post("/settings/update", data={"act": "rollback"}).status_code == 400
 
 
@@ -177,7 +184,7 @@ def test_timer_reads_systemctl(monkeypatch):
     import nexus.self_update as core
     out = "ActiveState=active\nLoadState=loaded\nNextElapseUSecRealtime=Tue 2026-12-15 09:44:06 CET\nLastTriggerUSec=n/a\n"
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=out))
-    assert core.timer() == {"active": True, "next": "Tue 2026-12-15 09:44:06 CET", "last": ""}
+    assert core.timer() == {"active": True, "state": "active", "next": "Tue 2026-12-15 09:44:06 CET", "last": ""}
     assert core.unit(core.WATCH)["active"] is True
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout="LoadState=not-found\n"))
     assert core.timer() == {}

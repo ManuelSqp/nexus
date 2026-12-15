@@ -7,7 +7,8 @@
 <section class="card narrow">
   {% if not git %}<p class="err">This Nexus isn't a git checkout, so it can't update itself here.</p>{% else %}
   <p class="small muted mt0">Installs the newest release from GitHub (only releases, and only when nothing was changed on the server by hand), with a backup first, and restarts Nexus. The same as the weekly automatic update, just now. Takes a minute or two; the page is gone for a few seconds while Nexus restarts.</p>
-  {% if pending and not pending.stale %}<p class="small" data-upd-pending><b>Update requested</b> <span class="muted">{{ pending.at|epoch }}{% if pending.by %} by {{ pending.by }}{% endif %}: waiting for the update service… This page reloads by itself when it's done (seconds, or a minute or two with a new release).</span></p>
+  {% if pending and pending.step == 'running' %}<p class="small" data-upd-pending><b>Updating…</b> <span class="muted">the update service is working: loading the release, installing (a minute or two), then Nexus restarts. If a coaching job is running, it waits for it first. This page reloads by itself when it's done.</span></p>
+  {% elif pending and not pending.stale %}<p class="small" data-upd-pending><b>Update requested</b> <span class="muted">{{ pending.at|epoch }}{% if pending.by %} by {{ pending.by }}{% endif %}: waiting for the update service… This page reloads by itself when it's done.</span></p>
   {% elif pending %}<p class="small c-red"><b>The update service didn't pick up the request</b> ({{ pending.at|epoch }}). On the server: <code>systemctl status nexus-self-update.path nexus-self-update</code> and <code>journalctl -u nexus-self-update -n 30</code>. You can request it again.</p>{% endif %}
   <form method="post" class="row gap2">
     <button class="btn primary" name="act" value="update" {{ 'disabled' if (pending and not pending.stale) or not watch.active }}>Update now</button>
