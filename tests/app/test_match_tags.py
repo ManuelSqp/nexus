@@ -20,7 +20,7 @@ def test_rows_from_a_match_carry_them(synthetic):
     m = load_match_from_file(synthetic["match"])
     me = m.find_player("adv1ce", "LFT")
     row = games.row_from_match(m, me.puuid, None)
-    assert row["v"] == games.ROW_VERSION == 12 and set(row) >= {"mvp", "aces", "flawless"}
+    assert row["v"] == games.ROW_VERSION == 13 and set(row) >= {"mvp", "aces", "flawless"}
     best = max(m.players.values(), key=lambda p: p.score)
     team_best = max((p for p in m.players.values() if p.team == me.team), key=lambda p: p.score)
     assert row["mvp"] == (2 if best.puuid == me.puuid else 1 if team_best.puuid == me.puuid else 0)

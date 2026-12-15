@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Solo, duo or 5-stack**: each game in your match history shows the party you queued in and the other team's parties ("Duo vs 5-stack"; hover for both teams, e.g. 2+2+1). *Stats & maps* has a new card with your win rate, ACS and K/D by party size, and how you do against a 5-stack. From HenrikDev's match data; older games get it on the next update.
+
 ## 5.101.0
 
 - **Update now, and once a week by itself**: *Admin › Server* has an **Update now** button (as does *Settings › Update*) and shows when the weekly automatic update runs next (Monday 04:00, `deploy/nexus-self-update.timer`). Both install only releases (before, the button on Settings › Update installed the newest `main` commit, also unreleased work), with a backup, the start check and going back if anything fails, then restart Nexus. If you installed the hourly timer earlier, install the weekly one over it: `sudo deploy/install-services.sh nexus-self-update && sudo systemctl restart nexus-self-update.timer`.
