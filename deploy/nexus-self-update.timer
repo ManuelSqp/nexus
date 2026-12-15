@@ -1,0 +1,14 @@
+# Once a week (Monday 04:00, up to 30 minutes later at random) and after a boot that missed it: installs the newest
+# release if there is one and restarts Nexus. Any time in between: Update now on Admin › Server.
+# Another day or rhythm: sudo systemctl edit nexus-self-update.timer, then [Timer], OnCalendar= and e.g.
+# OnCalendar=Sun *-*-* 05:00:00 (or OnCalendar=daily).
+[Unit]
+Description=Nexus - install the newest release once a week
+
+[Timer]
+OnCalendar=Mon *-*-* 04:00:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

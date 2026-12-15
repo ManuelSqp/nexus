@@ -89,12 +89,14 @@ installed file, so put your own changes in `sudo systemctl edit nexus` (they sur
 
 After an update: `git pull`, `pip install -e .` in the venv, then `sudo systemctl restart nexus`.
 
-**Updating from the web**: *Admin › Server* or *Settings › Update* › **Update now** installs the newest release (a
-`vX.Y.Z` tag, never plain main commits) and restarts Nexus, with a backup first and a start check after
-`pip install -e .`; if anything fails it goes back to the version before. It waits while a coaching job runs and
-doesn't touch a repo with local changes. Nothing updates by itself: a new version goes in when you press the button.
-For the restart the server needs one sudoers line (shown on Settings › Update). On the command line:
-`nexus self-update --dry-run` shows whether there is a new release, `nexus self-update` installs it (then restart).
+**Updates**: *Admin › Server* or *Settings › Update* › **Update now** installs the newest release (a `vX.Y.Z` tag,
+never plain main commits) any time and restarts Nexus, and `deploy/nexus-self-update.service` and `.timer` do the
+same once a week by themselves (Monday 04:00). Either way: a backup first, a start check after `pip install -e .`, a
+restart only if that worked, and back to the version before if anything fails; it waits while a coaching job runs and
+doesn't touch a repo with local changes. Install the weekly one with `sudo deploy/install-services.sh nexus-self-update`
+and `sudo systemctl enable --now nexus-self-update.timer`; another day: `sudo systemctl edit nexus-self-update.timer`.
+For Update now's restart the server needs one sudoers line (shown on Settings › Update). On the command line:
+`nexus self-update --dry-run` shows whether there is a new release.
 
 **Coaching jobs in their own process (optional, 5.10).** Normally the web app also runs the coaching jobs and the
 scheduled work, so restarting it stops a coaching run in the middle. With a second service, `nexus worker` runs them

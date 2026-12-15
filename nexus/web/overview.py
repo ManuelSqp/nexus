@@ -286,6 +286,7 @@ def register(app, store, started_at: float) -> None:
         return render_template(
             "overview.html", version=__version__, uptime_s=int(now - started_at), py=platform.python_version(),
             self_update=__import__("nexus.self_update", fromlist=["state"]).state(store.data_dir),
+            update_timer=__import__("nexus.self_update", fromlist=["timer"]).timer() if g.user.is_admin else {},
             henrik=henrik_usage(now), model=model_usage(store.get("ollama_url"), now), model_name=store.get("ollama_model"),
             claude=claude_usage(store),
             backup=__import__("nexus.web.backup", fromlist=["last"]).last(store),

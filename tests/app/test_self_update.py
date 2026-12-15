@@ -106,7 +106,7 @@ def test_backup_first_and_a_failed_backup_stops_it(repos, monkeypatch):
 def test_overview_shows_it(app):
     from helpers import setup_admin
     c = setup_admin(app)
-    assert "no update run yet" in c.get("/admin/overview").data.decode()
+    assert "not set up (deploy/nexus-self-update.service)" in c.get("/admin/overview").data.decode()
     su._save(app.extensions["nexus"]["store"].data_dir, {"checked": 1796800000, "result": "up to date", "latest": "v5.93.0"})
     page = c.get("/admin/overview").data.decode()
     assert "up to date" in page and "v5.93.0" in page
@@ -143,3 +143,6 @@ def test_by_hand_it_says_a_restart_is_needed(tmp_path, monkeypatch, capsys):
     cli.cmd_self_update(None, args)
     out = capsys.readouterr().out
     assert "Nexus: updated to v9.0.0" in out and "sudo systemctl restart nexus" in out and "Update now" in out
+    monkeypatch.setenv("INVOCATION_ID", "abc")                       # run by systemd: it restarts by itself
+    cli.cmd_self_update(None, args)
+    assert "Restart needed" not in capsys.readouterr().out

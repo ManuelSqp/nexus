@@ -136,15 +136,16 @@ def test_spectator(app):
 
 
 def test_update_page(app, monkeypatch):
-    """Update now on the web (Admin › Server, Settings › Update): the release-only update (self_update.run), then a
-    restart. There is no automatic update."""
+    """Update now on the web: the same release-only update as the weekly timer (self_update.run), then a restart;
+    the page and Admin › Server show when the timer runs next."""
     a = setup_admin(app)
     import nexus.self_update as core
     import nexus.web.selfupdate as su
+    monkeypatch.setattr(core, "timer", lambda: {"active": True, "next": "Tue 2026-12-15 09:44:06 CET", "last": ""})
     page = a.get("/settings/update").data.decode()
-    assert "Update Nexus" in page and su.sudoers() in page and "Automatic update" not in page
+    assert "Update Nexus" in page and su.sudoers() in page and "once a week · next <span translate=\"no\">Tue 2026-12-15 09:44:06 CET" in page
     ov = a.get("/admin/overview").data.decode()
-    assert "Update now" in ov and "no update run yet" in ov
+    assert "next automatic update" in ov and "Update now" in ov
     ran, calls = [], []
     monkeypatch.setattr(su, "run", lambda args, log, timeout=600: ran.append(args) or log("ok") or True)
     monkeypatch.setattr(su, "head", lambda: "aaa")
@@ -165,6 +166,23 @@ def test_update_page(app, monkeypatch):
     a.post("/settings/update", data={"act": "rollback"})
     assert ["git", "reset", "--keep", "aaa"] in ran and not store.get("update_prev")
     assert a.post("/settings/update", data={"act": "rm -rf"}).status_code == 400
+
+
+def test_timer_reads_systemctl(monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+
+    import nexus.self_update as core
+    out = "ActiveState=active\nLoadState=loaded\nNextElapseUSecRealtime=Tue 2026-12-15 09:44:06 CET\nLastTriggerUSec=n/a\n"
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=out))
+    assert core.timer() == {"active": True, "next": "Tue 2026-12-15 09:44:06 CET", "last": ""}
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout="LoadState=not-found\n"))
+    assert core.timer() == {}
+
+    def missing(*a, **k):
+        raise FileNotFoundError("systemctl")
+    monkeypatch.setattr(subprocess, "run", missing)
+    assert core.timer() == {}
 
 
 def test_static_bits(app):
