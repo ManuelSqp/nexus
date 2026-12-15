@@ -11,6 +11,8 @@
 """
 from __future__ import annotations
 
+import os
+
 import argparse
 import sys
 import time
@@ -67,6 +69,12 @@ def cmd_self_update(cfg: Config, args) -> None:
     repo = Path(__file__).resolve().parent.parent
     st = su.run(repo, data, __version__, store=Store(data), dry_run=args.dry_run)
     print(f"Nexus: {st.get('result')}" + (f" ({st['error']})" if st.get("error") else ""))
+    if (data / su.RESTART_FLAG).is_file() and not os.environ.get("INVOCATION_ID"):
+        # run by hand, not by nexus-self-update.service (which restarts after a successful update): the running
+        # server still has the old version in memory
+        print(f"Restart needed: the server still runs the version from before the update. Run\n"
+              f"  sudo systemctl restart nexus && sudo systemctl try-restart nexus-worker && rm {data / su.RESTART_FLAG}\n"
+              "or next time: sudo systemctl start nexus-self-update (updates and restarts)")
     if st.get("error"):
         raise SystemExit(1)
 

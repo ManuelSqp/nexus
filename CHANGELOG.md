@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **`nexus self-update` by hand says when a restart is needed**: run on the command line it can't restart the server, so the web app kept running the old version. It now prints the restart command, and suggests `sudo systemctl start nexus-self-update`, which updates and restarts.
+
 ## 5.100.0
 
 - **What cost our rounds** on the team overview: the kinds of mistakes from every member's coached matches of the last 30 days, per 24 rounds, for the team and per player, with the highest in each row marked. A starting point for the team meeting.
