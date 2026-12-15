@@ -44,6 +44,7 @@ class Event:
     team: str = ""           # the actor's team
     detail: str = ""         # weapon, site
     source: str = "henrik"
+    helpers: tuple[str, ...] = ()    # kills: the puuids credited with an assist
 
 
 @dataclass
@@ -109,7 +110,8 @@ def from_match(match: Match) -> Timeline:
                              for t in match.teams})
         for k in r.kills:
             t = k.t_round_ms / 1000
-            tr.events.append(Event(t, "kill", k.killer, k.victim, k.victim_x, k.victim_y, k.killer_team, k.weapon))
+            tr.events.append(Event(t, "kill", k.killer, k.victim, k.victim_x, k.victim_y, k.killer_team, k.weapon,
+                                   helpers=tuple(k.assistants or ())))
             for pl in k.player_locations:
                 _add(tr.tracks, pl.puuid, Sample(t, pl.x, pl.y, "kills", QUALITY["kills"], pl.view))
             _add(tr.tracks, k.victim, Sample(t, k.victim_x, k.victim_y, "kills", QUALITY["kills"]))

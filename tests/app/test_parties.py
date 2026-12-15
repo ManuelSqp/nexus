@@ -42,7 +42,7 @@ def test_pages_show_it(app, synthetic):
     pid = add_profile(c)
     m = load_match_from_file(synthetic["match"])
     full = games.row_from_match(m, m.find_player("adv1ce", "LFT").puuid, None)
-    assert {"party", "our_stacks", "opp_stacks"} <= set(full) and full["v"] == 13
+    assert {"party", "our_stacks", "opp_stacks"} <= set(full) and full["v"] == 14
     full.update(party=2, our_stacks=[2, 2, 1], opp_stacks=[5], queue="competitive")
     app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "2026-12-10T18:00:00+00:00",
                                                       "puuid": "", "games": {full["match_id"]: full}})

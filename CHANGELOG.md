@@ -8,6 +8,9 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Match score from 0 to 1000, against your lobby**: the score on every game, in the scoreboard and in *Your score* is now measured against the other players of that match, like tracker.gg's and op.gg's scores: 500 is the lobby's average, 700 and up a game well ahead of it. Each game also shows your place in the lobby (e.g. "2nd of 10"). Before, 100 meant two kills and surviving in every round, so even good games looked low (a 33/10 game was 78). Assists now count too (+0.25 each, like a trade is +0.3). *Your score* drops the per-part list. Older games get assists on the next update.
+- **Power graph lines up**: each skill's numbers (Pre-aim angle, ACS, KAST …) sit on the same columns as the skill itself, with "better than …" under the name instead of a column that moved from row to row. Round swing's number is called *Points per round*.
+
 ## 5.103.0
 
 - **Who queued with whom**: the scoreboard of a game (open a row in your match history) marks players who queued together with the same coloured bar and a small Duo / Trio / 4-stack / 5-stack label (hover for who with), on both teams, like tracker.gg and op.gg. Each team's header also shows its party sizes (e.g. 2+2+1). Works for every game with full match data, no new import needed.

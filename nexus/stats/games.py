@@ -21,7 +21,7 @@ from .. import timeline
 from . import power, roles
 
 QUEUES = ("competitive", "premier", "unrated")
-ROW_VERSION = 13           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
+ROW_VERSION = 14           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
 ISOLATED_UNITS = 2000      # ~20 m to the nearest living teammate
 TRADE_MS = 3000
 CARD_RE = __import__("re").compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")   # a player card id

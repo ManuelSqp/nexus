@@ -153,7 +153,7 @@ def profile(store, sr, p, history: int = 20) -> dict:
         if not days or days[-1]["day"] != day:
             days.append({"day": day, "label": ".".join(reversed(day.split("-"))), "games": [], "won": 0})
         days[-1]["games"].append({**r, "job": jobs.get(r.get("match_id")),
-                                  "pts": power.points((r.get("power") or {}).get("score")),
+                                  "rate": power.row_rating(r), "place": power.place_text(power.row_rating(r)),
                                   "tags": games.tags(r), "lobby": games.lobby_rank(r),
                                   "party": games.party_name(r["party"]) if r.get("party") else "",
                                   "stacks": (games.stacks_text(r.get("our_stacks") or []),
@@ -219,7 +219,8 @@ def overview(ranked: list[dict], n: int = 20) -> dict | None:
 
 def scoreboard(store, sr, p, mid: str) -> dict | None:
     """Both teams of one match from the cached match data (no API call): per player agent, rank, K/D/A, ACS, ADR,
-    HS%, first kills and deaths, and the 0-100 score (stats/power.py); your team first, sorted by ACS."""
+    HS%, first kills and deaths, and the 0-1000 rating with the place in the lobby (stats/power.py); your team
+    first, sorted by ACS."""
     from .. import pipeline, timeline
     from ..stats import power
     from ..stats.games import _stacks, stacks_text
@@ -239,21 +240,28 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
             fd[r.kills[0].victim] = fd.get(r.kills[0].victim, 0) + 1
     ours = me.team if me else m.teams[0]
     teams = []
+    pts: dict[str, int | None] = {}
     for team in [ours] + [t for t in m.teams if t != ours]:
         rows = []
         for x in m.players_on(team):
             dmg = sum((r.stats.get(x.puuid).damage_dealt or 0) for r in m.rounds if r.stats.get(x.puuid))
             shots = x.headshots + x.bodyshots + x.legshots
             ms = power.match_score(tl, x.puuid)
+            pts[x.puuid] = power.points(ms["score"]) if ms else None
             rows.append({"name": x.riot_id, "agent": x.agent, "tier": x.tier, "me": me is not None and x.puuid == me.puuid,
                          "k": x.kills, "d": x.deaths, "a": x.assists, "acs": round(x.score / n), "adr": round(dmg / n),
                          "hs": round(100 * x.headshots / shots) if shots else None, "fk": fk.get(x.puuid, 0),
-                         "fd": fd.get(x.puuid, 0), "pts": power.points(ms["score"]) if ms else None,
+                         "fd": fd.get(x.puuid, 0), "puuid": x.puuid,
                          "party": None, "_pid": x.party_id})
         won = m.team_rounds_won.get(team, 0) > max((v for t, v in m.team_rounds_won.items() if t != team), default=0)
         teams.append({"mine": team == ours, "won": won, "players": sorted(rows, key=lambda r: -r["acs"]),
                       "stacks": stacks_text(_stacks(m.players_on(team)))})
     mark_parties(teams)
+    for t in teams:                                  # 5.104: everyone's 0-1000 rating against this lobby
+        for r in t["players"]:
+            who = r.pop("puuid")
+            r["rate"] = power.rating(pts.get(who), [v for k, v in pts.items() if k != who])
+            r["place"] = power.place_text(r["rate"])
     return {"teams": teams, "map": m.map_name}
 
 
