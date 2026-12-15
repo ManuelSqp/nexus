@@ -1199,15 +1199,18 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         html = path.read_text(encoding="utf-8", errors="replace")
         if "</body>" in html:
             # 👍 / 👎 / 🎯 on the coach's lines (reports from 2.22 on), ask the coach, clips
+            from .quality import quick_boot as quality_boot      # one-click "this cost the round" labels
             mine = [v for v in read_votes(j.profile_id) if v.get("job") == jid]
             votes = {f"{v['round']}|{v['text']}": v["vote"] for v in mine}
             whys = {f"{v['round']}|{v['text']}": v["why"] for v in mine if v.get("why")}       # 5.27
             boot = json.dumps({"vote_url": url_for("job_vote", jid=jid), "focus_url": url_for("own_focus", pid=j.profile_id),
                                "votes": votes, "whys": whys, "why_list": list(coachratings.WHY.items()),
-                               "match": j.map or "this match", **report_boot(j)}).replace("</", "<\\/")
+                               "match": j.map or "this match", **report_boot(j),
+                               **quality_boot(store, j)}).replace("</", "<\\/")
             tag = (f'<script>window.VALCOACH_FB = {boot};</script>'
                    f'<script src="{url_for("static", filename="report_fb.js")}?v={__version__}"></script>'
-                   f'<script src="{url_for("static", filename="report_tools.js")}?v={__version__}"></script>')
+                   f'<script src="{url_for("static", filename="report_tools.js")}?v={__version__}"></script>'
+                   f'<script src="{url_for("static", filename="report_labels.js")}?v={__version__}"></script>')
             i = html.rfind("</body>")
             html = html[:i] + tag + html[i:]
         r = app.response_class(html, mimetype="text/html")
@@ -1861,7 +1864,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_teamlog(app, store, app.extensions["nexus"]["get_team"])   # 5.48: the team's history
     from .security import install_headers
     install_headers(app)                                     # 5.39: security headers on every answer
-    from .quality import register as register_quality       # 5.11: label matches, score the coach
+    from .quality import register as register_quality       # label matches, score the coach
     register_quality(app, store, get_job)
     from .alerts import register as register_alerts          # 5.13: tell the admins when something breaks
     register_alerts(app, store, admin_required)
