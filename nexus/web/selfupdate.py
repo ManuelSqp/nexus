@@ -67,4 +67,4 @@ def register(app, store) -> None:
             return redirect(url_for("overview") if request.form.get("back") == "overview" else url_for("settings_update"))
         return render_template("settings_update.html", version=__version__, commit=head(), git=(ROOT / ".git").exists(),
                                auto=su.state(store.data_dir), timer=su.timer(), watch=watch,
-                               pending=su.requested(store.data_dir))
+                               pending=su.progress(store.data_dir))

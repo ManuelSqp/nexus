@@ -38,6 +38,7 @@ class UpdateError(Exception):
 
 
 TIMER = "nexus-self-update.timer"
+SERVICE = "nexus-self-update.service"
 WATCH = "nexus-self-update.path"
 REQUEST_FILE = ".update-requested"   # Update now on the web writes it; nexus-self-update.path starts the service
 
@@ -56,8 +57,13 @@ def unit(name: str) -> dict:
     if r.returncode != 0 or v.get("LoadState") != "loaded":
         return {}
     last = v.get("LastTriggerUSec", "").strip()
-    return {"active": v.get("ActiveState") == "active", "next": v.get("NextElapseUSecRealtime", "").strip(),
-            "last": "" if last in ("", "n/a") else last}
+    return {"active": v.get("ActiveState") == "active", "state": v.get("ActiveState", ""),
+            "next": v.get("NextElapseUSecRealtime", "").strip(), "last": "" if last in ("", "n/a") else last}
+
+
+def running() -> bool:
+    """5.106.1: the update service is working right now (a oneshot service is "activating" until it's done)."""
+    return unit(SERVICE).get("state") in ("activating", "deactivating", "reloading")
 
 
 def timer() -> dict:
@@ -83,6 +89,16 @@ def requested(data_dir: Path) -> dict | None:
     if not isinstance(d, dict):
         return None
     return {**d, "stale": time.time() - float(d.get("at") or 0) > STALE_S}
+
+
+def progress(data_dir: Path) -> dict | None:
+    """5.106.1: what the web pages wait for: {"step": "requested" | "running", ...} while Update now is waiting for
+    the service or the service is still installing (it takes the request at its start, so the request alone isn't
+    enough to know it's done); None when nothing is going on. A request nobody picked up keeps "stale"."""
+    if running():
+        return {"step": "running", "stale": False}
+    req = requested(data_dir)
+    return {**req, "step": "requested"} if req else None
 
 
 def state(data_dir: Path) -> dict:
