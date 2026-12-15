@@ -111,3 +111,30 @@ def test_paths_and_install_needs_dotnet(tmp_path, monkeypatch):
     assert vrpread.vrp_path() == str(exe) and vrpread.available()
     with pytest.raises(vrpread.VrpError, match="NET SDK"):
         vrpread.install()
+
+
+def test_waiting_files_are_tried_again_when_only_the_backup_reader_changes(tmp_path, monkeypatch):
+    """5.108.1: a new ValorantReplayParser (often first with a new patch) retries the waiting files too."""
+    rd = tmp_path / "replays"
+    vk = tmp_path / "vrfkit"
+    vk.write_text("v1")
+    commit = {"c": "aaaa111"}
+    monkeypatch.setattr(vrpread, "available", lambda setting="": True)
+    monkeypatch.setattr(vrpread, "installed_commit", lambda: commit["c"])
+    up = tmp_path / "u.vrf"
+    up.write_bytes(b"A" * 10)
+    rf.keep_pending(up, rd, rf.UnsupportedBuild("x", "++Ares-Core+release-13.12"), vrfkit=str(vk))
+    tries = []
+
+    def ingest(*a, **k):
+        tries.append(commit["c"])
+        raise rf.UnsupportedBuild("x", "++Ares-Core+release-13.12")
+    monkeypatch.setattr(rf, "ingest", ingest)
+    rf.retry_pending(rd, tmp_path / "w", str(vk))
+    assert tries == []                                      # nothing changed since the upload
+    commit["c"] = "bbbb222"                                 # only the backup reader was updated
+    rf.retry_pending(rd, tmp_path / "w", str(vk))
+    rf.retry_pending(rd, tmp_path / "w", str(vk))
+    assert tries == ["bbbb222"]                             # tried once with it
+    monkeypatch.setattr(vrpread, "available", lambda setting="": False)
+    assert rf.readers_fingerprint(str(vk)) == rf.vrfkit_fingerprint(str(vk))   # without it: vrfkit's alone

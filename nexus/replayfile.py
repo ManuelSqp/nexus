@@ -623,6 +623,17 @@ def vrfkit_fingerprint(vrfkit: str) -> str:
     return f"{st.st_size}-{st.st_mtime_ns}"
 
 
+def readers_fingerprint(vrfkit: str) -> str:
+    """5.108.1: changes when vrfkit or the backup reader (ValorantReplayParser) is updated, so waiting files are
+    tried again after either one (the backup often supports a new patch first). "" without vrfkit."""
+    fp = vrfkit_fingerprint(vrfkit)
+    if not fp:
+        return ""
+    from . import vrpread
+    vrp = vrpread.installed_commit() if vrpread.available() else ""
+    return f"{fp}+vrp-{vrp[:12]}" if vrp else fp
+
+
 def keep_pending(vrf: Path, replays_dir: Path, err: "UnsupportedBuild", name: str = "", uid: int | None = None,
                  vrfkit: str = "") -> dict:
     """Move the uploaded file into replays/pending (named by its content, so the same file twice is kept once)."""
@@ -639,7 +650,7 @@ def keep_pending(vrf: Path, replays_dir: Path, err: "UnsupportedBuild", name: st
     if not dest.exists():
         shutil.move(str(vrf), dest)
     meta = {"key": key, "name": name or vrf.name, "branch": err.branch, "patch": err.patch, "uid": uid,
-            "added": int(time.time()), "tried_with": vrfkit_fingerprint(vrfkit) if vrfkit else "", "error": ""}
+            "added": int(time.time()), "tried_with": readers_fingerprint(vrfkit) if vrfkit else "", "error": ""}
     old = d / f"{key}.json"
     if old.exists():
         try:
@@ -667,7 +678,7 @@ def pending(replays_dir: Path) -> list[dict]:
 def retry_pending(replays_dir: Path, work_dir: Path, vrfkit: str, lock=None) -> dict:
     """Try the kept files again, but only once per vrfkit version (nothing changes until vrfkit does).
     -> {"read": [summaries], "waiting": n}."""
-    fp = vrfkit_fingerprint(vrfkit)
+    fp = readers_fingerprint(vrfkit)
     d = pending_dir(replays_dir)
     read, waiting = [], 0
     if not fp:
