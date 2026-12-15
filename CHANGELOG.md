@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.108.0
+
 - **Fewer backups before updates**: *Settings › Backups › Before an update* decides whether an update backs up your data first. The new default only does it when the last backup is older than a day, so several updates in one day make one backup instead of one each (a backup can take minutes). Or: before every update, or never (the nightly backup is enough).
 
 ## 5.107.0
