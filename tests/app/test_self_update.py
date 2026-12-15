@@ -146,3 +146,28 @@ def test_by_hand_it_says_a_restart_is_needed(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("INVOCATION_ID", "abc")                       # run by systemd: it restarts by itself
     cli.cmd_self_update(None, args)
     assert "Restart needed" not in capsys.readouterr().out
+
+
+def test_restarts_a_server_still_running_an_older_version(repos):
+    """5.106.2: the code is current (updated by hand, or the restart after an update didn't happen), but the web
+    app still runs the version from before: the update service restarts it."""
+    origin, server, data, calls = repos
+    su.mark_running(data, "5.91.0")
+    st = su.run(server, data, "5.92.0")
+    assert "still ran 5.91.0: restarting" in st["result"] and (data / su.RESTART_FLAG).read_text() == "5.92.0"
+    (data / su.RESTART_FLAG).unlink()
+    su.mark_running(data, "5.92.0")
+    assert su.run(server, data, "5.92.0")["result"] == "up to date" and not (data / su.RESTART_FLAG).exists()
+    su.mark_running(data, "5.91.0")
+    su.run(server, data, "5.92.0", dry_run=True)
+    assert not (data / su.RESTART_FLAG).exists()                       # a dry run changes nothing
+
+
+def test_the_web_app_says_which_version_it_runs(tmp_path):
+    from nexus import __version__
+    from nexus.web import create_app
+    create_app(tmp_path / "d", start_workers=False)
+    assert su.running_version(tmp_path / "d") == ""                     # tests and tools: not the server
+    (tmp_path / "e").mkdir()
+    su.mark_running(tmp_path / "e", __version__)                       # what create_app does on the server
+    assert su.running_version(tmp_path / "e") == __version__

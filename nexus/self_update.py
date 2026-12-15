@@ -30,6 +30,7 @@ from pathlib import Path
 log_ = logging.getLogger("nexus.self_update")
 STATE_FILE = "nexus_update.json"
 RESTART_FLAG = ".restart-needed"
+RUNNING_FILE = ".running-version"     # 5.106.2: the version the web app runs (it writes it when it starts)
 TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 
 
@@ -99,6 +100,23 @@ def progress(data_dir: Path) -> dict | None:
         return {"step": "running", "stale": False}
     req = requested(data_dir)
     return {**req, "step": "requested"} if req else None
+
+
+def mark_running(data_dir: Path, version: str) -> None:
+    """The web app at its start: which version this process runs (the update service compares it with the code)."""
+    from . import atomic
+    try:
+        atomic.write_json(Path(data_dir) / RUNNING_FILE, {"version": version, "pid": os.getpid(), "at": int(time.time())})
+    except OSError:
+        pass
+
+
+def running_version(data_dir: Path) -> str:
+    try:
+        d = json.loads((Path(data_dir) / RUNNING_FILE).read_text())
+        return str(d.get("version") or "") if isinstance(d, dict) else ""
+    except (OSError, ValueError):
+        return ""
 
 
 def state(data_dir: Path) -> dict:
@@ -201,6 +219,13 @@ def run(repo: Path, data_dir: Path, current: str, store=None, dry_run: bool = Fa
         if not tag:
             st.update(result="up to date" + (f" ({', '.join(skipped)} not on {branch()}: skipped)" if skipped else ""),
                       error="")
+            old = running_version(data_dir)
+            if old and old != current and not dry_run:
+                # 5.106.2: the code is newer than what the web app runs (updated without its restart, e.g. by hand
+                # or a restart that didn't happen): restart it now
+                (data_dir / RESTART_FLAG).write_text(current)
+                st.update(result=f"up to date ({current}), but the server still ran {old}: restarting it")
+                log_.info("code is %s but the web app runs %s: restart", current, old)
             return st
         if dry_run:
             st.update(result=f"{tag} available, not installed (dry run)", error="")

@@ -112,6 +112,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     started_at = time.time()
     store = Store(data_dir)
     store.seed_from_config(config_seed)
+    if start_workers:                                # 5.106.2: tell the update service which version runs here
+        from ..self_update import mark_running
+        mark_running(store.data_dir, __version__)
     runner = JobRunner(store, int(store.get("workers") or 1))
     from .worker import external as _worker_external
     worker_elsewhere = start_workers and _worker_external()      # 5.10: `nexus worker` runs jobs and the scheduler
