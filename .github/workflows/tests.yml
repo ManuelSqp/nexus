@@ -39,7 +39,12 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: ffmpeg (clips)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        # only Ubuntu's own sources: a third-party source on the runner image (e.g. Microsoft's, which answered 403
+        # once) must not fail the tests
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update || sudo apt-get update -o APT::Update::Error-Mode=any || true
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install
         run: pip install -e ".[dev]"
       - name: Tests
