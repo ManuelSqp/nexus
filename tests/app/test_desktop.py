@@ -385,3 +385,58 @@ def test_app_uses_the_websites_player(tmp_path, monkeypatch):
     assert b.set("player_id", 3) == {"ok": True} and a.s.player_picked
     a.load_players()
     assert a.s.player_id == 3              # picked by hand: kept
+
+
+def test_replays_newest_first_and_a_busy_server_doesnt_stop_the_rest(tmp_path):
+    """The newest replay goes first; one that fails on the way (a proxy timeout, the server busy) is tried again in
+    15 minutes and the others still go; a new finished file wakes the sync (demos.has_new)."""
+    import time as _t
+    from nexus_desktop import demos
+    from nexus_desktop.api import ApiError
+    d = tmp_path / "Demos"
+    d.mkdir()
+    now = _t.time()
+    for i, name in enumerate(("a-old.vrf", "b-mid.vrf", "c-new.vrf")):
+        f = d / name
+        f.write_bytes(b"x" * 100)
+        os.utime(f, (now - 3000 + i * 1000, now - 3000 + i * 1000))
+
+    class FakeApi:
+        sent = []
+        busy = {"b-mid.vrf"}
+
+        def replays_have(self, ids):
+            return set()
+
+        def upload_replay(self, path, progress=None):
+            self.sent.append(path.name)
+            if path.name in self.busy:
+                raise ApiError("The server answered HTTP 504", 504)
+            return {"match_id": "x", "players": 10, "rounds": 20}
+
+    s = Settings(demos_dir=str(d), send_replays=True)
+    assert demos.has_new(d, s.replays, now)
+    api, log = FakeApi(), []
+    sync.replays(s, api, log.append, now=now)
+    assert api.sent == ["c-new.vrf", "b-mid.vrf", "a-old.vrf"]               # newest first, and on after the 504
+    assert any("again in 15 minutes" in line for line in log)
+    assert not demos.has_new(d, s.replays, now)                              # all handled (one to retry)
+    api.sent.clear()
+    api.busy = set()
+    sync.replays(s, api, log.append, now=now + 600)                          # 10 minutes later: not yet
+    assert api.sent == []
+    sync.replays(s, api, log.append, now=now + 16 * 60)
+    assert api.sent == ["b-mid.vrf"]
+    with pytest.raises(ApiError):                                            # logged out: that still stops the sync
+        class Out(FakeApi):
+            def upload_replay(self, path, progress=None):
+                raise ApiError("log in", 401)
+        (d / "d-newest.vrf").write_bytes(b"x" * 100)
+        os.utime(d / "d-newest.vrf", (now, now))
+        sync.replays(s, Out(), log.append, now=now + 3600)
+
+
+def test_replays_go_before_recordings():
+    import inspect
+    src = inspect.getsource(sync.run_once)
+    assert src.index("replays(s, api, log)") < src.index("recordings(s, api, ffmpeg")
