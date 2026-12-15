@@ -1568,6 +1568,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 store.set("status_public", "1" if f.get("status_public") else "0")      # 5.90
             if "backup_keep" in f:                      # Backups
                 store.set("backup_on", "1" if f.get("backup_on") else "0")
+                if f.get("backup_before_update") in ("always", "day", "never"):           # 5.108
+                    store.set("backup_before_update", f["backup_before_update"])
                 bd = f.get("backup_dir", "").strip()
                 if bd and (why := _backups.check_folder(bd, store.data_dir)):
                     errors.append(why)

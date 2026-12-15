@@ -171,3 +171,33 @@ def test_the_web_app_says_which_version_it_runs(tmp_path):
     (tmp_path / "e").mkdir()
     su.mark_running(tmp_path / "e", __version__)                       # what create_app does on the server
     assert su.running_version(tmp_path / "e") == __version__
+
+
+def test_backup_before_an_update_once_a_day_by_default():
+    import json
+    import time as _t
+    now = _t.time()
+
+    def store(**kv):
+        d = {"backup_on": "1", **kv}
+        return NS(get=lambda k: d.get(k, ""))
+    fresh = json.dumps({"ok": True, "at": now - 3600})
+    old = json.dumps({"ok": True, "at": now - 2 * 86400})
+    failed = json.dumps({"ok": False, "at": now - 60})
+    assert su.backup_first(store(), now)                                   # no backup yet
+    assert not su.backup_first(store(backup_last=fresh), now)              # one from an hour ago covers it
+    assert su.backup_first(store(backup_last=old), now) and su.backup_first(store(backup_last=failed), now)
+    assert su.backup_first(store(backup_last=fresh, backup_before_update="always"), now)
+    assert not su.backup_first(store(backup_before_update="never"), now)
+    assert not su.backup_first(store(backup_on="0", backup_before_update="always"), now)   # backups off: none
+
+
+def test_the_setting_is_saved(app):
+    from helpers import setup_admin
+    c = setup_admin(app)
+    store = app.extensions["nexus"]["store"]
+    assert store.get("backup_before_update") == "day" and 'name="backup_before_update"' in c.get("/settings").data.decode()
+    c.post("/settings", data={"backup_keep": "14", "backup_on": "1", "backup_before_update": "never"})
+    assert store.get("backup_before_update") == "never"
+    c.post("/settings", data={"backup_keep": "14", "backup_on": "1", "backup_before_update": "bogus"})
+    assert store.get("backup_before_update") == "never"

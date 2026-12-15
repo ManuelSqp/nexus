@@ -197,6 +197,13 @@
   <p class="hint mt-n2">Every night from 04:00: the database, players, teams, notes, strats and reports in one .tar.gz.
     Left out: the match cache, VODs and clips (they can be loaded or cut again). Restore: stop Nexus, unpack the archive into the data folder, start it again.</p>
   <label class="choice"><input type="checkbox" name="backup_on" value="1" {{ 'checked' if s.backup_on == '1' }}><span><b>Back up every night</b></span></label>
+  {% set bbu = s.backup_before_update or 'day' %}<div class="field">{# 5.108 #}<label for="bbu">Before an update</label>
+    <select id="bbu" name="backup_before_update">
+      <option value="day" {{ 'selected' if bbu == 'day' }}>Back up if the last backup is older than a day</option>
+      <option value="always" {{ 'selected' if bbu == 'always' }}>Back up before every update</option>
+      <option value="never" {{ 'selected' if bbu == 'never' }}>Don't back up (the nightly backup is enough)</option>
+    </select>
+    <div class="hint">An update makes a backup first, so it can be undone with your data as it was. With several updates in one day, the first one's backup covers the rest. Only when backups are on.</div></div>
   <div class="grid2">
     <div class="field"><label>Folder</label><input type="text" name="backup_dir" value="{{ s.backup_dir }}" placeholder="{{ backup_folder }}">
       <div class="hint">Full path on this server. Empty = inside the data folder, which doesn't help if the disk dies: use your NAS (e.g. /mnt/nas/nexus-backups).</div></div>
