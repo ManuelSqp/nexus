@@ -162,9 +162,27 @@ def test_scoreboard_opens_from_the_history(app, synthetic):
     sb = c.get(url).data.decode()
     assert sb.count('class="pf-sbt"') == 2 and "Your team" in sb and "Enemy team" in sb
     assert sb.count('<tr class="pf-me">') == 1 and "adv1ce#LFT" in sb and sb.count("<tr") == 2 + 10
+    # the synthetic match has one party id for everyone: per team that is a 5-stack, never one party across teams
+    assert sb.count("· 5-stack") == 2 and sb.count('class="pf-pt pf-p1"') == 5 and sb.count('class="pf-pt pf-p2"') == 5
     assert "only a summary" in c.get(f"/profiles/{pid}/games/old-1/scoreboard").data.decode()
     assert "only a summary" in c.get(f"/profiles/{pid}/games/a.b/scoreboard").data.decode()   # not a match id: no file read
     assert c.get(f"/profiles/{pid + 99}/games/{full['match_id']}/scoreboard").status_code == 404
+
+
+def test_party_marks_group_who_queued_together():
+    from nexus.web.home import mark_parties
+
+    def team(*pids):
+        return {"players": [{"name": f"p{i}", "_pid": pid, "party": None} for i, pid in enumerate(pids)]}
+    ours, theirs = team("a", "b", "a", "b", "c"), team("x", "", "y", "x", "x")
+    mark_parties([ours, theirs])
+    got = [(r["party"] or {}).get("n") for r in ours["players"] + theirs["players"]]
+    assert got == [1, 2, 1, 2, None, 3, None, None, 3, 3]          # solo (or no party id): no mark
+    assert ours["players"][0]["party"] == {"n": 1, "size": "Duo", "with": ["p2"]}
+    assert theirs["players"][0]["party"]["size"] == "Trio" and "_pid" not in theirs["players"][1]
+    many = [team("a", "a", "b", "b", "c"), team("d", "d", "e", "e", "f")]
+    mark_parties(many)
+    assert [r["party"]["n"] for r in many[1]["players"][:4]] == [3, 3, 4, 4]
 
 
 def test_header_card_comes_from_the_newest_game(app, synthetic):

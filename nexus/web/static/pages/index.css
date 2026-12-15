@@ -102,6 +102,12 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 .pf-sbt td{padding:5px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pf-sbt td:first-child{white-space:normal}.pf-who{display:flex;gap:8px;align-items:center}.pf-who>span{display:grid}.pf-sbt .ai{border-radius:6px}
 .pf-sbt tr.pf-me td{background:var(--accent-soft)}.pf-sbt{table-layout:fixed;min-width:560px}.pf-sbt .pf-c1{width:32%}.pf-sbt .pf-c3{width:17%}
+/* who queued together: a coloured bar at the row's start and a small label (party size, who with) */
+.pf-sbt td.pf-pt{box-shadow:inset 3px 0 0 var(--pc)}.pf-sbt .pf-stk{display:inline;font-weight:400}
+.pf-pm{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:600;line-height:17px;
+  color:var(--text);background:color-mix(in srgb,var(--pc) 22%,transparent);border:1px solid var(--pc);vertical-align:1px}
+.pf-p1{--pc:#6aa8f7}.pf-p2{--pc:#c08cf0}.pf-p3{--pc:#f07fb4}.pf-p4{--pc:#9fd45e}
+[data-theme="light"] .pf-p1{--pc:#2f6fc4}[data-theme="light"] .pf-p2{--pc:#8150c4}[data-theme="light"] .pf-p3{--pc:#c2407e}[data-theme="light"] .pf-p4{--pc:#5c8f1c}
 @media(max-width:600px){.pf-tg{display:none}}
 .pfb-row{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:8px 0 0;padding:0}
 .pfb{position:relative;outline:none}

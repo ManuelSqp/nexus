@@ -222,6 +222,7 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
     HS%, first kills and deaths, and the 0-100 score (stats/power.py); your team first, sorted by ACS."""
     from .. import pipeline, timeline
     from ..stats import power
+    from ..stats.games import _stacks, stacks_text
     if not pipeline.valid_match_id(mid):
         return None
     try:
@@ -247,10 +248,37 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
             rows.append({"name": x.riot_id, "agent": x.agent, "tier": x.tier, "me": me is not None and x.puuid == me.puuid,
                          "k": x.kills, "d": x.deaths, "a": x.assists, "acs": round(x.score / n), "adr": round(dmg / n),
                          "hs": round(100 * x.headshots / shots) if shots else None, "fk": fk.get(x.puuid, 0),
-                         "fd": fd.get(x.puuid, 0), "pts": power.points(ms["score"]) if ms else None})
+                         "fd": fd.get(x.puuid, 0), "pts": power.points(ms["score"]) if ms else None,
+                         "party": None, "_pid": x.party_id})
         won = m.team_rounds_won.get(team, 0) > max((v for t, v in m.team_rounds_won.items() if t != team), default=0)
-        teams.append({"mine": team == ours, "won": won, "players": sorted(rows, key=lambda r: -r["acs"])})
+        teams.append({"mine": team == ours, "won": won, "players": sorted(rows, key=lambda r: -r["acs"]),
+                      "stacks": stacks_text(_stacks(m.players_on(team)))})
+    mark_parties(teams)
     return {"teams": teams, "map": m.map_name}
+
+
+PARTY_MARKS = 4      # colours .pf-p1 ... .pf-p4 (a match has at most 4 groups of 2+: 2+2+1 on both teams)
+
+
+def mark_parties(teams: list[dict]) -> None:
+    """Who queued with whom: players of one team with the same HenrikDev party id get the same coloured mark, a
+    party of one (solo) gets none. Groups are numbered in the order shown (your team first), so the colours stay
+    the same each time the scoreboard opens; the mark's text says the party size and who was in it."""
+    from ..stats.games import party_name
+    n = 0
+    for t in teams:
+        groups: dict[str, list[dict]] = {}
+        for r in t["players"]:
+            pid = r.pop("_pid", "")
+            if pid:
+                groups.setdefault(pid, []).append(r)
+        for members in groups.values():
+            if len(members) < 2:
+                continue
+            n += 1
+            for r in members:
+                r["party"] = {"n": (n - 1) % PARTY_MARKS + 1, "size": party_name(len(members)),
+                              "with": [o["name"] for o in members if o is not r]}
 
 
 def card_of(rows: list[dict], account: dict) -> dict:
