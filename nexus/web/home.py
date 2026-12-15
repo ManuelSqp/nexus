@@ -249,6 +249,7 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
     teams = []
     pts: dict[str, int | None] = {}
     kast, mk = kast_rounds(m), multi_kills(m)                 # 5.107
+    util = utility(store, m)                                  # 5.112
     for team in [ours] + [t for t in m.teams if t != ours]:
         rows = []
         for x in m.players_on(team):
@@ -262,7 +263,7 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
                          "fd": fd.get(x.puuid, 0), "puuid": x.puuid,
                          "kast": round(100 * kast.get(x.puuid, 0) / n) if m.rounds else None,
                          "ddd": round((x.damage_dealt - x.damage_received) / n) if x.damage_dealt or x.damage_received else None,
-                         "mk": mk.get(x.puuid, 0),
+                         "mk": mk.get(x.puuid, 0), "util": util.get(x.puuid),
                          "party": None, "_pid": x.party_id})
         won = m.team_rounds_won.get(team, 0) > max((v for t, v in m.team_rounds_won.items() if t != team), default=0)
         teams.append({"mine": team == ours, "won": won, "players": sorted(rows, key=lambda r: -r["acs"]),
@@ -274,6 +275,38 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
             r["rate"] = power.rating(pts.get(who), [v for k, v in pts.items() if k != who])
             r["place"] = power.place_text(r["rate"])
     return {"teams": teams, "map": m.map_name}
+
+
+SLOT_KEYS = (("grenade", "C"), ("ability1", "Q"), ("ability2", "E"), ("ultimate", "X"))
+
+
+def utility(store, m) -> dict[str, dict]:
+    """5.112: abilities each player used per round: {puuid: {"per": 2.4, "title": "C 12 · Q 9 · E 15 · X 2"}}.
+    From the match data when it has them (HenrikDev's casts), else from the match's replay file when there is one
+    (vrfkit's cast observations, no slot names); {} when neither has them."""
+    n = len(m.rounds) or 1
+    out: dict[str, dict] = {}
+    if m.has_utility:
+        for p in m.players.values():
+            c = p.ability_casts or {}
+            total = sum(int(c.get(k) or 0) for k, _ in SLOT_KEYS)
+            out[p.puuid] = {"per": round(total / n, 1),
+                            "title": " · ".join(f"{lab} {int(c.get(k) or 0)}" for k, lab in SLOT_KEYS)}
+        return out
+    from .. import pipeline, replayfile
+    try:
+        data = replayfile.load(store.data_dir / "replays", m.match_id) if pipeline.valid_match_id(m.match_id) else None
+    except Exception:                                # noqa: BLE001 (no readable replay: no utility column)
+        data = None
+    if not data or not data.get("casts"):
+        return {}
+    counts: dict[str, int] = {}
+    for _t, who, _slot in data["casts"]:
+        counts[str(who).lower()] = counts.get(str(who).lower(), 0) + 1
+    for p in m.players.values():
+        k = counts.get(p.puuid.lower(), 0)
+        out[p.puuid] = {"per": round(k / n, 1), "title": f"{k} abilities (from the replay file)"}
+    return out
 
 
 PARTY_MARKS = 4      # colours .pf-p1 ... .pf-p4 (a match has at most 4 groups of 2+: 2+2+1 on both teams)

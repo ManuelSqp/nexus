@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{# 5.112: clutches, post-plants and retakes, one by one (stats/latereview.py) #}
+{% block title %}Clutches & post-plants · {{ p.riot_id }} · Nexus{% endblock %}
+{% macro rate(b) %}{% if b.n %}<b class="{{ 'up' if b.rate >= 0.55 else ('down' if b.rate < 0.4 else '') }}">{{ (b.rate * 100)|round|int }} %</b> <span class="muted small">{{ b.won }}/{{ b.n }}</span>{% else %}<span class="muted">–</span>{% endif %}{% endmacro %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{{ vc.pagehead('Clutches & post-plants', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
+   (d['items']|length ~ ' late rounds from ' ~ d.matches ~ ' games with round data') if d.matches else 'No games with round data yet') }}
+<nav class="subtabs" aria-label="Queue">{% for val, label in queues %}<a class="{{ 'on' if queue == val }}" href="{{ url_for('late_rounds', pid=p.id, queue=val, kind=kind or None) }}">{{ label }}</a>{% endfor %}</nav>
+{% if not d['items'] %}<section class="card"><p class="muted">No clutches or plants yet in the games with round data. Press <b>Update</b> on Home to load your matches.</p></section>
+{% else %}
+<div class="grid">
+  <section class="card"><h2 class="fs15">Clutches {{ rate(d.clutch_all) }}</h2>
+    <table class="lr-t">{% for v in range(1, 6) %}{% set b = d.clutch[v] %}{% if b.n %}<tr><td>1v{{ v }}</td><td>{{ rate(b) }}</td></tr>{% endif %}{% endfor %}</table>
+    <p class="small muted m0">You were the last one alive of your team.</p></section>
+  <section class="card"><h2 class="fs15">Post-plants {{ rate(d.postplant_all) }}</h2>
+    <table class="lr-t"><tr><td>More of you</td><td>{{ rate(d.postplant.ahead) }}</td></tr><tr><td>Even</td><td>{{ rate(d.postplant.even) }}</td></tr><tr><td>Fewer</td><td>{{ rate(d.postplant.behind) }}</td></tr></table>
+    <p class="small muted m0">Attack: your team planted while you were alive; players alive at the plant.</p></section>
+  <section class="card"><h2 class="fs15">Retakes {{ rate(d.retake_all) }}</h2>
+    <table class="lr-t"><tr><td>More of you</td><td>{{ rate(d.retake.ahead) }}</td></tr><tr><td>Even</td><td>{{ rate(d.retake.even) }}</td></tr><tr><td>Fewer</td><td>{{ rate(d.retake.behind) }}</td></tr></table>
+    <p class="small muted m0">Defense: they planted while you were alive.</p></section>
+</div>
+{% if d.lines %}<section class="card mt3"><h2 class="fs15">What stands out</h2><ul class="m0">{% for l in d.lines %}<li>{{ l }}</li>{% endfor %}</ul></section>{% endif %}
+<section class="card mt3">
+  <div class="sec mb2"><div><h2>Round by round</h2><p>Newest first. Open the match to watch the round (its report, or coach it first).</p></div></div>
+  <nav class="subtabs" aria-label="Kind">{% for val, label in [('', 'All'), ('clutch', 'Clutches'), ('postplant', 'Post-plants'), ('retake', 'Retakes')] %}<a class="{{ 'on' if kind == val }}" href="{{ url_for('late_rounds', pid=p.id, queue=queue, kind=val or None) }}">{{ label }}</a>{% endfor %}</nav>
+  <div class="tablewrap"><table class="lr-t lr-all">
+    <tr><th>Date</th><th>Map</th><th>Agent</th><th>Round</th><th>What</th><th>Result</th><th></th></tr>
+    {% for x in items %}<tr>
+      <td>{{ x.date }}</td><td>{{ x.map }}</td><td>{{ x.agent }}</td><td>{{ x.round }} <span class="muted small">{{ x.side }}</span></td>
+      <td><b>{{ {'clutch': 'Clutch', 'postplant': 'Post-plant', 'retake': 'Retake'}[x.kind] }} {{ x.label }}</b>{% if x.kind == 'clutch' %} <span class="muted small">{{ x.kills }} kill{{ 's' if x.kills != 1 }}{{ ', survived' if x.survived }}</span>{% endif %}</td>
+      <td><span class="pill {{ 'done' if x.won else 'error' }}">{{ 'Won' if x.won else 'Lost' }}</span></td>
+      <td>{% if x.url %}<a href="{{ x.url }}">Open</a>{% endif %}</td></tr>{% endfor %}
+  </table></div>
+</section>
+{% endif %}
+<style>.lr-t{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}.lr-t td,.lr-t th{padding:5px 6px;border-top:1px solid var(--line);text-align:left}.lr-t th{font-size:12px;color:var(--muted);font-weight:600}.lr-all td{white-space:nowrap}</style>
+{% endblock %}
