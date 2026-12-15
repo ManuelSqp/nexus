@@ -136,6 +136,36 @@ def test_updates_pick_the_newest_release_and_check_the_download(tmp_path):
     assert not list(tmp_path.glob("*.download"))                            # nothing half-written stays
     with pytest.raises(updater.UpdateError):
         updater.download(dict(info, url="https://evil.example/setup.exe"), tmp_path, session=s)
+    # 5.105: downloaded now, installed at the next start, checked again before it runs
+    st = tmp_path / "update"
+    st.mkdir()
+    got = updater.stage(info, st, session=s)
+    assert updater.staged(st, "4.3.1") == got and updater.stage(info, st, session=s) == got     # kept, not twice
+    assert updater.staged(st, "4.4.0") is None and not list(st.iterdir())     # installed already: cleaned up
+    updater.stage(info, st, session=s).write_bytes(b"MZ changed")
+    assert updater.staged(st, "4.3.1") is None and not list(st.iterdir())     # changed on disk: never runs
+    (st / updater.STAGED).write_text('{"version": "9.9.9", "file": "../evil.exe", "sha256": ""}')
+    assert updater.staged(st, "4.3.1") is None
+
+
+def test_a_downloaded_update_installs_at_the_next_start(tmp_path, monkeypatch):
+    from nexus_desktop import app, config, updater
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    ran = []
+    monkeypatch.setattr(updater, "install", lambda p: ran.append(p))
+    monkeypatch.setattr(updater, "can_install", lambda: True)
+    monkeypatch.setattr(updater, "staged", lambda folder, current=None: tmp_path / "nexus-setup-9.0.0.exe")
+    assert app.apply_staged() and ran == [tmp_path / "nexus-setup-9.0.0.exe"]
+    s = config.load()
+    s.auto_update = False
+    config.save(s)
+    assert not app.apply_staged() and len(ran) == 1                           # switched off: nothing runs
+    s.auto_update = True
+    config.save(s)
+    monkeypatch.setattr(updater, "staged", lambda folder, current=None: None)
+    assert not app.apply_staged()
+    monkeypatch.setattr(updater, "staged", lambda folder, current=None: 1 / 0)
+    assert not app.apply_staged()                                             # never keeps the app from starting
 
 
 def test_playlists_of_the_old_name_are_still_tidied(tmp_path):
