@@ -219,11 +219,11 @@ def overview(ranked: list[dict], n: int = 20) -> dict | None:
 
 def scoreboard(store, sr, p, mid: str) -> dict | None:
     """Both teams of one match from the cached match data (no API call): per player agent, rank, K/D/A, ACS, ADR,
-    HS%, first kills and deaths, and the 0-1000 rating with the place in the lobby (stats/power.py); your team
+    HS%, KAST, damage delta per round (DDΔ), first kills and deaths, rounds with 3+ kills, and the 0-1000 rating with the place in the lobby (stats/power.py); your team
     first, sorted by ACS."""
     from .. import pipeline, timeline
     from ..stats import power
-    from ..stats.games import _stacks, stacks_text
+    from ..stats.games import _stacks, kast_rounds, multi_kills, stacks_text
     if not pipeline.valid_match_id(mid):
         return None
     try:
@@ -241,6 +241,7 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
     ours = me.team if me else m.teams[0]
     teams = []
     pts: dict[str, int | None] = {}
+    kast, mk = kast_rounds(m), multi_kills(m)                 # 5.107
     for team in [ours] + [t for t in m.teams if t != ours]:
         rows = []
         for x in m.players_on(team):
@@ -252,6 +253,9 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
                          "k": x.kills, "d": x.deaths, "a": x.assists, "acs": round(x.score / n), "adr": round(dmg / n),
                          "hs": round(100 * x.headshots / shots) if shots else None, "fk": fk.get(x.puuid, 0),
                          "fd": fd.get(x.puuid, 0), "puuid": x.puuid,
+                         "kast": round(100 * kast.get(x.puuid, 0) / n) if m.rounds else None,
+                         "ddd": round((x.damage_dealt - x.damage_received) / n) if x.damage_dealt or x.damage_received else None,
+                         "mk": mk.get(x.puuid, 0),
                          "party": None, "_pid": x.party_id})
         won = m.team_rounds_won.get(team, 0) > max((v for t, v in m.team_rounds_won.items() if t != team), default=0)
         teams.append({"mine": team == ours, "won": won, "players": sorted(rows, key=lambda r: -r["acs"]),

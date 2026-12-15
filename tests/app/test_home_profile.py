@@ -189,10 +189,25 @@ def test_scoreboard_opens_from_the_history(app, synthetic):
     assert sb.count('class="pf-sbt"') == 2 and "Your team" in sb and "Enemy team" in sb
     assert sb.count('<tr class="pf-me">') == 1 and "adv1ce#LFT" in sb and sb.count("<tr") == 2 + 10
     # the synthetic match has one party id for everyone: per team that is a 5-stack, never one party across teams
+    assert all(h in sb for h in (">DDΔ</th>", ">KAST</th>", ">MK</th>"))             # 5.107: tracker.gg's columns
+    assert sb.count(" %</td>") >= 10                                                    # KAST for all 10
     assert sb.count("· 5-stack") == 2 and sb.count('class="pf-pt pf-p1"') == 5 and sb.count('class="pf-pt pf-p2"') == 5
     assert "only a summary" in c.get(f"/profiles/{pid}/games/old-1/scoreboard").data.decode()
     assert "only a summary" in c.get(f"/profiles/{pid}/games/a.b/scoreboard").data.decode()   # not a match id: no file read
     assert c.get(f"/profiles/{pid + 99}/games/{full['match_id']}/scoreboard").status_code == 404
+
+
+def test_kast_and_multi_kills(synthetic):
+    m = load_match_from_file(synthetic["match"])
+    k, mk = games.kast_rounds(m), games.multi_kills(m)
+    assert set(k) <= set(m.players) and all(0 <= v <= len(m.rounds) for v in k.values())
+    for pu, p in m.players.items():                     # a round you survived counts, and you can't survive more
+        survived = sum(1 for r in m.rounds if not any(x.victim == pu for x in r.kills))
+        assert k.get(pu, 0) >= survived
+    assert all(v <= len(m.rounds) for v in mk.values())
+    three = sum(1 for r in m.rounds for pu in m.players if sum(1 for x in r.kills if x.killer == pu
+                                                               and x.victim_team != x.killer_team) >= 3)
+    assert sum(mk.values()) == three
 
 
 def test_party_marks_group_who_queued_together():
