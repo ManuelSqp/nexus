@@ -6,7 +6,8 @@
   <div class="ctx">Nexus {{ version }}{% if commit %} · {{ commit }}{% endif %}</div></div></div>
 <section class="card narrow">
   {% if not git %}<p class="err">This Nexus isn't a git checkout, so it can't update itself here.</p>{% else %}
-  <p class="small muted mt0">Gets the newest version from GitHub (only when nothing was changed on the server by hand), installs it and restarts Nexus. Takes a minute or two; the page is gone while it restarts.</p>
+  <p class="small muted mt0">Installs the newest release from GitHub (only releases, and only when nothing was changed on the server by hand), with a backup first, and restarts Nexus. Takes a minute or two; the page is gone while it restarts.</p>
+  {% if auto.checked %}<p class="small muted">Last update run: {{ auto.result }} · {{ auto.checked|epoch }}{% if auto.error %} <span class="c-red">{{ auto.error }}</span>{% endif %}</p>{% endif %}
   <form method="post" class="row gap2">
     <button class="btn primary" name="act" value="update" {{ 'disabled' if busy }}>Update now</button>
     {% if prev %}<button class="btn ghost" name="act" value="rollback" {{ 'disabled' if busy }} title="Back to {{ prev }}">Roll back to {{ prev }}</button>{% endif %}

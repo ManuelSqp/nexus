@@ -136,21 +136,32 @@ def test_spectator(app):
 
 
 def test_update_page(app, monkeypatch):
+    """Update now on the web (Admin › Server, Settings › Update): the release-only update (self_update.run), then a
+    restart. There is no automatic update."""
     a = setup_admin(app)
+    import nexus.self_update as core
     import nexus.web.selfupdate as su
     page = a.get("/settings/update").data.decode()
-    assert "Update Nexus" in page and su.sudoers() in page
-    ran = []
+    assert "Update Nexus" in page and su.sudoers() in page and "Automatic update" not in page
+    ov = a.get("/admin/overview").data.decode()
+    assert "Update now" in ov and "no update run yet" in ov
+    ran, calls = [], []
     monkeypatch.setattr(su, "run", lambda args, log, timeout=600: ran.append(args) or log("ok") or True)
-    heads = iter(["aaa", "bbb", "bbb", "bbb"])
-    monkeypatch.setattr(su, "head", lambda: next(heads, "bbb"))
+    monkeypatch.setattr(su, "head", lambda: "aaa")
     monkeypatch.setattr(su, "ROOT", ROOT)
     if not (ROOT / ".git").exists():
         return
-    a.post("/settings/update", data={"act": "update"})
-    assert ["git", "merge", "--ff-only", "origin/main"] in ran and su.RESTART in ran
     store = app.extensions["nexus"]["store"]
-    assert store.get("update_prev") == "aaa"
+    monkeypatch.setattr(core, "run", lambda *a, **k: calls.append(a) or {"result": "up to date", "error": ""})
+    a.post("/settings/update", data={"act": "update"})
+    assert calls and su.RESTART not in ran and not store.get("update_prev")          # nothing new: no restart
+    assert "✓ up to date" in store.get("update_log")
+    (store.data_dir / core.RESTART_FLAG).write_text("v9.0.0")
+    monkeypatch.setattr(core, "run", lambda *a, **k: {"result": "updated to v9.0.0", "error": ""})
+    r = a.post("/settings/update", data={"act": "update", "back": "overview"})
+    assert r.headers["Location"].endswith("/admin/overview")
+    assert su.RESTART in ran and store.get("update_prev") == "aaa" and not (store.data_dir / core.RESTART_FLAG).exists()
+    assert ["git", "merge", "--ff-only", "origin/main"] not in ran                        # never plain main commits
     a.post("/settings/update", data={"act": "rollback"})
     assert ["git", "reset", "--keep", "aaa"] in ran and not store.get("update_prev")
     assert a.post("/settings/update", data={"act": "rm -rf"}).status_code == 400

@@ -15,3 +15,4 @@
 .drow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}.drow:last-child{border-bottom:0}
 .jrow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}.jrow:last-child{border-bottom:0}
 .err{color:var(--red);font-size:12px}
+.inline{display:inline}

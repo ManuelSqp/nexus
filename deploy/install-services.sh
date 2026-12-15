@@ -4,7 +4,7 @@
 #
 # Usage, in the Nexus folder:
 #   sudo deploy/install-services.sh nexus                      # the web app
-#   sudo deploy/install-services.sh nexus-worker nexus-self-update nexus-vrfkit-update
+#   sudo deploy/install-services.sh nexus-worker nexus-vrfkit-update
 # Then: sudo systemctl enable --now nexus   (or the .timer, see the top of each file)
 #
 # NEXUS_USER  the user it runs as   (default: who ran sudo)
