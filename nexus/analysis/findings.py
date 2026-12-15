@@ -379,3 +379,43 @@ def recurring(path: Path, top: int = 8) -> list[dict]:
                         "trend": trend, "drill": DRILL_FOR.get(kind, "")})
     out.sort(key=lambda x: (-x["n"] / max(1, x["of"]), {"worse": 0, "same": 1, "better": 2}[x["trend"]], -x["n"]))
     return out[:top]
+
+
+# ------------------------------------------------------------------------------- the week across coached matches
+WEEK_S = 7 * 86400
+WEEK_MIN = 2                        # coached matches this week before there's a week summary
+
+
+def _week_rates(entries: list[dict]) -> tuple[dict[str, float], dict[str, int], int]:
+    """Kinds per 24 rounds over these matches, in how many of them each kind happened, and the rounds."""
+    rounds = sum(int(e.get("rounds") or 0) for e in entries)
+    counts: dict[str, int] = {}
+    matches: dict[str, int] = {}
+    for e in entries:
+        for k, n in (e.get("counts") or {}).items():
+            counts[k] = counts.get(k, 0) + int(n)
+            matches[k] = matches.get(k, 0) + (1 if n else 0)
+    return ({k: round(n * PER / rounds, 1) for k, n in counts.items()} if rounds else {}), matches, rounds
+
+
+def week(path: Path, now: float | None = None) -> dict | None:
+    """The last 7 days of coached matches against the 7 before: per kind the rate per 24 rounds, the trend, and
+    the focus for next week (the kind that happened in the most of this week's matches, then the most often).
+    None below WEEK_MIN matches this week (or before reports counted rounds)."""
+    import time as _t
+    now = now or _t.time()
+    hist = [h for h in _read(path) if h.get("rounds")]
+    this = [h for h in hist if now - h.get("at", 0) <= WEEK_S]
+    before = [h for h in hist if WEEK_S < now - h.get("at", 0) <= 2 * WEEK_S]
+    if len(this) < WEEK_MIN:
+        return None
+    rate, seen, rounds = _week_rates(this)
+    prev, _, prev_rounds = _week_rates(before)
+    items = []
+    for k in sorted(rate, key=lambda k: (-rate[k], k)):
+        b = prev.get(k, 0.0) if prev_rounds else None
+        trend = None if b is None else ("same" if abs(rate[k] - b) < 1 else ("better" if rate[k] < b else "worse"))
+        items.append({"kind": k, "label": KINDS.get(k, k), "now": rate[k], "before": b, "trend": trend,
+                      "matches": seen.get(k, 0)})
+    focus = max(items, key=lambda x: (x["matches"], x["now"])) if items else None    # in the most matches, then most
+    return {"matches": len(this), "rounds": rounds, "before_matches": len(before), "items": items[:5], "focus": focus}

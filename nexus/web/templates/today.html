@@ -34,6 +34,15 @@
     <span class="muted">Do you play better after a good night? Log how long you slept (only you see it).</span><button class="btn sm ghost">Log my sleep</button></form>{% endif %}
 </section>
 {% endif %}
+{% if week_focus %}<section class="card mt3" id="week-focus"><h3 class="m-b2 fs15">Your week in coached matches</h3>
+  <p class="small muted m0">{{ week_focus.matches }} coached matches in the last 7 days{% if week_focus.before_matches %}, compared with {{ week_focus.before_matches }} the week before{% endif %} · per 24 rounds</p>
+  {% if week_focus.focus %}<p class="mt2"><b>Focus for next week:</b> {{ week_focus.focus.label }} <span class="muted">({{ week_focus.focus.now }} per 24 rounds, in {{ week_focus.focus.matches }} of {{ week_focus.matches }} matches)</span></p>{% endif %}
+  <div class="tablewrap"><table class="mt2">
+    <tr><th>What cost rounds</th><th class="n">This week</th><th class="n">Week before</th><th></th></tr>
+    {% for x in week_focus['items'] %}<tr><td>{{ x.label }}</td><td class="n">{{ x.now }}</td><td class="n">{{ x.before if x.before is not none else '–' }}</td>
+      <td>{% if x.trend %}<span class="pill {{ 'done' if x.trend == 'better' else ('queued' if x.trend == 'same' else 'error') }}">{{ x.trend }}</span>{% endif %}</td></tr>{% endfor %}
+  </table></div>
+</section>{% endif %}
 {% if plan %}<section class="card mt3" id="practice"><h3 class="m-b2 fs15">Practise from your last report</h3>
   <p class="small muted m0">{{ plan.map }}{% if plan.started %} · {{ plan.started }}{% endif %} · <a href="{{ url_for('job_report', jid=plan.job) }}" target="_blank">the report</a></p>
   {% for x in plan['items'] %}<form method="post" action="{{ url_for('today_practice', pid=p.id, job_id=plan.job, i=x.i) }}" class="row between py1 gap3">
