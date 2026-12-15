@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Fix: Update now failed with "Read-only file system"**: the web app runs in a sandbox (its code is read-only and sudo is blocked), so it can't update itself. Update now now leaves a request, and the new `deploy/nexus-self-update.path` starts the update service at once, which installs the release and restarts Nexus, the same as the weekly run. Once on the server: `sudo deploy/install-services.sh nexus-self-update && sudo systemctl enable --now nexus-self-update.path nexus-self-update.timer`. The sudoers line and Roll back are gone (a failed update goes back by itself).
+
 ## 5.102.0
 
 - **Solo, duo or 5-stack**: each game in your match history shows the party you queued in and the other team's parties ("Duo vs 5-stack"; hover for both teams, e.g. 2+2+1). *Stats & maps* has a new card with your win rate, ACS and K/D by party size, and how you do against a 5-stack. From HenrikDev's match data; older games get it on the next update.

@@ -1,7 +1,8 @@
 """Nexus updates itself to the newest release (a vX.Y.Z tag), like vrfkit does (vrfkit_update.py).
 
-Run once a week by the nexus-self-update timer (deploy/), and any time by Update now on Admin › Server or Settings ›
-Update (web/selfupdate.py). One check:
+Run by deploy/nexus-self-update.service: once a week by its timer, and any time by Update now on Admin › Server or
+Settings › Update, which leaves data/.update-requested for nexus-self-update.path (the web app runs in a sandbox that
+can't write the code or restart itself, so it only asks). One check:
 1. `git fetch --tags`; the newest vX.Y.Z tag newer than the running version, else "up to date". Only releases, never
    plain main commits: what's merged but not released isn't installed. Only tags on origin's main branch count
    (release-tag.yml tags merged main commits): a tag pushed on any other branch is skipped and shown, never installed.
@@ -11,8 +12,8 @@ Update (web/selfupdate.py). One check:
 3. A backup first (when backups are switched on; a failed backup stops the update).
 4. `git merge --ff-only <tag>`, `pip install -e .`, then a check that the new code starts (imports the web app and
    reports the new version). If any of it fails, it goes back to the commit before and installs that again.
-5. On success it leaves data/.restart-needed; the service's ExecStartPost restarts nexus (and nexus-worker), Update now
-   restarts it right away, `nexus self-update` by hand prints the restart command.
+5. On success it leaves data/.restart-needed; the service's ExecStartPost restarts nexus (and nexus-worker);
+   `nexus self-update` by hand prints the restart command.
 
 The last result is in data/nexus_update.json (Admin › Server)."""
 from __future__ import annotations
@@ -37,13 +38,16 @@ class UpdateError(Exception):
 
 
 TIMER = "nexus-self-update.timer"
+WATCH = "nexus-self-update.path"
+REQUEST_FILE = ".update-requested"   # Update now on the web writes it; nexus-self-update.path starts the service
 
 
-def timer() -> dict:
-    """The automatic update's timer as systemd sees it: {"active": bool, "next": "...", "last": "..."} (systemd's own
-    time text, e.g. "Tue 2026-12-15 09:44:06 CET"); {} when systemd or the timer isn't there. Read-only, no root."""
+def unit(name: str) -> dict:
+    """A systemd unit as systemd sees it: {"active": bool, "next": "...", "last": "..."} (systemd's own time text,
+    e.g. "Tue 2026-12-15 09:44:06 CET"; next/last only for timers); {} when systemd or the unit isn't there.
+    Read-only, no root."""
     try:
-        r = subprocess.run(["systemctl", "show", TIMER, "-p", "ActiveState", "-p", "LoadState",
+        r = subprocess.run(["systemctl", "show", name, "-p", "ActiveState", "-p", "LoadState",
                             "-p", "NextElapseUSecRealtime", "-p", "LastTriggerUSec"],
                            capture_output=True, text=True, timeout=10, check=False)
     except (OSError, subprocess.TimeoutExpired):
@@ -51,8 +55,26 @@ def timer() -> dict:
     v = dict(line.split("=", 1) for line in r.stdout.splitlines() if "=" in line)
     if r.returncode != 0 or v.get("LoadState") != "loaded":
         return {}
+    last = v.get("LastTriggerUSec", "").strip()
     return {"active": v.get("ActiveState") == "active", "next": v.get("NextElapseUSecRealtime", "").strip(),
-            "last": "" if v.get("LastTriggerUSec", "n/a").strip() in ("", "n/a") else v["LastTriggerUSec"].strip()}
+            "last": "" if last in ("", "n/a") else last}
+
+
+def timer() -> dict:
+    return unit(TIMER)
+
+
+def request(data_dir: Path, who: str = "") -> None:
+    """Update now: ask the update service (outside the web app's sandbox, which can't write the code) to run."""
+    from . import atomic
+    atomic.write_json(Path(data_dir) / REQUEST_FILE, {"at": int(time.time()), "by": who})
+
+
+def requested(data_dir: Path) -> dict | None:
+    try:
+        return json.loads((Path(data_dir) / REQUEST_FILE).read_text())
+    except (OSError, ValueError):
+        return None
 
 
 def state(data_dir: Path) -> dict:

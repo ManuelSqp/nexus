@@ -1,0 +1,13 @@
+# Update now on Admin › Server: the web app leaves data/.update-requested, this starts nexus-self-update.service
+# right away (the web app's sandbox can't write the code or restart Nexus, the service can).
+# Install: sudo deploy/install-services.sh nexus-self-update (with the service and the timer), then
+#   sudo systemctl enable --now nexus-self-update.path
+[Unit]
+Description=Nexus - update when Update now asks
+
+[Path]
+PathExists=/opt/nexus/data/.update-requested
+Unit=nexus-self-update.service
+
+[Install]
+WantedBy=paths.target

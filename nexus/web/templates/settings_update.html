@@ -1,24 +1,24 @@
 {% extends "base.html" %}
-{# 5.69: one-click update with a roll back (web/selfupdate.py) #}
+{# Update now (web/selfupdate.py): asks deploy/nexus-self-update.service to install the newest release #}
 {% block title %}Update · Nexus{% endblock %}
 {% block content %}
 <div class="pagehead"><div><div class="crumbs"><a href="{{ url_for('settings') }}">Settings</a></div><h1>Update Nexus</h1>
   <div class="ctx">Nexus {{ version }}{% if commit %} · {{ commit }}{% endif %}</div></div></div>
 <section class="card narrow">
   {% if not git %}<p class="err">This Nexus isn't a git checkout, so it can't update itself here.</p>{% else %}
-  <p class="small muted mt0">Installs the newest release from GitHub (only releases, and only when nothing was changed on the server by hand), with a backup first, and restarts Nexus. The same as the weekly automatic update, just now. Takes a minute or two; the page is gone while it restarts.</p>
+  <p class="small muted mt0">Installs the newest release from GitHub (only releases, and only when nothing was changed on the server by hand), with a backup first, and restarts Nexus. The same as the weekly automatic update, just now. Takes a minute or two; the page is gone for a few seconds while Nexus restarts.</p>
+  {% if pending %}<p class="small"><b>Update requested</b> <span class="muted">{{ pending.at|epoch }}{% if pending.by %} by {{ pending.by }}{% endif %}: waiting for the update service…</span></p>{% endif %}
+  <form method="post" class="row gap2">
+    <button class="btn primary" name="act" value="update" {{ 'disabled' if pending or not watch.active }}>Update now</button>
+  </form>
+  {% if not watch.active %}<p class="small c-red">Update now needs the update service on the server (once):</p>
+  <pre class="log">sudo deploy/install-services.sh nexus-self-update
+sudo systemctl enable --now nexus-self-update.path nexus-self-update.timer</pre>{% endif %}
+  {% endif %}
   <p class="small"><b>Automatic update:</b>
     {% if timer %}{% if timer.active %}once a week · next <span translate="no">{{ timer.next }}</span>{% if timer.last %} · last <span translate="no">{{ timer.last }}</span>{% endif %}{% else %}<span class="c-red">the timer is installed but not running</span> (<code>sudo systemctl enable --now nexus-self-update.timer</code>){% endif %}
-    {% else %}<span class="muted">not set up: <code>sudo deploy/install-services.sh nexus-self-update</code>, then <code>sudo systemctl enable --now nexus-self-update.timer</code></span>{% endif %}
-    {% if auto.checked %}<br><span class="muted">Last result: {{ auto.result }} · {{ auto.checked|epoch }}</span>{% if auto.error %} <span class="c-red">{{ auto.error }}</span>{% endif %}{% endif %}</p>
-  <form method="post" class="row gap2">
-    <button class="btn primary" name="act" value="update" {{ 'disabled' if busy }}>Update now</button>
-    {% if prev %}<button class="btn ghost" name="act" value="rollback" {{ 'disabled' if busy }} title="Back to {{ prev }}">Roll back to {{ prev }}</button>{% endif %}
-  </form>
-  {% endif %}
-  {% if log %}<pre class="log mt3">{{ log }}</pre>{% endif %}
-  <p class="small muted">For the restart, the server needs this line once (run <code>sudo visudo -f /etc/sudoers.d/nexus</code> and paste it):</p>
-  <pre class="log">{{ sudoers }}</pre>
+    {% else %}<span class="muted">not set up (see the commands above)</span>{% endif %}</p>
+  {% if auto.checked %}<p class="small">Last update run: {{ auto.result }} <span class="muted">· {{ auto.checked|epoch }}</span>{% if auto.error %} <span class="c-red">{{ auto.error }}</span>{% endif %}</p>{% endif %}
 </section>
-{% if busy %}<script>setTimeout(() => location.reload(), 4000);</script>{% endif %}
+{% if pending %}<script>setTimeout(() => location.reload(), 4000);</script>{% endif %}
 {% endblock %}

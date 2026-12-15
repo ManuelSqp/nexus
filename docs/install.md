@@ -90,13 +90,15 @@ installed file, so put your own changes in `sudo systemctl edit nexus` (they sur
 After an update: `git pull`, `pip install -e .` in the venv, then `sudo systemctl restart nexus`.
 
 **Updates**: *Admin › Server* or *Settings › Update* › **Update now** installs the newest release (a `vX.Y.Z` tag,
-never plain main commits) any time and restarts Nexus, and `deploy/nexus-self-update.service` and `.timer` do the
-same once a week by themselves (Monday 04:00). Either way: a backup first, a start check after `pip install -e .`, a
-restart only if that worked, and back to the version before if anything fails; it waits while a coaching job runs and
-doesn't touch a repo with local changes. Install the weekly one with `sudo deploy/install-services.sh nexus-self-update`
-and `sudo systemctl enable --now nexus-self-update.timer`; another day: `sudo systemctl edit nexus-self-update.timer`.
-For Update now's restart the server needs one sudoers line (shown on Settings › Update). On the command line:
-`nexus self-update --dry-run` shows whether there is a new release.
+never plain main commits) any time and restarts Nexus, and the same runs once a week by itself (Monday 04:00). Both
+go through `deploy/nexus-self-update.service`: a backup first, a start check after `pip install -e .`, a restart only
+if that worked, and back to the version before if anything fails; it waits while a coaching job runs and doesn't
+touch a repo with local changes. The web app itself can't update (its sandbox makes the code read-only and allows no
+sudo), so Update now only leaves a request that `nexus-self-update.path` passes to the service. Install all three:
+`sudo deploy/install-services.sh nexus-self-update`, then
+`sudo systemctl enable --now nexus-self-update.timer nexus-self-update.path`. Another day for the weekly one:
+`sudo systemctl edit nexus-self-update.timer`. On the command line: `nexus self-update --dry-run` shows whether there
+is a new release.
 
 **Coaching jobs in their own process (optional, 5.10).** Normally the web app also runs the coaching jobs and the
 scheduled work, so restarting it stops a coaching run in the middle. With a second service, `nexus worker` runs them
