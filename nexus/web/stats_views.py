@@ -85,7 +85,9 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             return p, True
         for t in store.teams_for_user(g.user.id):
             if t.owner_id == p.owner_id and any(m["pid"] == pid for m in t.member_list):
-                return p, False
+                # 5.106: the player your account is linked to in the team ("plays as") is yours to use: quiz,
+                # practice, warm-up, Update; Coach it and reports stay with the player's owner
+                return p, any(m["pid"] == pid and m.get("user_id") == g.user.id for m in t.member_list)
         abort(404)
 
     app.extensions["nexus"]["view_profile"] = view_profile      # 4.40: the Replay files page (replays.py)
@@ -120,7 +122,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     def game_scoreboard(pid: int, match_id: str):
         """Home › match history: the scoreboard of one game, as a piece of HTML for the opened row."""
         from .home import scoreboard
-        return render_template("_scoreboard.html", sb=scoreboard(store, sr, get_profile(pid), match_id))
+        return render_template("_scoreboard.html", sb=scoreboard(store, sr, view_profile(pid)[0], match_id))
 
     @app.get("/card-art/<cid>/<kind>")
     def card_art(cid: str, kind: str):
@@ -496,7 +498,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
 
     @app.post("/profiles/<int:pid>/stats/import")
     def stats_import(pid: int):
-        get_profile(pid)
+        if not view_profile(pid)[1]:                  # yours, or the team player linked to your account (5.106)
+            abort(404)
         if not store.get("henrik_api_key"):
             flash("No HenrikDev API key is set yet.", "error")
         else:

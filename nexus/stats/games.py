@@ -507,7 +507,10 @@ def import_games(client, region: str, platform: str, name: str, tag: str, store:
                  cache_dir: Path, log: Log = lambda m: None, full_limit: int = 60,
                  stored_limit: int = 300, queues: tuple[str, ...] = QUEUES) -> dict:
     """Fetch history for one player. Incremental: stops paging once a page has nothing new.
-    Returns counts {"full": n_new_full, "stored": n_new_stored, "total": n_rows}."""
+    Returns counts {"full": n_new_full, "stored": n_new_stored, "total": n_rows, "offline": ""}.
+
+    5.106: when HenrikDev isn't answering (down, overloaded, rate limit used up), the import keeps what it has (rows
+    rebuilt from the cache, pages loaded before) and returns "offline" with the reason instead of failing."""
     data = store.load()
     games: dict = data["games"]
     reg = MapRegistry(cache_dir)
@@ -536,11 +539,21 @@ def import_games(client, region: str, platform: str, name: str, tag: str, store:
             except Exception:
                 pass
 
+    offline = ""
     for q in queues:
         start = 0
-        while start < full_limit:
+        while start < full_limit and not offline:
             log(f"· {q}: loading recent matches {start + 1}–{start + 10} ...")
-            page = client.match_history(region, platform, name, tag, mode=q, size=10, start=start)
+            try:
+                page = client.match_history(region, platform, name, tag, mode=q, size=10, start=start)
+            except Exception as e:
+                data.update(games=games, puuid=puuid)
+                store.save(data)                     # what's rebuilt and loaded so far is kept either way
+                if not henrik_down(e):
+                    raise
+                offline = str(e) or e.__class__.__name__
+                log(f"  ! HenrikDev isn't answering ({offline}): keeping what's here")
+                break
             if not page:
                 break
             fresh = 0
@@ -567,7 +580,7 @@ def import_games(client, region: str, platform: str, name: str, tag: str, store:
             if len(page) < 10 or fresh == 0:
                 break
         page_no = 1
-        while (page_no - 1) * 20 < stored_limit:
+        while (page_no - 1) * 20 < stored_limit and not offline:
             try:
                 items, results = client.stored_matches(region, name, tag, mode=q, page=page_no, size=20)
             except Exception as e:
@@ -594,6 +607,14 @@ def import_games(client, region: str, platform: str, name: str, tag: str, store:
             if (fresh == 0 and seen_before) or (total and page_no * 20 >= total) or len(items) < 20:
                 break
             page_no += 1
-        data.update(games=games, puuid=puuid, updated=_now())
+        data.update(games=games, puuid=puuid, **({} if offline else {"updated": _now()}))
         store.save(data)
-    return {"full": new_full, "stored": new_stored, "total": len(games)}
+    return {"full": new_full, "stored": new_stored, "total": len(games), "offline": offline}
+
+
+def henrik_down(e: Exception) -> bool:
+    """5.106: an error that means HenrikDev (or Riot behind it) isn't answering right now, not a wrong Riot ID."""
+    from ..henrik import HenrikError
+    if not isinstance(e, HenrikError):
+        return isinstance(e, (ConnectionError, TimeoutError))
+    return e.status is None or e.status == 429 or e.status >= 500 or e.code == 24
