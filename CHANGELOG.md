@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.106.0
+
 - **Home for teammates without a player of their own**: an account that has no player but is linked to one in a team ("plays as") now gets the full Home: This week, the Today box (warm-up, quiz), their match history and scoreboards. They can also use their quiz, practice, warm-up and **Update** for that player; Coach it and reports stay with whoever added the player.
 - **When HenrikDev is down, Nexus keeps working**: an Update no longer fails. It keeps everything it has (older games are still rebuilt from the cache), leaves "Last updated" as it was, and tries again by itself every 30 minutes. Home says "HenrikDev isn't answering (since …): new games load when it's back". A real problem (a wrong Riot ID) still shows as an error.
 
