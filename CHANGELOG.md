@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Label while you read the report**: every lost round in a report now has "What cost this round?" with a list and a Mark button. Each click is a label for the quality check, the same as writing it on the label page, so `nexus eval` gets the labels it needs without extra work. Remove takes it back.
+
 ## 5.99.0
 
 - **Today: practise from your last report**: the "Practise:" lines of your newest coached report (up to 10 days old) show on *Training › Today*, each with a Done button to tick it off.

@@ -18,7 +18,10 @@ from pathlib import Path
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
+from ..analysis.findings import KINDS as _KINDS
 from ..coach import quality as q
+
+KIND_NAMES = {**_KINDS, "other": "Something else"}
 
 
 COMPARE_MAX = 3                     # 5.31: models per comparison
@@ -277,12 +280,62 @@ def _puuid(store, profile, match_id: str, riot_id: str) -> str:
         return riot_id
 
 
+def _report_json(j) -> dict | None:
+    if j.status != "done" or not j.json_path:
+        return None
+    try:
+        return json.loads(open(j.json_path, encoding="utf-8").read())
+    except (OSError, ValueError):
+        return None
+
+
+def quick_boot(store, j) -> dict:
+    """For the report page: where the one-click labels go and which rounds already have one (a label on exactly
+    that round): {"labels_url", "labels": {round: kind}, "label_kinds": [[kind, name]]}."""
+    rep = _report_json(j)
+    if rep is None:
+        return {}
+    p = store.profile(j.profile_id)
+    puuid = _puuid(store, p, j.match_id, (rep.get("meta") or {}).get("player") or "")
+    cur = store.quality_labels(j.match_id, puuid)
+    marked = {lab["rounds"][0]: lab["kind"] for lab in (cur[0]["labels"] if cur else []) if len(lab["rounds"]) == 1}
+    return {"labels_url": url_for("job_label_round", jid=j.id), "labels": marked,
+            "label_kinds": [[k, KIND_NAMES.get(k, k)] for k in q.LABEL_KINDS]}
+
+
 def register(app, store, get_job) -> None:
     def last(key: str) -> dict | None:
         try:
             return json.loads(store.get(key) or "null")
         except ValueError:
             return None
+
+    @app.post("/jobs/<jid>/labels/round")
+    def job_label_round(jid: str):
+        """One click in the report: {"round": 7, "kind": "untraded"} marks what cost round 7, "kind": "" unmarks it.
+        It's a label like the ones on the label page (one round), so `nexus eval` counts it."""
+        j = get_job(jid)
+        rep = _report_json(j)
+        if rep is None:
+            abort(404)
+        d = request.get_json(silent=True) or {}
+        try:
+            rnd = int(d.get("round"))
+        except (TypeError, ValueError):
+            abort(400)
+        kind = str(d.get("kind") or "")
+        numbers = {int(r.get("number") or 0) for r in rep.get("rounds") or []}
+        if rnd not in numbers or (kind and kind not in q.LABEL_KINDS):
+            abort(400)
+        meta = rep.get("meta") or {}
+        puuid = _puuid(store, store.profile(j.profile_id), j.match_id, meta.get("player") or "")
+        cur = store.quality_labels(j.match_id, puuid)
+        labels = [lab for lab in (cur[0]["labels"] if cur else []) if lab["rounds"] != [rnd]]
+        if kind:
+            labels.append({"rounds": [rnd], "kind": kind, "text": KIND_NAMES.get(kind, kind)})
+        labels.sort(key=lambda lab: (lab["rounds"], lab["kind"]))
+        store.set_quality_labels(j.match_id, puuid, j.profile_id, g.user.id, labels)
+        return jsonify(ok=True, labels=len(labels))
 
     @app.route("/jobs/<jid>/labels", methods=["GET", "POST"])
     def job_labels(jid: str):
