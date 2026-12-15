@@ -107,6 +107,19 @@
     <div class="row small muted mt3 gap4">{% for r in roles_t %}<span>{{ r.role }}: {{ r.games }} games, {{ r.wr|pct }}</span>{% endfor %}</div>
   </section>
 </div>
+{% if parties %}
+<section class="card" id="parties">
+  <h2>Solo or in a party</h2>
+  <div class="tablewrap"><table>
+    <tr><th>You queued</th><th class="n">Games</th><th class="n">Win rate</th><th class="n">ACS</th><th class="n hide-sm">K/D</th><th class="n hide-sm">Against a 5-stack</th></tr>
+    {% for p in parties %}
+    <tr><td>{{ party_name(p.party) }}</td><td class="n">{{ p.games }}</td><td class="n">{{ wr(p.wr) }}</td><td class="n">{{ p.acs|round|int }}</td>
+      <td class="n hide-sm">{{ p.kd|num(2) }}</td><td class="n hide-sm">{% if p.vs5 %}{{ wr(p.vs5.wr) }} <span class="muted small">({{ p.vs5.games }})</span>{% else %}–{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+  <p class="small muted mt3">Who queued together comes from the match data (players with the same party). Games imported before this version count after the next update.</p>
+</section>
+{% endif %}
 {% if weapons %}
 <section class="card" id="weapons">
   <h2>Weapons</h2>

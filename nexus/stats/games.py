@@ -21,7 +21,7 @@ from .. import timeline
 from . import power, roles
 
 QUEUES = ("competitive", "premier", "unrated")
-ROW_VERSION = 12           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
+ROW_VERSION = 13           # bump when rows from full matches gain fields; old rows are rebuilt from the cache
 ISOLATED_UNITS = 2000      # ~20 m to the nearest living teammate
 TRADE_MS = 3000
 CARD_RE = __import__("re").compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")   # a player card id
@@ -176,7 +176,48 @@ def row_from_match(match: Match, puuid: str, mi: MapInfo | None) -> dict | None:
     row["peers"] = peer_metrics(match, puuid)      # v7 (4.18): everyone else with rank, for "you vs your rank"
     row["power"] = power.match_score(timeline.of(match), puuid)   # v8: the match score (stats/power.py)
     row.update(match_tags(match, puuid, team))
+    row.update(parties(match, puuid, team))
     return row
+
+
+def _stacks(players: list) -> list[int]:
+    """Party sizes of one team, biggest first: [2, 2, 1] is a duo, another duo and a solo player. A player without a
+    party id counts as solo."""
+    by: dict[str, int] = {}
+    solo = 0
+    for p in players:
+        if p.party_id:
+            by[p.party_id] = by.get(p.party_id, 0) + 1
+        else:
+            solo += 1
+    return sorted([*by.values(), *[1] * solo], reverse=True)
+
+
+def parties(match: Match, puuid: str, team: str) -> dict:
+    """v13: who queued together, from HenrikDev's party ids: your party's size, and both teams' party sizes."""
+    me = match.players.get(puuid)
+    mine = [p for p in match.players.values() if p.team == team]
+    theirs = [p for p in match.players.values() if p.team != team]
+    size = sum(1 for p in mine if me and me.party_id and p.party_id == me.party_id) or 1
+    return {"party": size, "our_stacks": _stacks(mine), "opp_stacks": _stacks(theirs)}
+
+
+PARTY_NAMES = {1: "Solo", 2: "Duo", 3: "Trio", 4: "4-stack", 5: "5-stack"}
+
+
+def party_name(n: int) -> str:
+    return PARTY_NAMES.get(n, f"{n}-stack")
+
+
+def stacks_text(stacks: list[int]) -> str:
+    """[5] -> "5-stack", [2, 2, 1] -> "2+2+1", [1, 1, 1, 1, 1] -> "all solo"."""
+    if not stacks:
+        return ""
+    if stacks[0] == 5:
+        return "5-stack"
+    if all(s == 1 for s in stacks):
+        return "all solo"
+    return "+".join(map(str, stacks))
 
 
 def match_tags(match: Match, puuid: str, team: str) -> dict:

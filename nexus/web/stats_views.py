@@ -9,9 +9,10 @@ from flask import abort, flash, g, jsonify, redirect, render_template, request, 
 
 from .. import atomic
 from ..maps import AgentRegistry
+from ..stats.games import party_name
 from ..stats.weapons import by_weapon
 from ..stats import roles
-from ..stats.aggregate import by_agent, by_map, by_role, filter_rows, local_meta, map_detail, summary
+from ..stats.aggregate import by_agent, by_map, by_party, by_role, filter_rows, local_meta, map_detail, summary
 from ..stats.comp import META_EXAMPLE, Pool, parse_meta, pick_helper
 from ..stats.compmodes import METHODS as COMP_METHODS, method_of, plan as comp_plan, top as comp_top
 from .models import picked
@@ -231,7 +232,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             pick = pick_helper(Pool.from_rows(p.name, rows), pick_map, locked, meta_all.get(pick_map))
         return render_template(
             "stats.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, rows=rows, data=data,
-            total=summary(rows), maps=maps, agents=by_agent(rows), weapons=by_weapon(rows), roles_t=by_role(rows), sel=sel,
+            total=summary(rows), maps=maps, agents=by_agent(rows), weapons=by_weapon(rows), parties=by_party(rows), party_name=party_name, roles_t=by_role(rows), sel=sel,
             detail=map_detail(rows, sel) if sel else None, meta=meta_all.get(sel) if sel else None,
             heat=heat_map(rows, sel) if sel else None,
             heat_month=heat_month(rows, sel) if sel else None,

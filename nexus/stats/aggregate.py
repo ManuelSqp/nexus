@@ -78,6 +78,16 @@ def by_agent(rows: list[dict]) -> list[dict]:
     return sorted(out, key=lambda s: -s["games"])
 
 
+def by_party(rows: list[dict]) -> list[dict]:
+    """By the size of the party you queued in (games.parties, rows from v13 on), and against a 5-stack."""
+    out = []
+    for n, rs in sorted(_group([r for r in rows if r.get("party")], "party").items()):
+        s = summary(rs)
+        s.update(party=n, vs5=summary(v) if (v := [r for r in rs if (r.get("opp_stacks") or [0])[0] == 5]) else None)
+        out.append(s)
+    return out
+
+
 def by_role(rows: list[dict]) -> list[dict]:
     out = []
     for role, rs in _group([dict(r, role=roles.role_of(r["agent"])) for r in rows], "role").items():
