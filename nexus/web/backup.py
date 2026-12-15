@@ -23,7 +23,11 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-SKIP_DIRS = {"cache", "backups", "tmp", "uploads", "clips", "__pycache__"}
+SKIP_DIRS = {"cache", "backups", "tmp", "uploads", "clips", "__pycache__",
+             # 5.109: what can be made again: the game's own exported files (export them again from the game; they
+             # also must never leave the server, e.g. in an off-site copy) and the 3D maps built from them
+             "game", "maps3d"}
+LEVEL = 1          # 5.109: gzip level; most of what's packed is compressed already (.json.gz, images): 9 was slow
 # .vrf: the game's replay files (4.9) are big; their compact data (replays/*.json.gz) is backed up and is all reports use
 SKIP_SUFFIX = {".mp4", ".mkv", ".mov", ".webm", ".part", ".tmp", ".vrf"}
 PREFIX = "nexus-backup-"
@@ -128,7 +132,7 @@ def make_backup(store) -> Path:
         finally:
             dst.close()
             src.close()
-        with tarfile.open(tmp, "w:gz") as tar:
+        with tarfile.open(tmp, "w:gz", compresslevel=LEVEL) as tar:
             tar.add(snap, arcname="nexus.db")
             for p in sorted(data.iterdir()):
                 if p.name in SKIP_DIRS or p.name.startswith(("nexus.db", "valcoach.db")) or p.resolve() == dest.resolve():

@@ -125,3 +125,21 @@ def test_cache_cleanup(tmp_path):
     assert wah.clean(tmp_path, ["cache"], 60, now)[0] == 1 and not f.exists()
     import nexus
     assert tuple(map(int, nexus.__version__.split("."))) >= (5, 2, 0)
+
+
+def test_backup_leaves_out_what_can_be_made_again(app):  # noqa: F811 (fixture)
+    """5.109: the game's exported files and the 3D maps built from them stay out (they can be exported again,
+    and the game's files must never leave the server); the replay data and reports stay in."""
+    setup_admin(app)
+    store = app.extensions["nexus"]["store"]
+    d = store.data_dir
+    for rel in ("game/Ascent/map.usdc", "maps3d/Ascent.bin", "replays/m1.json.gz", "replays/m1.vrf",
+                "reports/j1/report.html", "companion/2/rec.mp4", "companion/2/meta.json"):
+        f = d / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"x" * 100)
+    res = bk.run(store)
+    with tarfile.open(bk.backup_dir(store) / res["file"], "r:gz") as tar:
+        names = set(tar.getnames())
+    assert {"replays/m1.json.gz", "reports/j1/report.html", "companion/2/meta.json", "nexus.db"} <= names
+    assert not any(n.startswith(("game", "maps3d")) or n.endswith((".vrf", ".mp4")) for n in names)
