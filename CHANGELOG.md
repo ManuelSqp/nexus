@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.109.0
+
 - **Backups in seconds instead of minutes**: backups leave out the game's exported files (`data/game`, often many GB) and the 3D maps built from them (`data/maps3d`): both can be exported or built again, and the game's files should never end up in an off-site copy anyway. They also compress lightly now, since most of what's packed is compressed already. The database, players, teams, reports, notes and replay data stay in, as before.
 
 ## 5.108.1
