@@ -94,8 +94,14 @@ def register(app, store, sr, view_profile) -> None:
         wl = docstore.read(sr.games(pid).path.parent / "wellness.json", {}) or {}         # 5.71: the opt-in sleep log
         sleep = {"on": bool(wl.get("on")), "today": (wl.get("sleep") or {}).get(dt_date.today().isoformat())}
         plan = practice_plan(store, sr, pid)
+        from ..analysis import findings as fnd
+        week_focus = None
+        try:
+            week_focus = fnd.week(store.profile_dir(pid) / "notes" / "findings_history.json")
+        except OSError:
+            pass
         return render_template("today.html", p=p, active_pid=pid, week=week, warm=warm, prep=prep, quiz_n=quiz_n, own=own,
-                               plan=plan,
+                               plan=plan, week_focus=week_focus,
                                tools=tools, can_edit=can_edit, streak=st, playlists=lists, sleep=sleep, aim_targets=aim_targets,
                                kudos=ext["kudos_for"](pid) if "kudos_for" in ext else [])                # 5.82
 
