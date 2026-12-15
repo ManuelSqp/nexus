@@ -1,6 +1,7 @@
-"""Nexus updates itself to the newest release (a vX.Y.Z tag) when an admin asks: Update now on Admin › Server or
-Settings › Update (web/selfupdate.py), or `nexus self-update` on the server. There is no automatic update: a new
-version goes in when you decide. One run:
+"""Nexus updates itself to the newest release (a vX.Y.Z tag), like vrfkit does (vrfkit_update.py).
+
+Run once a week by the nexus-self-update timer (deploy/), and any time by Update now on Admin › Server or Settings ›
+Update (web/selfupdate.py). One check:
 1. `git fetch --tags`; the newest vX.Y.Z tag newer than the running version, else "up to date". Only releases, never
    plain main commits: what's merged but not released isn't installed. Only tags on origin's main branch count
    (release-tag.yml tags merged main commits): a tag pushed on any other branch is skipped and shown, never installed.
@@ -10,8 +11,8 @@ version goes in when you decide. One run:
 3. A backup first (when backups are switched on; a failed backup stops the update).
 4. `git merge --ff-only <tag>`, `pip install -e .`, then a check that the new code starts (imports the web app and
    reports the new version). If any of it fails, it goes back to the commit before and installs that again.
-5. On success it leaves data/.restart-needed; Update now restarts nexus right away (the sudoers line on Settings ›
-   Update), `nexus self-update` by hand prints the restart command.
+5. On success it leaves data/.restart-needed; the service's ExecStartPost restarts nexus (and nexus-worker), Update now
+   restarts it right away, `nexus self-update` by hand prints the restart command.
 
 The last result is in data/nexus_update.json (Admin › Server)."""
 from __future__ import annotations
@@ -33,6 +34,25 @@ TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 
 class UpdateError(Exception):
     pass
+
+
+TIMER = "nexus-self-update.timer"
+
+
+def timer() -> dict:
+    """The automatic update's timer as systemd sees it: {"active": bool, "next": "...", "last": "..."} (systemd's own
+    time text, e.g. "Tue 2026-12-15 09:44:06 CET"); {} when systemd or the timer isn't there. Read-only, no root."""
+    try:
+        r = subprocess.run(["systemctl", "show", TIMER, "-p", "ActiveState", "-p", "LoadState",
+                            "-p", "NextElapseUSecRealtime", "-p", "LastTriggerUSec"],
+                           capture_output=True, text=True, timeout=10, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    v = dict(line.split("=", 1) for line in r.stdout.splitlines() if "=" in line)
+    if r.returncode != 0 or v.get("LoadState") != "loaded":
+        return {}
+    return {"active": v.get("ActiveState") == "active", "next": v.get("NextElapseUSecRealtime", "").strip(),
+            "last": "" if v.get("LastTriggerUSec", "n/a").strip() in ("", "n/a") else v["LastTriggerUSec"].strip()}
 
 
 def state(data_dir: Path) -> dict:

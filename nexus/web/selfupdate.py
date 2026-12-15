@@ -1,4 +1,4 @@
-"""One-click update (Settings › Update and Admin › Server, admins only), the only way Nexus updates itself
+"""One-click update (Settings › Update and Admin › Server, admins only): the same as the weekly automatic update
 (nexus/self_update.py: only releases, a vX.Y.Z tag on main; a backup first, fast-forward only, a start check, back to
 the version before if anything fails), then a restart of the service. Roll back goes to the version before the last
 update made here.
@@ -140,4 +140,4 @@ def register(app, store) -> None:
         from .. import self_update as su
         return render_template("settings_update.html", version=__version__, commit=head(), log=store.get("update_log") or "",
                                prev=store.get("update_prev") or "", sudoers=sudoers(), git=(ROOT / ".git").exists(),
-                               busy=_busy.locked(), auto=su.state(store.data_dir))
+                               busy=_busy.locked(), auto=su.state(store.data_dir), timer=su.timer())

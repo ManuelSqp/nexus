@@ -6,8 +6,11 @@
   <div class="ctx">Nexus {{ version }}{% if commit %} · {{ commit }}{% endif %}</div></div></div>
 <section class="card narrow">
   {% if not git %}<p class="err">This Nexus isn't a git checkout, so it can't update itself here.</p>{% else %}
-  <p class="small muted mt0">Installs the newest release from GitHub (only releases, and only when nothing was changed on the server by hand), with a backup first, and restarts Nexus. Takes a minute or two; the page is gone while it restarts.</p>
-  {% if auto.checked %}<p class="small muted">Last update run: {{ auto.result }} · {{ auto.checked|epoch }}{% if auto.error %} <span class="c-red">{{ auto.error }}</span>{% endif %}</p>{% endif %}
+  <p class="small muted mt0">Installs the newest release from GitHub (only releases, and only when nothing was changed on the server by hand), with a backup first, and restarts Nexus. The same as the weekly automatic update, just now. Takes a minute or two; the page is gone while it restarts.</p>
+  <p class="small"><b>Automatic update:</b>
+    {% if timer %}{% if timer.active %}once a week · next <span translate="no">{{ timer.next }}</span>{% if timer.last %} · last <span translate="no">{{ timer.last }}</span>{% endif %}{% else %}<span class="c-red">the timer is installed but not running</span> (<code>sudo systemctl enable --now nexus-self-update.timer</code>){% endif %}
+    {% else %}<span class="muted">not set up: <code>sudo deploy/install-services.sh nexus-self-update</code>, then <code>sudo systemctl enable --now nexus-self-update.timer</code></span>{% endif %}
+    {% if auto.checked %}<br><span class="muted">Last result: {{ auto.result }} · {{ auto.checked|epoch }}</span>{% if auto.error %} <span class="c-red">{{ auto.error }}</span>{% endif %}{% endif %}</p>
   <form method="post" class="row gap2">
     <button class="btn primary" name="act" value="update" {{ 'disabled' if busy }}>Update now</button>
     {% if prev %}<button class="btn ghost" name="act" value="rollback" {{ 'disabled' if busy }} title="Back to {{ prev }}">Roll back to {{ prev }}</button>{% endif %}
