@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.106.1
+
 - **Fix: Update now reloaded before the update was done**: the page reloaded as soon as the update service started, while it was still loading and installing the release (a minute or two, longer if it waits for a coaching job), so it looked like nothing happened. *Settings › Update* and *Admin › Server* now show **Updating…** until the service has finished and Nexus has restarted.
 
 ## 5.106.0
