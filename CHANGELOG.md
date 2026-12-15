@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.103.0
+
 - **Who queued with whom**: the scoreboard of a game (open a row in your match history) marks players who queued together with the same coloured bar and a small Duo / Trio / 4-stack / 5-stack label (hover for who with), on both teams, like tracker.gg and op.gg. Each team's header also shows its party sizes (e.g. 2+2+1). Works for every game with full match data, no new import needed.
 
 ## 5.102.1
