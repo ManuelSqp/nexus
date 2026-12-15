@@ -1,6 +1,6 @@
 # Updates Nexus to the newest release (a vX.Y.Z tag on GitHub, never plain main commits): backup, git merge
 # --ff-only, pip install -e ., a start check, and only then a restart. If something fails it goes back to the
-# version before. It waits while a coaching job runs. Started once a night by nexus-self-update.timer.
+# version before. It waits while a coaching job runs. Started every hour by nexus-self-update.timer.
 #
 # Install:  sudo deploy/install-services.sh nexus-self-update   (puts in your user and your Nexus folder)
 # User=nexus and /opt/nexus below are placeholders: installing by hand, change them to yours.
