@@ -34,6 +34,7 @@
           <span class="pfb-tip" role="tooltip"><b>{{ b.name }}</b>{% if b.roman %} <b>{{ b.roman }}</b>{% endif %}<span>{{ b.text }}</span>{% if not b.good %}<span class="pfb-weak">Something to work on</span>{% endif %}</span></li>{% endfor %}
       </ul>{% endif %}</div>
     <div class="pf-acts">{% if profiles|length > 1 %}<form method="get" action="{{ url_for('index') }}"><select name="p" aria-label="Show player" onchange="this.form.submit()">{% for q in profiles %}<option value="{{ q.id }}" {{ 'selected' if q.id == pf.p.id }}>{{ q.name }}#{{ q.tag }}</option>{% endfor %}</select><noscript><button class="btn sm">Show</button></noscript></form>{% endif %}
+      <a class="btn ghost" href="{{ url_for('compare', a=pf.p.id) if pf.own else url_for('compare', b=pf.p.id) }}">Compare</a>{# 5.113 #}
       <form method="post" action="{{ url_for('stats_import', pid=pf.p.id) }}"><button class="btn primary" {{ 'disabled' if pf.busy }}>{{ 'Updating…' if pf.busy else 'Update' }}</button></form></div>
   </header>
   {{ pf.skills_html|safe }}

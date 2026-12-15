@@ -1846,6 +1846,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
 
     from .stats_views import register as register_stats
     register_stats(app, store, stats_runner, get_profile)
+    from .compare import register as register_compare        # 5.113: two players side by side
+    register_compare(app, store, stats_runner, app.extensions["nexus"]["view_profile"])
     from .companion import register as register_companion
     register_companion(app, store, uploads, check_login)
     from .replays import register as register_replays
