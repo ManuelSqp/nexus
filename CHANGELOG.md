@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.107.0
+
 - **A backup reader for replay files**: when vrfkit can't read a replay yet (a new patch), Nexus now reads it with [ValorantReplayParser](https://github.com/michel-giehl/ValorantReplayParser), which is often faster with new patches. You get the players, round starts, deaths, the spike and all positions right away, so the round coaching, the report replay and Aim/Movement work; only ability casts and effects (smokes, walls) are missing until vrfkit reads that patch, then the file is read again by itself. Tested on a full 13.09 ranked match: the same positions, rounds and all 161 deaths as vrfkit. Install once on the server: `sudo apt install -y dotnet-sdk-10.0`, then `.venv/bin/nexus vrp-install` in the Nexus folder (details in docs/recordings-and-replays.md). The *Server* page shows it under *Backup reader*.
 
 - **More numbers in the scoreboard**: like tracker.gg, each player now has **DDΔ** (damage dealt minus damage taken, per round; green above 0, red below), **KAST** (rounds with a kill, an assist, survived or traded) and **MK** (multi-kills: rounds with 3 or more kills). Hover a column's name for what it means. For every game with full match data, no new import needed.
