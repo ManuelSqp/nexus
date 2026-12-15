@@ -102,6 +102,28 @@ def progress(data_dir: Path) -> dict | None:
     return {**req, "step": "requested"} if req else None
 
 
+BACKUP_FRESH_S = 24 * 3600
+
+
+def backup_first(store, now: float | None = None) -> bool:
+    """5.108: back up before this update? Settings › Backups › Before an update: "always", "day" (only when the
+    last good backup is older than BACKUP_FRESH_S, so ten updates in a day make one backup) or "never". Only
+    when backups are on at all."""
+    if store.get("backup_on") != "1":
+        return False
+    how = store.get("backup_before_update") or "day"
+    if how == "never":
+        return False
+    if how == "always":
+        return True
+    try:
+        last = json.loads(store.get("backup_last") or "{}")
+    except ValueError:
+        last = {}
+    fresh = last.get("ok") and (now or time.time()) - float(last.get("at") or 0) < BACKUP_FRESH_S
+    return not fresh
+
+
 def mark_running(data_dir: Path, version: str) -> None:
     """The web app at its start: which version this process runs (the update service compares it with the code)."""
     from . import atomic
@@ -240,12 +262,14 @@ def run(repo: Path, data_dir: Path, current: str, store=None, dry_run: bool = Fa
             _git(repo, "merge-base", "--is-ancestor", "HEAD", tag)
         except UpdateError:
             raise UpdateError(f"{tag} isn't a fast-forward of the checked-out code (changed by hand?)")
-        if store is not None and store.get("backup_on") == "1":
+        if store is not None and backup_first(store):
             from .web import backup
             b = backup.run(store)
             if not b.get("ok"):
                 raise UpdateError(f"the backup before the update failed: {b.get('error', '')[:200]}")
             st["backup"] = b.get("file", "")
+        elif store is not None:
+            st["backup"] = ""
         try:
             _git(repo, "merge", "--ff-only", "--quiet", tag)
             _pip(repo)

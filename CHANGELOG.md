@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Fewer backups before updates**: *Settings › Backups › Before an update* decides whether an update backs up your data first. The new default only does it when the last backup is older than a day, so several updates in one day make one backup instead of one each (a backup can take minutes). Or: before every update, or never (the nightly backup is enough).
+
 ## 5.107.0
 
 - **A backup reader for replay files**: when vrfkit can't read a replay yet (a new patch), Nexus now reads it with [ValorantReplayParser](https://github.com/michel-giehl/ValorantReplayParser), which is often faster with new patches. You get the players, round starts, deaths, the spike and all positions right away, so the round coaching, the report replay and Aim/Movement work; only ability casts and effects (smokes, walls) are missing until vrfkit reads that patch, then the file is read again by itself. Tested on a full 13.09 ranked match: the same positions, rounds and all 161 deaths as vrfkit. Install once on the server: `sudo apt install -y dotnet-sdk-10.0`, then `.venv/bin/nexus vrp-install` in the Nexus folder (details in docs/recordings-and-replays.md). The *Server* page shows it under *Backup reader*.
