@@ -1,6 +1,6 @@
-"""Nexus updates itself to the newest release (a vX.Y.Z tag), like vrfkit does (vrfkit_update.py).
-
-Run by the nexus-self-update timer (deploy/). One check:
+"""Nexus updates itself to the newest release (a vX.Y.Z tag) when an admin asks: Update now on Admin › Server or
+Settings › Update (web/selfupdate.py), or `nexus self-update` on the server. There is no automatic update: a new
+version goes in when you decide. One run:
 1. `git fetch --tags`; the newest vX.Y.Z tag newer than the running version, else "up to date". Only releases, never
    plain main commits: what's merged but not released isn't installed. Only tags on origin's main branch count
    (release-tag.yml tags merged main commits): a tag pushed on any other branch is skipped and shown, never installed.
@@ -10,7 +10,8 @@ Run by the nexus-self-update timer (deploy/). One check:
 3. A backup first (when backups are switched on; a failed backup stops the update).
 4. `git merge --ff-only <tag>`, `pip install -e .`, then a check that the new code starts (imports the web app and
    reports the new version). If any of it fails, it goes back to the commit before and installs that again.
-5. On success it leaves data/.restart-needed; the service's ExecStartPost restarts nexus (and nexus-worker).
+5. On success it leaves data/.restart-needed; Update now restarts nexus right away (the sudoers line on Settings ›
+   Update), `nexus self-update` by hand prints the restart command.
 
 The last result is in data/nexus_update.json (Admin › Server)."""
 from __future__ import annotations

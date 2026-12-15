@@ -1,6 +1,7 @@
-"""5.69: one-click update (Settings › Update, admins only). Pulls the newest Nexus from GitHub (fast-forward only,
-local changes are never overwritten), installs it into the server's Python and restarts the service; Roll back goes
-to the version before the last update the same way.
+"""One-click update (Settings › Update and Admin › Server, admins only), the only way Nexus updates itself
+(nexus/self_update.py: only releases, a vX.Y.Z tag on main; a backup first, fast-forward only, a start check, back to
+the version before if anything fails), then a restart of the service. Roll back goes to the version before the last
+update made here.
 
 The restart needs one line in sudoers (sudo visudo -f /etc/sudoers.d/nexus), for the user the service runs as (the page shows it with the right user name):
     <user> ALL=(root) NOPASSWD: /usr/bin/systemctl restart nexus
@@ -67,14 +68,19 @@ def register(app, store) -> None:
         log = log_to("update_log")
         try:
             if act == "update":
+                from .. import self_update as su
                 prev = head()
-                if not (run(["git", "fetch", "--quiet", "origin"], log) and run(["git", "merge", "--ff-only", "origin/main"], log)):
-                    log("✗ Not updated (local changes or no connection): nothing was changed.")
-                    return
-                if head() == prev:
-                    log("✓ Already the newest version.")
+                log("Looking for a new release (a vX.Y.Z tag on main)…")
+                st = su.run(ROOT, store.data_dir, __version__, store=store)
+                log(f"{'✗' if st.get('error') else '✓'} {st.get('result')}" + (f": {st['error']}" if st.get("error") else ""))
+                if not str(st.get("result", "")).startswith("updated to"):
                     return
                 store.set("update_prev", prev)
+                (store.data_dir / su.RESTART_FLAG).unlink(missing_ok=True)     # restarted right here
+                log("✓ Installed. Restarting…")
+                if not run(RESTART, log, 60):
+                    log("! Restart it by hand (sudo systemctl restart nexus), or add the sudoers line shown on this page.")
+                return
             else:
                 prev = store.get("update_prev") or ""
                 if not prev or not run(["git", "reset", "--keep", prev], log):
@@ -130,7 +136,8 @@ def register(app, store) -> None:
                 if app.testing:
                     th.join(60)
                 flash("Updating: this page shows how it goes." if act == "update" else "Rolling back.", "ok")
-            return redirect(url_for("settings_update"))
+            return redirect(request.form.get("back") == "overview" and url_for("overview") or url_for("settings_update"))
+        from .. import self_update as su
         return render_template("settings_update.html", version=__version__, commit=head(), log=store.get("update_log") or "",
                                prev=store.get("update_prev") or "", sudoers=sudoers(), git=(ROOT / ".git").exists(),
-                               busy=_busy.locked())
+                               busy=_busy.locked(), auto=su.state(store.data_dir))
