@@ -489,9 +489,26 @@ def _write(path: Path, data: dict) -> None:
     tmp.replace(path)
 
 
-def ingest(vrf: Path, replays_dir: Path, work_dir: Path, vrfkit: str, keep_vrf: bool = True) -> dict:
+def _backup_read(vrf: Path, work_dir: Path, err: ReplayError) -> dict:
+    """5.107: vrfkit couldn't read it: ValorantReplayParser (vrpread.py), when installed. Without it, or when it
+    can't either, the original error stands (so a new patch's file is still kept and tried again)."""
+    from . import vrpread
+    if not vrpread.available():
+        raise err
+    try:
+        data = vrpread.read(vrf, work_dir)
+    except ReplayError as e2:
+        log_.info("backup reader couldn't read %s either: %s", vrf.name, e2)
+        raise err
+    log_.info("vrfkit couldn't read %s (%s); read with ValorantReplayParser instead", vrf.name, err)
+    return data
+
+
+def ingest(vrf: Path, replays_dir: Path, work_dir: Path, vrfkit: str, keep_vrf: bool = True,
+           backup: bool = True) -> dict:
     """Read a .vrf, store its compact data under its match id and (with keep_vrf) move the file next to it.
-    Returns a short summary: match_id, players, rounds, deaths, build."""
+    When vrfkit can't (a new patch) and backup, ValorantReplayParser reads it (no casts or effects then).
+    Returns a short summary: match_id, players, rounds, deaths, build, reader."""
     vrf = Path(vrf)
     if not vrf.is_file():
         raise ReplayError("The replay file is missing.")
@@ -507,6 +524,10 @@ def ingest(vrf: Path, replays_dir: Path, work_dir: Path, vrfkit: str, keep_vrf: 
     try:
         export(vrfkit, vrf, out)
         data = extract(out, vrf.name)
+    except ReplayError as e:
+        if not backup:
+            raise
+        data = _backup_read(vrf, work_dir, e)              # 5.107: ValorantReplayParser, else the same error
     finally:
         shutil.rmtree(out, ignore_errors=True)
     if not data["match_id"]:
@@ -525,7 +546,8 @@ def ingest(vrf: Path, replays_dir: Path, work_dir: Path, vrfkit: str, keep_vrf: 
 def summary(data: dict) -> dict:
     return {"match_id": data["match_id"], "players": len(data.get("players") or {}),
             "rounds": len(data.get("rounds") or []), "deaths": len(data.get("deaths") or []),
-            "build": data.get("build", ""), "map_url": data.get("map_url", "")}
+            "build": data.get("build", ""), "map_url": data.get("map_url", ""),
+            "reader": data.get("reader", "vrfkit")}
 
 
 def has_replay(replays_dir: Path, match_id: str) -> bool:
@@ -674,6 +696,38 @@ def retry_pending(replays_dir: Path, work_dir: Path, vrfkit: str, lock=None) -> 
         waiting += 1
         atomic.write_json(mf, m)
     return {"read": read, "waiting": waiting}
+
+
+def upgrade_vrp_reads(replays_dir: Path, work_dir: Path, vrfkit: str, lock=None) -> dict:
+    """5.107: files the backup reader read (no casts or effects) are read again with vrfkit once vrfkit changed,
+    once per vrfkit version (a marker remembers it). -> {"read": n, "left": n}."""
+    fp = vrfkit_fingerprint(vrfkit)
+    d = Path(replays_dir)
+    marker = d / ".vrp-upgrade"
+    if not fp or not d.is_dir() or (marker.is_file() and marker.read_text().strip() == fp):
+        return {"read": 0, "left": 0}
+    read = left = 0
+    for mid in stored(d):
+        vrf = vrf_file(d, mid)
+        if not vrf.is_file():
+            continue
+        try:
+            with gzip.open(data_file(d, mid), "rt", encoding="utf-8") as f:
+                if json.load(f).get("reader") != "vrp":
+                    continue
+        except (OSError, ValueError):
+            continue
+        try:
+            if lock is not None:
+                with lock:
+                    ingest(vrf, d, work_dir, vrfkit, backup=False)
+            else:
+                ingest(vrf, d, work_dir, vrfkit, backup=False)
+            read += 1
+        except ReplayError:
+            left += 1                                    # vrfkit still can't: stays as the backup read it
+    marker.write_text(fp + "\n")
+    return {"read": read, "left": left}
 
 
 def stored(replays_dir: Path) -> list[str]:

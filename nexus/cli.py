@@ -53,8 +53,23 @@ def cmd_vrfkit_update(cfg: Config, args) -> None:
     st = vu.run(data, setting, force=args.force, dry_run=args.dry_run)
     print(f"vrfkit: {st.get('result')}" + (f" ({st['error']})" if st.get("error") else "")
           + (f" · tested: {st['tested']}" if st.get("tested") and st.get("updated") == st.get("checked") else ""))
+    from . import vrpread                              # 5.107: the backup reader too, when it's set up
+    if not args.dry_run and vrpread.installed_commit():
+        try:
+            print(f"ValorantReplayParser: {vrpread.install()}")
+        except (vrpread.VrpError, OSError) as e:
+            print(f"ValorantReplayParser: {e}")
     if st.get("error"):
         raise SystemExit(1)
+
+
+def cmd_vrp_install(cfg: Config, args) -> None:
+    """5.107: build or update the backup replay reader (ValorantReplayParser); see nexus/vrpread.py."""
+    from . import vrpread
+    try:
+        print(f"ValorantReplayParser: {vrpread.install(force=args.force, say=print)}")
+    except vrpread.VrpError as e:
+        raise SystemExit(f"ValorantReplayParser: {e}")
 
 
 def cmd_self_update(cfg: Config, args) -> None:
@@ -358,6 +373,8 @@ def main(argv: list[str] | None = None) -> None:
     su = sub.add_parser("self-update", help="update Nexus to the newest release (backup first, goes back on failure)")
     su.add_argument("--data", default="data", help="the data folder of the web app")
     su.add_argument("--dry-run", action="store_true", help="only check whether there's a newer release")
+    vp = sub.add_parser("vrp-install", help="build or update the backup replay reader (ValorantReplayParser, needs the .NET 10 SDK)")
+    vp.add_argument("--force", action="store_true", help="build again even when it's up to date")
     v = sub.add_parser("vrfkit-update", help="update vrfkit when there's a new version (tested first)")
     v.add_argument("--data", default="data", help="the data folder of the web app")
     v.add_argument("--force", action="store_true", help="build and test even when it's up to date")
@@ -375,7 +392,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         {"web": cmd_web, "worker": cmd_worker, "eval": cmd_eval, "history": cmd_history, "coach": cmd_coach, "sync": cmd_sync,
          "calibrate-minimap": cmd_calibrate, "notes-template": cmd_notes,
-         "vrfkit-update": cmd_vrfkit_update, "self-update": cmd_self_update, "build-game": cmd_build_game}[args.cmd](cfg, args)
+         "vrfkit-update": cmd_vrfkit_update, "self-update": cmd_self_update, "vrp-install": cmd_vrp_install, "build-game": cmd_build_game}[args.cmd](cfg, args)
     except HenrikError as e:
         raise SystemExit(f"HenrikDev API: {e}")
     except OllamaError as e:
