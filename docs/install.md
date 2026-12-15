@@ -89,12 +89,13 @@ installed file, so put your own changes in `sudo systemctl edit nexus` (they sur
 
 After an update: `git pull`, `pip install -e .` in the venv, then `sudo systemctl restart nexus`.
 
-**Updating by itself** (optional): `deploy/nexus-self-update.service` and `.timer` check once a night for a new
+**Updating by itself** (optional): `deploy/nexus-self-update.service` and `.timer` check every hour for a new
 release (a `vX.Y.Z` tag, never plain main commits). A newer one is installed like by hand, with a backup first, a
 start check after `pip install -e .`, and a restart only if that worked; if anything fails it goes back to the
 version before. It waits while a coaching job runs and doesn't touch a repo with local changes. Install with
 `sudo deploy/install-services.sh nexus-self-update` and `sudo systemctl enable --now nexus-self-update.timer`; the
-result shows on *Admin › Server*. Check by hand: `nexus self-update --dry-run`.
+result shows on *Admin › Server*. Check by hand: `nexus self-update --dry-run`; update by hand (with the restart):
+`sudo systemctl start nexus-self-update`. Another rhythm than hourly: `sudo systemctl edit nexus-self-update.timer`.
 
 **Coaching jobs in their own process (optional, 5.10).** Normally the web app also runs the coaching jobs and the
 scheduled work, so restarting it stops a coaching run in the middle. With a second service, `nexus worker` runs them

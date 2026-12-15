@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Self-update every hour** instead of once a night: a new release is on the server within about an hour. The check is one quick `git fetch`; Nexus restarts only when there is a new version, and still waits while a coaching job runs. Takes effect once the new timer is installed: `sudo deploy/install-services.sh nexus-self-update && sudo systemctl restart nexus-self-update.timer`.
+
 - **`nexus self-update` by hand says when a restart is needed**: run on the command line it can't restart the server, so the web app kept running the old version. It now prints the restart command, and suggests `sudo systemctl start nexus-self-update`, which updates and restarts.
 
 ## 5.100.0
