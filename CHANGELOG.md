@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Compare two players**: a new *Compare* page puts two players side by side: both power graphs on one radar (each graded against players of their own rank) with the skills in a table, the score and rank, the numbers of the last 20 ranked games with who's ahead, top agents, and the maps you both played. Open it with **Compare** next to a teammate in the *online* list or on a team page, with the *Compare* button on Home, or pick any two of your and your teams' players.
+
 ## 5.112.0
 
 - **Clutches & post-plants** (*Stats › Clutches & post-plants*): every late round of yours, one by one: clutches (you last alive, 1v1 to 1v5, with your kills and whether you survived), post-plants and retakes (players alive on each side at the plant). On top: how often you win each, by 1vX and by being ahead, even or behind at the plant, plus what stands out (e.g. post-plants lost while ahead). Each round links to its report, or to coaching it.

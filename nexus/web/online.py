@@ -36,8 +36,11 @@ def online(store, me) -> list[dict]:
         except ValueError:
             ago = 0
         shared = sorted({mine[t.id] for t in store.teams_for_user(u.id) if t.id in mine}) if u.id != me.id else []
+        from .compare import linked_player
+        pid = linked_player(store, me.id, u.id) if u.id != me.id and shared else None
         out.append({"name": u.label, "you": u.id == me.id, "teams": shared, "ago": ago,
-                    "hidden": u.id == me.id and hidden(u), "playing": bool(playing(store, u.id))})
+                    "hidden": u.id == me.id and hidden(u), "playing": bool(playing(store, u.id)),
+                    "compare": f"/compare?b={pid}" if pid else ""})                     # 5.113
     return sorted(out, key=lambda x: (not x["you"], x["name"].lower()))
 
 
@@ -79,8 +82,10 @@ def team_online(store, t, me) -> list[dict]:
             seen = 0
         on = seen >= cut and (u.id == me.id or not hidden(u))
         pl = playing(store, u.id) if (u.id == me.id or not hidden(u)) else None    # 5.56: VALORANT running (the app)
+        pid = next((m["pid"] for m in t.member_list if m.get("user_id") == u.id), None) if u.id != me.id else None
         out.append({"uid": u.id, "name": u.label, "plays": plays.get(u.id, ""), "online": on or bool(pl), "you": u.id == me.id,
-                    "playing": bool(pl), "match_at": (pl or {}).get("match_at")})
+                    "playing": bool(pl), "match_at": (pl or {}).get("match_at"),
+                    "compare": f"/compare?b={pid}" if pid else ""})                      # 5.113
     return sorted(out, key=lambda x: (not x["online"], not x["you"], x["name"].lower()))
 
 

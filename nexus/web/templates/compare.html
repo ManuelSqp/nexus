@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{# 5.113: two players side by side (web/compare.py) #}
+{% block title %}Compare · Nexus{% endblock %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{{ vc.pagehead('Compare', [('Home', url_for('index'))], 'Two players side by side: power graph, numbers, agents and maps') }}
+<form method="get" class="card cmp-pick">
+  <select name="a" aria-label="First player">{% for p in opts %}<option value="{{ p.id }}" {{ 'selected' if p.id == a }}>{{ p.riot_id }}</option>{% endfor %}</select>
+  <span class="muted">vs</span>
+  <select name="b" aria-label="Second player">{% for p in opts %}<option value="{{ p.id }}" {{ 'selected' if p.id == b }}>{{ p.riot_id }}</option>{% endfor %}</select>
+  <button class="btn primary">Compare</button>{% if A %}<a class="btn ghost" href="{{ swap }}">Swap</a>{% endif %}
+</form>
+{% if not A %}<section class="card"><p class="muted">Add a player of your own, or join a team, to compare players.</p></section>
+{% else %}
+<div class="cmp-head">{% for X, col in [(A, colours[0]), (B, colours[1])] %}
+  <section class="card cmp-who" style="--pc:{{ col }}">
+    <span class="cmp-dot" aria-hidden="true"></span><h2 class="m0" translate="no">{{ X.p.riot_id }}</h2>
+    <p class="small muted m0">{% if X.rank %}{{ X.rank.name }}{% if X.rank.rr is not none %} {{ X.rank.rr }} RR{% endif %} · peak {{ X.rank.peak }}{% else %}no rank yet{% endif %}</p>
+    <div class="cmp-big">{% if X.score %}<b>{{ X.score.score }}</b> <span class="li-s">score, last {{ X.score.games }} games</span>{% else %}<span class="muted">no score yet</span>{% endif %}</div>
+    {% if X.skills %}<p class="small m0">Power graph: <b>{{ X.skills.overall }}</b> ({{ X.skills.grade }}) against {{ X.skills.rank }} players</p>{% endif %}
+  </section>{% endfor %}
+</div>
+
+{% if radar %}<section class="card mt3"><h2 class="fs15">Power graph</h2>
+  <p class="small muted mt0">Each graded against players of their own rank (percentile, 0–100).</p>
+  <div class="cmp-radar"><svg viewBox="-115 0 530 300" role="img" aria-label="Both power graphs">
+    {% for ring in radar.rings %}<polygon class="sk-ring" points="{{ ring }}"/>{% endfor %}
+    {% for x, y in radar.axes %}<line class="sk-ring" x1="{{ radar.c }}" y1="{{ radar.c }}" x2="{{ x }}" y2="{{ y }}"/>{% endfor %}
+    {% for sh in radar.shapes %}{% if sh %}<polygon points="{{ sh }}" fill="{{ colours[loop.index0] }}" fill-opacity=".18" stroke="{{ colours[loop.index0] }}" stroke-width="2"/>{% endif %}{% endfor %}
+    {% for x, y in radar.labels %}<text class="sk-lbl" x="{{ x }}" y="{{ y + 4 }}" text-anchor="{{ 'middle' if (x - radar.c)|abs < 20 else ('start' if x > radar.c else 'end') }}">{{ radar.names[loop.index0] }}</text>{% endfor %}
+  </svg>
+  <table class="cmp-t"><tr><th>Skill</th><th style="color:{{ colours[0] }}">{{ A.p.name }}</th><th style="color:{{ colours[1] }}">{{ B.p.name }}</th></tr>
+    {% for n in radar.names %}{% set i = loop.index0 %}{% set va = radar.pcts[0][i] if radar.pcts[0]|length > i else none %}{% set vb = radar.pcts[1][i] if radar.pcts[1]|length > i else none %}
+    <tr><td>{{ n }}</td><td class="{{ 'cmp-lead' if va is not none and vb is not none and va > vb }}">{{ va if va is not none else '–' }}</td><td class="{{ 'cmp-lead' if va is not none and vb is not none and vb > va }}">{{ vb if vb is not none else '–' }}</td></tr>{% endfor %}
+  </table></div>
+</section>{% endif %}
+
+<section class="card mt3"><h2 class="fs15">Last 20 ranked games</h2>
+  <table class="cmp-t"><tr><th></th><th style="color:{{ colours[0] }}">{{ A.p.name }} <span class="muted small">({{ A.games }})</span></th><th style="color:{{ colours[1] }}">{{ B.p.name }} <span class="muted small">({{ B.games }})</span></th></tr>
+    {% for r in table %}<tr><td>{{ r.label }}</td><td class="{{ 'cmp-lead' if r.lead == 0 }}">{{ r.a }}</td><td class="{{ 'cmp-lead' if r.lead == 1 }}">{{ r.b }}</td></tr>{% endfor %}
+  </table>
+</section>
+
+<div class="grid2 mt3">{% for X, col in [(A, colours[0]), (B, colours[1])] %}
+  <section class="card"><h2 class="fs15" style="color:{{ col }}">{{ X.p.name }}'s agents</h2>
+    <table class="cmp-t"><tr><th>Agent</th><th>Games</th><th>Won</th><th>K/D</th><th>ACS</th></tr>
+    {% for ag in X.agents %}<tr><td><img class="ai" src="{{ url_for('agent_icon', name=ag.agent) }}" width="20" height="20" alt="" loading="lazy" onerror="this.style.visibility='hidden'"> {{ ag.agent }}</td><td>{{ ag.games }}</td><td>{{ (100 * ag.wr)|round|int }} %</td><td>{{ '%.2f'|format(ag.kd) }}</td><td>{{ ag.acs|round|int }}</td></tr>{% endfor %}</table>
+  </section>{% endfor %}
+</div>
+
+{% if maps %}<section class="card mt3"><h2 class="fs15">Maps you both played</h2>
+  <table class="cmp-t"><tr><th>Map</th><th style="color:{{ colours[0] }}">{{ A.p.name }}</th><th style="color:{{ colours[1] }}">{{ B.p.name }}</th></tr>
+  {% for m in maps %}{% set ma, mb = A.maps[m], B.maps[m] %}<tr><td>{{ m }}</td>
+    <td class="{{ 'cmp-lead' if ma.wr_s > mb.wr_s }}">{{ (100 * ma.wr)|round|int }} % <span class="muted small">{{ ma.games }} g · ACS {{ ma.acs|round|int }}</span></td>
+    <td class="{{ 'cmp-lead' if mb.wr_s > ma.wr_s }}">{{ (100 * mb.wr)|round|int }} % <span class="muted small">{{ mb.games }} g · ACS {{ mb.acs|round|int }}</span></td></tr>{% endfor %}
+  </table></section>{% endif %}
+{% endif %}
+<style>
+.cmp-head{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.cmp-head{grid-template-columns:1fr}}
+.cmp-who{border-top:3px solid var(--pc)}.cmp-dot{display:none}.cmp-big{font-size:28px;margin:8px 0 4px}.cmp-big .li-s{font-size:13px}
+.cmp-radar{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:900px){.cmp-radar{grid-template-columns:1fr}}
+.cmp-radar svg{width:100%;height:auto}.sk-ring{fill:none;stroke:var(--line2);stroke-width:1}.sk-lbl{fill:var(--muted);font-size:14px;font-weight:650}
+.cmp-t{width:100%;border-collapse:collapse;font-size:13.5px}.cmp-t th,.cmp-t td{padding:6px;border-top:1px solid var(--line);text-align:left}
+.cmp-t th{font-size:12.5px;font-weight:700}.cmp-t .cmp-lead{font-weight:800;color:var(--text)}.cmp-t .cmp-lead::after{content:" ▲";color:var(--win);font-size:11px}
+.cmp-t .ai{border-radius:5px;vertical-align:middle}
+.cmp-pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cmp-pick select{width:auto;min-width:220px;flex:0 1 auto}
+.cmp-radar svg *{stroke-linejoin:round}.cmp-radar svg text{stroke:none}
+</style>
+{% endblock %}
