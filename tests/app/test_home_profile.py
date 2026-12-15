@@ -23,10 +23,10 @@ def _rows(synthetic):
 def test_rows_carry_the_match_score(synthetic):
     full, _ = _rows(synthetic)
     pw = full["power"]
-    assert full["v"] == games.ROW_VERSION == 13 and pw["rounds"] > 0
+    assert full["v"] == games.ROW_VERSION == 14 and pw["rounds"] > 0
     assert abs(sum(pw["parts"].values()) - pw["score"]) < 0.05           # the score is the sum of its parts
     assert set(pw["parts"]) <= {"kill", "first kill", "trade kill", "died", "first death", "died untraded",
-                                "survived", "planted", "defused", "round won"}
+                                "survived", "planted", "defused", "round won", "assist"}
 
 
 def test_home_shows_the_profile(app, synthetic, monkeypatch):
@@ -41,7 +41,8 @@ def test_home_shows_the_profile(app, synthetic, monkeypatch):
     assert "Match history" in page and "Last updated" in page and 'class="pf-wl"' in page
     assert f'href="/profiles/{pid}/coach/{full["match_id"]}">Coach it' in page        # a full match can be coached
     assert "/coach/old-1" not in page and ">–</b>" in page                            # a summary row: no score
-    assert "<b>%d</b>" % power.points(full["power"]["score"]) in page
+    rate = power.row_rating(full)
+    assert rate and "<b>%d</b><span class=\"li-s\">%s</span>" % (rate["rating"], power.place_text(rate)) in page
     # a coached match links its report instead
     store = app.extensions["nexus"]["store"]
     monkeypatch.setattr(store, "jobs", lambda p, n=50: [SimpleNamespace(match_id=full["match_id"], status="done", id="j1", json_path="")])
@@ -50,17 +51,41 @@ def test_home_shows_the_profile(app, synthetic, monkeypatch):
     assert "Your players" in page                                                     # the rest of Home stays
 
 
-def test_score_summary_weights_rounds_and_compares():
-    def row(score, rounds, kill):
-        return {"power": {"score": score, "rounds": rounds, "parts": {"kill": kill, "died": score - kill}}}
-    rows = [row(1.0, 20, 1.5)] * 3 + [row(0.0, 20, 0.5)] * 5           # newest first
+def test_rating_is_against_the_lobby():
+    assert power.rating(50, [50] * 9) == {"rating": 500, "place": 1, "of": 10}          # an average game: 500
+    r = power.rating(60, [50] * 9)                                                     # 10 points above the lobby
+    assert r["rating"] == 500 + power.RATING_STEP * 9 and r["place"] == 1
+    assert power.rating(40, [50, 60, 45, 30, 20])["place"] == 4
+    assert power.rating(0, [100] * 9)["rating"] == 0 and power.rating(100, [0] * 9)["rating"] == 1000   # clamped
+    assert power.rating(50, [50, 50]) is None and power.rating(None, [50] * 9) is None             # too few, no score
+    assert [power.place_text({"place": n, "of": 10}) for n in (1, 2, 3, 4, 10)] == \
+        ["1st of 10", "2nd of 10", "3rd of 10", "4th of 10", "10th of 10"]
+
+
+def test_score_summary_averages_ratings_and_compares():
+    lo, hi = power.LOW, power.HIGH                                    # 0 and 100 points
+
+    def row(power_, peer):
+        return {"power": {"score": power_, "rounds": 20}, "peers": [[15] + [0] * 9 + [peer]] * 9}
+    mid = (lo + hi) / 2                                                  # 50 points
+    rows = [row(mid, 40)] * 3 + [row(mid, 50)] * 5                     # newest first
     s = power.summary(rows, n=3, min_before=3)
-    assert s["power"] == 1.0 and s["score"] == power.points(1.0) and s["games"] == 3 and s["before"] == 3
-    assert s["change"] == power.points(1.0) - power.points(0.0)
-    assert s["parts"][0] == {"name": "kill", "now": round(1.5 * power.SCALE), "change": round(power.SCALE)}
-    s = power.summary([row(2.0, 10, 2.0), row(0.5, 30, 0.5), {"power": None}, {}], n=20)
-    assert s["power"] == round((2.0 * 10 + 0.5 * 30) / 40, 2) and s["change"] is None   # too few games before
+    assert s["score"] == power.rating(50, [40] * 9)["rating"] == 680 and s["games"] == 3 and s["before"] == 3
+    assert s["change"] == 180 and s["mid"] == 500
+    s = power.summary([row(mid, 50), {"power": None}, {}, {"power": {"score": mid}}], n=20)
+    assert s["score"] == 500 and s["games"] == 1 and s["change"] is None   # rows without a lobby: left out
     assert power.summary([{"power": None}]) is None
+
+
+def test_assists_count_in_the_round_score():
+    from nexus.timeline import Event, TRound
+    team_of = {"me": "A", "m2": "A", "e1": "B", "e2": "B"}
+    tr = TRound(number=1, winner="A", attackers="A", result="Elimination", buys={}, credits={})
+    tr.events = [Event(10, "kill", "m2", "e1", team="A", helpers=("me",)), Event(20, "kill", "me", "e2", team="A")]
+    val, parts = power.round_power(tr, "me", team_of)
+    assert ("1 assist", power.WEIGHTS["assist"]) in parts and "assist" == power.part_key("2 assists")
+    tr.events[0] = Event(10, "kill", "m2", "e1", team="A")                       # the same round without the assist
+    assert power.round_power(tr, "me", team_of)[0] == round(val - power.WEIGHTS["assist"], 2)
 
 
 def test_home_score_and_agents(app, synthetic):
@@ -70,7 +95,8 @@ def test_home_score_and_agents(app, synthetic):
     app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "", "puuid": "",
                                                       "games": {full["match_id"]: full, "old-1": stored}})
     page = c.get("/").data.decode()
-    assert "Your score" in page and "<b>%d</b><span class=\"li-s\">/100</span>" % power.points(full["power"]["score"]) in page and "(an early sign)" in page
+    assert "Your score" in page and '<div class="pf-score"><b>%d</b>' % power.row_rating(full)["rating"] in page and "(an early sign)" in page
+    assert "lobby average 500" in page and "/100" not in page
     assert "Top agents" in page and f'<b>{full["agent"]}</b>' in page
 
 

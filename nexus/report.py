@@ -429,12 +429,13 @@ SKILLS = r"""{% if skills %}<section class="{{ cls }} sk" id="skills"><style>
 .sk-shape{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}.sk-dot{fill:var(--accent);stroke:var(--panel);stroke-width:1.5}
 .sk-lbl{fill:var(--muted);font-size:14px;font-weight:650}.sk-lbl tspan{fill:var(--text);font-weight:800}
 .sk-all{display:flex;align-items:baseline;gap:8px;justify-content:center;margin-top:-4px}.sk-all>b:not(.sk-g){font-size:28px}
-.sk-row{border-top:1px solid var(--line)}.sk-row summary{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px 34px;gap:12px;align-items:center;padding:10px 2px;cursor:pointer;list-style:none;margin:0;color:var(--text);font-size:14px}
+.sk-row{border-top:1px solid var(--line)}.sk-row summary,.sk-mr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 64px 34px;gap:12px;align-items:center;padding:10px 2px;cursor:pointer;list-style:none;margin:0;color:var(--text);font-size:14px}
 .sk-row summary::-webkit-details-marker{display:none}.sk-row summary>span:first-child{display:grid}
 .sk-bar{display:block;height:6px;border-radius:3px;background:var(--panel3);overflow:hidden}.sk-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
 .sk-g{display:inline-grid;place-items:center;min-width:26px;height:24px;border-radius:6px;border:1px solid var(--line2);font-weight:800;font-size:12.5px;color:var(--muted)}
 .sk-g.S{color:var(--accent);border-color:var(--accent)}.sk-g.A{color:var(--win);border-color:var(--win)}.sk-g.B{color:var(--text)}.sk-g.D{color:var(--red);border-color:var(--red)}
-.sk-m{margin:0 0 10px}.sk-m td{border:0;padding:4px 6px}.sk-m td:nth-child(2){width:30%}
+.sk-m{margin:0 0 10px}.sk-mr{align-items:center;padding:5px 2px;font-size:13.5px}.sk-mr>span:first-child{display:grid;padding-left:14px}
+.sk-mr>b,.sk-row summary>b{text-align:right;font-variant-numeric:tabular-nums}.sk-mr .sk-bar{height:4px;opacity:.85}
 </style><header class="sk-h"><h2>{{ title }}</h2></header>
 {% if skills.games %}<p class="muted small">Your last {{ skills.games }} ranked games, each graded against {{ skills.rank }} players (one division either way) from the lobbies of your other matches, then averaged. S top 10 %, A top 30 %, B top 60 %, C top 85 %, D the rest.</p>
 {% else %}<p class="muted small">Graded against {{ skills.rank }} players (one division either way) in the lobbies of your other matches: {{ skills.peers }} player-games. S top 10 %, A top 30 %, B top 60 %, C top 85 %, D the rest.</p>{% endif %}
@@ -447,8 +448,8 @@ SKILLS = r"""{% if skills %}<section class="{{ cls }} sk" id="skills"><style>
 <div class="sk-all">{% if skills.grade %}<b class="sk-g {{ skills.grade }}">{{ skills.grade }}</b><b>{{ skills.overall }}</b>{% else %}<b>–</b>{% endif %}<span class="muted small">Overall</span></div></div>
 <div class="sk-list">{% for s in skills.skills %}<details class="sk-row"><summary><span><b>{{ s.name }}</b><span class="muted small">{{ s.what }}</span></span>
 <span class="sk-bar"><i style="width:{{ s.pct or 0 }}%"></i></span><b>{{ s.pct if s.pct is not none else '–' }}</b><span class="sk-g {{ s.grade or '' }}">{{ s.grade or '–' }}</span></summary>
-<table class="sk-m">{% for m in s.metrics %}<tr><td>{{ m.label }}</td><td><span class="sk-bar"><i style="width:{{ m.pct or 0 }}%"></i></span></td><td><b>{{ m.value or '–' }}</b></td>
-<td class="muted small">{% if m.pct is not none %}better than {{ m.pct }} %{% else %}too few to grade ({{ m.n }}){% endif %}</td><td><span class="sk-g {{ m.grade or '' }}">{{ m.grade or '–' }}</span></td></tr>{% endfor %}</table></details>{% endfor %}
+<div class="sk-m">{% for m in s.metrics %}<div class="sk-mr"><span>{{ m.label }}<span class="muted small">{% if m.pct is not none %}better than {{ m.pct }} %{% else %}too few to grade ({{ m.n }}){% endif %}</span></span>
+<span class="sk-bar"><i style="width:{{ m.pct or 0 }}%"></i></span><b>{{ m.value or '–' }}</b><span class="sk-g {{ m.grade or '' }}">{{ m.grade or '–' }}</span></div>{% endfor %}</div></details>{% endfor %}
 {% set aim = skills.skills|selectattr('name', 'in', ['Aim', 'Movement'])|list %}{% if aim and not aim|selectattr('pct', 'ne', none)|list %}<p class="muted small">Aim and Movement come from replay files: upload the game's replay of a match (Replay files) and they're measured, graded against players of your rank in your other replays.</p>{% endif %}
 {% if skills.extra %}<p class="muted small">Without a lobby yardstick: {% for k, v in skills.extra %}{{ k }} {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
 </div></div></section>{% endif %}"""

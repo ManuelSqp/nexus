@@ -30,7 +30,7 @@ METRICS = {
     "kast": ("KAST", lambda p, n: 100 * p[7], True, "{:.0f} %"),
     "fkr": ("First kills / round", lambda p, n: p[8] / n, True, "{:.2f}"),
     "fdr": ("First deaths / round", lambda p, n: p[9] / n, False, "{:.2f}"),
-    "score": ("Score", lambda p, n: p[10] if len(p) > 10 else None, True, "{:.0f}"),
+    "score": ("Points per round", lambda p, n: p[10] if len(p) > 10 else None, True, "{:.0f}"),
 }
 # from the replay file (replayskills.py): label, higher is better, format
 REPLAY = {
