@@ -8,10 +8,10 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.100.0
+
 - **What cost our rounds** on the team overview: the kinds of mistakes from every member's coached matches of the last 30 days, per 24 rounds, for the team and per player, with the highest in each row marked. A starting point for the team meeting.
-
 - **Your week in coached matches** on *Training › Today*: from two coached matches in the last 7 days, what cost rounds per 24 rounds against the week before (better, same, worse), and a focus for next week: the kind of mistake that came up in the most of this week's matches.
-
 - **Label while you read the report**: every lost round in a report now has "What cost this round?" with a list and a Mark button. Each click is a label for the quality check, the same as writing it on the label page, so `nexus eval` gets the labels it needs without extra work. Remove takes it back.
 
 ## 5.99.0
