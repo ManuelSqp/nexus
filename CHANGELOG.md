@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Who queued with whom**: the scoreboard of a game (open a row in your match history) marks players who queued together with the same coloured bar and a small Duo / Trio / 4-stack / 5-stack label (hover for who with), on both teams, like tracker.gg and op.gg. Each team's header also shows its party sizes (e.g. 2+2+1). Works for every game with full match data, no new import needed.
+
 ## 5.102.1
 
 - **Fix: Update now failed with "Read-only file system"**: the web app runs in a sandbox (its code is read-only and sudo is blocked), so it can't update itself. Update now now leaves a request, and the new `deploy/nexus-self-update.path` starts the update service at once, which installs the release and restarts Nexus, the same as the weekly run. Once on the server: `sudo deploy/install-services.sh nexus-self-update && sudo systemctl enable --now nexus-self-update.path nexus-self-update.timer`. The sudoers line and Roll back are gone (a failed update goes back by itself).
