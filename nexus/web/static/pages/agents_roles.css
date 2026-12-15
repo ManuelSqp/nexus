@@ -50,3 +50,7 @@ a.more{text-decoration:none}
 .np{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}@media(max-width:900px){.np{grid-template-columns:1fr 1fr}}
 .np h3{font-size:13.5px;color:var(--muted);font-weight:650;margin:0 0 6px}
 .np .chips{display:flex;flex-wrap:wrap;gap:6px}.np .chips span{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px 3px 3px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
+/* 5.110: agents by map */
+.ap-lines{margin:0 0 10px;padding-left:18px}.ap-lines li{margin:4px 0}
+.ap-t{width:100%;border-collapse:collapse;font-size:13.5px}.ap-t th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:5px 6px}
+.ap-t td{padding:6px;border-top:1px solid var(--line);white-space:nowrap}.ap-t .ai{border-radius:5px;vertical-align:middle}

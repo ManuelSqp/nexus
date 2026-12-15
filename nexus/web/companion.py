@@ -80,6 +80,22 @@ def prune(store, uid: int) -> int:
     return removed
 
 
+def forget(store, path: Path) -> None:
+    """5.110: a recording that was made small (vodshrink.py) is no longer the app's clip of its match."""
+    path = Path(path)
+    try:
+        uid = int(path.parent.name)
+    except ValueError:
+        return
+    with _lock:
+        d = read_index(store, uid)
+        gone = [mid for mid, c in d.items() if c.get("file") == path.name]
+        for mid in gone:
+            d.pop(mid)
+        if gone:
+            _write_index(store, uid, d)
+
+
 def clip_for(store, uid: int, match_id: str) -> dict | None:
     """The companion app's clip of this match for this user: {path, name, size, at} or None."""
     c = read_index(store, uid).get(match_id)

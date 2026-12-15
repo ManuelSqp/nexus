@@ -36,6 +36,8 @@
     <input type="hidden" name="do" value="auto"><input type="hidden" name="days" value="{{ days }}">
     <label class="switch"><input type="checkbox" name="auto_clips" value="1" {{ 'checked' if auto_clips }}><span class="tr" aria-hidden="true"></span>
       <span>Cut each report's highlights (aces, 3k+, clutches) when the report is done</span></label>
+    <label class="switch"><input type="checkbox" name="shrink_app_vods" value="1" {{ 'checked' if shrink }}><span class="tr" aria-hidden="true"></span>
+      <span>Make the Nexus app's match videos small once their report is done: the highlights are cut first, then a 720p copy (about 5 % of the size) replaces the full recording. The report's ▶ Watch buttons keep working.</span></label>
     <label class="small" for="st-auto">Delete uploaded videos and cut clips, once a day, when they're older than</label>
     <select id="st-auto" name="storage_auto_days"><option value="0" {{ 'selected' if auto_days == '0' }}>Never</option>
       {% for d in choices %}<option value="{{ d }}" {{ 'selected' if auto_days == d|string }}>{{ d }} days</option>{% endfor %}</select>

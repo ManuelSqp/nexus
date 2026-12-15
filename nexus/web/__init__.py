@@ -1293,9 +1293,14 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         if status == "done":
             _push.send(store, owner, f"Report ready: {what}", "Tap to open the coaching report.",
                        url=f"/jobs/{job_id}/report", tag=f"job-{job_id}", kind="report")
-            if j.vod_path and store.get("auto_clips") != "0":       # 5.00: aces, multi-kills, clutches as clips
-                from .report_tools import cut_highlights
-                threading.Thread(target=cut_highlights, args=(store, j), daemon=True).start()
+            if j.vod_path:
+                def after(j=j):
+                    from . import vodshrink
+                    from .report_tools import cut_highlights
+                    if store.get("auto_clips") != "0":          # 5.00: aces, multi-kills, clutches as clips
+                        cut_highlights(store, j)
+                    vodshrink.shrink(store, j.id)               # 5.110: then the full app recording goes
+                threading.Thread(target=after, daemon=True).start()
         else:
             _push.send(store, owner, "Report failed", (j.error or "")[:120] or "Open the job to see why.",
                        url=f"/jobs/{job_id}", tag=f"job-{job_id}", kind="report")

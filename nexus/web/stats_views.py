@@ -293,9 +293,11 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                 pass
             detail = agent_detail(rows, sel, names)
         old = sum(1 for r in rows if r.get("source") == "full" and r.get("v", 1) < 5)
+        from ..stats.agentpicks import suggestions                   # 5.110: agent & map suggestions
+        picks = suggestions(rows, meta)
         return render_template("agents_roles.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="agents",
                                can_edit=can_edit, o=o, import_status=sr.status(f"import:{pid}"), grid=grid(rows),
-                               sel=sel, detail=detail, old_rows=old)
+                               sel=sel, detail=detail, old_rows=old, picks=picks)
 
     @app.get("/profiles/<int:pid>/rounds")
     def rounds_page(pid: int):
