@@ -136,36 +136,31 @@ def test_spectator(app):
 
 
 def test_update_page(app, monkeypatch):
-    """Update now on the web: the same release-only update as the weekly timer (self_update.run), then a restart;
-    the page and Admin › Server show when the timer runs next."""
+    """Update now on the web only asks: it leaves data/.update-requested for nexus-self-update.path, which runs the
+    update outside the web app's sandbox (read-only code, no sudo). Without the watcher it says what to install."""
     a = setup_admin(app)
     import nexus.self_update as core
     import nexus.web.selfupdate as su
-    monkeypatch.setattr(core, "timer", lambda: {"active": True, "next": "Tue 2026-12-15 09:44:06 CET", "last": ""})
-    page = a.get("/settings/update").data.decode()
-    assert "Update Nexus" in page and su.sudoers() in page and "once a week · next <span translate=\"no\">Tue 2026-12-15 09:44:06 CET" in page
-    ov = a.get("/admin/overview").data.decode()
-    assert "next automatic update" in ov and "Update now" in ov
-    ran, calls = [], []
-    monkeypatch.setattr(su, "run", lambda args, log, timeout=600: ran.append(args) or log("ok") or True)
-    monkeypatch.setattr(su, "head", lambda: "aaa")
+    store = app.extensions["nexus"]["store"]
+    units = {core.TIMER: {"active": True, "next": "Mon 2026-12-21 04:12:00 CET", "last": ""}, core.WATCH: {}}
+    monkeypatch.setattr(core, "unit", lambda name: units.get(name, {}))
     monkeypatch.setattr(su, "ROOT", ROOT)
+    page = a.get("/settings/update").data.decode()
+    assert "Update Nexus" in page and "once a week · next <span translate=\"no\">Mon 2026-12-21 04:12:00 CET" in page
+    assert "sudo systemctl enable --now nexus-self-update.path" in page and "sudoers" not in page
     if not (ROOT / ".git").exists():
         return
-    store = app.extensions["nexus"]["store"]
-    monkeypatch.setattr(core, "run", lambda *a, **k: calls.append(a) or {"result": "up to date", "error": ""})
-    a.post("/settings/update", data={"act": "update"})
-    assert calls and su.RESTART not in ran and not store.get("update_prev")          # nothing new: no restart
-    assert "✓ up to date" in store.get("update_log")
-    (store.data_dir / core.RESTART_FLAG).write_text("v9.0.0")
-    monkeypatch.setattr(core, "run", lambda *a, **k: {"result": "updated to v9.0.0", "error": ""})
+    a.post("/settings/update", data={"act": "update"})                      # no watcher: nothing requested
+    assert core.requested(store.data_dir) is None
+    units[core.WATCH] = {"active": True, "next": "", "last": ""}
     r = a.post("/settings/update", data={"act": "update", "back": "overview"})
     assert r.headers["Location"].endswith("/admin/overview")
-    assert su.RESTART in ran and store.get("update_prev") == "aaa" and not (store.data_dir / core.RESTART_FLAG).exists()
-    assert ["git", "merge", "--ff-only", "origin/main"] not in ran                        # never plain main commits
-    a.post("/settings/update", data={"act": "rollback"})
-    assert ["git", "reset", "--keep", "aaa"] in ran and not store.get("update_prev")
-    assert a.post("/settings/update", data={"act": "rm -rf"}).status_code == 400
+    req = core.requested(store.data_dir)
+    assert req and req["by"] == "manuel" and (store.data_dir / core.REQUEST_FILE).is_file()
+    assert "Update requested" in a.get("/settings/update").data.decode()
+    ov = a.get("/admin/overview").data.decode()
+    assert "Update requested…" in ov and "next automatic update" in ov
+    assert a.post("/settings/update", data={"act": "rollback"}).status_code == 400
 
 
 def test_timer_reads_systemctl(monkeypatch):
@@ -176,6 +171,7 @@ def test_timer_reads_systemctl(monkeypatch):
     out = "ActiveState=active\nLoadState=loaded\nNextElapseUSecRealtime=Tue 2026-12-15 09:44:06 CET\nLastTriggerUSec=n/a\n"
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=out))
     assert core.timer() == {"active": True, "next": "Tue 2026-12-15 09:44:06 CET", "last": ""}
+    assert core.unit(core.WATCH)["active"] is True
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout="LoadState=not-found\n"))
     assert core.timer() == {}
 

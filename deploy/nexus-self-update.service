@@ -1,10 +1,12 @@
 # Updates Nexus to the newest release (a vX.Y.Z tag on GitHub, never plain main commits): backup, git merge
 # --ff-only, pip install -e ., a start check, and only then a restart. If something fails it goes back to the
-# version before. It waits while a coaching job runs. Started once a week by nexus-self-update.timer; Update now on Admin › Server does the same any time.
+# version before. It waits while a coaching job runs. Started once a week by nexus-self-update.timer, and by
+# nexus-self-update.path when Update now on Admin › Server asks (the web app's sandbox can't update the code or
+# restart Nexus itself).
 #
 # Install:  sudo deploy/install-services.sh nexus-self-update   (puts in your user and your Nexus folder)
 # User=nexus and /opt/nexus below are placeholders: installing by hand, change them to yours.
-#   sudo systemctl enable --now nexus-self-update.timer
+#   sudo systemctl enable --now nexus-self-update.timer nexus-self-update.path
 # Run it now:   sudo systemctl start nexus-self-update   (then: journalctl -u nexus-self-update -n 20)
 # Only check:   .venv/bin/nexus self-update --dry-run --data data   (in the Nexus folder)
 
@@ -18,6 +20,8 @@ Type=oneshot
 User=nexus
 Group=nexus
 WorkingDirectory=/opt/nexus
+# Update now on the web left a request: it's taken now (a new one while this runs starts another run after it)
+ExecStartPre=/bin/rm -f /opt/nexus/data/.update-requested
 ExecStart=/opt/nexus/.venv/bin/nexus self-update --data /opt/nexus/data
 # Restart only after a successful update (the "+" runs this one line as root, for systemctl). nexus-worker only if
 # it is running (try-restart), so this works with or without a separate worker.

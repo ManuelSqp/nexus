@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs Nexus's systemd units with your user and your Nexus folder filled in (the files in deploy/ use the
-# placeholders User=nexus and /opt/nexus). A .timer next to a service is installed with it.
+# placeholders User=nexus and /opt/nexus). A .timer or .path next to a service is installed with it.
 #
 # Usage, in the Nexus folder:
 #   sudo deploy/install-services.sh nexus                      # the web app
@@ -27,9 +27,11 @@ for name in "$@"; do
   sed -e "/are placeholders: installing by hand/d" -e "s|/opt/nexus|$dir|g" -e "s|^User=nexus\$|User=$user|" -e "s|^Group=nexus\$|Group=$group|" \
       "$src" > "/etc/systemd/system/$name.service"
   echo "installed $name.service  (user $user, folder $dir)"
-  if [ -f "$here/deploy/$name.timer" ]; then
-    cp "$here/deploy/$name.timer" "/etc/systemd/system/$name.timer"
-    echo "installed $name.timer"
-  fi
+  for extra in timer path; do                         # a .timer / .path next to a service goes with it
+    if [ -f "$here/deploy/$name.$extra" ]; then
+      sed -e "s|/opt/nexus|$dir|g" "$here/deploy/$name.$extra" > "/etc/systemd/system/$name.$extra"
+      echo "installed $name.$extra"
+    fi
+  done
 done
 systemctl daemon-reload
