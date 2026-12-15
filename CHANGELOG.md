@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Fix: "Nexus: up to date" while the website still showed the old version**: when the code on the server was already new (updated by hand, or an update whose restart didn't happen), the update service said "up to date" and never restarted Nexus, so the website kept running the version from before. The web app now notes which version it runs when it starts; the update service compares that with the code and restarts Nexus when they differ.
+
 ## 5.106.1
 
 - **Fix: Update now reloaded before the update was done**: the page reloaded as soon as the update service started, while it was still loading and installing the release (a minute or two, longer if it waits for a coaching job), so it looked like nothing happened. *Settings › Update* and *Admin › Server* now show **Updating…** until the service has finished and Nexus has restarted.
