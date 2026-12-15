@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.108.1
+
 - **Fix: replays of a new patch waited for vrfkit even when the backup reader could read them**: files kept because no reader knew the new patch yet were only tried again after a vrfkit update. They're now also tried again within 5 minutes of a ValorantReplayParser update, which is often first after a patch.
 
 ## 5.108.0
