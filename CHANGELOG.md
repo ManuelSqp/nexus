@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.102.1
+
 - **Fix: Update now failed with "Read-only file system"**: the web app runs in a sandbox (its code is read-only and sudo is blocked), so it can't update itself. Update now now leaves a request, and the new `deploy/nexus-self-update.path` starts the update service at once, which installs the release and restarts Nexus, the same as the weekly run. Once on the server: `sudo deploy/install-services.sh nexus-self-update && sudo systemctl enable --now nexus-self-update.path nexus-self-update.timer`. The sudoers line and Roll back are gone (a failed update goes back by itself).
 
 ## 5.102.0
