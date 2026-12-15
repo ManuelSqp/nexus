@@ -310,6 +310,29 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         return render_template("rounds.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="rounds",
                                can_edit=can_edit, e=economy(rows), old_rows=old)
 
+    @app.get("/profiles/<int:pid>/late-rounds")
+    def late_rounds(pid: int):
+        """5.112: clutches, post-plants and retakes, one by one, with how they went."""
+        from .. import pipeline
+        from ..stats.latereview import review
+        p, can_edit = view_profile(pid)
+        queue = queue_arg()
+        rows = filter_rows(sr.games(pid).rows(), queue)
+        jobs: dict = {}
+        if p.owner_id == g.user.id:
+            for j in store.jobs(pid, 500):               # newest job per match
+                jobs.setdefault(j.match_id, j)
+
+        def link(mid: str) -> str:
+            j = jobs.get(mid)
+            if j is not None and j.status == "done":
+                return url_for("job_report", jid=j.id)
+            return url_for("coach", pid=pid, match_id=mid) if p.owner_id == g.user.id else ""
+        d = review(rows, cache_dir, sr.games(pid).load().get("puuid") or "", pipeline.load_match_from_file, link)
+        kind = request.args.get("kind") if request.args.get("kind") in ("clutch", "postplant", "retake") else ""
+        return render_template("late_rounds.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, can_edit=can_edit,
+                               d=d, kind=kind, items=[x for x in d["items"] if not kind or x["kind"] == kind][:200])
+
     @app.get("/profiles/<int:pid>/teammates")
     def teammates_page(pid: int):
         """Who you win with."""
