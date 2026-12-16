@@ -1478,8 +1478,12 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             for e in errors:
                 flash(e, "error")
             if not errors:
-                perms = {x for x in (u.perms or "").split(",") if x and x not in ("overview", "claude")} | \
+                perms = {x for x in (u.perms or "").split(",") if x and x not in ("overview", "claude", "update")} | \
                     ({"overview"} if f.get("perm_overview") else set()) | ({"claude"} if f.get("perm_claude") else set())
+                if f.get("perm_update"):                           # 5.120: Update now; the button is on the overview
+                    perms |= {"update", "overview"}
+                if "update" in perms - set((u.perms or "").split(",")):
+                    security_log(store, "perm_changed", u, detail=f"may update Nexus, by {g.user.username}")
                 store.update_user(uid, is_admin=int(is_admin), disabled=int(disabled), vod_dir=vod_dir, perms=",".join(sorted(perms)))
                 if bool(u.is_admin) != is_admin:                   # 5.8: the security log
                     security_log(store, "admin_changed", u, detail=("made admin" if is_admin else "admin rights taken")

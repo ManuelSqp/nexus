@@ -1,4 +1,4 @@
-"""Update now (Settings › Update and Admin › Server, admins only). The web app runs in a sandbox (deploy/nexus.service:
+"""Update now (Settings › Update and Admin › Server; admins, and since 5.120 users with the "update" permission). The web app runs in a sandbox (deploy/nexus.service:
 the code is read-only, no sudo), so it doesn't update itself: it leaves data/.update-requested, and
 deploy/nexus-self-update.path starts nexus-self-update.service right away, which installs the newest release
 (nexus/self_update.py: only a vX.Y.Z tag on main, a backup first, a start check, back to the version before if
@@ -49,7 +49,7 @@ def register(app, store) -> None:
     @app.route("/settings/update", methods=["GET", "POST"])
     def settings_update():
         from .. import self_update as su
-        if not g.user.is_admin:
+        if not g.user.can("update"):                  # 5.120: admins, or a user an admin allowed to update
             abort(403)
         watch = su.unit(su.WATCH)
         if request.method == "POST":
