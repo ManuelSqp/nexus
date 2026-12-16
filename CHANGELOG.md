@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.123.0
+
 - **Settings in pages**: instead of one 6300 px page, Settings has a menu on the left with one topic per page. **Match data** has HenrikDev, comp rules and pros & videos. **Coach model** has the local model, Claude and web search. **Video and replays** has replay files and video. **Server** has jobs, upload size, sign-up, the status page and backups with their buttons. **Connections** has the Discord app and email. Update, Google Calendar, Usage and Demo are in the same menu. Each page saves only its own settings, so saving one page never changes another. Old links like `/settings#backup` still open the right page. On a phone the menu is a row of tabs.
 
 ## 5.122.0
