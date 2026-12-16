@@ -6,7 +6,18 @@
 {{ vc.pagehead('Deaths', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
    (d.n ~ ' deaths in ' ~ d.matches ~ ' games with round data') if d.matches else 'No games with round data yet') }}
 <nav class="subtabs" aria-label="Queue">{% for val, label in queues %}<a class="{{ 'on' if queue == val }}" href="{{ url_for('deaths_page', pid=p.id, queue=val) }}">{{ label }}</a>{% endfor %}</nav>
-{% if not d.n %}<section class="card"><p class="muted">No deaths in games with round data yet. Press <b>Update</b> on Home to load your matches.</p></section>
+{% set lkcard %}{% if lk %}<section class="card mt3" id="looks">{# 5.124: from the replay files #}
+  <div class="sec mb2"><div><h2>Caught looking away</h2>
+    <p>From {{ rp_games }} game{{ 's' if rp_games != 1 }} with a replay file: in a gunfight death, was the killer on your screen? Looking away means he was more than {{ look_away }}° off where you were looking.</p></div></div>
+  <div class="lk-top"><div class="dr-big">{{ (100 * lk.share)|round|int }} %</div><span class="li-s">of {{ lk.fights }} gunfight death{{ 's' if lk.fights != 1 }} ({{ lk.caught }}) came from outside your view</span></div>
+  {% set opens = lk.angles|selectattr('n', 'ge', 2)|list %}
+  {% if opens %}<h3 class="fs14 mt3 mb1">The angles you keep leaving open</h3>
+  <div class="tablewrap"><table class="dr-t"><tr><th>Map</th><th>Side</th><th>You were at</th><th>Killed from</th><th>You were watching</th><th>Times</th></tr>
+  {% for a in opens[:8] %}<tr><td>{{ a.map }}</td><td>{{ a.side }}</td><td><b>{{ a.where or '–' }}</b></td><td><b class="c-red">{{ a['from'] or '–' }}</b></td><td>{{ a.watching or '–' }}</td><td>{{ a.n }}</td></tr>{% endfor %}
+  </table></div><p class="small muted m0">At those spots, check the "killed from" angle first, or ask a teammate to hold it while you watch yours.</p>
+  {% elif lk.caught %}<p class="small muted m0">No angle twice yet: with more replays the ones that repeat show up here.</p>{% endif %}
+</section>{% endif %}{% endset %}
+{% if not d.n %}<section class="card"><p class="muted">No deaths in games with round data yet. Press <b>Update</b> on Home to load your matches.</p></section>{{ lkcard }}
 {% else %}
 <div class="grid">
   <section class="card"><h2 class="fs15">Alone when you died</h2><div class="dr-big">{{ (100 * d.isolated / d.n)|round|int }} %</div>
@@ -17,6 +28,7 @@
     <p class="small muted m0">Win chance your team lost per death: alone, against {{ ('%.0f'|format(100 * d.cost_rest)) if d.cost_rest is not none else '–' }} % near a teammate.</p></section>
 </div>
 {% if d.lines %}<section class="card mt3"><h2 class="fs15">What stands out</h2><ul class="m0">{% for l in d.lines %}<li>{{ l }}</li>{% endfor %}</ul></section>{% endif %}
+{{ lkcard }}
 {% if d.spots %}<section class="card mt3"><h2 class="fs15">Where you die most</h2>
   <div class="tablewrap"><table class="dr-t"><tr><th>Map</th><th>Where</th><th>Side</th><th>Deaths</th><th>Alone</th><th>Cost</th></tr>
   {% for s in d.spots %}<tr><td>{{ s.map }}</td><td><b>{{ s.where }}</b></td><td>{{ s.side }}</td><td>{{ s.n }}</td><td>{{ s.isolated }}</td><td>{{ '%.1f'|format(s.cost) }} rounds</td></tr>{% endfor %}
@@ -29,5 +41,5 @@
     <td><span class="muted small">{{ x.weapon }}</span></td><td>{% if x.url %}<a href="{{ x.url }}">Open</a>{% endif %}</td></tr>{% endfor %}
   </table></div></section>
 {% endif %}
-<style>.dr-big{font-size:30px;font-weight:800;margin:6px 0}.dr-big .li-s{font-size:13px;font-weight:400}.dr-t{width:100%;border-collapse:collapse;font-size:13.5px}.dr-t td,.dr-t th{padding:5px 6px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}.dr-t th{font-size:12px;color:var(--muted);font-weight:600}</style>
+<style>.lk-top{display:flex;gap:12px;align-items:baseline}.dr-big{font-size:30px;font-weight:800;margin:6px 0}.dr-big .li-s{font-size:13px;font-weight:400}.dr-t{width:100%;border-collapse:collapse;font-size:13.5px}.dr-t td,.dr-t th{padding:5px 6px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}.dr-t th{font-size:12px;color:var(--muted);font-weight:600}</style>
 {% endblock %}
