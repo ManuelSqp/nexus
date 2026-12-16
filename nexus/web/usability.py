@@ -42,7 +42,7 @@ def register(app, store) -> None:
         }
         urls = {
             "player": url_for("profile_new"), "key": url_for("settings"), "team": url_for("teams"),
-            "backup": url_for("settings") + "#backup", "discord": url_for("settings") + "#discord-app", "google": url_for("settings_google"),
+            "backup": url_for("settings", page="server") + "#backup", "discord": url_for("settings", page="connections") + "#discord-app", "google": url_for("settings_google"),
             "app": url_for("this_pc"), "notify": url_for("account") + "#app",
             "report": url_for("profile", pid=first.id) if first else url_for("profile_new"),
             "practice": url_for("today", pid=first.id) if first else url_for("profile_new"),

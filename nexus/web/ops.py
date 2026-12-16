@@ -398,7 +398,7 @@ def register(app, store, admin_required) -> None:
                   f"({res.get('users')} accounts, {res.get('profiles')} players, {res.get('teams')} teams, {res.get('files')} files).", "ok")
         else:
             flash(f"Restore test failed: {res.get('error')}", "error")
-        return redirect(url_for("settings") + "#backup")
+        return redirect(url_for("settings", page="server") + "#backup")
 
     @app.get("/admin/backups/<name>")
     @admin_required
@@ -415,7 +415,7 @@ def register(app, store, admin_required) -> None:
         res = bk.run(store, verify_after=True)
         if not res.get("ok"):
             flash(f"Backup failed: {res.get('error')}", "error")
-            return redirect(url_for("settings") + "#backup")
+            return redirect(url_for("settings", page="server") + "#backup")
         return redirect(url_for("backup_download", name=res["file"]))
 
     @app.get("/account/export")

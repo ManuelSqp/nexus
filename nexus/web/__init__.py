@@ -1518,6 +1518,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         return redirect(url_for("users"))
 
     # --------------------------------------------------------------- settings
+    SETTINGS_PAGES = ("data", "coach", "video", "server", "connections")       # 5.123: Settings, one topic per page
     @app.route("/settings", methods=["GET", "POST"])
     @admin_required
     def settings():
@@ -1554,6 +1555,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 "max_upload_gb": (float, 0.1, 64), "max_jobs_per_user": (int, 1, 50),
             }
             for key, (conv, lo, hi) in numeric.items():
+                if key not in f:                          # 5.123: each Settings page posts only its own fields
+                    continue
                 raw = f.get(key, "").strip()
                 try:
                     val = conv(raw)
@@ -1562,7 +1565,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     store.set(key, str(val))
                 except ValueError:
                     errors.append(f"{key}: must be between {lo} and {hi}")
-            if f.get("ollama_think", "") in ("", "off", "on"):
+            if "ollama_think" in f and f.get("ollama_think", "") in ("", "off", "on"):
                 store.set("ollama_think", f.get("ollama_think", ""))
             if f.get("coach_engine") in ("rounds", "findings"):                 # 5.11
                 store.set("coach_engine", f["coach_engine"])
@@ -1570,11 +1573,14 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 if f.get(key, "").strip():
                     store.set(key, f[key].strip())
             for key in ("minimap_roi", "killfeed_roi"):
+                if key not in f:
+                    continue
                 try:
                     store.set(key, ", ".join(str(v) for v in parse_roi(f.get(key, ""))))
                 except ValueError as e:
                     errors.append(f"{key}: {e}")
-            store.set("allow_signup", "1" if f.get("allow_signup") else "0")
+            if f.get("_page", "server") == "server":      # the Server page (a form without a page: as before 5.123)
+                store.set("allow_signup", "1" if f.get("allow_signup") else "0")
             if "backup_keep" in f:
                 store.set("status_public", "1" if f.get("status_public") else "0")      # 5.90
             if "backup_keep" in f:                      # Backups
@@ -1676,7 +1682,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 if int(store.get("workers")) != runner.workers:
                     msg += " Restart Nexus to apply the new number of parallel jobs."
                 flash(msg, "ok")
-            return redirect(url_for("settings"))
+            return redirect(url_for("settings", page=f.get("_page") if f.get("_page") in SETTINGS_PAGES else None))
         models, ollama_error = ollama_models()
         s = store.settings()
         from ..stats.style import DEFAULT_PROS
@@ -1685,7 +1691,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         from .. import replayfile
         dapp = {"app_id": store.get("discord_app_id") or "", "public_key": store.get("discord_public_key") or "",
                 "token": bool(store.get("discord_bot_token")), "endpoint": request.host_url.rstrip("/") + "/api/discord/interactions"}
-        return render_template("settings.html", s=s, key_set=bool(s["henrik_api_key"]), search_providers=search_providers, dapp=dapp,
+        page = request.args.get("page") if request.args.get("page") in SETTINGS_PAGES else "data"   # 5.123
+        return render_template("settings.html", page=page, s=s, key_set=bool(s["henrik_api_key"]), search_providers=search_providers, dapp=dapp,
                                rules_text=s["comp_rules_yaml"] or DEFAULT_RULES.read_text(), rules_custom=bool(s["comp_rules_yaml"]),
                                vrfkit_found=replayfile.vrfkit_path(s["vrfkit_path"]),
                                replays_n=len(replayfile.stored(store.data_dir / "replays")),
@@ -1709,7 +1716,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         res = _backups.run(store)
         flash(f"Backup saved: {res['file']} ({res['size'] / 1048576:.1f} MB)." if res["ok"] else f"Backup failed: {res['error']}",
               "ok" if res["ok"] else "error")
-        return redirect(url_for("settings") + "#backup")
+        return redirect(url_for("settings", page="server") + "#backup")
 
     @app.post("/settings/restore-part")
     @admin_required
@@ -1724,7 +1731,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         flash(f"Back from {request.form.get('name')}: {res['docs']} documents and {res['files']} files. "
               "The backup made just before has the state from before, if you need it." if res["ok"] else f"Not restored: {res['error']}",
               "ok" if res["ok"] else "error")
-        return redirect(url_for("settings") + "#restore-part")
+        return redirect(url_for("settings", page="server") + "#restore-part")
 
     @app.post("/settings/test/<what>")
     @admin_required

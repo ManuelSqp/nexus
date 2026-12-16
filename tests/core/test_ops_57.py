@@ -136,7 +136,7 @@ def test_remote_in_settings_and_after_backup(app, monkeypatch):
     assert "Off-site copy: an rclone remote" in c.get("/settings").data.decode()
     c.post("/settings", data={**base, "backup_remote": "nas:nexus"})
     assert store.get("backup_remote") == "nas:nexus"
-    page = c.get("/settings").data.decode()
+    page = c.get("/settings?page=server").data.decode()
     assert 'name="backup_remote"' in page and 'value="nas:nexus"' in page
     seen = []
     monkeypatch.setattr(bk, "copy_remote", lambda st, arc, runner=None: seen.append(arc.name) or {"ok": True})

@@ -3,12 +3,20 @@
 {% block title %}Settings · Nexus{% endblock %}
 {% block content %}
 <div class="pagehead"><div><div class="crumbs">Admin</div><h1>Settings</h1><div class="ctx">Server-wide settings, shared by all users. Only admins see this page. Nexus {{ app_version }}</div></div></div>
-<nav class="setnav" aria-label="Settings sections">
-  <a href="#henrik">Match data</a><a href="#ollama">Local model</a><a href="#claude">Claude</a><a href="#search">Web search</a><a href="#replays">Replay files</a><a href="#video">Video</a><a href="#comprules">Comp rules</a><a href="#pros">Pros &amp; videos</a><a href="#server">Server</a><a href="#backup">Backups</a><a href="{{ url_for('settings_update') }}">Update</a><a href="{{ url_for('settings_google') }}">Google Calendar</a><a href="{{ url_for('settings_demo') }}">Demo</a><a href="{{ url_for('settings_usage') }}">Usage</a>
-</nav>
-<form method="post" autocomplete="off">
+{# 5.123: one topic per page, a short menu on the left #}
+{% set set_pages = [('data', 'Match data', 'HenrikDev, comp rules, pros'), ('coach', 'Coach model', 'Local model, Claude, web search'),
+                    ('video', 'Video and replays', 'Replay files, video'), ('server', 'Server', 'Jobs, sign-up, backups'),
+                    ('connections', 'Connections', 'Discord, email')] %}
+<div class="set-wrap"><nav class="set-side" aria-label="Settings">
+  {% for k, label, sub in set_pages %}<a href="{{ url_for('settings', page=k) }}" class="{{ 'on' if page == k }}" {% if page == k %}aria-current="page"{% endif %}><b>{{ label }}</b><span>{{ sub }}</span></a>{% endfor %}
+  <hr><a href="{{ url_for('settings_update') }}"><b>Update</b><span>Install the newest release</span></a>
+  <a href="{{ url_for('settings_google') }}"><b>Google Calendar</b><span>Events in everyone's calendar</span></a>
+  <a href="{{ url_for('settings_usage') }}"><b>Usage</b><span>Which pages are used</span></a>
+  <a href="{{ url_for('settings_demo') }}"><b>Demo</b><span>A team with sample data</span></a>
+</nav><div class="set-main">
+<form method="post" autocomplete="off"><input type="hidden" name="_page" value="{{ page }}">
 
-<section class="card" id="henrik">
+{% if page == 'data' %}<section class="card" id="henrik">
   <h2>HenrikDev API</h2>
   <div class="field">
     <label>API key {% if key_set %}<span class="c-win">✓ set ({{ key_hint }})</span>{% endif %}</label>
@@ -20,9 +28,9 @@
   <details><summary>Advanced</summary>
     <div class="field mt3"><label>API base URL</label><input type="text" name="henrik_base_url" value="{{ s.henrik_base_url }}"></div>
   </details>
-</section>
+</section>{% endif %}
 
-<section class="card" id="discord-app">{# 4.98 #}
+{% if page == 'connections' %}<section class="card" id="discord-app">{# 4.98 #}
   <h2>Discord app</h2>
   <p class="small muted mt-n1">For buttons people press (Yes / Maybe / No) and the commands /next, /availability, /strat and /prep. A webhook can only post; this needs an app of your own, once per Nexus:
     <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">discord.com/developers</a> → New Application → copy the <b>Application ID</b> and the <b>Public Key</b>; Bot → Reset Token → copy the <b>token</b>; Installation → Guild Install with the scopes <code>bot</code> and <code>applications.commands</code> (Send Messages) → open the link to add it to your server.
@@ -39,9 +47,9 @@
       {% if dapp.token %}<label class="choice mt2"><input type="checkbox" name="clear_discord_token" value="1"><span>Remove the token</span></label>{% endif %}</div>
   </div>
   <div class="hint">Then each team: ⚙ Settings › Discord bot (the server, the channel, the team's role).</div>
-</section>
+</section>{% endif %}
 
-<section class="card" id="ollama">
+{% if page == 'coach' %}<section class="card" id="ollama">
   <h2>Ollama</h2>
   {% if ollama_error %}<div class="flash error">Ollama is not reachable at {{ s.ollama_url }}: {{ ollama_error }}</div>
   {% else %}<div class="flash ok">Ollama is reachable · {{ models|length }} model{{ '' if models|length == 1 else 's' }} installed</div>{% endif %}
@@ -71,9 +79,9 @@
       </select>
       <div class="hint">Both start with "What cost rounds": 2 to 5 issues the model picked from what the code found in the match, each checked (an issue that cites nothing real is dropped). "Complete" also explains every round and adds the match review. Compare them on your own matches: <a href="{{ url_for('quality') }}">Coach › Quality</a>, or "Run again" on a report.</div></div>
   </div>
-</section>
+</section>{% endif %}
 
-<section class="card" id="claude">
+{% if page == 'coach' %}<section class="card" id="claude">
   <h2>Claude (Anthropic API, optional)</h2>
   <p class="hint mt-n2">With a key, the Claude models show up in the model picker next to every button that runs the model,
     for admins and for users you give <i>Can use Claude</i> under Users. The local model stays the default.</p>
@@ -95,9 +103,9 @@
       <select name="llm_auto">{% for c in auto_choices %}<option value="{{ c.value }}" {{ 'selected' if c.value == s.llm_auto }}>{{ c.label }}</option>{% endfor %}</select>
       <div class="hint">Nightly Premier reviews and the weekly focus, which run without anyone pressing a button.</div></div>
   </div>
-</section>
+</section>{% endif %}
 
-<section class="card" id="search">
+{% if page == 'coach' %}<section class="card" id="search">
   <h2>Web search (optional)</h2>
   <p class="hint mt-n2">The coach can look things up instead of guessing: agent abilities and patch changes when you ask the coach{{ ',' if kovaaks_on else '.' }}
     {% if kovaaks_on %}KovaaK's playlists and share codes on the Aim page. {% endif %}Answers show the pages they used.</p>
@@ -113,9 +121,9 @@
       <input type="text" name="searxng_url" value="{{ s.searxng_url }}" placeholder="http://10.0.0.5:8080">
       <div class="hint">SearXNG must allow JSON answers: in its <code>settings.yml</code> under <code>search:</code> set <code>formats: [html, json]</code>, then restart it.</div></div>
   </div>
-</section>
+</section>{% endif %}
 
-<section class="card" id="replays">
+{% if page == 'video' %}<section class="card" id="replays">
   <h2>Replay files</h2>
   <p class="hint mt-n2">A replay downloaded in the game (match history › replay) is saved as a <code>.vrf</code> file in
     <code>%LOCALAPPDATA%\VALORANT\Saved\Demos</code>. It has every player's position for the whole match, so the coach and the report's
@@ -133,9 +141,9 @@
       <div class="hint">Reads the replay files (<a href="https://github.com/yakisoba0728/vrfkit" target="_blank" rel="noopener">vrfkit</a>). Empty = found automatically (now: <code>{{ vrfkit_found }}</code>). The Docker image has it; without Docker see <a href="https://github.com/ManuelSqp/nexus/blob/main/docs/recordings-and-replays.md#replay-files" target="_blank" rel="noopener">Replay files</a> in the docs.</div>
       <div class="row gap2 mt2"><button type="button" class="btn sm ghost tbtn" data-test="vrfkit">Test</button><span class="tres small" data-for="vrfkit"></span><span class="small muted">save first</span></div></div>
   </div>
-</section>
+</section>{% endif %}
 
-<section class="card" id="video">
+{% if page == 'video' %}<section class="card" id="video">
   <h2>Video analysis</h2>
   <p class="hint mt-n2">Each user's recordings folder is set under <a href="{{ url_for('users') }}">Users</a>.</p>
   <div class="grid2">
@@ -144,9 +152,9 @@
     <div class="field"><label>Kill-feed area (x, y, width, height)</label><input type="text" name="killfeed_roi" value="{{ s.killfeed_roi }}"></div>
     <div class="field"><label>Minimap samples per second</label><input type="number" step="0.5" name="sample_fps" value="{{ s.sample_fps }}"></div>
   </div>
-</section>
+</section>{% endif %}
 
-<section class="card" id="comprules">
+{% if page == 'data' %}<section class="card" id="comprules">
   <h2>Map rules for team comps</h2>
   <p class="hint mt-n2">Used by teams whose <i>Comp suggestions</i> (team settings) are set to <b>Map rules + your stats</b>:
     which role mixes work on each map, which agents a map really wants and why, and what every comp needs. Your players' own results still
@@ -157,9 +165,9 @@
     <div class="hint">The meta moves with patches and map changes: adjust the agents here when it does. Maps that aren't listed only get the general rules.</div>
     {% if rules_custom %}<label class="choice mt2"><input type="checkbox" name="reset_comp_rules" value="1"><span>Reset to the built-in rules</span></label>{% endif %}
   </div>
-</section>
+</section>{% endif %}
 
-<section class="card" id="pros">
+{% if page == 'data' %}<section class="card" id="pros">
   <h2>Pro players &amp; videos</h2>
   <div class="field">
     <label>YouTube Data API key (optional) {% if yt_hint %}<span class="c-win">✓ set ({{ yt_hint }})</span>{% endif %}</label>
@@ -174,9 +182,9 @@
     <div class="hint">Rosters change: remove who's no longer relevant and add who you like. Style values are 0–1, relative to other pros.</div>
     {% if pros_custom %}<label class="choice mt2"><input type="checkbox" name="reset_pros" value="1"><span>Reset to the built-in list</span></label>{% endif %}
   </div>
-</section>
+</section>{% endif %}
 
-<section class="card" id="server">
+{% if page == 'server' %}<section class="card" id="server">
   <h2>Server</h2>
   <div class="grid2">
     <div class="field"><label>Coaching jobs at the same time</label><input type="number" name="workers" value="{{ s.workers }}" min="1" max="8">
@@ -190,9 +198,9 @@
     <span><b>Share the status page</b><span class="muted small">{{ url_for('status_page', _external=True) }} shows anyone whether Nexus, background work, match data, backups and the database work. Only that: no names, no numbers.</span></span></label>
   <label class="choice"><input type="checkbox" name="allow_signup" value="1" {{ 'checked' if s.allow_signup == '1' }}>
     <span><b>Allow sign-up</b><span class="muted small">Anyone who can reach this page can create an account (as a normal user). Off: only admins create accounts under Users.</span></span></label>
-</section>
+</section>{% endif %}
 
-<section class="card" id="backup">
+{% if page == 'server' %}<section class="card" id="backup">
   <h2>Backups</h2>
   <p class="hint mt-n2">Every night from 04:00: the database, players, teams, notes, strats and reports in one .tar.gz.
     Left out: the match cache, VODs, clips and replay files (.vrf), the game's exported files and the 3D maps built from them (they can be loaded, cut or exported again). Restore: stop Nexus, unpack the archive into the data folder, start it again.</p>
@@ -222,11 +230,11 @@
     {% if backup_verify.ok %}<span class="c-win">✓ {{ backup_verify.file }} reads back whole ({{ backup_verify.users }} accounts, {{ backup_verify.profiles }} players, {{ backup_verify.teams }} teams, {{ backup_verify.files }} files)</span>
     {% else %}<span class="c-red">✗ {{ backup_verify.error }}</span>{% endif %}</p>{% endif %}
   <p class="hint m-t1">After every nightly backup Nexus tests it: the whole archive is read back and SQLite checks its database.</p>
-</section>
+</section>{% endif %}
 
 <button class="btn primary" type="submit">Save settings</button>
 </form>
-<div class="row mt3">
+{% if page == 'server' %}<div class="row mt3">
   <form method="post" action="{{ url_for('backup_now') }}"><button class="btn ghost">Back up now</button></form>
   <form method="post" action="{{ url_for('backup_verify') }}"><button class="btn ghost">Test the newest backup</button></form>
   <form method="post" action="{{ url_for('backup_new_download') }}"><button class="btn ghost" title="A fresh backup of everything, downloaded">Export everything</button></form>
@@ -239,8 +247,8 @@
     <select name="what" class="w-auto">{% for p in restore_players %}<option value="player:{{ p.id }}">Player: {{ p.name }}#{{ p.tag }}</option>{% endfor %}
       {% for t in restore_teams %}<option value="team:{{ t.id }}">Team: {{ t.name }}</option>{% endfor %}</select>
     <button class="btn" onclick="return confirm('Put this back from the backup? Its current data is replaced.')">Bring it back</button></div>
-</form>{% endif %}
-<form method="post" action="{{ url_for('settings_mail') }}" class="card mt4" id="mail" autocomplete="off">{# 5.5 #}
+</form>{% endif %}{% endif %}
+{% if page == 'connections' %}<form method="post" action="{{ url_for('settings_mail') }}" class="card mt4" id="mail" autocomplete="off">{# 5.5 #}
   <h2>Email (password reset)</h2>
   <p class="small muted mt-n1">Only for "Forgot your password?": Nexus mails a reset link to the address in the person's Account.
     Any SMTP server works (your own, or e.g. the one of your mail provider). Without it, make a reset link on the user's page
@@ -255,7 +263,16 @@
       <option value="{{ k }}" {{ 'selected' if (mailcfg.smtp_security or 'starttls') == k }}>{{ label }}</option>{% endfor %}</select></div>
   </div>
   <div class="row"><button class="btn primary">Save</button><button class="btn ghost" name="test" value="1">Save and send me a test email</button></div>
-</form>
+</form>{% endif %}
+</div></div>
+<script>
+(() => {                                   // 5.123: an old link like /settings#backup opens the page that has it now
+  const where = {henrik: 'data', comprules: 'data', pros: 'data', ollama: 'coach', claude: 'coach', search: 'coach', replays: 'video',
+                 video: 'video', server: 'server', backup: 'server', 'restore-part': 'server', 'discord-app': 'connections', mail: 'connections'};
+  const id = location.hash.slice(1), want = where[id];
+  if (want && want !== {{ page|tojson }}) location.replace({{ url_for('settings')|tojson }} + '?page=' + want + '#' + id);
+})();
+</script>
 <script>
 document.querySelectorAll('.tbtn').forEach(b => b.onclick = async () => {
   const out = document.querySelector(`.tres[data-for="${b.dataset.test}"]`);

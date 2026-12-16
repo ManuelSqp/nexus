@@ -193,7 +193,7 @@ def register(app, store, admin_required, log_in) -> None:
                     flash(f"Sending failed: {mail.describe(e)}.", "error")
         else:
             flash("Email settings saved.", "ok")
-        return redirect(url_for("settings") + "#mail")
+        return redirect(url_for("settings", page="connections") + "#mail")
 
     # ------------------------------------------------------------------ the setup wizard
     def my_player(uid: int):

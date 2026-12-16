@@ -24,7 +24,7 @@ def test_restore_test_and_backups(app):  # noqa: F811 (fixture)
     assert res["ok"]
     v = bk.last_verify(store)
     assert v["ok"] and v["file"] == res["file"] and v["users"] == 1 and v["profiles"] == 1 and v["files"] >= 1
-    page = c.get("/settings").data.decode()
+    page = c.get("/settings?page=server").data.decode()
     assert "Test the newest backup" in page and "reads back whole" in page and f"/admin/backups/{res['file']}" in page
     assert c.get(f"/admin/backups/{res['file']}").status_code == 200
     assert c.get("/admin/backups/../nexus.db").status_code == 404 and c.get("/admin/backups/nope.tar.gz").status_code == 404
