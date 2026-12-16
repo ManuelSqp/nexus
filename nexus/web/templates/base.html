@@ -89,15 +89,17 @@
       ('perf', 'Stats', 'perf', [
         ('Stats & maps', [
           ('stats', 'Stats & maps', ('stats',), 'p', ''),
-          ('rounds_page', 'Rounds', ('rounds_page',), 'p', ''),
-          ('late_rounds', 'Clutches & post-plants', ('late_rounds',), 'p', ''),
-          ('deaths_page', 'Deaths', ('deaths_page',), 'p', ''),
-          ('reel_page', 'Week reel', ('reel_page',), 'p', ''),
-          ('experiments_page', 'Experiments', ('experiments_page',), 'p', ''),
-          ('heatmaps_page', 'Where winners stand', ('heatmaps_page',), 'p', ''),
-          ('teammates_page', 'Teammates', ('teammates_page',), 'p', ''),
           ('progress', 'Rank & progress', ('progress',), 'p', ''),
+          ('teammates_page', 'Teammates', ('teammates_page',), 'p', ''),
           ('badges_page', 'Badges', ('badges_page',), 'p', '')]),
+        ('Round review', [
+          ('rounds_page', 'Rounds', ('rounds_page',), 'p', ''),
+          ('deaths_page', 'Deaths', ('deaths_page',), 'p', ''),
+          ('late_rounds', 'Clutches & post-plants', ('late_rounds',), 'p', ''),
+          ('reel_page', 'Week reel', ('reel_page',), 'p', '')]),
+        ('Improve', [
+          ('experiments_page', 'Experiments', ('experiments_page',), 'p', ''),
+          ('heatmaps_page', 'Where winners stand', ('heatmaps_page',), 'p', '')]),
         ('Agents & roles', [
           ('agents_roles', 'Agents & roles', ('agents_roles',), 'p', ''),
           ('role_quiz', 'Which role?', ('role_quiz',), 'p', ''),
@@ -217,7 +219,7 @@
 <div class="scrim" id="scrim" hidden></div>
 {% endif %}
 <main class="page">
-  {% if user and not has_api_key and ep != 'settings' and not embed %}
+  {% if user and not has_api_key and ep in ('index', 'stats', 'profile') and not embed %}{# 5.122: only where games are loaded #}
   <div class="banner">No HenrikDev API key yet. {% if user.is_admin %}<a href="{{ url_for('settings') }}" title="Settings">Add it in Settings</a> so matches can be loaded.{% else %}Ask the admin to add one so matches can be loaded.{% endif %}</div>
   {% endif %}
   {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}

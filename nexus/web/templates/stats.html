@@ -41,20 +41,20 @@
 {% if total.games %}
 <div class="tiles">
   <div class="tile"><b>{{ total.games }}</b><span>Games, {{ total.full }} with round data</span></div>
-  <div class="tile"><b>{{ wr(total.wr) }}</b><span>Win rate</span></div>
-  <div class="tile"><b>{{ total.acs|num }}</b><span>Average combat score</span></div>
+  {% set cw = ctx.w if ctx else none %}{% set eg = cw.effective_games if cw else 0 %}{# 5.122: the weighted numbers sit on the tiles #}
+  {% set sure = 'solid' if eg >= 30 else ('some data' if eg >= 12 else 'little data') %}
+  <div class="tile"><b>{{ wr(total.wr) }}</b><span>Win rate{% if cw %}<br><span class="tw" tabindex="0" data-tip="Weighted: recent games and the current patch count more, stronger lobbies a bit more. About {{ eg|round|int }} games' worth.">weighted {{ wr(cw.win_rate) }} · <i class="conf {{ sure|replace(' ', '-') }}">{{ sure }}</i></span>{% endif %}</span></div>
+  <div class="tile"><b>{{ total.acs|num }}</b><span>Average combat score{% if cw %}<br><span class="tw">weighted {{ cw.acs|num }}</span>{% endif %}</span></div>
   <div class="tile"><b>{{ total.kd|num(2) }}</b><span>Kills per death</span></div>
   <div class="tile"><b>{{ total.kast|pct }}</b><span>KAST</span></div>
   <div class="tile"><b>{{ total.opening_wr|pct }}</b><span>Opening duels won{% if total.fk is defined %}, {{ total.fk }}–{{ total.fd }}{% endif %}</span></div>
 </div>
 
-{% if ctx and (ctx.buy or ctx.opp or ctx.w) %}
+{% if ctx and (ctx.buy or ctx.opp) %}
 <section class="card" id="context">
-  <div class="row between"><h2 class="m0">How much the numbers tell</h2>
+  <div class="row between"><h2 class="m0">By buy and by lobby</h2>
     <span class="small muted" tabindex="0" data-tip="Weighted: recent games and the current patch count more (half the weight every {{ ctx.half_life }} days, older patches {{ (ctx.patch_old * 100)|round|int }} %), games against stronger lobbies a bit more. The comp maker and the coach use the weighted numbers.">what is weighted?</span></div>
   <div class="tiles mt3">
-    {% if ctx.w %}<div class="tile"><b>{{ wr(ctx.w.win_rate) }}</b><span>Win rate weighted{% if ctx.w.patch %} (patch {{ ctx.w.patch }}){% endif %}, about {{ ctx.w.effective_games|round|int }} games' worth</span></div>
-    <div class="tile"><b>{{ ctx.w.acs|num }}</b><span>ACS weighted</span></div>{% endif %}
     {% for b in ctx.buy %}<div class="tile" tabindex="0" data-tip="{{ b.label }}: {{ b.rounds }} rounds ({{ b.confidence }})"><b>{{ wr(b.wr) }}</b><span>Rounds won: {{ b.label|lower }}{% if b.kd is not none %} · K/D {{ b.kd|num(2) }}{% endif %}</span></div>{% endfor %}
   </div>
   {% if ctx.note %}<p class="small m-t2 c-amber">{{ ctx.note }}.</p>{% endif %}
@@ -270,4 +270,6 @@
   });
 })();
 </script>
+<style>.tw{font-size:12px;color:var(--muted)}.conf{font-style:normal;padding:0 6px;border-radius:999px;background:var(--panel3)}
+.conf.solid{color:var(--win)}.conf.little-data{color:var(--amber, #f4b740)}</style>
 {% endblock %}

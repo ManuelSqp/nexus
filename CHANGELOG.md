@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Stats, tidied**: the ten tabs are now three topics in the menu, with at most four tabs each. **Stats & maps** has Stats & maps, Rank & progress, Teammates and Badges. **Round review** has Rounds, Deaths, Clutches & post-plants and Week reel. **Improve** has Experiments and Where winners stand. On Stats & maps the weighted win rate and ACS are now a small line on their tiles ("weighted 52 % · solid", with "some data" or "little data" when it rests on fewer games) instead of a second card with the same numbers. The card below is called **By buy and by lobby** and only shows when it has buy rounds or lobby numbers. The "No HenrikDev API key" banner shows only on Home, Matches and Stats & maps, where games are loaded.
+
 ## 5.121.0
 
 - **Home, rearranged** (about half as long): what you'd do today comes first. **Getting started** is one line ("Setup 3 of 10 · Next: …") that opens into the full list. Next, **Now** (warm-up, quiz and your **last report**) and **This week**. Then a wide **Rating** card with the rank graph, with Last session, Your score and Top agents next to it. **How you play** has five big numbers (win %, K/D, damage per round, KAST, opening duels), with the other rates behind *More numbers*; the raw totals (kills, deaths, assists, wins) are gone. It also shows **the role your habits fit and two agents to try**, from Agents & roles. Below that: your **last 5 games**, with *All games* for the rest; the score column only shows when a game has a score. Also fixed: on the player cards the drag handle no longer covers the name.
