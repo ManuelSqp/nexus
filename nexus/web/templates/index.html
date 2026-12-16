@@ -5,11 +5,12 @@
 {% endblock %}
 {% macro ic(name) %}<svg viewBox="0 0 24 24" aria-hidden="true">{% if name == 'fire' %}<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.4 2.6-5.3 3.9-8.4.6 2 1.7 3 2.9 3.5.2-2.4 1.5-4.6 3.4-6 .1 3.3 2.8 5.4 2.8 9.3 0 4.1-2.6 7.7-6.5 7.7z"/>{% elif name == 'quiz' %}<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/>{% elif name == 'run' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>{% elif name == 'warn' %}<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>{% elif name == 'new' %}<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>{% endif %}</svg>{% endmacro %}
 {% block content %}
-{% if ui and ui.style == 'pitch' and td.me %}<header class="greet"><p class="kick">Today</p><h1>{{ td.me.p.name }}, here's your day.</h1></header>{% endif %}{# 5.95 #}
-{% if onboard %}{# 5.1 #}<section class="card onb" id="onboard">
-  <header class="row between"><h2 class="m0">Getting started</h2>
-    <div class="row"><a class="btn sm primary" href="{{ url_for('welcome') }}">Setup wizard</a>
-    <form method="post" action="{{ url_for('onboarding_hide') }}"><button class="btn sm ghost" title="Hide this list (Account brings it back)">Hide</button></form></div></header>
+{% if ui and ui.style == 'pitch' and td.me %}<header class="greet greet-sm"><p class="kick">Today</p><h1>{{ td.me.p.name }}, here's your day.</h1></header>{% endif %}{# 5.95 #}
+{% if onboard %}{# 5.1; 5.121: one line, the list opens on click #}{% set nx = onboard.steps|selectattr('id', 'equalto', onboard.next)|first %}
+<details class="card onb" id="onboard"><summary class="onb-sum"><span class="onb-pill">Setup {{ onboard.done }} of {{ onboard.total }}</span>
+  {% if nx %}<span>Next: <b>{{ nx.title }}</b></span>{% endif %}<span class="grow"></span><span class="small muted onb-open">Show all steps</span></summary>
+  <div class="row between mt3"><span></span><div class="row"><a class="btn sm primary" href="{{ url_for('welcome') }}">Setup wizard</a>
+    <form method="post" action="{{ url_for('onboarding_hide') }}"><button class="btn sm ghost" title="Hide this list (Account brings it back)">Hide</button></form></div></div>
   <div class="onb-bar" role="img" aria-label="{{ onboard.done }} of {{ onboard.total }} done"><i style="width:{{ onboard.pct }}%"></i></div>
   <p class="small muted mt2 mb3 mx0">{{ onboard.done }} of {{ onboard.total }} done. Each step ticks itself once Nexus sees it.</p>
   <ol class="onb-list">{% for s in onboard.steps %}<li class="{{ 'done' if s.done }}{{ ' next' if s.id == onboard.next }}">
@@ -20,7 +21,8 @@
   .onb-list li>span:last-child{display:grid;gap:1px}.onb-list .ck{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--panel3);color:var(--muted)}
   .onb-list .done .ck{background:var(--win-soft);color:var(--win)}.onb-list .done a{color:var(--muted);text-decoration:line-through}
   .onb-list .next .ck{background:var(--accent);color:var(--accent-ink)}.onb-list .next a{font-weight:700}</style>
-</section>{% endif %}
+</details>{% endif %}
+{% set me = td.me %}
 {% if pf %}{% set rk = pf.rank %}
 <section class="pf" aria-label="Profile">
   {% set card = pf.account.card %}
@@ -38,72 +40,27 @@
       <form method="post" action="{{ url_for('stats_import', pid=pf.p.id) }}"><button class="btn primary" {{ 'disabled' if pf.busy }}>{{ 'Updating…' if pf.busy else 'Update' }}</button></form></div>
   </header>
   {{ pf.skills_html|safe }}
-  {% set ov = pf.overview %}{% if ov %}<section class="panel pf-ov" aria-label="Overview"><header><h2>Overview</h2><span class="li-s">Last {{ ov.games }} ranked games{% if ov.before %}; arrows: against the {{ ov.before }} before{% endif %}</span></header>
-    <div class="pf-ov-in"><div class="pf-ov-head">
-      {% if pf.score %}<div><span class="li-s">Score</span><b class="pf-big">{{ pf.score.score }}</b><span class="li-s">lobby average {{ pf.score.mid }}</span></div>{% endif %}
-      {% if rk %}<div><span class="li-s">Rating</span><b class="pf-mid">{{ rk.name }}</b></div>{% endif %}
-      <svg class="pf-ring" viewBox="0 0 84 84" role="img" aria-label="{{ ov.wins }} of {{ ov.games }} won"><circle cx="42" cy="42" r="34" class="bg"/><circle cx="42" cy="42" r="34" class="fg" stroke-dasharray="{{ '%.1f'|format(213.6 * ov.wins / ov.games) }} 213.6" transform="rotate(-90 42 42)"/><text x="42" y="40" text-anchor="middle">{{ ov.wins }} W</text><text x="42" y="56" text-anchor="middle">{{ ov.games - ov.wins }} L</text></svg></div>
-    <div class="pf-tiles">{% for t in ov.tiles %}<div class="pf-tile {{ 'big' if t.big }}"><span class="li-s">{{ t.label }}</span><b>{{ t.value }}</b>{% if t.change %}<span class="{{ 'up' if t.up else ('down' if t.up == false else 'li-s') }}">{{ '▲' if t.up else ('▼' if t.up == false else '=') }} {{ t.change }}</span>{% endif %}</div>{% endfor %}</div></div>
-  </section>{% endif %}
-  <div class="pf-grid">
-    <div class="pf-side">
-      <section class="panel" aria-label="Rating"><header><h2>Rating</h2><a href="{{ url_for('progress', pid=pf.p.id) }}">Progress</a></header>
-        {% if rk %}<div class="pf-tier"><b>{{ rk.name }}</b>{% if rk.rr is not none %} <span>{{ rk.rr }} RR</span>{% endif %}
-          <span class="li-s"><span>Peak</span> {{ rk.peak }}{% if rk.delta14 is not none %} · <span class="{{ 'up' if rk.delta14 > 0 else ('down' if rk.delta14 < 0 else '') }}">{{ '+' if rk.delta14 > 0 }}{{ rk.delta14 }} RR</span> in the last 14 days{% endif %}</span></div>
-        {% else %}<p class="li-s">No rank yet: play ranked games and press Update.</p>{% endif %}
-        {% if pf.chart %}{% set c = pf.chart %}<svg class="pf-rkc" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="Rank over the last {{ c.dots|length }} ranked games">
-          {% for l in c.lines %}<line x1="{{ c.x0 }}" x2="{{ c.x1 }}" y1="{{ l.y }}" y2="{{ l.y }}"/><text x="4" y="{{ l.ly }}">{{ l.label }}</text>{% endfor %}
-          <path d="{{ c.path }}"/>{% for d in c.dots %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="3.5"><title>{{ d.title }}</title></circle>{% endfor %}</svg>{% endif %}
-        {% if pf.strip %}<div class="pf-wl" role="img" aria-label="Last {{ pf.strip|length }} ranked games: {{ pf.wins }} won, {{ pf.losses }} not won">{% for w in pf.strip %}<i class="{{ 'w' if w == 1 else ('l' if w == 0 else 'd') }}">{{ 'W' if w == 1 else ('L' if w == 0 else 'D') }}</i>{% endfor %}</div>
-        <p class="li-s">Last {{ pf.strip|length }} ranked: {{ pf.wins }} W, {{ pf.losses }} L or draw · {{ (100 * pf.wins / pf.strip|length)|round|int }} % won</p>{% endif %}
-        {% set fc = pf.forecast %}{% if fc %}<p class="li-s pf-fc">{# 5.111 #}<b class="{{ 'up' if fc.trend == 'up' else ('down' if fc.trend == 'down' else '') }}">{{ '%+.1f'|format(fc.per_game) }} RR per game</b> over your last {{ fc.games }}.
-          {% if fc.to and fc.trend == 'up' %}At this pace: <b>{{ fc.to }}</b> in about {{ fc.in_games }} game{{ 's' if fc.in_games != 1 }}.{% elif fc.to %}At this pace: down to {{ fc.to }} in about {{ fc.in_games }} game{{ 's' if fc.in_games != 1 }}.{% else %}Holding steady.{% endif %}
-          {% if fc.need is defined %}A win is worth about +{{ fc.win_rr }}, a loss −{{ fc.loss_rr }}: you climb when you win more than {{ fc.need }} %.{% endif %}</p>{% endif %}
-      </section>
-      {% set ss = pf.session %}{% if ss %}<section class="panel" aria-label="Last session" id="last-session">{# 5.111 #}
-        <header><h2>Last session</h2><a href="{{ url_for('today', pid=pf.p.id) }}">Today</a></header>
-        <p class="li-s m0">{{ ss.date }} · {{ ss.start }}–{{ ss.end }}</p>
-        <div class="pf-ss"><b>{{ ss.wins }}–{{ ss.losses }}</b>{% if ss.rr is not none %} <span class="{{ 'up' if ss.rr > 0 else ('down' if ss.rr < 0 else '') }}">{{ '%+d'|format(ss.rr) }} RR</span>{% endif %}{% if ss.avg is not none %} <span class="li-s">· score {{ ss.avg }}</span>{% endif %}</div>
-        {% if ss.best %}<p class="li-s m0">Best: <b>{{ ss.best.map }}</b> {{ ss.best.agent }} {{ ss.best.kda }} · {{ ss.best.rating }}{% if ss.worst and ss.worst.match_id != ss.best.match_id %}<br>Worst: <b>{{ ss.worst.map }}</b> {{ ss.worst.agent }} {{ ss.worst.kda }} · {{ ss.worst.rating }}{% endif %}</p>{% endif %}
-        {% for l in ss.lines %}<p class="small m-t1">{{ l }}</p>{% endfor %}
-        <p class="small m-t1"><a href="{{ url_for('today', pid=pf.p.id) }}">Next time: warm up on Today</a></p>
-      </section>{% endif %}
-      {% set sc = pf.score %}<section class="panel" aria-label="Your score"><header><h2>Your score</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">Stats</a></header>
-        {% if sc %}<div class="pf-score"><b>{{ sc.score }}</b>{% if sc.change is not none %} <span class="{{ 'up' if sc.change > 0 else ('down' if sc.change < 0 else '') }}">{{ '%+d'|format(sc.change) }}</span> <span class="li-s">against the {{ sc.before }} games before</span>{% endif %}</div>
-        <p class="li-s">Your average over your last {{ sc.games }} ranked games{% if sc.games < 10 %} (an early sign){% endif %}, each game measured against everyone in it: {{ sc.mid }} is the lobby's average, 700 and up a game well ahead of it, 300 and down well behind. Kills, assists, first kills, trades, plants, defuses, surviving and winning rounds count; deaths cost.</p>
-        {% else %}<p class="li-s">No score yet: it needs ranked games with full match data. Press Update.</p>{% endif %}
-      </section>
-      {% if pf.agents %}<section class="panel" aria-label="Top agents"><header><h2>Top agents</h2><a href="{{ url_for('agents_roles', pid=pf.p.id) }}">All agents</a></header>
-        <table class="pf-ag"><tr><th>Agent</th><th>Games</th><th>Won</th><th>K/D</th><th>ACS</th></tr>
-        {% for a in pf.agents %}<tr><td><img class="ai" src="{{ url_for('agent_icon', name=a.agent) }}" width="24" height="24" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>{{ a.agent }}</b>{% if a.best %}<span class="li-s">best on {{ a.best.map }}</span>{% endif %}</td>
-          <td>{{ a.games }}</td><td>{{ (100 * a.wr)|round|int }} %</td><td>{{ '%.2f'|format(a.kd) }}</td><td>{{ a.acs|round|int }}</td></tr>{% endfor %}</table>
-      </section>{% endif %}
-    </div>
-    <section class="panel pf-hist" aria-label="Match history"><header><h2>Match history</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">All games</a></header>
-      {% for d in pf.days %}<div class="pf-day"><b>{{ d.label }}</b><span>{{ d.won }} of {{ d.games|length }} won</span></div>
-      {% for r in d.games %}{% set j = r.job %}<details class="pf-g" data-sb="{{ url_for('game_scoreboard', pid=pf.p.id, match_id=r.match_id) if r.source == 'full' else '' }}"><summary class="pf-m {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}" aria-label="{{ r.map }} {{ r.score }}: show the scoreboard">
-        <span class="pf-r wl {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}">{{ 'Won' if r.won == 1 else ('Lost' if r.won == 0 else 'Draw') }}</span>
-        <span class="pf-mp"><img class="ai" src="{{ url_for('agent_icon', name=r.agent) }}" width="30" height="30" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>{{ r.map }}</b><span class="li-s">{{ r.agent }} · {{ r.queue|capitalize }}{% if r.lobby %} · <span title="Average rank of all players in this match">Lobby</span> {{ r.lobby }}{% endif %}</span>{% if r.tags %}<span class="pf-tags">{% for t in r.tags %}<span class="pf-tag{{ ' mvp' if 'MVP' in t }}">{{ t }}</span>{% endfor %}</span>{% endif %}</span>
-        <span class="pf-sc">{{ r.score }}</span>
-        <span class="pf-kda"><b>{{ r.kills }} / {{ r.deaths }} / {{ r.assists }}</b><span class="li-s">{{ r.acs }} ACS</span></span>
-        <span class="pf-pw" title="Match score from 0 to 1000 against everyone in this match: 500 is the lobby's average"><b>{{ r.rate.rating if r.rate else '–' }}</b><span class="li-s">{{ r.place or 'score' }}</span></span>
-        <span class="pf-co">{% if not pf.own %}{% elif j and j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Report</a>{% elif j and j.status in ('queued', 'running') %}<a class="btn sm ghost" href="{{ url_for('job', jid=j.id) }}">Coaching…</a>{% elif r.source == 'full' %}<a class="btn sm ghost" href="{{ url_for('coach', pid=pf.p.id, match_id=r.match_id) }}">Coach it</a>{% endif %}</span>
-        <span class="pf-tg" aria-hidden="true">▾</span></summary>
-        <div class="pf-sb">{% if r.source != 'full' %}<p class="li-s">No scoreboard: only a summary of this game was imported.</p>{% else %}<p class="li-s">Loading the scoreboard…</p>{% endif %}</div></details>{% endfor %}{% else %}<div class="empty">No games yet. Press <b>Update</b> to import your match history.</div>{% endfor %}
-    </section>
-  </div>
-<script>
-document.querySelectorAll('details.pf-g').forEach(d => d.addEventListener('toggle', async () => {
-  if (!d.open || !d.dataset.sb || d.dataset.done) return;
-  d.dataset.done = '1';
-  const box = d.querySelector('.pf-sb');
-  try { const r = await fetch(d.dataset.sb); if (!r.ok) throw new Error(r.status); box.innerHTML = await r.text(); }
-  catch (e) { delete d.dataset.done; box.innerHTML = '<p class="li-s">The scoreboard could not be loaded.</p>'; }
-}));
-</script>
-</section>
-{% endif %}
-{% if pf and (td.teams or td.me) %}<div class="sec"><div><h2>This week</h2></div></div>{% endif %}
+<div class="home-now">{# 5.121: what to do today comes first #}
+  {% if me %}
+  <section class="panel" aria-label="Today">
+    <header><h2>Now</h2></header>
+    <a class="li" href="{{ url_for('training', pid=me.p.id) }}#routine"><span class="li-i {{ 'ok' if me.warmup_done else 'warn' }}">{{ ic('fire') }}</span>
+      <span class="li-t">{{ 'Warm-up done today' if me.warmup_done else 'Warm-up not done yet' }}<span class="li-s">{{ me.streak }}-day streak</span></span><span class="go">Training</span></a>
+    <a class="li" href="{{ url_for('quiz', pid=me.p.id) }}"><span class="li-i {{ 'warn' if me.quiz }}">{{ ic('quiz') }}</span>
+      <span class="li-t">{% if me.quiz %}{{ me.quiz }} quiz questions waiting{% elif me.has_quiz %}Quiz done{% else %}No quiz yet{% endif %}<span class="li-s">{% if me.quiz %}Decisions from your own rounds{% elif me.has_quiz %}A new one is made after a few more games{% else %}Questions from your own rounds{% endif %}</span></span>
+      {% if me.quiz %}<span class="btn sm primary">Play</span>{% else %}<span class="go">Quiz</span>{% endif %}</a>
+    {% set lr = namespace(r=none) %}{% for d in pf.days %}{% for r in d.games %}{% if not lr.r and r.job and r.job.status == 'done' %}{% set lr.r = r %}{% endif %}{% endfor %}{% endfor %}
+    {% if lr.r %}<a class="li" href="{{ url_for('job_report', jid=lr.r.job.id) }}" target="_blank"><span class="li-i">{{ ic('new') }}</span><span class="li-t">Last report: {{ lr.r.map }} {{ lr.r.score }}<span class="li-s">{{ lr.r.agent }} · open it to see what to work on</span></span><span class="go">Report</span></a>{% endif %}
+  </section>
+  {% elif not td.teams %}
+  <section class="panel steps"><header><h2>Get started</h2></header>
+    <a class="li" href="{{ url_for('profile_new') }}"><span class="li-i">1</span><span class="li-t">Add your player<span class="li-s">Riot name and tag, then import your history.</span></span><span class="btn sm primary">Add player</span></a>
+    <a class="li" href="{{ url_for('teams') }}"><span class="li-i">2</span><span class="li-t">Create your team<span class="li-s">From Premier or by hand, then add your teammates.</span></span><span class="btn sm">Create team</span></a>
+    <a class="li" href="{{ url_for('account') }}"><span class="li-i">3</span><span class="li-t">Set your in-game name<span class="li-s">So Nexus knows which player is you.</span></span><span class="btn sm ghost">Account</span></a>
+  </section>
+  {% endif %}
+</div>
+{% if pf and (td.teams or td.me) %}{% endif %}
 {% for x in td.teams %}{% set a = x.avail %}{% set f = x.own or x.focus %}
 <section class="wk" aria-label="{{ x.t.name }} this week">
   <div class="wk-grid"></div>
@@ -143,17 +100,99 @@ document.querySelectorAll('details.pf-g').forEach(d => d.addEventListener('toggl
   </div>
 </section>
 {% endfor %}
+<div class="home-3">
+      <section class="panel" aria-label="Rating"><header><h2>Rating</h2><a href="{{ url_for('progress', pid=pf.p.id) }}">Progress</a></header>
+        {% if rk %}<div class="pf-tier"><b>{{ rk.name }}</b>{% if rk.rr is not none %} <span>{{ rk.rr }} RR</span>{% endif %}
+          <span class="li-s"><span>Peak</span> {{ rk.peak }}{% if rk.delta14 is not none %} · <span class="{{ 'up' if rk.delta14 > 0 else ('down' if rk.delta14 < 0 else '') }}">{{ '+' if rk.delta14 > 0 }}{{ rk.delta14 }} RR</span> in the last 14 days{% endif %}</span></div>
+        {% else %}<p class="li-s">No rank yet: play ranked games and press Update.</p>{% endif %}
+        {% if pf.chart %}{% set c = pf.chart %}<svg class="pf-rkc" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="Rank over the last {{ c.dots|length }} ranked games">
+          {% for l in c.lines %}<line x1="{{ c.x0 }}" x2="{{ c.x1 }}" y1="{{ l.y }}" y2="{{ l.y }}"/><text x="4" y="{{ l.ly }}">{{ l.label }}</text>{% endfor %}
+          <path d="{{ c.path }}"/>{% for d in c.dots %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="3.5"><title>{{ d.title }}</title></circle>{% endfor %}</svg>{% endif %}
+        {% if pf.strip %}<div class="pf-wl" role="img" aria-label="Last {{ pf.strip|length }} ranked games: {{ pf.wins }} won, {{ pf.losses }} not won">{% for w in pf.strip %}<i class="{{ 'w' if w == 1 else ('l' if w == 0 else 'd') }}">{{ 'W' if w == 1 else ('L' if w == 0 else 'D') }}</i>{% endfor %}</div>
+        <p class="li-s">Last {{ pf.strip|length }} ranked: {{ pf.wins }} W, {{ pf.losses }} L or draw · {{ (100 * pf.wins / pf.strip|length)|round|int }} % won</p>{% endif %}
+        {% set fc = pf.forecast %}{% if fc %}<p class="li-s pf-fc">{# 5.111 #}<b class="{{ 'up' if fc.trend == 'up' else ('down' if fc.trend == 'down' else '') }}">{{ '%+.1f'|format(fc.per_game) }} RR per game</b> over your last {{ fc.games }}.
+          {% if fc.to and fc.trend == 'up' %}At this pace: <b>{{ fc.to }}</b> in about {{ fc.in_games }} game{{ 's' if fc.in_games != 1 }}.{% elif fc.to %}At this pace: down to {{ fc.to }} in about {{ fc.in_games }} game{{ 's' if fc.in_games != 1 }}.{% else %}Holding steady.{% endif %}
+          {% if fc.need is defined %}A win is worth about +{{ fc.win_rr }}, a loss −{{ fc.loss_rr }}: you climb when you win more than {{ fc.need }} %.{% endif %}</p>{% endif %}
+      </section>
+      <div class="home-3-side">{% set ss = pf.session %}{% if ss %}<section class="panel" aria-label="Last session" id="last-session">{# 5.111 #}
+        <header><h2>Last session</h2><a href="{{ url_for('today', pid=pf.p.id) }}">Today</a></header>
+        <p class="li-s m0">{{ ss.date }} · {{ ss.start }}–{{ ss.end }}</p>
+        <div class="pf-ss"><b>{{ ss.wins }}–{{ ss.losses }}</b>{% if ss.rr is not none %} <span class="{{ 'up' if ss.rr > 0 else ('down' if ss.rr < 0 else '') }}">{{ '%+d'|format(ss.rr) }} RR</span>{% endif %}{% if ss.avg is not none %} <span class="li-s">· score {{ ss.avg }}</span>{% endif %}</div>
+        {% if ss.best %}<p class="li-s m0">Best: <b>{{ ss.best.map }}</b> {{ ss.best.agent }} {{ ss.best.kda }} · {{ ss.best.rating }}{% if ss.worst and ss.worst.match_id != ss.best.match_id %}<br>Worst: <b>{{ ss.worst.map }}</b> {{ ss.worst.agent }} {{ ss.worst.kda }} · {{ ss.worst.rating }}{% endif %}</p>{% endif %}
+        {% for l in ss.lines %}<p class="small m-t1">{{ l }}</p>{% endfor %}
+        <p class="small m-t1"><a href="{{ url_for('today', pid=pf.p.id) }}">Next time: warm up on Today</a></p>
+      </section>{% endif %}
+      {% set sc = pf.score %}<section class="panel" aria-label="Your score"><header><h2>Your score</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">Stats</a></header>
+        {% if sc %}<div class="pf-score"><b>{{ sc.score }}</b>{% if sc.change is not none %} <span class="{{ 'up' if sc.change > 0 else ('down' if sc.change < 0 else '') }}">{{ '%+d'|format(sc.change) }}</span> <span class="li-s">against the {{ sc.before }} games before</span>{% endif %}</div>
+        <p class="li-s">Your average over your last {{ sc.games }} ranked games{% if sc.games < 10 %} (an early sign){% endif %}, each game measured against everyone in it: {{ sc.mid }} is the lobby's average, 700 and up a game well ahead of it, 300 and down well behind. Kills, assists, first kills, trades, plants, defuses, surviving and winning rounds count; deaths cost.</p>
+        {% else %}<p class="li-s">No score yet: it needs ranked games with full match data. Press Update.</p>{% endif %}
+      </section>
+      {% if pf.agents %}<section class="panel" aria-label="Top agents"><header><h2>Top agents</h2><a href="{{ url_for('agents_roles', pid=pf.p.id) }}">All agents</a></header>
+        <table class="pf-ag"><tr><th>Agent</th><th>Games</th><th>Won</th><th>K/D</th><th>ACS</th></tr>
+        {% for a in pf.agents %}<tr><td><img class="ai" src="{{ url_for('agent_icon', name=a.agent) }}" width="24" height="24" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>{{ a.agent }}</b>{% if a.best %}<span class="li-s">best on {{ a.best.map }}</span>{% endif %}</td>
+          <td>{{ a.games }}</td><td>{{ (100 * a.wr)|round|int }} %</td><td>{{ '%.2f'|format(a.kd) }}</td><td>{{ a.acs|round|int }}</td></tr>{% endfor %}</table>
+      </section>{% endif %}
+</div>
 
-<div class="cols">
-  {% set me = td.me %}
+</div>
+  {% set ov = pf.overview %}{% if ov %}<section class="panel pf-ov" aria-label="How you play">{# 5.121: five numbers, the rest behind More #}
+    <header><h2>How you play</h2><span class="li-s">Last {{ ov.games }} ranked games{% if ov.before %}; arrows: against the {{ ov.before }} before{% endif %}</span></header>
+    <div class="pf-head5">{% for t in ov.head %}<div class="pf-tile big"><span class="li-s">{{ t.label }}</span><b>{{ t.value }}</b>{% if t.key == 'wr' %}<span class="li-s">{{ ov.wins }} W, {{ ov.losses }} L</span>{% elif t.change %}<span class="{{ 'up' if t.up else ('down' if t.up == false else 'li-s') }}">{{ '▲' if t.up else ('▼' if t.up == false else '=') }} {{ t.change }}</span>{% endif %}</div>{% endfor %}</div>
+    {% set fit = pf.fit %}{% if fit %}<div class="pf-fit">{# 5.121: from Agents & roles #}
+      <div class="pf-fit-t"><span class="li-s">{{ 'Clear fit' if fit.strength == 'clear' else 'Leaning' }}</span><b>You play like {{ 'an' if fit.role[:1] in 'AEIOU' else 'a' }} {{ fit.role }}</b>
+        <span class="li-s">{{ 'Widen your pool with another ' ~ fit.cls if fit.match else fit.cls ~ ' agents suit that role better than what you mostly play' }}</span></div>
+      <div class="pf-fit-a">{% for a in fit.to_try %}<a class="pf-try" href="{{ url_for('agents_roles', pid=pf.p.id) }}" title="{{ a.why|join(', ') }}"><img class="ai" src="{{ url_for('agent_icon', name=a.agent) }}" width="34" height="34" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><span class="li-s">Try</span><b>{{ a.agent }}</b></span></a>{% endfor %}
+        <a class="small" href="{{ url_for('agents_roles', pid=pf.p.id) }}">Why</a></div></div>{% endif %}
+    {% if ov.more %}<details class="pf-more"><summary>More numbers</summary><div class="pf-tiles">{% for t in ov.more %}<div class="pf-tile"><span class="li-s">{{ t.label }}</span><b>{{ t.value }}</b>{% if t.change %}<span class="{{ 'up' if t.up else ('down' if t.up == false else 'li-s') }}">{{ '▲' if t.up else ('▼' if t.up == false else '=') }} {{ t.change }}</span>{% endif %}</div>{% endfor %}</div></details>{% endif %}
+  </section>{% endif %}
+  <div class="pf-grid home-games">
+    {% set ns = namespace(n=0, score=false) %}{% for d in pf.days %}{% for r in d.games %}{% if r.rate %}{% set ns.score = true %}{% endif %}{% endfor %}{% endfor %}
+    <section class="panel pf-hist{{ '' if ns.score else ' noscore' }}" aria-label="Last games"><header><h2>Last games</h2><a href="{{ url_for('stats', pid=pf.p.id) }}">All games</a></header>
+      {% for d in pf.days if ns.n < 5 %}<div class="pf-day"><b>{{ d.label }}</b><span>{{ d.won }} of {{ d.games|length }} won</span></div>
+      {% for r in d.games if ns.n < 5 %}{% set ns.n = ns.n + 1 %}{% set j = r.job %}<details class="pf-g" data-sb="{{ url_for('game_scoreboard', pid=pf.p.id, match_id=r.match_id) if r.source == 'full' else '' }}"><summary class="pf-m {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}" aria-label="{{ r.map }} {{ r.score }}: show the scoreboard">
+        <span class="pf-r wl {{ 'w' if r.won == 1 else ('l' if r.won == 0 else 'd') }}">{{ 'Won' if r.won == 1 else ('Lost' if r.won == 0 else 'Draw') }}</span>
+        <span class="pf-mp"><img class="ai" src="{{ url_for('agent_icon', name=r.agent) }}" width="30" height="30" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>{{ r.map }}</b><span class="li-s">{{ r.agent }} · {{ r.queue|capitalize }}{% if r.lobby %} · <span title="Average rank of all players in this match">Lobby</span> {{ r.lobby }}{% endif %}</span>{% if r.tags %}<span class="pf-tags">{% for t in r.tags %}<span class="pf-tag{{ ' mvp' if 'MVP' in t }}">{{ t }}</span>{% endfor %}</span>{% endif %}</span>
+        <span class="pf-sc">{{ r.score }}</span>
+        <span class="pf-kda"><b>{{ r.kills }} / {{ r.deaths }} / {{ r.assists }}</b><span class="li-s">{{ r.acs }} ACS</span></span>
+        <span class="pf-pw" title="Match score from 0 to 1000 against everyone in this match: 500 is the lobby's average"><b>{{ r.rate.rating if r.rate else '–' }}</b><span class="li-s">{{ r.place or 'score' }}</span></span>
+        <span class="pf-co">{% if not pf.own %}{% elif j and j.status == 'done' %}<a class="btn sm" href="{{ url_for('job_report', jid=j.id) }}" target="_blank">Report</a>{% elif j and j.status in ('queued', 'running') %}<a class="btn sm ghost" href="{{ url_for('job', jid=j.id) }}">Coaching…</a>{% elif r.source == 'full' %}<a class="btn sm ghost" href="{{ url_for('coach', pid=pf.p.id, match_id=r.match_id) }}">Coach it</a>{% endif %}</span>
+        <span class="pf-tg" aria-hidden="true">▾</span></summary>
+        <div class="pf-sb">{% if r.source != 'full' %}<p class="li-s">No scoreboard: only a summary of this game was imported.</p>{% else %}<p class="li-s">Loading the scoreboard…</p>{% endif %}</div></details>{% endfor %}{% else %}<div class="empty">No games yet. Press <b>Update</b> to import your match history.</div>{% endfor %}
+    </section>
+    <div class="pf-side">
+
+  <section class="panel" aria-label="Activity">
+    <header><h2>{{ 'New since your last visit' if td.new else 'Activity' }}</h2></header>
+    {% for j in td.jobs %}<div class="li"><span class="li-i {{ 'bad' if j.error else '' }}">{{ ic('warn' if j.error else 'run') }}</span>
+      <span class="li-t">{{ j.what }}{% if j.who %}, {{ j.who }}{% endif %}<span class="li-s" {% if j.error %}style="color:var(--red)"{% endif %}>{{ j.error or j.status }}</span></span>
+      {% if j.jid %}<a class="go" href="{{ url_for('job', jid=j.jid) }}">View</a>{% else %}<span></span>{% endif %}</div>{% endfor %}
+    {% for n in td.new %}<a class="li" href="{{ url_for(n.url[0], **n.url[1]) }}"><span class="li-i">{{ ic('new') }}</span><span class="li-t">{{ n.text }}<span class="li-s"><span class="newk">{{ n.kind }}</span>{{ n.team }}</span></span><span class="go"></span></a>{% endfor %}
+    {% if not td.jobs and not td.new %}<p class="muted small mt1 mb4 mx0">Nothing new. Reviews, strats, drafts and notes your team changes show up here.</p>{% endif %}
+  </section>
+    </div>
+  </div>
+<script>
+document.querySelectorAll('details.pf-g').forEach(d => d.addEventListener('toggle', async () => {
+  if (!d.open || !d.dataset.sb || d.dataset.done) return;
+  d.dataset.done = '1';
+  const box = d.querySelector('.pf-sb');
+  try { const r = await fetch(d.dataset.sb); if (!r.ok) throw new Error(r.status); box.innerHTML = await r.text(); }
+  catch (e) { delete d.dataset.done; box.innerHTML = '<p class="li-s">The scoreboard could not be loaded.</p>'; }
+}));
+</script>
+</section>
+{% else %}
+<div class="home-now">
   {% if me %}
   <section class="panel" aria-label="Today">
-    <header><h2>Today</h2></header>
+    <header><h2>Now</h2></header>
     <a class="li" href="{{ url_for('training', pid=me.p.id) }}#routine"><span class="li-i {{ 'ok' if me.warmup_done else 'warn' }}">{{ ic('fire') }}</span>
       <span class="li-t">{{ 'Warm-up done today' if me.warmup_done else 'Warm-up not done yet' }}<span class="li-s">{{ me.streak }}-day streak</span></span><span class="go">Training</span></a>
     <a class="li" href="{{ url_for('quiz', pid=me.p.id) }}"><span class="li-i {{ 'warn' if me.quiz }}">{{ ic('quiz') }}</span>
       <span class="li-t">{% if me.quiz %}{{ me.quiz }} quiz questions waiting{% elif me.has_quiz %}Quiz done{% else %}No quiz yet{% endif %}<span class="li-s">{% if me.quiz %}Decisions from your own rounds{% elif me.has_quiz %}A new one is made after a few more games{% else %}Questions from your own rounds{% endif %}</span></span>
       {% if me.quiz %}<span class="btn sm primary">Play</span>{% else %}<span class="go">Quiz</span>{% endif %}</a>
+    {% set lr = namespace(r=none) %}{% for d in pf.days %}{% for r in d.games %}{% if not lr.r and r.job and r.job.status == 'done' %}{% set lr.r = r %}{% endif %}{% endfor %}{% endfor %}
+    {% if lr.r %}<a class="li" href="{{ url_for('job_report', jid=lr.r.job.id) }}" target="_blank"><span class="li-i">{{ ic('new') }}</span><span class="li-t">Last report: {{ lr.r.map }} {{ lr.r.score }}<span class="li-s">{{ lr.r.agent }} · open it to see what to work on</span></span><span class="go">Report</span></a>{% endif %}
   </section>
   {% elif not td.teams %}
   <section class="panel steps"><header><h2>Get started</h2></header>
@@ -171,6 +210,47 @@ document.querySelectorAll('details.pf-g').forEach(d => d.addEventListener('toggl
     {% if not td.jobs and not td.new %}<p class="muted small mt1 mb4 mx0">Nothing new. Reviews, strats, drafts and notes your team changes show up here.</p>{% endif %}
   </section>
 </div>
+{% if pf and (td.teams or td.me) %}{% endif %}
+{% for x in td.teams %}{% set a = x.avail %}{% set f = x.own or x.focus %}
+<section class="wk" aria-label="{{ x.t.name }} this week">
+  <div class="wk-grid"></div>
+  {% if x.map %}<div class="wk-map"><img loading="lazy" src="{{ url_for('map_image', name=x.map) }}" alt="" onerror="this.parentNode.remove()"></div>{% endif %}
+  <div class="wk-in">
+    <div>
+      <div class="wk-team"><span class="avatar sm">{{ x.t.name[:1]|upper }}</span><a href="{{ url_for('team_premier', tid=x.t.id) }}">{{ x.t.name }}</a><span>· {{ 'Match time' if x.live else 'Premier this week' }}</span>{% if x.live %}<span class="livedot" aria-hidden="true"></span>{% endif %}</div>
+      {% if x.map %}<div class="wk-name">{{ x.map }}</div>{% else %}<div class="wk-name none">No map set for this week</div>{% endif %}
+      <div class="wk-meta">
+        {% if a %}<span>Next match <b>{{ 'today' if a.today else a.label }}</b></span>{% endif %}
+        {% if f %}<span>Your focus <b>{{ f.focus }}</b></span>{% endif %}
+        {% if x.warm %}<span>Warm up first: <a href="{{ url_for('aim', pid=x.warm.pid) }}#warmup"><b>{{ x.warm.routine.name }}</b></a> ({{ x.warm.routine.minutes }} min)</span>{% endif %}
+        {% if not x.map and not a %}<span>Set match days under Premier to see who can play.</span>{% endif %}
+      </div>
+      {# one main action (match screen when live, else the brief), one second, the rest as links #}
+      <div class="wk-acts">
+        {% if x.live %}<a class="btn primary" href="{{ url_for('team_match', tid=x.t.id) }}">Open match screen</a>
+        {% if x.map %}<a class="btn" href="{{ url_for('team_brief', tid=x.t.id) }}">Match-day brief</a>{% endif %}
+        {% elif x.map %}<a class="btn primary" href="{{ url_for('team_brief', tid=x.t.id) }}">Open match-day brief</a>
+        <a class="btn" href="{{ url_for('team_match', tid=x.t.id) }}">Match screen</a>
+        {% else %}<a class="btn" href="{{ url_for('team_match', tid=x.t.id) }}">Match screen</a>{% endif %}
+        <span class="wk-links"><a href="{{ url_for('team', tid=x.t.id) }}">Team comps</a><a href="{{ url_for('team_strats', tid=x.t.id) }}">Strat book</a></span>
+      </div>
+    </div>
+    {% if a %}
+    <div class="wk-side">
+      <h3><span>Who can play {{ 'today' if a.today else a.label }}</span><a href="{{ url_for('team_availability', tid=x.t.id) }}">All days</a></h3>
+      <span class="lvl {{ a.level }}">{{ a.yes|length }} of 5 confirmed{% if a.maybe %} · {{ a.maybe|length }} maybe{% endif %}{% if a.unknown %} · {{ a.unknown|length }} no answer{% endif %}</span>
+      <div class="roster">{% for m in a.yes + a.maybe + a.unknown + a.no %}{% set st = a.state[m.pid] or 'unknown' %}
+        <span class="rc {{ st }} {{ 'me' if x.mine and x.mine.pid == m.pid }}" title="{{ m.name }}: {{ {'yes': 'can play', 'maybe': 'maybe', 'no': 'can\'t play', 'unknown': 'no answer yet'}[st] }}"><i>{{ {'yes': '✓', 'maybe': '?', 'no': '✕', 'unknown': '·'}[st] }}</i>{{ m.name }}</span>{% endfor %}</div>
+      {% for slot in a.missing %}<div class="subline">{{ slot.name }} can't play{% if slot.subs %}: <b>{{ slot.subs[0].name }}</b> could take {{ slot.agent or 'the spot' }} ({{ slot.subs[0].why }}){% endif %}</div>{% endfor %}
+      {% if x.mine %}<div class="mine {{ 'ask' if not x.my_answer }}"><span>{{ 'Can you play?' if not x.my_answer else 'Your answer' }}</span>
+        <span class="avq" data-url="/api/teams/{{ x.t.id }}/availability" data-pid="{{ x.mine.pid }}" data-day="{{ a.day }}">
+        {% for st, lab in (('yes', 'Yes'), ('maybe', 'Maybe'), ('no', 'No')) %}<button type="button" class="{{ st }} {{ 'on' if x.my_answer == st }}" data-st="{{ st }}">{{ lab }}</button>{% endfor %}</span></div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endfor %}
+{% endif %}
 <script>
 document.querySelectorAll('.avq').forEach(box => box.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;

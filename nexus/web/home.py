@@ -168,15 +168,24 @@ def profile(store, sr, p, history: int = 20) -> dict:
         maps = [m for m in by_map([r for r in rows if r.get("agent") == a["agent"] and r.get("queue") in RANKED])
                 if m["games"] >= 2]
         a["best"] = max(maps, key=lambda m: m["wr_s"]) if maps else None
+    try:                                                   # 5.121: the role your habits fit and an agent to try
+        from ..stats import roles as agent_roles
+        from ..stats.agentroles import overview as role_overview
+        agent_roles.load(store.data_dir / "cache")
+        ro = role_overview(filter_rows(rows))
+        fit = ({"role": ro["suggested"], "strength": ro["strength"], "verdict": ro["verdict"], "match": ro["match"],
+                "cls": ro["try_class"], "to_try": ro["to_try"][:2]} if ro.get("to_try") and ro.get("strength") != "open" else None)
+    except Exception:                                      # noqa: BLE001 (a nice-to-have on Home: never break the page)
+        fit = None
     from ..stats.sessions import last_session                     # 5.111
     sess = last_session([r for r in rows if r.get("queue") in RANKED], pts)
     if sess and (sess["ago_h"] is None or sess["ago_h"] > SESSION_SHOWN_H):
         sess = None
-    return {"p": p, "rank": rk.summary(pts), "forecast": rk.forecast(pts), "session": sess, "chart": rk.chart(pts, width=330, height=140, last=40),
+    return {"p": p, "rank": rk.summary(pts), "forecast": rk.forecast(pts), "session": sess, "chart": rk.chart(pts, width=600, height=170, last=40),
             "strip": [r.get("won") for r in reversed(ranked)], "wins": wins, "losses": len(ranked) - wins,
             "updated": gs.load().get("updated", ""), "account": card_of(rows, gs.load().get("account") or {}), "badges": playbadges.badges(rows),
             "score": power.summary(filter_rows(rows)), "agents": agents,
-            "overview": overview([r for r in rows if r.get("queue") in RANKED]),
+            "overview": overview([r for r in rows if r.get("queue") in RANKED]), "fit": fit,
             "skills_html": skills_html(skills.profile(rows, replays=replay_numbers(store, gs.load().get("puuid") or ""),
                                                       rpool=replayskills.pool(store.data_dir / "replays")),
                                        "Power graph", "panel pf-graph"),
@@ -189,6 +198,8 @@ TILES = (  # key, label, format, higher is better (None: a count, no arrow)
     ("kad", "KAD", "{:.2f}", True), ("kpr", "Kills / round", "{:.2f}", True), ("opening", "Opening duels won", "{:.0f} %", True),
     ("wins", "Wins", "{:.0f}", None), ("kills", "Kills", "{:.0f}", None), ("deaths", "Deaths", "{:.0f}", None),
     ("assists", "Assists", "{:.0f}", None), ("fk", "First kills", "{:.0f}", None))
+HEADLINE = ("wr", "kd", "adr", "kast", "opening")      # 5.121: what says how you play, in this order
+COUNTS = ("wins", "kills", "deaths", "assists")       # raw totals: the rates already say it
 
 
 def numbers(rows: list[dict]) -> dict:
@@ -218,10 +229,12 @@ def overview(ranked: list[dict], n: int = 20) -> dict | None:
         if v is None:
             continue
         ch = None if better is None or v0 is None else v - v0
-        tiles.append({"label": label, "value": fmt.format(v), "change": None if ch is None else fmt.format(abs(ch)),
+        tiles.append({"key": key, "label": label, "value": fmt.format(v), "change": None if ch is None else fmt.format(abs(ch)),
                       "up": None if ch is None or abs(ch) < 1e-9 else ch > 0, "big": better is not None})
+    head = [t for k in HEADLINE for t in tiles if t["key"] == k]           # 5.121: five big numbers, the rest behind More
+    more = [t for t in tiles if t["key"] not in HEADLINE and t["key"] not in COUNTS]
     return {"games": len(ranked[:n]), "before": len(ranked[n:2 * n]) if before else 0, "tiles": tiles,
-            "wins": now["wins"]}
+            "head": head, "more": more, "wins": now["wins"], "losses": len(ranked[:n]) - now["wins"]}
 
 
 def scoreboard(store, sr, p, mid: str) -> dict | None:

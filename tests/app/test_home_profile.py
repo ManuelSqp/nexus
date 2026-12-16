@@ -38,7 +38,7 @@ def test_home_shows_the_profile(app, synthetic, monkeypatch):
                         "games": {full["match_id"]: full, "old-1": stored}})
     page = c.get("/").data.decode()
     assert 'class="pf"' in page and "adv1ce" in page and f'action="/profiles/{pid}/stats/import"' in page
-    assert "Match history" in page and "Last updated" in page and 'class="pf-wl"' in page
+    assert "Last games" in page and "Last updated" in page and 'class="pf-wl"' in page
     assert f'href="/profiles/{pid}/coach/{full["match_id"]}">Coach it' in page        # a full match can be coached
     assert "/coach/old-1" not in page and ">–</b>" in page                            # a summary row: no score
     rate = power.row_rating(full)
@@ -96,7 +96,7 @@ def test_home_score_and_agents(app, synthetic):
                                                       "games": {full["match_id"]: full, "old-1": stored}})
     page = c.get("/").data.decode()
     assert "Your score" in page and '<div class="pf-score"><b>%d</b>' % power.row_rating(full)["rating"] in page and "(an early sign)" in page
-    assert "lobby average 500" in page and "/100" not in page
+    assert "500 is the lobby's average" in page and "/100" not in page
     assert "Top agents" in page and f'<b>{full["agent"]}</b>' in page
 
 
@@ -107,7 +107,9 @@ def test_home_order_profile_then_week(app, synthetic):
     tid = store.create_team(store.user_by_name("manuel").id, "Squad")
     store.update_team(tid, members=[{"pid": pid, "kind": "starter"}])
     page = c.get("/").data.decode()
-    assert page.index('class="pf"') < page.index("<h2>This week</h2>") < page.index('aria-label="Today"')
+    # 5.121: now (warm-up, quiz) and this week first, then how you play, then the last games
+    assert (page.index('class="pf"') < page.index('aria-label="Today"') < page.index('aria-label="Squad this week"')
+            < page.index('aria-label="Last games"'))                       # no games yet: no "How you play"
     assert "Recent reports" not in page and "Last report" not in page and "streak" in page
 
 
@@ -253,3 +255,42 @@ def test_header_card_comes_from_the_newest_game(app, synthetic):
     sr.games(pid).save({"version": 1, "updated": "", "puuid": "", "games": {"older": old},
                         "account": {"card": "9fb348bc-41a0-91ad-8a3e-818035c4e561", "level": 469}})
     assert 'src="/card-art/9fb348bc-41a0-91ad-8a3e-818035c4e561/small"' in c.get("/").data.decode()   # no game card: the lookup's
+
+
+def test_home_how_you_play_and_last_five(app, synthetic):
+    """5.121: five headline numbers (the rest behind More, raw totals gone), five games, setup as one line."""
+    import json
+    from nexus import demo
+    c = setup_admin(app)
+    store = app.extensions["nexus"]["store"]
+    demo.create(store, app.extensions["nexus"]["stats"], store.user_by_name("manuel").id, seed=1)
+    page = c.get("/").data.decode()
+    head = page[page.index('class="pf-head5"'):page.index("More numbers")]
+    assert [x for x in ("Win %", "K/D", "Damage / round", "KAST", "Opening duels won") if x in head] == \
+        ["Win %", "K/D", "Damage / round", "KAST", "Opening duels won"]
+    more = page[page.index("More numbers"):page.index('aria-label="Last games"')]
+    assert "Headshot %" in more and ">Kills<" not in more and ">Deaths<" not in more and ">Assists<" not in more
+    games = page[page.index('aria-label="Last games"'):]
+    assert games.count('class="pf-g"') == 5 and "noscore" in page            # demo games have no score
+    assert '<details class="card onb"' in page and "Setup " in page and "Next: <b>" in page
+    pid = json.loads(store.get("demo"))["pids"][0]
+    assert f'href="/profiles/{pid}/agents"' in page or "pf-fit" not in page   # the fit box links to Agents & roles
+    assert page.index('aria-label="Today"') < page.index('aria-label="How you play"') < page.index('aria-label="Last games"')
+
+
+def test_home_last_report_in_now(app):
+    """5.121: the newest finished report shows under Now."""
+    import json
+    from nexus import demo
+    c = setup_admin(app)
+    store = app.extensions["nexus"]["store"]
+    sr = app.extensions["nexus"]["stats"]
+    demo.create(store, sr, store.user_by_name("manuel").id, seed=1)
+    pid = json.loads(store.get("demo"))["pids"][0]
+    newest = sr.games(pid).rows()[0]
+    assert "Last report:" not in c.get("/").data.decode()
+    store.create_job("jr1", pid, newest["match_id"], "full", map_name=newest["map"])
+    store.update_job("jr1", status="done")
+    page = c.get("/").data.decode()
+    now = page[page.index('aria-label="Today"'):page.index('aria-label="How you play"')]
+    assert f"Last report: {newest['map']}" in now and "/jobs/jr1/report" in now
