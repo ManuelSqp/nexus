@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.118.0
+
 - **Where winners stand** (*Stats › Where winners stand*): heatmaps from every replay on your server. For a map, a side and a moment (10, 20, 30, 45 or 60 s into the round), they show where the players stood in the rounds their team **won** and in the rounds it **lost**, at your rank ± 1 (or any rank), and next to them where **you** usually are then. Replays are counted once a day in the background; replays that don't line up with the match data are skipped. Only positions are counted, nothing from the game's files.
 
 ## 5.117.0
