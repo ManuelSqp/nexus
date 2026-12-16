@@ -196,7 +196,7 @@ def test_the_setting_is_saved(app):
     from helpers import setup_admin
     c = setup_admin(app)
     store = app.extensions["nexus"]["store"]
-    assert store.get("backup_before_update") == "day" and 'name="backup_before_update"' in c.get("/settings").data.decode()
+    assert store.get("backup_before_update") == "day" and 'name="backup_before_update"' in c.get("/settings?page=server").data.decode()
     c.post("/settings", data={"backup_keep": "14", "backup_on": "1", "backup_before_update": "never"})
     assert store.get("backup_before_update") == "never"
     c.post("/settings", data={"backup_keep": "14", "backup_on": "1", "backup_before_update": "bogus"})

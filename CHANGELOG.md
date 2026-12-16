@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Settings in pages**: instead of one 6300 px page, Settings has a menu on the left with one topic per page. **Match data** has HenrikDev, comp rules and pros & videos. **Coach model** has the local model, Claude and web search. **Video and replays** has replay files and video. **Server** has jobs, upload size, sign-up, the status page and backups with their buttons. **Connections** has the Discord app and email. Update, Google Calendar, Usage and Demo are in the same menu. Each page saves only its own settings, so saving one page never changes another. Old links like `/settings#backup` still open the right page. On a phone the menu is a row of tabs.
+
 ## 5.122.0
 
 - **Stats, tidied**: the ten tabs are now three topics in the menu, with at most four tabs each. **Stats & maps** has Stats & maps, Rank & progress, Teammates and Badges. **Round review** has Rounds, Deaths, Clutches & post-plants and Week reel. **Improve** has Experiments and Where winners stand. On Stats & maps the weighted win rate and ACS are now a small line on their tiles ("weighted 52 % · solid", with "some data" or "little data" when it rests on fewer games) instead of a second card with the same numbers. The card below is called **By buy and by lobby** and only shows when it has buy rounds or lobby numbers. The "No HenrikDev API key" banner shows only on Home, Matches and Stats & maps, where games are loaded.

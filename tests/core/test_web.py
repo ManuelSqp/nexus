@@ -1803,7 +1803,7 @@ def test_model_picker_claude_permission_and_runs(app, monkeypatch):
                                   "minimap_roi": store.get("minimap_roi"), "killfeed_roi": store.get("killfeed_roi")})
     assert r.status_code == 302
     assert store.get("claude_api_key") == "sk-ant-test-1234" and store.get("llm_auto") == "claude:claude-haiku-5-5" and store.get("claude_budget_usd") == "15"
-    settings = c.get("/settings").data.decode()
+    settings = c.get("/settings?page=coach").data.decode()
     assert "…1234" in settings and "sk-ant-test-1234" not in settings
     assert c.post("/settings", data={"claude_models": "gpt-4, <b>"}).status_code == 302 and store.get("claude_models") == "claude-haiku-5-5, claude-sonnet-5-5"
     page = c.get(f"/profiles/{me}/quiz").data.decode()
@@ -2478,7 +2478,7 @@ def test_settings_web_search_width_and_backup_message(app, tmp_path):
         ws._one = orig
     assert j["ok"] and [(x["role"], x["ok"]) for x in j["parts"]] == [("main", False), ("backup", True)]
     assert "refused" in j["parts"][0]["msg"] and "SearXNG: works" in j["parts"][1]["msg"]
-    assert 'id="search"' in c.get("/settings").data.decode()
+    assert 'id="search"' in c.get("/settings?page=coach").data.decode()
     # page width per user: a class on <body>
     c.post("/account", data={"look": "1", "style": "terminal", "width": "narrow"})
     assert "w-narrow" in c.get("/account").data.decode()
@@ -2928,7 +2928,7 @@ def test_replay_files_settings_upload_and_app(app, monkeypatch):
     c = setup_admin(app)
     pid = add_profile(c)
     store = app.extensions["nexus"]["store"]
-    page = c.get("/settings").data.decode()
+    page = c.get("/settings?page=video").data.decode() + c.get("/settings?page=data").data.decode()
     assert 'name="replay_source"' in page and 'name="comp_rules_yaml"' in page and "Viper" in page
     form = {"ollama_temperature": "0.3", "ollama_num_ctx": "16384", "ollama_parallel": "4", "ollama_timeout_s": "300",
             "sample_fps": "2", "workers": "1", "max_upload_gb": "20", "max_jobs_per_user": "3",

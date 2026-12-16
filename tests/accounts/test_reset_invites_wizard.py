@@ -97,7 +97,7 @@ def test_mail_settings(app, monkeypatch):  # noqa: F811 (fixture)
     assert store.get("smtp_security") == "starttls" and store.get("smtp_password") == "secret" and mail.configured(store)
     c.post("/settings/mail", data={"smtp_host": "mail.example.com", "smtp_password": ""})
     assert store.get("smtp_password") == "secret"                                  # empty keeps it
-    page = c.get("/settings").data.decode()
+    page = c.get("/settings?page=connections").data.decode()
     assert 'id="mail"' in page and 'value="secret"' not in page
     r = c.post("/settings/mail", data={"smtp_host": "mail.example.com", "test": "1"})
     assert r.status_code == 302                                                    # no own email: a message, no crash

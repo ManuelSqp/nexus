@@ -59,7 +59,7 @@
     </a>
     {% endfor %}
   </div>
-  <p class="small muted m-t3">Half of the match is style (the four bars), a quarter role, a quarter shared agents. Out of {{ n_pros }} pros{% if user.is_admin %}: edit the list under <a href="{{ url_for('settings') }}#pros">Settings</a>{% endif %}. The list is a starting point; rosters change. Click a pro to see what to copy from them and what to watch.</p>
+  <p class="small muted m-t3">Half of the match is style (the four bars), a quarter role, a quarter shared agents. Out of {{ n_pros }} pros{% if user.is_admin %}: edit the list under <a href="{{ url_for('settings', page='data') }}#pros">Settings</a>{% endif %}. The list is a starting point; rosters change. Click a pro to see what to copy from them and what to watch.</p>
   {% endif %}
   {% if chosen %}<div class="copying">
     <h3>Copying {{ chosen.name }}</h3>
@@ -101,7 +101,7 @@
     {% else %}<p class="muted">Not enough games for suggestions yet.</p>{% endfor %}
   </div>
   <p class="small muted m-t3">
-    {% if yt %}Videos come from the YouTube Data API (recent uploads, cached for a day).{% else %}The buttons open a YouTube search built from your numbers.{% if user.is_admin %} Add a YouTube API key under <a href="{{ url_for('settings') }}#pros">Settings</a> to see the videos here.{% endif %}{% endif %}
+    {% if yt %}Videos come from the YouTube Data API (recent uploads, cached for a day).{% else %}The buttons open a YouTube search built from your numbers.{% if user.is_admin %} Add a YouTube API key under <a href="{{ url_for('settings', page='data') }}#pros">Settings</a> to see the videos here.{% endif %}{% endif %}
     {% if guide %}"Watch for" written by {{ guide._model }}{% if created %} on {{ created|epoch }}{% endif %}.{% endif %}</p>
 </section>
 {% endif %}
