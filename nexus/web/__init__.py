@@ -1219,10 +1219,36 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                    f'<script src="{url_for("static", filename="report_tools.js")}?v={__version__}"></script>'
                    f'<script src="{url_for("static", filename="report_labels.js")}?v={__version__}"></script>')
             i = html.rfind("</body>")
-            html = html[:i] + tag + html[i:]
+            html = html[:i] + report_buys(j) + tag + html[i:]
         r = app.response_class(html, mimetype="text/html")
         r.headers["Cache-Control"] = "no-cache"
         return r
+
+    def report_buys(j) -> str:
+        """5.126: the team's buys in this match, marked against the numbers at the player's rank."""
+        try:
+            from ..pipeline import load_match_from_file
+            from ..stats import buydecide as bd
+            from ..stats import heatmaps as hm
+            from ..stats import rank as rk
+            sr = app.extensions["nexus"]["stats"]
+            f = store.data_dir / "cache" / "matches" / f"{j.match_id}.json"
+            t = bd.table(store.data_dir / "cache")
+            if not t or not f.exists():
+                return ""
+            pts, _ = rk.series(rk.RankStore(sr.rank_path(j.profile_id)).load(), sr.games(j.profile_id).rows())
+            tier = hm.rank_group(((rk.summary(pts) or {}).get("name") or ""))
+            ranks = (hm.nearby(tier) if tier else set(hm.RANKS)) | {""}
+            m = load_match_from_file(f)
+            marks = [{**x, "line": bd.line(x)} for x in bd.match_marks(m, sr.games(j.profile_id).load().get("puuid") or "", t, ranks)]
+            if not marks:
+                return ""
+            return render_template("_buys_report.html", marks=marks, sm=bd.summary(marks), tier=tier,
+                                   url=url_for("buys_page", pid=j.profile_id))
+        except Exception as e:                            # noqa: BLE001 (the report must open whatever happens)
+            import logging
+            logging.getLogger(__name__).info("buys box for %s: %s", j.id, e)
+            return ""
 
     def report_llm(profile, choice: str):
         from ..coach.llm import make_llm

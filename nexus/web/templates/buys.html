@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{# 5.126: buy decisions with real numbers (stats/buydecide.py) #}
+{% block title %}Buys · {{ p.riot_id }} · Nexus{% endblock %}
+{% macro pct(x) %}{{ ((100 * x)|round|int ~ ' %') if x is not none else '–' }}{% endmacro %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{{ vc.pagehead('Buys', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
+   'What saving, forcing and full buying does at ' ~ (tier or 'your rank') ~ (' ± 1' if tier else '') ~ ', from ' ~ learned ~ ' match' ~ ('es' if learned != 1 else '') ~ ' on this server') }}
+{% if not learned %}<section class="card"><p class="muted m0">Nothing learned yet: the numbers come from the matches on this server and are counted once a day. Come back tomorrow.</p></section>
+{% else %}
+{% if sm.n %}<section class="card by-sum">
+  <div><span class="li-s">Your team's buys, last {{ games }} game{{ 's' if games != 1 }}</span>
+    <div class="by-pills"><span class="pill done">{{ sm.good }} good</span><span class="pill queued">{{ sm.risky }} risky</span><span class="pill error">{{ sm.bad }} bad</span></div></div>
+  {% if sm.lost %}<div><span class="li-s">What the risky and bad ones cost</span><b class="by-big">about {{ sm.lost }} round{{ 's' if sm.lost != 1 }}</b>
+    <span class="li-s">against the best buy in the same spot (this round and the next)</span></div>{% endif %}
+</section>{% endif %}
+<div class="by-grids">{% for side in ('attack', 'defense') %}{% if grid[side] %}
+<section class="card"><h2 class="fs15 mt0">On {{ side }}: what each buy wins</h2>
+  <div class="tablewrap"><table class="by-t"><tr><th>Money each</th>{% for c in choices %}<th>{{ text[c] }}</th>{% endfor %}</tr>
+  {% for row in grid[side] %}<tr><td><b>{{ row.state }}</b></td>
+    {% for c in choices %}{% set v = row.choices[c] %}<td class="{{ 'best' if row.best == c }}{{ ' thin' if v.n < min_n }}">
+      {% if v.n %}<b>{{ '%.2f'|format(v.value) }}</b><span class="li-s">{{ pct(v.win) }} · then {{ pct(v.next) }} · {{ v.n }}×</span>{% else %}<span class="muted">–</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </table></div></section>
+{% endif %}{% endfor %}</div>
+<p class="small muted">Big number: rounds won out of this one and the next (2 would be both). Below it: this round's win rate, the next round's, and how many rounds it rests on. Green: the best buy in that spot. Grey: fewer than {{ min_n }} rounds, not counted yet.</p>
+{% if marks %}<section class="card mt3"><div class="sec mb2"><div><h2>Your team's buys, worst first</h2><p>Only rounds where the numbers rest on enough rounds.</p></div></div>
+  <div class="tablewrap"><table class="by-t"><tr><th></th><th>Date</th><th>Map</th><th>Round</th><th>What happened</th><th></th></tr>
+  {% for m in marks[:40] %}<tr><td><span class="pill {{ {'good': 'done', 'risky': 'queued', 'bad': 'error'}[m.verdict] }}">{{ m.verdict }}</span></td>
+    <td>{{ m.date }}</td><td>{{ m.map }} <span class="muted small">{{ m.side }}</span></td><td>{{ m.round + 1 }}</td>
+    <td class="by-line">{{ m.line }}</td><td>{% if m.url %}<a href="{{ m.url }}">Report</a>{% endif %}</td></tr>{% endfor %}
+  </table></div></section>
+{% elif games %}<section class="card mt3"><p class="muted m0">None of your team's buys in your last games has enough rounds behind it yet.</p></section>{% endif %}
+{% endif %}
+<style>.by-sum{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start}.by-sum>div{display:grid;gap:4px}.by-pills{display:flex;gap:8px}.by-big{font-size:24px}
+.by-grids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}@media(max-width:1000px){.by-grids{grid-template-columns:1fr}}
+.by-t{width:100%;border-collapse:collapse;font-size:13.5px}.by-t td,.by-t th{padding:7px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.by-t th{font-size:12px;color:var(--muted);font-weight:600}.by-t td>b{display:block;font-size:16px}.by-t td.best{background:color-mix(in srgb,var(--win) 14%,transparent)}
+.by-t td.thin{opacity:.45}.by-line{white-space:normal;min-width:320px}</style>
+{% endblock %}

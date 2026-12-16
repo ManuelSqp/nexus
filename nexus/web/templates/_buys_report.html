@@ -1,0 +1,12 @@
+{# 5.126: added to a report when it's opened (stats/buydecide.py) #}
+<section id="vc-buys" style="max-width:980px;margin:28px auto;padding:18px 22px;border:1px solid rgba(255,255,255,.12);border-radius:14px;font:14px/1.5 system-ui,sans-serif;color:inherit">
+  <h2 style="margin:0 0 4px;font-size:18px">Buy decisions</h2>
+  <p style="margin:0 0 12px;opacity:.7">Your team's buys, against what each buy wins at {{ tier or 'your rank' }}{{ ' ± 1' if tier }} (this round and the next): {{ sm.good }} good, {{ sm.risky }} risky, {{ sm.bad }} bad.{% if sm.lost %} The risky and bad ones cost about {{ sm.lost }} round{{ 's' if sm.lost != 1 }}.{% endif %}</p>
+  <table style="width:100%;border-collapse:collapse">
+  {% for m in marks %}<tr style="border-top:1px solid rgba(255,255,255,.1)">
+    <td style="padding:6px 8px;white-space:nowrap"><b style="color:{{ {'good': '#35d0a0', 'risky': '#f4b740', 'bad': '#ff4655'}[m.verdict] }}">{{ m.verdict }}</b></td>
+    <td style="padding:6px 8px;white-space:nowrap">Round {{ m.round + 1 }} <span style="opacity:.6">{{ m.side }}</span></td>
+    <td style="padding:6px 8px">{{ m.line }}</td></tr>{% endfor %}
+  </table>
+  <p style="margin:10px 0 0;opacity:.7"><a href="{{ url }}" style="color:inherit">All the numbers and your other games</a></p>
+</section>
