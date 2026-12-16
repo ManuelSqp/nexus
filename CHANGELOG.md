@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.126.0
+
 - **Buy decisions with real numbers** (*Round review › Buys*, and a box at the end of every report): from all the matches on your server, at your rank ± 1, what saving, forcing and full buying win for each side and each amount of money (what everyone could spend). It counts **this round and the next**, so a force that leaves you broke for the next round shows up as what it is. Your team's buys in your last 20 games are marked **good**, **risky** or **bad** against the best buy in the same spot, worst first, with what the risky and bad ones cost in rounds. A spot only counts once it rests on 40 rounds. Learned once a day with the win chances.
 
 ## 5.125.0
