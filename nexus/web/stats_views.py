@@ -394,6 +394,35 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                       pipeline.load_match_from_file, since, until, jobs.get, uv_for)
         return render_template("reel.html", p=p, active_pid=pid, can_edit=can_edit, d=d, back=back, own=own)
 
+    def _experiments(pid: int):
+        from ..stats import experiments as ex
+        return ex.Experiments(store.profile_dir(pid) / "stats" / "experiments.json")
+
+    @app.get("/profiles/<int:pid>/experiments")
+    def experiments_page(pid: int):
+        """5.117: every focus as an experiment on your next games, with whether it worked."""
+        from .. import pipeline
+        from ..stats import experiments as ex
+        p, can_edit = view_profile(pid)
+        xs = ex.refresh(_experiments(pid), sr.games(pid).rows(), cache_dir, sr.games(pid).load().get("puuid") or "",
+                        pipeline.load_match_from_file)
+        return render_template("experiments.html", p=p, active_pid=pid, can_edit=can_edit,
+                               xs=[ex.view(x) for x in reversed(xs)], metrics=ex.METRICS, games=ex.GAMES,
+                               baseline=ex.BASELINE)
+
+    @app.post("/profiles/<int:pid>/experiments")
+    def experiments_post(pid: int):
+        from ..stats import experiments as ex
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        if request.form.get("stop"):
+            _experiments(pid).stop(request.form["stop"])
+        elif request.form.get("metric") in ex.METRICS:
+            if _experiments(pid).start(request.form["metric"], "started by you") is None:
+                flash("An experiment for that is running already.", "error")
+        return redirect(url_for("experiments_page", pid=pid))
+
     @app.get("/profiles/<int:pid>/teammates")
     def teammates_page(pid: int):
         """Who you win with."""
