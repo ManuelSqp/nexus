@@ -422,6 +422,49 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         return render_template("heatmaps.html", p=p, active_pid=pid, can_edit=can_edit, v=v, maps=maps, mp=mp,
                                side=side, slot=slot, slots=hm.SLOTS, rank=rank, ranks=hm.RANKS, mine=mine)
 
+    def _buy_ranks(pid: int) -> tuple[str, set]:
+        from ..stats import heatmaps as hm
+        from ..stats import rank as rk
+        pts, _ = rk.series(rk.RankStore(sr.rank_path(pid)).load(), sr.games(pid).rows())
+        tier = hm.rank_group(((rk.summary(pts) or {}).get("name") or ""))
+        return tier, (hm.nearby(tier) if tier else set(hm.RANKS)) | {""}
+
+    @app.get("/profiles/<int:pid>/buys")
+    def buys_page(pid: int):
+        """5.126: what saving, forcing and full buying does at your rank, and your team's buys marked."""
+        from .. import pipeline
+        from ..stats import buydecide as bd
+        p, can_edit = view_profile(pid)
+        tier, ranks = _buy_ranks(pid)
+        t = bd.table(cache_dir)
+        puuid = sr.games(pid).load().get("puuid") or ""
+        jobs = {}
+        if p.owner_id == g.user.id:
+            for j in store.jobs(pid, 300):
+                if j.status == "done":
+                    jobs.setdefault(j.match_id, j)
+        marks, games = [], 0
+        for r in sorted(sr.games(pid).rows(), key=lambda r: r.get("started_at") or "", reverse=True):
+            if games >= 20:
+                break
+            f = cache_dir / "matches" / f"{r.get('match_id')}.json"
+            if r.get("source") != "full" or not f.exists():
+                continue
+            try:
+                m = pipeline.load_match_from_file(f)
+            except Exception:                                # noqa: BLE001 (a broken cache file)
+                continue
+            games += 1
+            j = jobs.get(r.get("match_id"))
+            for x in bd.match_marks(m, puuid, t, ranks):
+                marks.append({**x, "map": m.map_name, "date": (r.get("started_at") or "")[:10], "line": bd.line(x),
+                              "url": url_for("job_report", jid=j.id) if j else ""})
+        order = {"bad": 0, "risky": 1, "good": 2}
+        marks.sort(key=lambda x: (order[x["verdict"]], -x["gap"]))
+        return render_template("buys.html", p=p, active_pid=pid, can_edit=can_edit, tier=tier, grid=bd.grid(t, ranks),
+                               marks=marks, sm=bd.summary(marks), games=games, choices=bd.CHOICES, text=bd.CHOICE_TEXT,
+                               min_n=bd.MIN_N, learned=len((t or {}).get("ids") or []))
+
     @app.get("/profiles/<int:pid>/ghost")
     def ghost_page(pid: int):
         """5.125: one of your rounds next to a won round from the same start, at your rank."""

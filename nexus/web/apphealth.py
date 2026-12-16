@@ -229,8 +229,11 @@ def register(app, store, admin_required) -> None:
         from ..stats import winprob
         t = winprob.table(store.data_dir / "cache")
         if t is None or time.time() - t.get("at", 0) >= winprob.REBUILD_S:
-            threading.Thread(target=winprob.refresh, args=(store.data_dir / "cache", pipeline.load_match_from_file),
-                             daemon=True, name="winprob").start()
+            def run():
+                from ..stats import buydecide                         # 5.126: buys at every rank, the same matches
+                winprob.refresh(store.data_dir / "cache", pipeline.load_match_from_file)
+                buydecide.refresh(store.data_dir / "cache", pipeline.load_match_from_file)
+            threading.Thread(target=run, daemon=True, name="winprob").start()
     ext["ticks"].append(winprob_tick)
 
     def heatmaps_tick():                                              # 5.118: winners' positions, once a day

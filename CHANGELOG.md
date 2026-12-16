@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Buy decisions with real numbers** (*Round review › Buys*, and a box at the end of every report): from all the matches on your server, at your rank ± 1, what saving, forcing and full buying win for each side and each amount of money (what everyone could spend). It counts **this round and the next**, so a force that leaves you broke for the next round shows up as what it is. Your team's buys in your last 20 games are marked **good**, **risky** or **bad** against the best buy in the same spot, worst first, with what the risky and bad ones cost in rounds. A spot only counts once it rests on 40 rounds. Learned once a day with the win chances.
+
 ## 5.125.0
 
 - **Ghost run** (*Improve › Ghost run*): pick one of your rounds and see it on the minimap next to a **ghost**, like in a racing game. The ghost is a player from any replay on your server who **won** that round on the same map and side, in the same role, at your rank or one around it, and who started from about the same spot. Press Play and both dots move. Kills show as rings, deaths as ✕. A table shows where each of you was at 10, 20, 30, 45 and 60 s, so you see where you went different ways. The ghost is shown by rank and agent only, never by name. Every round of every replay goes into a small index in the background (once a day, with the heatmaps). Your own newest replays are indexed as soon as you open the page.
