@@ -359,10 +359,14 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             if j is not None and j.status == "done":
                 return url_for("job_report", jid=j.id)
             return url_for("coach", pid=pid, match_id=mid) if p.owner_id == g.user.id else ""
-        d = review(filter_rows(sr.games(pid).rows(), queue), cache_dir, sr.games(pid).load().get("puuid") or "",
-                   pipeline.load_match_from_file, callouts, link)
+        rows = filter_rows(sr.games(pid).rows(), queue)
+        puuid = sr.games(pid).load().get("puuid") or ""
+        d = review(rows, cache_dir, puuid, pipeline.load_match_from_file, callouts, link)
+        from ..stats import replaystats                    # 5.124: caught looking away, from the replay files
+        rp = replaystats.player(store.data_dir / "replays", cache_dir, rows, puuid)
         return render_template("deaths.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, can_edit=can_edit,
-                               d=d, trade_m=TRADE_M)
+                               d=d, trade_m=TRADE_M, lk=(rp or {}).get("looks"), rp_games=(rp or {}).get("games", 0),
+                               look_away=int(replaystats.LOOK_AWAY))
 
     @app.get("/profiles/<int:pid>/reel")
     def reel_page(pid: int):

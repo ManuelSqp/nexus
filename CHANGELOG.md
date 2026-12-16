@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Caught looking away** (*Round review › Deaths*, from your replay files): replays record the direction every player faces. For each gunfight death (the killer was aiming at you, so not an ability or a wallbang), Nexus checks whether the killer was on your screen. If he was more than 60° off where you were looking, it counts as caught looking away. The card shows how often that happens, and the **angles you keep leaving open**: per map and side, where you stood, where the killer came from and what you were watching instead. The coach gets the same line. Checked on a real replay: killers' directions point at their victims within 10° in 99 % of 159 kills, for all ten players. Every replay's numbers are worked out once more, the first time a page needs them.
+
 ## 5.123.0
 
 - **Settings in pages**: instead of one 6300 px page, Settings has a menu on the left with one topic per page. **Match data** has HenrikDev, comp rules and pros & videos. **Coach model** has the local model, Claude and web search. **Video and replays** has replay files and video. **Server** has jobs, upload size, sign-up, the status page and backups with their buttons. **Connections** has the Discord app and email. Update, Google Calendar, Usage and Demo are in the same menu. Each page saves only its own settings, so saving one page never changes another. Old links like `/settings#backup` still open the right page. On a phone the menu is a row of tabs.

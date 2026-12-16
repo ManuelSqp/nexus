@@ -13,6 +13,11 @@ every player twice a second for the whole round, so these numbers become measura
   you had used an ability before, how often you died without using one, and when your first ability of the
   round comes (median, per side). Replays stored before 4.16 are read again once (needs the .vrf and vrfkit).
 
+- **caught looking away** (5.124, from the direction everyone faces): in each gunfight death (the killer aimed at
+  you, so not an ability or a wallbang), how far your view was from where the killer was. More than LOOK_AWAY
+  degrees: he wasn't on your screen. Per map: where you stood, where he came from and what you were watching then,
+  so the angles you keep leaving open show up.
+
 Each match is worked out once for all ten players and kept next to the replay as <match id>.metrics.json.
 """
 from __future__ import annotations
@@ -28,12 +33,16 @@ from ..maps import MapRegistry
 from ..parse import parse_match
 from .. import atomic
 
-VERSION = 2
+VERSION = 3                 # 3 (5.124): + looks
 UNITS_PER_M = 100.0
 TRADE_M = 15.0
 TRADE_S = 3.0
 RETAKE_M = 12.0
 SETUP_S = 20.0
+AIMED = 25.0               # the killer's view within this of you: a gunfight (else an ability, a molly, a wallbang)
+LOOK_AWAY = 60.0           # your view further than this from the killer: he wasn't on your screen
+WATCH_M = 10.0             # "watching": the callout this far ahead of you
+BEFORE_MS = 150            # your view just before the shot, not while already turning
 log_ = logging.getLogger(__name__)
 
 
@@ -133,6 +142,59 @@ def _utility(match, r, rc: dict[str, list[float]], out: dict) -> None:
             u["first_cast"].append([r.side_of(match.team_of(p)), ts[0]])
 
 
+def _turn(a: float, b: float) -> float:
+    """Smallest angle between two directions (degrees)."""
+    return abs((a - b + 180) % 360 - 180)
+
+
+def _bearing(frm, to) -> float:
+    """World direction (degrees) from one point to another, in the replay's yaw convention."""
+    return math.degrees(math.atan2(to[1] - frm[1], to[0] - frm[0])) % 360
+
+
+def _pose(seq: list, times: list, ms: float):
+    """[t, x, y, z, yaw] just before ms (within 0.3 s), or None."""
+    import bisect
+    i = bisect.bisect_right(times, ms) - 1
+    if i < 0 or ms - seq[i][0] > 300 or len(seq[i]) < 5:
+        return None
+    return seq[i]
+
+
+def looks(match, data: dict, offsets: dict[int, int], mi) -> dict[str, list]:
+    """puuid -> [[side, where, from, watching, off_deg, caught]] for each gunfight death (5.124)."""
+    known = {p.lower(): p for p in match.players}
+    pos = {known[s.lower()]: v for s, v in (data.get("pos") or {}).items() if s.lower() in known}
+    times = {p: [x[0] for x in v] for p, v in pos.items()}
+    out: dict[str, list] = defaultdict(list)
+
+    def name(x, y):
+        try:
+            return mi.area(x, y) if mi is not None else ""
+        except Exception:
+            return ""
+    for r in match.rounds:
+        off = offsets.get(r.index)
+        if off is None:
+            continue
+        for k in r.kills:
+            if not k.killer or k.killer == k.victim or k.killer not in pos or k.victim not in pos:
+                continue
+            ms = off + k.t_round_ms
+            kp, vp = _pose(pos[k.killer], times[k.killer], ms), _pose(pos[k.victim], times[k.victim], ms - BEFORE_MS)
+            if kp is None or vp is None:
+                continue
+            if _turn(kp[4], _bearing(kp[1:3], vp[1:3])) > AIMED:
+                continue                                    # not a gunfight
+            off_deg = _turn(vp[4], _bearing(vp[1:3], kp[1:3]))
+            rad = math.radians(vp[4])
+            ahead = (vp[1] + math.cos(rad) * WATCH_M * UNITS_PER_M, vp[2] + math.sin(rad) * WATCH_M * UNITS_PER_M)
+            team = match.team_of(k.victim)
+            out[k.victim].append([r.side_of(team), name(vp[1], vp[2]), name(kp[1], kp[2]), name(*ahead),
+                                  round(off_deg), int(off_deg > LOOK_AWAY)])
+    return dict(out)
+
+
 def metrics_file(replays_dir: Path, match_id: str) -> Path:
     return replayfile._inside(Path(replays_dir), match_id, ".metrics.json")
 
@@ -178,6 +240,9 @@ def for_match(replays_dir: Path, cache_dir: Path, match_id: str, registry: MapRe
             casts = replayfile.round_casts(data, match, offsets) if data.get("casts") else None
             out = {"v": VERSION, "ok": True, "map": match.map_name, "casts": bool(casts),
                    "players": match_metrics(match, paths, mi, casts)}
+            for p, rows in looks(match, data, offsets, mi).items():            # 5.124
+                if p in out["players"]:
+                    out["players"][p]["looks"] = rows
     except Exception as e:                      # one odd replay must not break a stats page
         log_.warning("replay metrics for %s: %s", match_id, e)
         return None
@@ -213,6 +278,8 @@ def player(replays_dir: Path, cache_dir: Path, rows: list[dict], puuid: str) -> 
     games = 0
     util = {"fights": 0, "util_first": 0, "deaths": 0, "dry_deaths": 0, "games": 0}
     first_cast: dict[str, list[float]] = {"attack": [], "defense": []}
+    fights = caught = 0                                    # 5.124
+    open_: dict[tuple, dict] = {}
     for r in rows:
         mid = str(r.get("match_id") or "").lower()
         if r.get("source") != "full" or not replayfile.has_replay(Path(replays_dir), mid):
@@ -235,6 +302,17 @@ def player(replays_dir: Path, cache_dir: Path, rows: list[dict], puuid: str) -> 
                 util[k] += me["util"][k]
             for side, t in me["util"]["first_cast"]:
                 first_cast.setdefault(side, []).append(t)
+        for side, where, frm, watching, off_deg, was_caught in me.get("looks") or []:
+            fights += 1
+            if not was_caught:
+                continue
+            caught += 1
+            g = open_.setdefault((r.get("map") or m.get("map") or "?", side, where, frm),
+                                 {"n": 0, "watching": defaultdict(int), "off": []})
+            g["n"] += 1
+            g["off"].append(off_deg)
+            if watching:
+                g["watching"][watching] += 1
         for side, zone, area, won in me["setups"]:
             key = (r.get("map") or m.get("map") or "?", side, zone)
             setups[key][0] += 1
@@ -248,11 +326,17 @@ def player(replays_dir: Path, cache_dir: Path, rows: list[dict], puuid: str) -> 
         top_area = max(areas[(mp, side, zone)].items(), key=lambda kv: kv[1])[0]
         sets.append({"map": mp, "side": side, "zone": zone, "area": top_area, "rounds": n, "won": won, "wr": won / n})
     sets.sort(key=lambda s: (s["map"], s["side"], -s["rounds"]))
+    angles = sorted(({"map": mp, "side": side, "where": where, "from": frm, "n": g["n"],
+                      "watching": max(g["watching"].items(), key=lambda kv: kv[1])[0] if g["watching"] else "",
+                      "off": round(sum(g["off"]) / len(g["off"]))}
+                     for (mp, side, where, frm), g in open_.items()), key=lambda a: (-a["n"], a["map"]))
     return {"games": games, "deaths": deaths, "untradeable": untr,
             "untradeable_share": untr / deaths if deaths else None,
             "retakes": len(retakes), "retake_arrived": len(arrived),
             "retake_s": round(sum(arrived) / len(arrived), 1) if arrived else None,
             "setups": sets,
+            "looks": {"fights": fights, "caught": caught, "share": caught / fights if fights else None,
+                      "angles": angles} if fights else None,
             "util": {**util,
                      "first_share": util["util_first"] / util["fights"] if util["fights"] else None,
                      "dry_share": util["dry_deaths"] / util["deaths"] if util["deaths"] else None,
@@ -303,6 +387,16 @@ def facts(p: dict | None) -> dict | None:
                                     (f"; first ability on {s} already in the buy phase (median)" if v is not None else "")
                                     for s, v in u["first_cast"].items())
                           + f" ({confidence(u['fights'], 40)})")
+    lk = p.get("looks")
+    if lk and lk["fights"]:
+        line = (f"killed while looking away (the killer more than {int(LOOK_AWAY)} degrees off your view) in "
+                f"{lk['caught']} of {lk['fights']} gunfight deaths ({confidence(lk['fights'], 40)})")
+        opens = [a for a in lk["angles"] if a["n"] >= 2][:4]
+        if opens:
+            line += "; open angles: " + "; ".join(
+                f"{a['map']} {a['side']}, at {a['where']} killed from {a['from']}"
+                + (f" while watching {a['watching']}" if a["watching"] else "") + f" ({a['n']}x)" for a in opens)
+        out["caught_looking_away"] = line
     notes = setup_notes(p)
     if notes:
         out["setups"] = notes[:8]
