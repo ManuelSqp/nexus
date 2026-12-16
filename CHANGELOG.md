@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Deaths** (*Stats › Deaths*): why you died, across all your games. For every death: what it cost your team (win chance lost), how far the nearest living teammate stood, whether you were **alone** (nobody within 15 m to trade you) and whether you got traded, and the callout. On top: your share of deaths alone, what a death alone costs against one near a teammate, and the callouts where you die most (and how often alone there), so "die less" becomes "on Bind B you peek alone". Works for every game with round data; replays aren't needed.
+
 ## 5.114.0
 
 - **Win chance per moment, and Impact**: Nexus now knows how likely a team is to win a round in each moment: by side, players alive on both sides and the spike, learned from every round on your server (once a day, in the background) and steadied by a simple formula where it has seen a moment only a few times. So every kill, plant and death has a value: an opening kill in a 5v5 is worth more than the third kill on a 5v2. The scoreboard's new **Impact** column adds it up per player: the win chance their kills and plants added minus what their deaths cost, in rounds (+1.5 = worth one and a half rounds to the team).

@@ -333,6 +333,37 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         return render_template("late_rounds.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, can_edit=can_edit,
                                d=d, kind=kind, items=[x for x in d["items"] if not kind or x["kind"] == kind][:200])
 
+    @app.get("/profiles/<int:pid>/deaths")
+    def deaths_page(pid: int):
+        """5.115: why you died, across your games: cost, trade distance, isolation, callouts."""
+        from .. import pipeline
+        from ..maps import MapRegistry
+        from ..stats.deathreview import TRADE_M, review
+        p, can_edit = view_profile(pid)
+        queue = queue_arg()
+        reg = MapRegistry(cache_dir)
+
+        def callouts(map_id: str, name: str):
+            try:
+                info = reg.get(map_id, name)
+            except Exception:                            # noqa: BLE001 (no map data: no callouts)
+                info = None
+            return (lambda x, y: info.area(x, y)) if info and info.callouts else None
+        jobs: dict = {}
+        if p.owner_id == g.user.id:
+            for j in store.jobs(pid, 500):
+                jobs.setdefault(j.match_id, j)
+
+        def link(mid: str) -> str:
+            j = jobs.get(mid)
+            if j is not None and j.status == "done":
+                return url_for("job_report", jid=j.id)
+            return url_for("coach", pid=pid, match_id=mid) if p.owner_id == g.user.id else ""
+        d = review(filter_rows(sr.games(pid).rows(), queue), cache_dir, sr.games(pid).load().get("puuid") or "",
+                   pipeline.load_match_from_file, callouts, link)
+        return render_template("deaths.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, can_edit=can_edit,
+                               d=d, trade_m=TRADE_M)
+
     @app.get("/profiles/<int:pid>/teammates")
     def teammates_page(pid: int):
         """Who you win with."""
