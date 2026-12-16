@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.124.0
+
 - **Caught looking away** (*Round review › Deaths*, from your replay files): replays record the direction every player faces. For each gunfight death (the killer was aiming at you, so not an ability or a wallbang), Nexus checks whether the killer was on your screen. If he was more than 60° off where you were looking, it counts as caught looking away. The card shows how often that happens, and the **angles you keep leaving open**: per map and side, where you stood, where the killer came from and what you were watching instead. The coach gets the same line. Checked on a real replay: killers' directions point at their victims within 10° in 99 % of 159 kills, for all ten players. Every replay's numbers are worked out once more, the first time a page needs them.
 
 ## 5.123.0
