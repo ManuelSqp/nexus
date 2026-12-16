@@ -20,8 +20,8 @@ def test_home_today_for_the_linked_team_player(app, synthetic):
     app.extensions["nexus"]["stats"].games(pid).save({"version": 1, "updated": "", "puuid": "",
                                                       "games": {full["match_id"]: full}})
     page = friend.get("/").data.decode()
-    assert "<h2>This week</h2>" in page and 'aria-label="Today"' in page and f"/profiles/{pid}/quiz" in page
-    assert "Match history" in page and "Coach it" not in page and f"/coach/{full['match_id']}" not in page
+    assert 'aria-label="Peek911 this week"' in page and 'aria-label="Today"' in page and f"/profiles/{pid}/quiz" in page
+    assert "Last games" in page and "Coach it" not in page and f"/coach/{full['match_id']}" not in page
     assert friend.get(f"/profiles/{pid}/games/{full['match_id']}/scoreboard").status_code == 200
     assert friend.post(f"/profiles/{pid}/stats/import").status_code == 302          # Update: their own player
     assert friend.post(f"/profiles/{other}/stats/import").status_code == 404        # a teammate's: no
