@@ -249,6 +249,8 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
     teams = []
     pts: dict[str, int | None] = {}
     kast, mk = kast_rounds(m), multi_kills(m)                 # 5.107
+    from ..stats import winprob
+    imp = winprob.impact(m, winprob.table(store.data_dir / "cache"))   # 5.114: rounds' worth of win chance
     util = utility(store, m)                                  # 5.112
     for team in [ours] + [t for t in m.teams if t != ours]:
         rows = []
@@ -263,7 +265,7 @@ def scoreboard(store, sr, p, mid: str) -> dict | None:
                          "fd": fd.get(x.puuid, 0), "puuid": x.puuid,
                          "kast": round(100 * kast.get(x.puuid, 0) / n) if m.rounds else None,
                          "ddd": round((x.damage_dealt - x.damage_received) / n) if x.damage_dealt or x.damage_received else None,
-                         "mk": mk.get(x.puuid, 0), "util": util.get(x.puuid),
+                         "mk": mk.get(x.puuid, 0), "util": util.get(x.puuid), "impact": imp.get(x.puuid),
                          "party": None, "_pid": x.party_id})
         won = m.team_rounds_won.get(team, 0) > max((v for t, v in m.team_rounds_won.items() if t != team), default=0)
         teams.append({"mine": team == ours, "won": won, "players": sorted(rows, key=lambda r: -r["acs"]),
