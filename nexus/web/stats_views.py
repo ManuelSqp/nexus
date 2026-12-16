@@ -394,6 +394,30 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                       pipeline.load_match_from_file, since, until, jobs.get, uv_for)
         return render_template("reel.html", p=p, active_pid=pid, can_edit=can_edit, d=d, back=back, own=own)
 
+    @app.get("/profiles/<int:pid>/heatmaps")
+    def heatmaps_page(pid: int):
+        """5.118: where the players of won and lost rounds stood, from every replay on the server."""
+        from ..stats import heatmaps as hm
+        from ..stats import rank as rk
+        p, can_edit = view_profile(pid)
+        t = hm.load(cache_dir)
+        maps = sorted({k.split("|")[0] for k in ((t or {}).get("counts") or {}) if not k.startswith("me|")})
+        mp = request.args.get("map") if request.args.get("map") in maps else (maps[0] if maps else "")
+        side = request.args.get("side") if request.args.get("side") in ("attack", "defense") else "attack"
+        try:
+            slot = int(request.args.get("t", 30))
+        except ValueError:
+            slot = 30
+        slot = slot if slot in hm.SLOTS else 30
+        rows = sr.games(pid).rows()
+        pts, _ = rk.series(rk.RankStore(sr.rank_path(pid)).load(), rows)
+        mine = hm.rank_group(((rk.summary(pts) or {}).get("name") or ""))
+        rank = request.args.get("rank", mine or "all")
+        ranks = set(hm.RANKS) | {""} if rank == "all" else hm.nearby(rank)
+        v = hm.view(t, mp, side, slot, ranks, sr.games(pid).load().get("puuid") or "")
+        return render_template("heatmaps.html", p=p, active_pid=pid, can_edit=can_edit, v=v, maps=maps, mp=mp,
+                               side=side, slot=slot, slots=hm.SLOTS, rank=rank, ranks=hm.RANKS, mine=mine)
+
     def _experiments(pid: int):
         from ..stats import experiments as ex
         return ex.Experiments(store.profile_dir(pid) / "stats" / "experiments.json")

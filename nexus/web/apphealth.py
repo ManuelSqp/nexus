@@ -232,3 +232,24 @@ def register(app, store, admin_required) -> None:
             threading.Thread(target=winprob.refresh, args=(store.data_dir / "cache", pipeline.load_match_from_file),
                              daemon=True, name="winprob").start()
     ext["ticks"].append(winprob_tick)
+
+    def heatmaps_tick():                                              # 5.118: winners' positions, once a day
+        from .. import pipeline
+        from ..maps import MapRegistry
+        from ..stats import heatmaps as hm
+        from .replays import replays_dir
+        cache = store.data_dir / "cache"
+        t = hm.load(cache)
+        if t is not None and time.time() - t.get("at", 0) < hm.REBUILD_S:
+            return
+        reg = MapRegistry(cache)
+
+        def uv_for(map_id, name):
+            try:
+                info = reg.get(map_id, name)
+            except Exception:                                         # noqa: BLE001
+                info = None
+            return info.to_uv if info else None
+        threading.Thread(target=hm.refresh, args=(replays_dir(store), cache, pipeline.load_match_from_file, uv_for),
+                         daemon=True, name="heatmaps").start()
+    ext["ticks"].append(heatmaps_tick)
