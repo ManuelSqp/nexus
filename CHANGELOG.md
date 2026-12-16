@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.122.0
+
 - **Stats, tidied**: the ten tabs are now three topics in the menu, with at most four tabs each. **Stats & maps** has Stats & maps, Rank & progress, Teammates and Badges. **Round review** has Rounds, Deaths, Clutches & post-plants and Week reel. **Improve** has Experiments and Where winners stand. On Stats & maps the weighted win rate and ACS are now a small line on their tiles ("weighted 52 % · solid", with "some data" or "little data" when it rests on fewer games) instead of a second card with the same numbers. The card below is called **By buy and by lobby** and only shows when it has buy rounds or lobby numbers. The "No HenrikDev API key" banner shows only on Home, Matches and Stats & maps, where games are loaded.
 
 ## 5.121.0
