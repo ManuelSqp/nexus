@@ -76,7 +76,10 @@ def playbook_with_note(text: str, note: str) -> str:
             end -= 1
         lines.insert(end, item)
     out = "\n".join(lines) + "\n"
-    doc = yaml.safe_load(out)
+    try:
+        doc = yaml.safe_load(out)
+    except yaml.YAMLError as e:                     # the playbook itself isn't valid YAML
+        raise ValueError("the playbook isn't valid YAML") from e
     if not isinstance(doc, dict) or not isinstance(doc.get("review_notes"), list) or note not in doc["review_notes"]:
         raise ValueError("review_notes isn't a list in the playbook")
     return out
@@ -228,10 +231,11 @@ def register(app, store, get_team) -> None:
                 try:
                     text = playbook_with_note(store.team_playbook(tid), note)
                 except ValueError:
-                    return jsonify(error="The playbook's review_notes isn't a list: fix it on the Playbook page."), 400
+                    return jsonify(error="The playbook can't take the note as it is (not valid YAML, or review_notes "
+                                         "isn't a list): open the Playbook page, it shows why."), 400
                 from .teamplaybook import playbook_error
-                if playbook_error(text):
-                    return jsonify(error=playbook_error(text)), 400
+                if playbook_error(text):                   # the details (a YAML parser message) stay on the Playbook page
+                    return jsonify(error="The playbook can't take the note as it is: open the Playbook page, it shows why."), 400
                 store.set_team_playbook(tid, text)
                 c["playbook"] = True
                 try:

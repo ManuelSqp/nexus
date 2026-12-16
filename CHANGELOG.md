@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Review room, security fixes** (GitHub code scanning #146, #147): the comment list is now built from plain text nodes, so a comment can never be read as HTML. When the playbook can't take a note, the answer says so without the YAML parser's details. A team playbook that isn't valid YAML no longer makes "To the playbook" fail with a server error.
+
 ## 5.120.0
 
 - **Update now for more than admins**: *Admin › Users › (a user)* has a new switch, **Can press Update now**. That user then sees the Update now button on the Server overview and can use Settings › Update, without being admin (the rest of Settings stays admin-only). It also gives the server overview. Granting it goes into the security log, and the update request still records who pressed it.
