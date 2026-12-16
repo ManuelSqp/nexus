@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.120.0
+
 - **Update now for more than admins**: *Admin › Users › (a user)* has a new switch, **Can press Update now**. That user then sees the Update now button on the Server overview and can use Settings › Update, without being admin (the rest of Settings stays admin-only). It also gives the server overview. Granting it goes into the security log, and the update request still records who pressed it.
 
 ## 5.119.0
