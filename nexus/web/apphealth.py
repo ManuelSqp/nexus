@@ -222,3 +222,13 @@ def register(app, store, admin_required) -> None:
     ext.setdefault("ticks", []).append(lambda: auto_tick(store))
     from . import vodshrink
     ext["ticks"].append(lambda: vodshrink.tick(store))                  # 5.110: older reports, one at a time
+
+    def winprob_tick():                                               # 5.114: learn win chances once a day
+
+        from .. import pipeline
+        from ..stats import winprob
+        t = winprob.table(store.data_dir / "cache")
+        if t is None or time.time() - t.get("at", 0) >= winprob.REBUILD_S:
+            threading.Thread(target=winprob.refresh, args=(store.data_dir / "cache", pipeline.load_match_from_file),
+                             daemon=True, name="winprob").start()
+    ext["ticks"].append(winprob_tick)
