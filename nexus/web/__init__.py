@@ -1293,6 +1293,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         if status == "done":
             _push.send(store, owner, f"Report ready: {what}", "Tap to open the coaching report.",
                        url=f"/jobs/{job_id}/report", tag=f"job-{job_id}", kind="report")
+            from ..stats import experiments as _ex
+            _ex.from_report(store.profile_dir(j.profile_id), j.match_id, j.map)   # 5.117: the focus as an experiment
             if j.vod_path:
                 def after(j=j):
                     from . import vodshrink

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{# 5.117: every focus as an experiment (stats/experiments.py) #}
+{% block title %}Experiments · {{ p.riot_id }} · Nexus{% endblock %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{{ vc.pagehead('Experiments', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
+   'Does the coaching work? Each focus measured over your next ' ~ games ~ ' games, against the ' ~ baseline ~ ' before') }}
+{% if can_edit %}<form method="post" class="card ex-new">
+  <label for="exm">Start an experiment</label>
+  <select id="exm" name="metric">{% for k, m in metrics.items() %}<option value="{{ k }}">{{ m[0] }}</option>{% endfor %}</select>
+  <button class="btn primary">Start</button>
+  <span class="small muted">Reports start one by themselves for their focus.</span>
+</form>{% endif %}
+{% if not xs %}<section class="card mt3"><p class="muted">No experiments yet. The next report with a focus starts one, or start one above.</p></section>{% endif %}
+{% for x in xs %}
+<section class="card mt3 ex ex-{{ x.status }}">
+  <header class="ex-h"><h2 class="fs15 m0">{{ x.label }}</h2>
+    {% if x.status == 'running' %}<span class="pill queued">running · {{ x.games_after or 0 }}/{{ games }} games</span>
+    {% elif x.status == 'stopped' %}<span class="pill">stopped</span>
+    {% elif x.result.kind == 'better' %}<span class="pill done">it worked</span>
+    {% elif x.result.kind == 'maybe' %}<span class="pill">a little better, could be chance</span>
+    {% elif x.result.kind == 'worse' %}<span class="pill error">worse: try another way</span>
+    {% else %}<span class="pill">no change: try another way</span>{% endif %}
+    <span class="muted small">since {{ x.at|epoch }}{% if x.why %} · {{ x.why }}{% endif %}</span></header>
+  <div class="ex-nums">
+    <div><span class="li-s">Before ({{ x.games_before or 0 }} game{{ "s" if (x.games_before or 0) != 1 }})</span><b>{{ x.before_pct if x.before_pct is not none else '–' }} %</b></div>
+    <div><span class="li-s">After ({{ x.games_after or 0 }} game{{ "s" if (x.games_after or 0) != 1 }})</span><b class="{{ 'up' if x.after_pct is not none and x.before_pct is not none and ((x.after_pct > x.before_pct) == x.higher) and x.after_pct != x.before_pct else ('down' if x.after_pct is not none and x.before_pct is not none and x.after_pct != x.before_pct else '') }}">{{ x.after_pct if x.after_pct is not none else '–' }} %</b></div>
+  </div>
+  <p class="small m0">{{ x.unit|capitalize }} ({{ 'higher' if x.higher else 'lower' }} is better).
+    {% if x.status == 'running' %}{{ x.left }} more game{{ 's' if x.left != 1 }} with round data until the verdict.
+    {% elif x.status == 'done' %}{% if x.result.kind == 'better' %}A change this big is unlikely to be chance (p = {{ x.result.p }}): keep the habit and pick the next focus.{% elif x.result.kind == 'maybe' %}Better, but with this many games it could still be chance (p = {{ x.result.p }}). Running it again would tell.{% else %}The tip didn't change this. Try another way: a drill for it under Training, or a different focus.{% endif %}{% endif %}</p>
+  {% if can_edit and x.status == 'running' %}<form method="post" class="mt2"><input type="hidden" name="stop" value="{{ x.id }}"><button class="btn ghost small">Stop</button></form>{% endif %}
+</section>
+{% endfor %}
+<style>.ex-new{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ex-new select{width:auto}
+.ex-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ex-nums{display:flex;gap:28px;margin:4px 0 8px}
+.ex-nums div{display:grid}.ex-nums b{font-size:26px}</style>
+{% endblock %}
