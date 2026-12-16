@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.120.1
+
 - **Review room, security fixes** (GitHub code scanning #146, #147): the comment list is now built from plain text nodes, so a comment can never be read as HTML. When the playbook can't take a note, the answer says so without the YAML parser's details. A team playbook that isn't valid YAML no longer makes "To the playbook" fail with a server error.
 
 ## 5.120.0
