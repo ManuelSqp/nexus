@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.116.0
+
 - **Week reel** (*Stats › Week reel*): your week in its **5 costliest deaths and 3 best plays**, picked by win chance. Each moment has one sentence why it mattered (e.g. "You died alone at 4v4: your team's chance fell by 18 %"), a minimap with everyone's position at that moment, and the clip from your video when the match has a report with video (cut when you first play it). **Post to Discord** sends a clip to your team. Older weeks one click back.
 
 ## 5.115.0
