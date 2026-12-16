@@ -1880,6 +1880,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     register_apitokens(app, store)                           # 5.48: personal access tokens (read only)
     from .teamlog import register as register_teamlog
     register_teamlog(app, store, app.extensions["nexus"]["get_team"])   # 5.48: the team's history
+    from .vodroom import register as register_vodroom
+    register_vodroom(app, store, app.extensions["nexus"]["get_team"])   # 5.119: watch a recording together
     from .security import install_headers
     install_headers(app)                                     # 5.39: security headers on every answer
     from .quality import register as register_quality       # label matches, score the coach

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{# 5.119: watch a recording together (vodroom.py) #}
+{% block title %}Review room · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<p class="muted">Watch one recording together, each on his own screen: anyone plays, pauses or skips and everyone follows.
+  Pause, draw on the frame and save it as a comment at that moment; click a comment and the whole room jumps there.
+  Good comments go to the team playbook with one click.</p>
+<section class="card"><h2 class="mt0 fs15">Open a room</h2>
+{% if videos %}<form method="post" class="row gap2 flex-wrap ai-center vr-pick">
+  <select name="job" aria-label="Recording">{% for v in videos %}<option value="{{ v.job }}">{{ v.map }} {{ v.score }} · {{ v.who }} · {{ (v.at or '')[:10] }}</option>{% endfor %}</select>
+  <button class="btn primary">Open room</button></form>
+{% else %}<p class="muted m0">No recordings yet: a report made with a recording (from the Nexus app or uploaded) shows up here while the recording is kept.</p>{% endif %}
+</section>
+{% if rooms %}<section class="card mt3"><h2 class="mt0 fs15">Rooms</h2>
+<ul class="vr-list">{% for r in rooms %}<li><a href="{{ url_for('team_vodroom_room', tid=t.id, rid=r.id) }}"><b>{{ r.map }} {{ r.score }}</b></a>
+  <span class="muted small">{{ r.who }}'s recording · opened by {{ r.by }} · {{ r.created|epoch }} · {{ r.comments|length }} comment{{ 's' if r.comments|length != 1 }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+<style>.vr-pick select{width:auto;flex:1;max-width:560px}.vr-list{list-style:none;padding:0;margin:0}.vr-list li{padding:6px 0;border-bottom:1px solid var(--line)}.vr-list li:last-child{border:0}</style>
+{% endblock %}

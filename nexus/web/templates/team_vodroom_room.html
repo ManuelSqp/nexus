@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{# 5.119: one review room: shared playback, drawings, comments (vodroom.py) #}
+{% block title %}{{ room.map }} {{ room.score }} · Review room · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<p class="small muted"><a href="{{ url_for('team_vodroom', tid=t.id) }}">All rooms</a> · <b>{{ room.map }} {{ room.score }}</b>, {{ room.who }}'s recording ·
+  Here now: <span id="vr-here">–</span></p>
+<div class="vr">
+  <div class="vr-stage">
+    <div class="vr-box" id="vr-box">
+      <video id="vr-v" src="{{ vod }}" controls preload="metadata" playsinline></video>
+      <canvas id="vr-c" aria-label="Drawing on the frame"></canvas>
+    </div>
+    <div class="vr-bar row gap2 flex-wrap ai-center mt2">
+      <label class="small"><input type="checkbox" id="vr-follow" checked> Follow the room</label>
+      <span class="small muted" id="vr-status"></span>
+      <span class="grow"></span>
+      <span id="vr-tools" hidden>
+        {% for c in ['#ff4655', '#35d0a0', '#f4b740', '#5aa9ff', '#ffffff'] %}<button type="button" class="vr-col{{ ' on' if loop.first }}" data-c="{{ c }}" style="background:{{ c }}" aria-label="Colour {{ c }}"></button>{% endfor %}
+        <button type="button" class="btn ghost small" id="vr-kind">Arrow</button>
+        <button type="button" class="btn ghost small" id="vr-undo">Undo</button>
+      </span>
+      <button type="button" class="btn small" id="vr-draw">Draw</button>
+    </div>
+    <form id="vr-form" class="row gap2 mt2" autocomplete="off">
+      <input type="text" id="vr-text" maxlength="300" placeholder="Comment at this moment (Enter saves; with a drawing if there is one)" class="grow">
+      <button class="btn primary">Save at <span id="vr-at">0:00</span></button>
+    </form>
+  </div>
+  <aside class="card vr-side"><h2 class="mt0 fs15">Comments</h2><ol id="vr-list" class="vr-cl"></ol>
+    <p class="small muted" id="vr-empty">No comments yet. Pause where something happens, draw or write, and save.</p></aside>
+</div>
+<script type="application/json" id="vr-boot">{{ boot|safe }}</script>
+<style>
+.vr{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}@media(max-width:1000px){.vr{grid-template-columns:1fr}}
+.vr-box{position:relative;background:#000;border-radius:10px;overflow:hidden}.vr-box video{display:block;width:100%;max-height:72vh}
+#vr-c{position:absolute;left:0;top:0;pointer-events:none}.vr-box.drawing #vr-c{pointer-events:auto;cursor:crosshair}
+.vr-col{width:20px;height:20px;border-radius:50%;border:2px solid transparent;padding:0;vertical-align:middle}.vr-col.on{border-color:var(--text)}
+.vr-cl{list-style:none;padding:0;margin:0;max-height:64vh;overflow:auto}.vr-cl li{padding:7px 0;border-bottom:1px solid var(--line)}
+.vr-cl li.near{background:color-mix(in srgb,var(--accent) 12%,transparent)}.vr-cl .t{font-variant-numeric:tabular-nums;font-weight:600}
+.vr-cl button.link{background:none;border:0;color:var(--accent);padding:0;cursor:pointer;font:inherit}.vr-cl .acts{display:flex;gap:10px;margin-top:2px}
+</style>
+<script>
+(() => {
+  const B = JSON.parse(document.getElementById('vr-boot').textContent);
+  const v = document.getElementById('vr-v'), cv = document.getElementById('vr-c'), box = document.getElementById('vr-box');
+  const ctx = cv.getContext('2d'), $ = id => document.getElementById(id);
+  let state = B.state, comments = B.comments, skew = Date.now() / 1000 - B.now, applying = 0, rev = 0;
+  let seq = 0, lastPost = 0, drawing = false, strokes = [], cur = null, colour = B.colours[0], kind = 'arrow', shown = null;
+  const clock = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const want = () => state.playing ? state.t + (Date.now() / 1000 - skew - state.at) : state.t;
+
+  async function api(body) {
+    const id = ++seq; if (body) lastPost = id;
+    const r = await fetch(B.api, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('vr-status').textContent = j.error || 'Not saved'; return null; }
+    if (!body && id < lastPost) return j;          // an answer from before our own change: skip it
+    skew = Date.now() / 1000 - j.now; take(j); return j;
+  }
+  function take(j) {
+    comments = j.comments; $('vr-here').textContent = j.here.join(', ') || '–';
+    if (j.state.rev !== rev) { state = j.state; rev = state.rev; follow(); } else if (state.playing) follow();   // drift
+    list();
+  }
+  function follow() {
+    if (!$('vr-follow').checked || drawing) return;
+    $('vr-status').textContent = `${state.playing ? 'Playing' : 'Paused'} by ${state.by}`;
+    const t = want();
+    let acted = false, p = null;                  // only our own changes count as "applying" (not the user's clicks)
+    if (Math.abs(v.currentTime - t) > 1) { v.currentTime = t; acted = true; }
+    if (state.playing && v.paused) { p = v.play().catch(() => { $('vr-status').textContent = 'Click play once to join the room'; }); acted = true; }
+    else if (!state.playing && !v.paused) { v.pause(); acted = true; }
+    if (!state.playing) { shown = comments.find(c => c.strokes.length && Math.abs(c.t - t) < 1.5) || null; paint(); }
+    if (acted) { applying++; Promise.resolve(p).finally(() => setTimeout(() => { applying = Math.max(0, applying - 1); }, 800)); }
+  }
+  const send = () => { if (!applying && B.can_edit) api({do: 'state', playing: !v.paused, t: v.currentTime}); };
+  ['play', 'pause', 'seeked'].forEach(e => v.addEventListener(e, send));
+  $('vr-follow').addEventListener('change', follow);
+  setInterval(() => { if (!document.hidden) api(); }, 1500);
+
+  // ---- drawing: lines in 0..1 of the frame, so they fit every screen size
+  function fit() { const r = v.getBoundingClientRect(); cv.width = r.width; cv.height = r.height; paint(); }
+  function arrow(p, w, h) {
+    const [a, b] = [p[0], p[p.length - 1]], ang = Math.atan2((b[1] - a[1]) * h, (b[0] - a[0]) * w), L = 14;
+    ctx.beginPath(); ctx.moveTo(b[0] * w, b[1] * h);
+    ctx.lineTo(b[0] * w - L * Math.cos(ang - .45), b[1] * h - L * Math.sin(ang - .45));
+    ctx.moveTo(b[0] * w, b[1] * h); ctx.lineTo(b[0] * w - L * Math.cos(ang + .45), b[1] * h - L * Math.sin(ang + .45)); ctx.stroke();
+  }
+  function paint() {
+    const w = cv.width, h = cv.height; ctx.clearRect(0, 0, w, h); ctx.lineWidth = 4; ctx.lineCap = ctx.lineJoin = 'round';
+    for (const s of (drawing ? strokes : (shown ? shown.strokes : [])).concat(cur ? [cur] : [])) {
+      ctx.strokeStyle = s.c; ctx.beginPath(); s.p.forEach(([x, y], i) => i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)); ctx.stroke();
+      if (s.k === 'arrow') arrow(s.p, w, h);
+    }
+  }
+  const pt = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  cv.addEventListener('pointerdown', e => { if (!drawing) return; cv.setPointerCapture(e.pointerId); cur = {c: colour, k: kind, p: [pt(e)]}; });
+  cv.addEventListener('pointermove', e => { if (cur) { cur.p.push(pt(e)); paint(); } });
+  cv.addEventListener('pointerup', () => { if (cur && cur.p.length > 1) strokes.push(cur); cur = null; paint(); });
+  $('vr-draw').addEventListener('click', () => {
+    drawing = !drawing; box.classList.toggle('drawing', drawing); $('vr-tools').hidden = !drawing;
+    $('vr-draw').textContent = drawing ? 'Stop drawing' : 'Draw';
+    if (drawing) { if (!v.paused) v.pause(); shown = null; } else { strokes = []; follow(); }
+    v.controls = !drawing; paint();
+  });
+  document.querySelectorAll('.vr-col').forEach(b => b.addEventListener('click', () => {
+    colour = b.dataset.c; document.querySelectorAll('.vr-col').forEach(x => x.classList.toggle('on', x === b)); }));
+  $('vr-kind').addEventListener('click', () => { kind = kind === 'arrow' ? 'line' : 'arrow'; $('vr-kind').textContent = kind === 'arrow' ? 'Arrow' : 'Line'; });
+  $('vr-undo').addEventListener('click', () => { strokes.pop(); paint(); });
+  $('vr-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const j = await api({do: 'comment', t: v.currentTime, text: $('vr-text').value, strokes});
+    if (j) { $('vr-text').value = ''; strokes = []; if (drawing) $('vr-draw').click(); $('vr-status').textContent = 'Saved'; }
+  });
+
+  // ---- comments
+  function list() {
+    const t = v.currentTime; $('vr-empty').hidden = comments.length > 0;
+    $('vr-list').innerHTML = comments.map(c => `<li data-id="${c.id}" class="${Math.abs(c.t - t) < 2 ? 'near' : ''}">
+      <button class="link t" data-go="${c.id}">${clock(c.t)}</button> ${c.strokes.length ? '✏️ ' : ''}${esc(c.text)}
+      <div class="acts small muted">${esc(c.by)}${c.playbook ? ' · in the playbook' : ''}
+        ${B.can_playbook && c.text && !c.playbook ? `<button class="link" data-pb="${c.id}">To the playbook</button>` : ''}
+        ${c.by_id === B.uid || B.can_playbook ? `<button class="link" data-del="${c.id}">Delete</button>` : ''}</div></li>`).join('');
+  }
+  $('vr-list').addEventListener('click', e => {
+    const go = e.target.dataset.go, pb = e.target.dataset.pb, del = e.target.dataset.del;
+    if (go) { const c = comments.find(x => x.id === go); shown = c; v.pause(); v.currentTime = c.t; paint();
+      if (B.can_edit) api({do: 'state', playing: false, t: c.t}); }
+    if (pb) api({do: 'playbook', id: pb}).then(j => { if (j) $('vr-status').textContent = 'Added to the playbook'; });
+    if (del && confirm('Delete this comment?')) api({do: 'delete', id: del});
+  });
+  v.addEventListener('timeupdate', () => {
+    $('vr-at').textContent = clock(v.currentTime);
+    if (!drawing) { const near = comments.find(c => c.strokes.length && Math.abs(c.t - v.currentTime) < 1.5);
+      if ((near || null) !== shown && !(shown && v.paused && Math.abs(shown.t - v.currentTime) < 1.5)) { shown = near || null; paint(); } }
+  });
+  if (!B.can_edit) { $('vr-form').hidden = true; $('vr-draw').hidden = true; }
+  v.addEventListener('loadedmetadata', () => { fit(); follow(); });
+  window.addEventListener('resize', fit); new ResizeObserver(fit).observe(v);
+  take({state, comments, here: B.here, now: B.now}); rev = state.rev;
+})();
+</script>
+{% endblock %}
