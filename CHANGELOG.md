@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.125.0
+
 - **Ghost run** (*Improve › Ghost run*): pick one of your rounds and see it on the minimap next to a **ghost**, like in a racing game. The ghost is a player from any replay on your server who **won** that round on the same map and side, in the same role, at your rank or one around it, and who started from about the same spot. Press Play and both dots move. Kills show as rings, deaths as ✕. A table shows where each of you was at 10, 20, 30, 45 and 60 s, so you see where you went different ways. The ghost is shown by rank and agent only, never by name. Every round of every replay goes into a small index in the background (once a day, with the heatmaps). Your own newest replays are indexed as soon as you open the page.
 
 ## 5.124.0
