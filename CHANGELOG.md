@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.114.0
+
 - **Win chance per moment, and Impact**: Nexus now knows how likely a team is to win a round in each moment: by side, players alive on both sides and the spike, learned from every round on your server (once a day, in the background) and steadied by a simple formula where it has seen a moment only a few times. So every kill, plant and death has a value: an opening kill in a 5v5 is worth more than the third kill on a 5v2. The scoreboard's new **Impact** column adds it up per player: the win chance their kills and plants added minus what their deaths cost, in rounds (+1.5 = worth one and a half rounds to the team).
 
 ## 5.113.0
