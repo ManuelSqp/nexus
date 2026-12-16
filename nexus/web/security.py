@@ -40,13 +40,14 @@ KINDS = {
     "api_token_added": "Access token made",
     "logout_everywhere": "Logged out everywhere",
     "admin_changed": "Admin rights changed",
+    "perm_changed": "Allowed to update Nexus",
     "user_disabled": "Account disabled",
 }
 BAD = {"login_failed", "lockout", "code_failed", "code_lock"}
 GROUPS = {"all": ("Everything", []), "bad": ("Failed and locked", sorted(BAD)),
           "logins": ("Logins", ["login", "login_failed", "lockout", "code_failed", "code_lock"]),
           "changes": ("Account changes", ["2fa_on", "2fa_off", "backup_codes", "password_changed", "password_reset",
-                                          "admin_changed", "user_disabled", "device_added", "api_token_added", "logout_everywhere"]),
+                                          "admin_changed", "perm_changed", "user_disabled", "device_added", "api_token_added", "logout_everywhere"]),
           "links": ("Links and new accounts", ["reset_requested", "reset_link", "invite_link", "invite_used",
                                                "account_created"])}
 EXEMPT = {"two_factor_setup", "logout", "static", "i18n_catalog", "set_lang", "manifest", "service_worker", "offline",
