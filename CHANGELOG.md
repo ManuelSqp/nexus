@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Week reel** (*Stats › Week reel*): your week in its **5 costliest deaths and 3 best plays**, picked by win chance. Each moment has one sentence why it mattered (e.g. "You died alone at 4v4: your team's chance fell by 18 %"), a minimap with everyone's position at that moment, and the clip from your video when the match has a report with video (cut when you first play it). **Post to Discord** sends a clip to your team. Older weeks one click back.
+
 ## 5.115.0
 
 - **Deaths** (*Stats › Deaths*): why you died, across all your games. For every death: what it cost your team (win chance lost), how far the nearest living teammate stood, whether you were **alone** (nobody within 15 m to trade you) and whether you got traded, and the callout. On top: your share of deaths alone, what a death alone costs against one near a teammate, and the callouts where you die most (and how often alone there), so "die less" becomes "on Bind B you peek alone". Works for every game with round data; replays aren't needed.

@@ -364,6 +364,36 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         return render_template("deaths.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, can_edit=can_edit,
                                d=d, trade_m=TRADE_M)
 
+    @app.get("/profiles/<int:pid>/reel")
+    def reel_page(pid: int):
+        """5.116: your week in its costliest deaths and best plays, with clips when there's video."""
+        from .. import pipeline
+        from ..maps import MapRegistry
+        from ..stats import reel
+        p, can_edit = view_profile(pid)
+        try:
+            back = max(0, min(52, int(request.args.get("back", 0))))
+        except ValueError:
+            back = 0
+        own = p.owner_id == g.user.id
+        jobs: dict = {}
+        if own:
+            for j in store.jobs(pid, 500):
+                if j.status == "done" and j.vod_path and j.json_path and j.match_id not in jobs:
+                    jobs[j.match_id] = (j.id, store.resolve(j.json_path))
+        reg = MapRegistry(cache_dir)
+
+        def uv_for(map_id: str, name: str):
+            try:
+                info = reg.get(map_id, name)
+            except Exception:                            # noqa: BLE001 (no map data: no minimap)
+                info = None
+            return info.to_uv if info else None
+        since, until = reel.bounds(back)
+        d = reel.week(sr.games(pid).rows(), cache_dir, sr.games(pid).load().get("puuid") or "",
+                      pipeline.load_match_from_file, since, until, jobs.get, uv_for)
+        return render_template("reel.html", p=p, active_pid=pid, can_edit=can_edit, d=d, back=back, own=own)
+
     @app.get("/profiles/<int:pid>/teammates")
     def teammates_page(pid: int):
         """Who you win with."""

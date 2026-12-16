@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{# 5.116: the week in its costliest deaths and best plays (stats/reel.py) #}
+{% block title %}Week reel · {{ p.riot_id }} · Nexus{% endblock %}
+{% macro moment(x, i) %}
+<article class="card rl-m rl-{{ x.kind }}">
+  <header class="rl-h"><span class="pill {{ 'error' if x.kind == 'death' else 'done' }}">{{ '−' if x.kind == 'death' else '+' }}{{ (100 * x.value)|round|int }} %</span>
+    <b>{{ x.map }}</b> <span class="muted small">{{ x.agent }} · {{ x.date }} · round {{ x.round }} at {{ x.at }}</span></header>
+  <p class="m0">{{ x.why }}</p>
+  <div class="rl-body">
+    {% if x.dots %}<svg class="rl-map" viewBox="0 0 100 100" role="img" aria-label="Everyone's position at that moment">
+      <image href="{{ url_for('map_image', name=x.map) }}" x="0" y="0" width="100" height="100" preserveAspectRatio="none"/>
+      {% for d in x.dots %}<circle cx="{{ 100 * d.u }}" cy="{{ 100 * d.v }}" r="{{ 3.2 if d.me else 2.4 }}" class="{{ 'us' if d.us else 'them' }}{{ ' me' if d.me }}{{ ' dead' if d.dead }}"/>{% endfor %}
+    </svg>{% endif %}
+    {% if x.clip %}<div class="rl-vid"><video controls preload="none" src="{{ url_for('job_clip', jid=x.clip.job, t=x.clip.t, len=x.clip.n) }}"></video>
+      {% if own %}<button type="button" class="btn ghost small rl-dc" data-url="{{ url_for('job_clip_discord', jid=x.clip.job) }}?t={{ x.clip.t }}&len={{ x.clip.n }}&label={{ ('R' ~ x.round ~ ' · ' ~ x.why[:60])|urlencode }}">Post to Discord</button>{% endif %}</div>
+    {% else %}<p class="small muted">No video of this match: <a href="{{ url_for('coach', pid=p.id, match_id=x.match_id) }}">coach it</a> with its recording to get the clip.</p>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{{ vc.pagehead('Week reel', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
+   d.since.strftime('%d.%m.') ~ '–' ~ d.until.strftime('%d.%m.%Y') ~ ' · ' ~ d.games ~ ' games with round data') }}
+<nav class="subtabs" aria-label="Week"><a href="{{ url_for('reel_page', pid=p.id, back=back + 1) }}">← Week before</a>{% if back %}<a href="{{ url_for('reel_page', pid=p.id, back=back - 1) }}">Week after →</a>{% endif %}</nav>
+<p class="small muted">Picked by win chance: the deaths that took the most from your team, and the kills and plants that added the most. Dots: <span class="rl-k us"></span> your team, <span class="rl-k them"></span> them, the bigger one is you, ✕ who died.</p>
+{% if not d.deaths and not d.plays %}<section class="card"><p class="muted">No games with round data in this week. Press <b>Update</b> on Home, or look at the week before.</p></section>{% endif %}
+{% if d.deaths %}<h2 class="mt3">The {{ d.deaths|length }} costliest deaths</h2>{% for x in d.deaths %}{{ moment(x, loop.index) }}{% endfor %}{% endif %}
+{% if d.plays %}<h2 class="mt3">The {{ d.plays|length }} best plays</h2>{% for x in d.plays %}{{ moment(x, loop.index) }}{% endfor %}{% endif %}
+<style>
+.rl-m{margin:10px 0}.rl-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.rl-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;margin-top:10px;align-items:start}@media(max-width:700px){.rl-body{grid-template-columns:1fr}}
+.rl-map{width:220px;height:220px;border-radius:8px;background:var(--panel2)}.rl-map circle{stroke:#000;stroke-width:.5}
+.rl-map .us{fill:#35d0a0}.rl-map .them{fill:#ff4655}.rl-map .me{stroke:#fff;stroke-width:1}.rl-map .dead{fill-opacity:.35;stroke-dasharray:1 1}
+.rl-vid video{width:100%;max-height:340px;border-radius:8px;background:#000}.rl-dc{margin-top:6px}
+.rl-k{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle}.rl-k.us{background:#35d0a0}.rl-k.them{background:#ff4655}
+</style>
+<script>
+document.querySelectorAll('.rl-dc').forEach(b => b.addEventListener('click', async () => {
+  b.disabled = true; const old = b.textContent; b.textContent = 'Posting…';
+  try { const r = await fetch(b.dataset.url, {method: 'POST'}); const j = await r.json().catch(() => ({}));
+    b.textContent = r.ok ? 'Posted' : (j.error || 'Not posted'); } catch (e) { b.textContent = 'Not posted'; b.disabled = false; }
+}));
+</script>
+{% endblock %}
