@@ -49,7 +49,6 @@
   let seq = 0, lastPost = 0, drawing = false, strokes = [], cur = null, colour = B.colours[0], kind = 'arrow', shown = null;
   const clock = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0');
     return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const want = () => state.playing ? state.t + (Date.now() / 1000 - skew - state.at) : state.t;
 
   async function api(body) {
@@ -117,13 +116,24 @@
   });
 
   // ---- comments
+  function el(tag, cls, text) {                   // text goes in as textContent only: comments are user text
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
   function list() {
     const t = v.currentTime; $('vr-empty').hidden = comments.length > 0;
-    $('vr-list').innerHTML = comments.map(c => `<li data-id="${c.id}" class="${Math.abs(c.t - t) < 2 ? 'near' : ''}">
-      <button class="link t" data-go="${c.id}">${clock(c.t)}</button> ${c.strokes.length ? '✏️ ' : ''}${esc(c.text)}
-      <div class="acts small muted">${esc(c.by)}${c.playbook ? ' · in the playbook' : ''}
-        ${B.can_playbook && c.text && !c.playbook ? `<button class="link" data-pb="${c.id}">To the playbook</button>` : ''}
-        ${c.by_id === B.uid || B.can_playbook ? `<button class="link" data-del="${c.id}">Delete</button>` : ''}</div></li>`).join('');
+    $('vr-list').replaceChildren(...comments.map(c => {
+      const li = el('li', Math.abs(c.t - t) < 2 ? 'near' : '');
+      const go = el('button', 'link t', clock(c.t)); go.dataset.go = c.id;
+      li.append(go, ' ' + (c.strokes.length ? '✏️ ' : '') + c.text);
+      const acts = el('div', 'acts small muted', c.by + (c.playbook ? ' · in the playbook' : ''));
+      if (B.can_playbook && c.text && !c.playbook) { const b = el('button', 'link', 'To the playbook'); b.dataset.pb = c.id; acts.append(b); }
+      if (c.by_id === B.uid || B.can_playbook) { const b = el('button', 'link', 'Delete'); b.dataset.del = c.id; acts.append(b); }
+      li.append(acts);
+      return li;
+    }));
   }
   $('vr-list').addEventListener('click', e => {
     const go = e.target.dataset.go, pb = e.target.dataset.pb, del = e.target.dataset.del;

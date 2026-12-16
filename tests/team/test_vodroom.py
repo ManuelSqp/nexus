@@ -55,3 +55,25 @@ def test_room_flow(app, tmp_path):
     assert c.post(f"/teams/{tid}/review-room", data={"job": "nope"}).status_code == 404
     c.post(f"/teams/{tid}/review-room/{rid}/delete")
     assert c.get(f"/teams/{tid}/review-room/{rid}").status_code == 404
+
+
+def test_playbook_errors_stay_generic(app, tmp_path):
+    """A broken playbook: a clear 400 without the parser's message (CodeQL: no exception details in answers)."""
+    c = setup_admin(app)
+    store = app.extensions["nexus"]["store"]
+    pid = add_profile(c)
+    tid = store.create_team(store.user_by_name("manuel").id, "Squad")
+    store.update_team(tid, members=[{"pid": pid, "kind": "starter"}])
+    vod = tmp_path / "m.mp4"
+    vod.write_bytes(b"\x00" * 64)
+    store.create_job("j1", pid, "m1", "full", vod_path=str(vod), map_name="Bind")
+    store.update_job("j1", status="done")
+    rid = c.post(f"/teams/{tid}/review-room", data={"job": "j1"}).headers["Location"].rsplit("/", 1)[1]
+    api = f"/teams/{tid}/review-room/{rid}/api"
+    cid = c.post(api, json={"do": "comment", "t": 3, "text": "hold B"}).get_json()["comments"][0]["id"]
+    store.set_team_playbook(tid, "principles: [unclosed\n")
+    r = c.post(api, json={"do": "playbook", "id": cid})
+    assert r.status_code == 400 and "Playbook page" in r.get_json()["error"] and "line" not in r.get_json()["error"]
+    store.set_team_playbook(tid, "notes: " + "x" * 200000 + "\n")              # too long
+    r = c.post(api, json={"do": "playbook", "id": cid})
+    assert r.status_code == 400 and "Playbook page" in r.get_json()["error"]
