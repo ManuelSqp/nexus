@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.119.0
+
 - **Review room** (*Team › Practice › Review room*): watch one recording together, each on his own screen. Anyone plays, pauses or skips and everyone who follows the room jumps along. Pause, **draw** on the frame (arrows and lines in five colours) and save it as a comment at that moment, or just write one; click a comment and the whole room jumps there and sees the drawing. The team owner or a manager sends a comment **to the playbook** with one click: it lands under `review_notes:`, which the coach reads with the rest of the playbook (the playbook's own text and comments stay as they are). The recordings are your reports' recordings, as long as they're kept.
 
 ## 5.118.0
