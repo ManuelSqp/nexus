@@ -422,6 +422,46 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         return render_template("heatmaps.html", p=p, active_pid=pid, can_edit=can_edit, v=v, maps=maps, mp=mp,
                                side=side, slot=slot, slots=hm.SLOTS, rank=rank, ranks=hm.RANKS, mine=mine)
 
+    @app.get("/profiles/<int:pid>/ghost")
+    def ghost_page(pid: int):
+        """5.125: one of your rounds next to a won round from the same start, at your rank."""
+        from .. import pipeline
+        from .. import replayfile
+        from ..maps import MapRegistry
+        from ..stats import ghost
+        from ..stats import heatmaps as hm
+        from ..stats import rank as rk
+        from ..stats import roles as agent_roles
+        p, can_edit = view_profile(pid)
+        puuid = sr.games(pid).load().get("puuid") or ""
+        rdir = store.data_dir / "replays"
+        reg = MapRegistry(cache_dir)
+
+        def mi_for(map_id, name):
+            try:
+                return reg.get(map_id, name)
+            except Exception:                                # noqa: BLE001
+                return None
+        agent_roles.load(cache_dir)
+        built = 0                                            # your newest replays right away, not tomorrow
+        for r in sr.games(pid).rows():
+            mid = str(r.get("match_id") or "").lower()
+            if built >= 10 or not mid or not replayfile.has_replay(rdir, mid) or ghost.index_file(cache_dir, mid).exists():
+                continue
+            ghost.build(rdir, cache_dir, mid, pipeline.load_match_from_file, mi_for, agent_roles.role_of)
+            built += 1
+        pool = ghost.all_rounds(cache_dir)
+        mine = ghost.my_rounds(pool, puuid)
+        want = request.args.get("k", "")
+        sel = next((g for g in mine if f"{g['m']}:{g['r']}" == want), mine[0] if mine else None)
+        pts, _ = rk.series(rk.RankStore(sr.rank_path(pid)).load(), sr.games(pid).rows())
+        tier = hm.rank_group(((rk.summary(pts) or {}).get("name") or ""))
+        gh = ghost.find(sel, pool, tier) if sel else None
+        return render_template("ghost.html", p=p, active_pid=pid, can_edit=can_edit, mine=mine, sel=sel, gh=gh,
+                               cmp=ghost.compare(sel, gh) if gh else [], pool_n=len({g["m"] for g in pool}),
+                               max_t=max([x[0] for x in (sel or {}).get("path", [[0]])] +
+                                         [x[0] for x in (gh or {}).get("path", [[0]])]))
+
     def _experiments(pid: int):
         from ..stats import experiments as ex
         return ex.Experiments(store.profile_dir(pid) / "stats" / "experiments.json")

@@ -250,6 +250,17 @@ def register(app, store, admin_required) -> None:
             except Exception:                                         # noqa: BLE001
                 info = None
             return info.to_uv if info else None
-        threading.Thread(target=hm.refresh, args=(replays_dir(store), cache, pipeline.load_match_from_file, uv_for),
-                         daemon=True, name="heatmaps").start()
+        def mi_for(map_id, name):
+            try:
+                return reg.get(map_id, name)
+            except Exception:                                         # noqa: BLE001
+                return None
+
+        def run():
+            from ..stats import ghost
+            from ..stats import roles as agent_roles
+            hm.refresh(replays_dir(store), cache, pipeline.load_match_from_file, uv_for)
+            agent_roles.load(cache)                                   # 5.125: the ghost run's index of every round
+            ghost.refresh(replays_dir(store), cache, pipeline.load_match_from_file, mi_for, agent_roles.role_of)
+        threading.Thread(target=run, daemon=True, name="heatmaps").start()
     ext["ticks"].append(heatmaps_tick)
