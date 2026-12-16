@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{# 5.118: where winners stand (stats/heatmaps.py) #}
+{% block title %}Where winners stand · {{ p.riot_id }} · Nexus{% endblock %}
+{% macro heat(cells, colour, label, n) %}
+<figure class="hm"><svg viewBox="0 0 100 100" role="img" aria-label="{{ label }}">
+  <image href="{{ url_for('map_image', name=mp) }}" x="0" y="0" width="100" height="100" preserveAspectRatio="none" opacity=".55"/>
+  {% for u, v, s, w in cells %}<rect x="{{ 100 * u }}" y="{{ 100 * v }}" width="{{ 100 * s }}" height="{{ 100 * s }}" fill="{{ colour }}" fill-opacity="{{ (0.12 + 0.78 * w)|round(2) }}"/>{% endfor %}
+</svg><figcaption><b>{{ label }}</b> <span class="muted small">{{ n }} positions</span></figcaption></figure>
+{% endmacro %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{{ vc.pagehead('Where winners stand', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
+   'From ' ~ v.replays ~ ' replays on this server: where players stood in the rounds their team won, and lost') }}
+{% if not maps %}<section class="card"><p class="muted">No replays counted yet. Upload replay files (the Nexus app sends them by itself); they're counted once a day.</p></section>
+{% else %}
+<form method="get" class="card hm-pick">
+  <select name="map" aria-label="Map">{% for m in maps %}<option {{ 'selected' if m == mp }}>{{ m }}</option>{% endfor %}</select>
+  <select name="side" aria-label="Side"><option value="attack" {{ 'selected' if side == 'attack' }}>Attack</option><option value="defense" {{ 'selected' if side == 'defense' }}>Defense</option></select>
+  <select name="t" aria-label="Moment">{% for s in slots %}<option value="{{ s }}" {{ 'selected' if s == slot }}>{{ s }} s into the round</option>{% endfor %}</select>
+  <select name="rank" aria-label="Rank"><option value="all" {{ 'selected' if rank == 'all' }}>All ranks</option>{% for r in ranks %}<option value="{{ r }}" {{ 'selected' if r == rank }}>{{ r }} ± 1{{ ' (you)' if r == mine }}</option>{% endfor %}</select>
+  <button class="btn primary">Show</button>
+</form>
+<div class="hm-row">
+  {{ heat(v.won, '#35d0a0', 'Rounds won', v.n_won) }}
+  {{ heat(v.lost, '#ff4655', 'Rounds lost', v.n_lost) }}
+  {{ heat(v.mine, '#f4b740', 'You', v.n_mine) }}
+</div>
+<p class="small muted">Brighter = more players there at that moment. Compare green and red: spots that are bright in won rounds and dim in lost ones are where it goes right at this rank; yellow is where you usually are then (from your own replays).</p>
+{% endif %}
+<style>.hm-pick{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.hm-pick select{width:auto}
+.hm-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}@media(max-width:900px){.hm-row{grid-template-columns:1fr}}
+.hm{margin:0}.hm svg{width:100%;height:auto;border-radius:10px;background:var(--panel2)}.hm figcaption{margin-top:6px}</style>
+{% endblock %}
