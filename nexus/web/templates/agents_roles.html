@@ -116,6 +116,15 @@
       {% if D.utility_note %}<p class="small c-amber m-t2">{{ D.utility_note }}</p>{% endif %}
       <p class="small muted m-t2">From {{ D.utility_games }} games with ability data (Riot sometimes leaves it out).</p>
       {% else %}<p class="small muted">No ability data for your games on {{ D.agent }} yet.</p>{% endif %}
+      {% if D.worth %}<h3 class="mt4">What it led to</h3>{# 5.130: from the replay files #}
+      <table class="cmp"><tr><th>Ability</th><th class="n">Casts</th><th class="n">Team kill within 4 s</th><th class="n">You died right after</th></tr>
+        {% for u in D.worth %}{% set t = u.them %}<tr><td><kbd>{{ u.key }}</kbd> {{ u.name }}</td><td class="n">{{ u.n }}</td>
+          <td class="n"><b class="{{ 'down' if t and t.n >= 20 and u.n >= 10 and u.follow < t.follow - 0.1 else ('up' if t and t.n >= 20 and u.n >= 10 and u.follow > t.follow + 0.1 else '') }}">{{ (100 * u.follow)|round|int }}%</b>
+            <span class="muted small">{{ ('others ' ~ (100 * t.follow)|round|int ~ '%') if t else '' }}</span></td>
+          <td class="n"><b class="{{ 'down' if t and t.n >= 20 and u.n >= 10 and u.lost > t.lost + 0.08 else '' }}">{{ (100 * u.lost)|round|int }}%</b>
+            <span class="muted small">{{ ('others ' ~ (100 * t.lost)|round|int ~ '%') if t else '' }}</span></td></tr>{% endfor %}
+      </table>
+      <p class="small muted m-t2">From {{ D.worth_games }} game{{ 's' if D.worth_games != 1 }} with a replay file, against everyone else on this server who played {{ D.agent }}. Red: clearly less often a kill (or more often a death) than the others, with enough casts on both sides.</p>{% endif %}
     </div>
   </div>
 </section>
