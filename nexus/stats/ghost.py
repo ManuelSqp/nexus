@@ -123,26 +123,45 @@ def refresh(replays_dir: Path, cache_dir: Path, load_match, mi_for, role_of=lamb
     return n
 
 
+_files: dict[str, tuple] = {}          # 5.128: path -> (mtime_ns, size, rounds): only changed files are read again
+
+
 def all_rounds(cache_dir: Path) -> list[dict]:
     out = []
     d = Path(cache_dir) / DIR
+    seen = set()
     for f in d.glob("*.json") if d.exists() else []:
+        key = str(f)
+        seen.add(key)
         try:
-            out += json.loads(f.read_text()).get("rounds") or []
+            st = f.stat()
+            have = _files.get(key)
+            if have is None or have[:2] != (st.st_mtime_ns, st.st_size):
+                rounds = json.loads(f.read_text()).get("rounds") or []
+                for g in rounds:
+                    g["start"] = starts(g)
+                have = _files[key] = (st.st_mtime_ns, st.st_size, rounds)
         except (OSError, ValueError):
             continue
+        out += have[2]
+    for key in [k for k in _files if k not in seen and k.startswith(str(d))]:
+        del _files[key]
+    return out
+
+
+def starts(g: dict) -> list:
+    """Where the path is at 0, 1, ... START_S seconds ([u, v] or None): what start_gap compares."""
+    out = []
+    for i in range(int(START_S / STEP_S) + 1):
+        p = _at(g["path"][:i + 3], i * STEP_S)
+        out.append((p[1], p[2]) if p else None)
     return out
 
 
 def start_gap(a: dict, b: dict) -> float:
     """Average distance (minimap units) between two paths over the first START_S seconds."""
-    ds = []
-    t = 0.0
-    while t <= START_S:
-        pa, pb = _at(a["path"], t), _at(b["path"], t)
-        if pa and pb:
-            ds.append(math.hypot(pa[1] - pb[1], pa[2] - pb[2]))
-        t += STEP_S
+    sa, sb = a.get("start") or starts(a), b.get("start") or starts(b)
+    ds = [math.hypot(x[0] - y[0], x[1] - y[1]) for x, y in zip(sa, sb) if x and y]
     return sum(ds) / len(ds) if ds else math.inf
 
 

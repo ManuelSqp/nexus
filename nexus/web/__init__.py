@@ -40,6 +40,7 @@ VIDEO_EXT = {".mp4", ".mkv", ".mov", ".webm", ".avi"}
 QUEUES = [("", "All queues"), ("premier", "Premier"), ("competitive", "Competitive"),
           ("unrated", "Unrated"), ("swiftplay", "Swiftplay"), ("custom", "Custom")]
 HISTORY_TTL_S = 120
+HISTORY_ERROR_S = 30          # 5.128: a failed match list is shown again for this long
 HISTORY_PAGE = 10     # full matches per page (each uncached match costs one API request)
 STORED_PAGE = 20      # stored-archive rows per page (one API request per page)
 PLAYBOOK_EXAMPLE = (Path(__file__).parent / "playbook_example.yaml").read_text()
@@ -138,6 +139,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     stats_runner = StatsRunner(store)
     app.extensions["nexus"] = {"store": store, "runner": runner, "stats": stats_runner, "uploads": uploads}
     history_cache: dict[tuple, tuple[float, list[dict]]] = {}
+    history_errors: dict[tuple, tuple[float, str]] = {}                 # 5.128
     login_fails: dict[str, list[float]] = {}
 
     # ------------------------------------------------------------------ helpers
@@ -960,8 +962,11 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         key = (pid, p.name.lower(), p.tag.lower(), p.region, queue, source, page)
         rows, error, total = [], None, None
         cached = history_cache.get(key)
+        failed = history_errors.get(key)
         if cached and not request.args.get("refresh") and time.time() - cached[0] < HISTORY_TTL_S:
             rows, total = cached[1]
+        elif failed and not request.args.get("refresh") and time.time() - failed[0] < HISTORY_ERROR_S:
+            error = failed[1]                                  # 5.128: HenrikDev just failed: don't ask again right away
         elif not store.get("henrik_api_key"):
             error = ("Add the HenrikDev API key in Settings to load matches." if g.user.is_admin
                      else "No HenrikDev API key is set yet. Ask the admin to add one in Settings.")
@@ -979,6 +984,10 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 error = str(e)
             except requests.RequestException as e:
                 error = f"Could not reach the HenrikDev API: {e}"
+            if error:
+                if len(history_errors) >= MAX_CACHE_ENTRIES:
+                    history_errors.clear()
+                history_errors[key] = (time.time(), error)
         page_size = HISTORY_PAGE if source == "recent" else STORED_PAGE
         has_older = len(rows) >= page_size and (total is None or page * page_size < total)
         jobs = store.jobs(pid, 100)

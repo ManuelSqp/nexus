@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..models import Match
+from . import permatch
 
 MAX_MATCHES = 120              # the newest games with full data that are read
 MIN_FOR_LINE = 5               # situations of a kind before a line about it
@@ -75,13 +76,16 @@ def review(rows: list[dict], cache_dir: Path, puuid: str, load, links=None) -> d
         f = Path(cache_dir) / "matches" / f"{r['match_id']}.json"
         if not f.is_file():
             continue
-        try:
-            m = load(f)
-        except Exception:                             # noqa: BLE001 (a broken cache file: skip it)
+        def compute(f=f):
+            try:
+                m = load(f)
+            except Exception:                         # noqa: BLE001 (a broken cache file: skip it)
+                return None, False
+            return (situations(m, puuid) if puuid in m.players else None), True
+        sits = permatch.cached("late", f, puuid, compute)                    # 5.128
+        if sits is None:
             continue
-        if puuid not in m.players:
-            continue
-        for s in situations(m, puuid):
+        for s in sits:
             items.append({**s, "match_id": r["match_id"], "map": r.get("map", ""), "agent": r.get("agent", ""),
                           "date": str(r.get("started_at", ""))[:10], "url": links(r["match_id"]) if links else ""})
         n += 1
