@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **What your utility is worth** (*Agents & roles*, click an agent: "What it led to", from your replay files): for every ability cast during a round (not the buy phase), did your team get a kill within 4 s, and did you die in that time without one? Per key (C, Q, E, X), next to everyone else on your server who played that agent. Red marks a clear gap, once both sides have enough casts. The coach gets the same line. The keys come from the replay's cast slots (3 = C, 4 = Q, 5 = E, 9 = X), checked on a real match: signature abilities like Jett's dash, Clove's smokes and Fade's Haunt all land on E. A kill after a cast counts even if it would have happened anyway, so read it as a hint rather than proof. Replays read by the backup reader have no casts. Every replay's numbers are worked out once more, the first time a page needs them.
+
 ## 5.129.0
 
 - **Better on the phone**: tab rows (Round review, Stats, the queue tabs) scroll sideways instead of putting one tab alone on a second line. On Home, the last games keep their words whole ("Jett · Competitive" no longer breaks inside a word), the Coach button is smaller and your name takes less room. On Deaths, the big percentage stays on one line, and the open angles table fits: the side sits under the map instead of in its own column.

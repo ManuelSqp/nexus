@@ -874,6 +874,28 @@ def round_casts(data: dict, match: Match, offsets: dict[int, int]) -> dict[int, 
     return out
 
 
+SLOT_KEY = {3: "C", 4: "Q", 5: "E", 9: "X"}        # 5.130: cast slots as the keys (checked on a real replay)
+SLOT_API = {"C": "Grenade", "Q": "Ability1", "E": "Ability2", "X": "Ultimate"}   # valorant-api's names for them
+
+
+def round_cast_slots(data: dict, match: Match, offsets: dict[int, int]) -> dict[int, dict[str, list]]:
+    """Like round_casts, with the key: round index -> {puuid: [(round time (s), "C"/"Q"/"E"/"X")]} (5.130)."""
+    casts = data.get("casts") or []
+    if not casts:
+        return {}
+    starts = sorted((int(n), int(t)) for n, t in data.get("rounds") or [])
+    known = {p.lower(): p for p in match.players}
+    out: dict[int, dict[str, list]] = {}
+    for t_ms, sub, slot in casts:
+        puuid = known.get(str(sub).lower())
+        rnd = next((n for n, t in reversed(starts) if t <= t_ms), None)
+        key = SLOT_KEY.get(int(slot or 0))
+        if puuid is None or rnd is None or rnd not in offsets or key is None:
+            continue
+        out.setdefault(rnd, {}).setdefault(puuid, []).append((round((t_ms - offsets[rnd]) / 1000, 1), key))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # what the coach reads
 # ---------------------------------------------------------------------------

@@ -292,6 +292,17 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             except Exception:
                 pass
             detail = agent_detail(rows, sel, names)
+            from ..stats import replaystats                          # 5.130: what each ability led to (replays)
+            puuid = sr.games(pid).load().get("puuid") or ""
+            rp = replaystats.player(store.data_dir / "replays", cache_dir, rows, puuid) or {}
+            mine = [a for a in rp.get("abilities") or [] if a["agent"] == sel]
+            if mine:
+                pool = replaystats.ability_pool(store.data_dir / "replays", exclude=puuid)
+                key_name = {"C": names.get("grenade"), "Q": names.get("ability1"), "E": names.get("ability2"),
+                            "X": names.get("ultimate")}
+                detail["worth"] = [{**a, "name": key_name.get(a["key"]) or "", "them": pool.get((sel, a["key"]))}
+                                   for a in sorted(mine, key=lambda a: "CQEX".index(a["key"]))]
+                detail["worth_games"] = rp.get("games", 0)
         old = sum(1 for r in rows if r.get("source") == "full" and r.get("v", 1) < 5)
         from ..stats.agentpicks import suggestions                   # 5.110: agent & map suggestions
         picks = suggestions(rows, meta)

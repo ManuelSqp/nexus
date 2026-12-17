@@ -18,6 +18,10 @@ every player twice a second for the whole round, so these numbers become measura
   degrees: he wasn't on your screen. Per map: where you stood, where he came from and what you were watching then,
   so the angles you keep leaving open show up.
 
+- **what each ability is worth** (5.130, from the ability casts and their keys): after every cast in the round
+  (not in the buy phase), did your team get a kill within FOLLOW_S seconds, or did you die in that time without
+  one? Per agent and key (C, Q, E, X), against everyone on the server who played that agent.
+
 Each match is worked out once for all ten players and kept next to the replay as <match id>.metrics.json.
 """
 from __future__ import annotations
@@ -33,12 +37,13 @@ from ..maps import MapRegistry
 from ..parse import parse_match
 from .. import atomic
 
-VERSION = 3                 # 3 (5.124): + looks
+VERSION = 4                 # 3 (5.124): + looks; 4 (5.130): + abilities
 UNITS_PER_M = 100.0
 TRADE_M = 15.0
 TRADE_S = 3.0
 RETAKE_M = 12.0
 SETUP_S = 20.0
+FOLLOW_S = 4.0             # a kill by your team this soon after a cast counts as the cast's
 AIMED = 25.0               # the killer's view within this of you: a gunfight (else an ability, a molly, a wallbang)
 LOOK_AWAY = 60.0           # your view further than this from the killer: he wasn't on your screen
 WATCH_M = 10.0             # "watching": the callout this far ahead of you
@@ -195,6 +200,27 @@ def looks(match, data: dict, offsets: dict[int, int], mi) -> dict[str, list]:
     return dict(out)
 
 
+def abilities(match, slots: dict[int, dict[str, list]]) -> dict[str, dict]:
+    """puuid -> {"agent", "keys": {key: [casts, a kill by the team followed, you died without one]}} (5.130)."""
+    out: dict[str, dict] = {}
+    for r in match.rounds:
+        rc = slots.get(r.index) or {}
+        kills = [(k.t_round_ms / 1000, match.team_of(k.killer), k.victim) for k in r.kills if k.killer and k.killer != k.victim]
+        deaths = {k.victim: k.t_round_ms / 1000 for k in r.kills}
+        for p, casts in rc.items():
+            team = match.team_of(p)
+            o = out.setdefault(p, {"agent": match.players[p].agent, "keys": {}})
+            for t, key in casts:
+                if t < 0:
+                    continue                                    # buy phase
+                c = o["keys"].setdefault(key, [0, 0, 0])
+                c[0] += 1
+                followed = any(t < kt <= t + FOLLOW_S and kteam == team and match.team_of(v) != team for kt, kteam, v in kills)
+                c[1] += int(followed)
+                c[2] += int(not followed and p in deaths and t < deaths[p] <= t + FOLLOW_S)
+    return out
+
+
 def metrics_file(replays_dir: Path, match_id: str) -> Path:
     return replayfile._inside(Path(replays_dir), match_id, ".metrics.json")
 
@@ -243,6 +269,10 @@ def for_match(replays_dir: Path, cache_dir: Path, match_id: str, registry: MapRe
             for p, rows in looks(match, data, offsets, mi).items():            # 5.124
                 if p in out["players"]:
                     out["players"][p]["looks"] = rows
+            if casts:                                                           # 5.130
+                for p, ab in abilities(match, replayfile.round_cast_slots(data, match, offsets)).items():
+                    if p in out["players"]:
+                        out["players"][p]["abil"] = ab
     except Exception as e:                      # one odd replay must not break a stats page
         log_.warning("replay metrics for %s: %s", match_id, e)
         return None
@@ -278,6 +308,7 @@ def player(replays_dir: Path, cache_dir: Path, rows: list[dict], puuid: str) -> 
     games = 0
     util = {"fights": 0, "util_first": 0, "deaths": 0, "dry_deaths": 0, "games": 0}
     first_cast: dict[str, list[float]] = {"attack": [], "defense": []}
+    abil: dict[tuple, list] = {}                           # 5.130: (agent, key) -> [casts, followed, lost]
     fights = caught = 0                                    # 5.124
     open_: dict[tuple, dict] = {}
     for r in rows:
@@ -302,6 +333,12 @@ def player(replays_dir: Path, cache_dir: Path, rows: list[dict], puuid: str) -> 
                 util[k] += me["util"][k]
             for side, t in me["util"]["first_cast"]:
                 first_cast.setdefault(side, []).append(t)
+        ab = me.get("abil")
+        if ab:
+            for key, c in ab["keys"].items():
+                a = abil.setdefault((ab["agent"], key), [0, 0, 0])
+                for i in range(3):
+                    a[i] += c[i]
         for side, where, frm, watching, off_deg, was_caught in me.get("looks") or []:
             fights += 1
             if not was_caught:
@@ -337,6 +374,8 @@ def player(replays_dir: Path, cache_dir: Path, rows: list[dict], puuid: str) -> 
             "setups": sets,
             "looks": {"fights": fights, "caught": caught, "share": caught / fights if fights else None,
                       "angles": angles} if fights else None,
+            "abilities": [{"agent": ag, "key": key, "n": c[0], "follow": c[1] / c[0], "lost": c[2] / c[0]}
+                          for (ag, key), c in sorted(abil.items(), key=lambda kv: -kv[1][0]) if c[0]],
             "util": {**util,
                      "first_share": util["util_first"] / util["fights"] if util["fights"] else None,
                      "dry_share": util["dry_deaths"] / util["deaths"] if util["deaths"] else None,
@@ -387,6 +426,11 @@ def facts(p: dict | None) -> dict | None:
                                     (f"; first ability on {s} already in the buy phase (median)" if v is not None else "")
                                     for s, v in u["first_cast"].items())
                           + f" ({confidence(u['fights'], 40)})")
+    ab = [a for a in p.get("abilities") or [] if a["n"] >= 10][:4]
+    if ab:                                                 # 5.130
+        out["ability_follow_up"] = (f"after your ability casts, a team kill within {int(FOLLOW_S)} s / you dying without one: "
+                                    + "; ".join(f"{a['agent']} {a['key']} {a['follow']:.0%} / {a['lost']:.0%} of {a['n']}"
+                                                for a in ab))
     lk = p.get("looks")
     if lk and lk["fights"]:
         line = (f"killed while looking away (the killer more than {int(LOOK_AWAY)} degrees off your view) in "
@@ -401,3 +445,34 @@ def facts(p: dict | None) -> dict | None:
     if notes:
         out["setups"] = notes[:8]
     return out
+
+
+_pool_files: dict[str, tuple] = {}                         # path -> (mtime_ns, size, {(agent, key): [n, f, l]})
+
+
+def ability_pool(replays_dir: Path, exclude: str = "") -> dict[tuple, dict]:
+    """(agent, key) -> {n, follow, lost} over every player in every replay on the server but `exclude` (5.130)."""
+    tot: dict[tuple, list] = defaultdict(lambda: [0, 0, 0])
+    for f in Path(replays_dir).glob("*.metrics.json") if Path(replays_dir).exists() else []:
+        try:
+            st = f.stat()
+            have = _pool_files.get(str(f))
+            if have is None or have[:2] != (st.st_mtime_ns, st.st_size):
+                m = json.loads(f.read_text())
+                per = {}
+                if m.get("v") == VERSION and m.get("ok"):
+                    for p, o in (m.get("players") or {}).items():
+                        ab = o.get("abil")
+                        if ab:
+                            per[p] = ab
+                have = _pool_files[str(f)] = (st.st_mtime_ns, st.st_size, per)
+        except (OSError, ValueError):
+            continue
+        for p, ab in have[2].items():
+            if p == exclude:
+                continue
+            for key, c in ab["keys"].items():
+                t = tot[(ab["agent"], key)]
+                for i in range(3):
+                    t[i] += c[i]
+    return {k: {"n": v[0], "follow": v[1] / v[0], "lost": v[2] / v[0]} for k, v in tot.items() if v[0]}
