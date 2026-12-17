@@ -53,11 +53,16 @@ target-version = "py311"
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]   # ruff's defaults: syntax errors, undefined/unused names, imports
+select = ["E4", "E7", "E9", "F", "TID251"]   # ruff's defaults (syntax errors, undefined/unused names, imports) + banned imports
 ignore = [
   "E731",   # small lambdas assigned to names are fine here
   "E741",   # `l` as a short loop name is fine here
 ]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# 5.130.2: `from tests.x import` works with `python -m pytest` (the current folder is on the import path) but not with
+# plain `pytest` as on GitHub. Import a helper by its module name instead: `from helpers import ...`.
+"tests".msg = "only works with `python -m pytest`; import the module directly (pytest puts each test folder on the path)"
 
 [tool.ruff.lint.per-file-ignores]
 "nexus/web/__init__.py" = ["E402"]   # some imports have to come after the app's constants
