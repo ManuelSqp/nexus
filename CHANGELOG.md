@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.129.0
+
 - **Better on the phone**: tab rows (Round review, Stats, the queue tabs) scroll sideways instead of putting one tab alone on a second line. On Home, the last games keep their words whole ("Jett · Competitive" no longer breaks inside a word), the Coach button is smaller and your name takes less room. On Deaths, the big percentage stays on one line, and the open angles table fits: the side sits under the map instead of in its own column.
 
 ## 5.128.0
