@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Better on the phone**: tab rows (Round review, Stats, the queue tabs) scroll sideways instead of putting one tab alone on a second line. On Home, the last games keep their words whole ("Jett · Competitive" no longer breaks inside a word), the Coach button is smaller and your name takes less room. On Deaths, the big percentage stays on one line, and the open angles table fits: the side sits under the map instead of in its own column.
+
 ## 5.128.0
 
 - **Faster pages**: measured with 300 matches of 24 rounds. Deaths and Clutches & post-plants used to read and parse 80 to 120 match files on every visit (0.5 to 0.8 s). Their per-match results are now kept in memory until a match file changes, so opening them again takes about 0.02 s. The Ghost run took 2.5 s per visit. Its index is now kept in memory (only changed files are read again), the start of each round is compared directly, and the background job loads it before anyone opens the page: 0.08 s. When HenrikDev fails, the match list shows the error for 30 s instead of asking again on every click; *Refresh* still asks right away.
