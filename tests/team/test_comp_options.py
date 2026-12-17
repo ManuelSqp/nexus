@@ -60,7 +60,7 @@ def test_comps_page_cards_and_use_this_comp(app, monkeypatch):  # noqa: F811 (fi
     tid = _premier_team(app, c, monkeypatch)
     page = c.get(f"/teams/{tid}").data.decode()
     sel = re.search(r'name="map" value="([^"]+)"><input type="hidden" name="from" value="comp:1"', page).group(1)
-    n = page.count('<div class="opt ')
+    n = page.count('<details class="opt ')                                   # 5.127: folded, open by default
     assert 1 <= n <= 3 and "Other options" in page and "When to pick it:" in page and "Use this comp" in page
     assert page.count('class="oc ch') >= 2 * n and "was " in page                        # every option changes 2+
     r = c.post(f"/teams/{tid}/drafts", data={"map": sel, "from": "comp:1", "status": "main"})
@@ -68,7 +68,7 @@ def test_comps_page_cards_and_use_this_comp(app, monkeypatch):  # noqa: F811 (fi
     d1 = max(store.drafts(tid, sel), key=lambda d: d["id"])
     assert d1["data"]["status"] == "main" and d1["name"].startswith("Suggestion 2: ")
     page = c.get(f"/teams/{tid}?map={sel}").data.decode()
-    assert "Our comp" in page and f"d={d1['id']}" in page and '<div class="opt ours">' in page
+    assert "Our comp" in page and f"d={d1['id']}" in page and '<details class="opt ours" open>' in page
     if n >= 2:                                                                           # another one: only one "our comp"
         c.post(f"/teams/{tid}/drafts", data={"map": sel, "from": "comp:2", "status": "main"})
         st = {d["id"]: d["data"]["status"] for d in store.drafts(tid, sel)}
@@ -87,3 +87,17 @@ def test_german_and_version():
     assert tuple(map(int, nexus.__version__.split("."))) >= (4, 61, 0)
     assert "## 4.61.0" in (ROOT / "CHANGELOG.md").read_text()
     assert f"**Version {nexus.__version__}**" in (ROOT / "README.md").read_text()
+
+
+def test_comp_maker_is_one_line(app):
+    """5.127: the comp maker folds into one line; it opens when a style or an opponent is picked."""
+    from helpers import add_profile, setup_admin
+    c = setup_admin(app)
+    store = app.extensions["nexus"]["store"]
+    pid = add_profile(c)
+    tid = store.create_team(store.user_by_name("manuel").id, "Squad")
+    store.update_team(tid, members=[{"pid": pid, "kind": "starter"}], map_list=["Bind"])
+    page = c.get(f"/teams/{tid}").data.decode()
+    if 'id="compmaker"' in page:
+        assert '<details class="cm-fold" >' in page and "Comps made with" in page
+        assert '<details class="cm-fold" open>' in c.get(f"/teams/{tid}?style=aggressive").data.decode()

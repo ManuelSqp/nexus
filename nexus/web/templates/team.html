@@ -34,7 +34,13 @@
 </section>
 {% elif plan %}
 
-<section class="card" id="compmaker" style="padding-top:14px;padding-bottom:14px">
+<section class="card cm-card" id="compmaker">{# 5.127: one line; it opens on click #}
+<details class="cm-fold" {{ 'open' if vs or 'style' in request.args or 'vs' in request.args }}>
+  <summary><span class="muted small">Comps made with</span> <b>{{ comp_label }}</b> <span class="muted">·</span>
+    <span class="muted small">style</span> <b>{{ styles[style] }}</b>{% if follow_pools %} <span class="muted">·</span> <span class="small">following your agent pools</span>{% endif %}
+    {% if vs_team %} <span class="muted">·</span> <span class="small">against <b translate="no">{{ vs_team.name }}</b></span>{% endif %}
+    <span class="grow"></span><span class="small cm-open">Change</span></summary>
+  <div class="mt3">
   {% if is_owner %}
   <form method="post" action="{{ url_for('team_comp_method', tid=t.id) }}" class="row gap3 flex-wrap ai-center">
     <input type="hidden" name="map" value="{{ sel }}">
@@ -80,6 +86,8 @@
   </div>
   {% endif %}
   {% endif %}
+  </div>
+</details>
 </section>
 
 {% if comp_method == 'web' %}
@@ -189,11 +197,12 @@
   <h2 class="mt4">Other options</h2>
   <div class="opts">
   {% for o in alts %}{% set c = o.c %}{% set x = o.x %}
-  <div class="opt {{ 'ours' if o.ours }}">
-    <div class="oh"><b>Option {{ loop.index + 1 }}</b>
+  <details class="opt {{ 'ours' if o.ours }}" open>
+    <summary class="oh"><b>Option {{ loop.index + 1 }}</b>
+      <span class="ochg">{% for chg in x.changes %}{{ ', ' if not loop.first }}<b>{{ chg.agent }}</b> for {{ chg.was or 'a new slot' }}{% endfor %}</span>
       <span class="muted small"><span>{{ c.pattern }}</span> · <span>{{ x.changes|length }} {{ 'change' if x.changes|length == 1 else 'changes' }}</span> ·
         <span tabindex="0" data-tip="{{ x.drop }} points behind the best comp (the same score the comps are picked by)">{{ x.level }}</span></span>
-      {% if o.ours %}<span class="pill done">Our comp</span>{% endif %}</div>
+      {% if o.ours %}<span class="pill done">Our comp</span>{% endif %}</summary>
     <div class="ocards">
       {% for pk in c.picks %}{% set ch = x.changes|selectattr('player', 'equalto', pk.player)|first %}
       <div class="oc {{ 'ch' if ch else 'same' }} {{ 'low' if pk.low_sample }}">
@@ -215,7 +224,7 @@
         <button class="btn sm ghost" data-tip="Saves it as a draft marked 'our comp' for {{ sel }}: the Discord prep and the availability use it. You can still change it in Drafts.">Use this comp</button>
       </form>{% endif %}
     </div>
-  </div>
+  </details>
   {% endfor %}
   </div>
   {% endif %}
@@ -248,5 +257,4 @@
 {% else %}
 <section class="card"><p class="muted">No maps yet: choose a map pool under <a href="{{ url_for('team_settings', tid=t.id) }}">Members &amp; maps</a>, or update everyone's stats.</p></section>
 {% endif %}
-{% include "_app_status.html" %}
 {% endblock %}
