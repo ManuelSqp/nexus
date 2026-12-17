@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.127.0
+
 - **Team › Comps, tidied**: how the comps are made (mode, style, opponent) is one line now: "Comps made with … · style … · Change". It opens on click, or by itself when you pick a style or an opponent. The other options show what changes in their title ("Omen for Clove, Breach for Skye") and can be folded. The Nexus app status of every player moved to *Members & maps*.
 - **Reports, new order** (new reports): the coach's top issues first, then the **Match review** (your issues, the team's, the practice plan), then what went well, the numbers and the rounds. The round filter (All, Lessons, Your deaths, Lost) now sits on the round list it filters. The power graph stays on top as "How the match went".
 
