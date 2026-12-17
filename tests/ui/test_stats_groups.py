@@ -21,3 +21,11 @@ def test_stats_topics_and_banner(app):
     assert 'aria-label="Round review"' in deaths and "Week reel" in deaths and "No HenrikDev API key yet" not in deaths
     assert 'aria-label="Improve"' in c.get(f"/profiles/{pid}/experiments").data.decode()
     assert "No HenrikDev API key yet" in c.get("/").data.decode()
+
+
+def test_phone_css_in_place():
+    """5.129: tab rows scroll sideways on a phone instead of breaking onto a second line."""
+    from pathlib import Path
+    import nexus.web as web
+    css = (Path(web.__file__).parent / "static" / "app.css").read_text()
+    assert ".ptabs,.subtabs{flex-wrap:nowrap;overflow-x:auto" in css

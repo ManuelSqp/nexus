@@ -149,3 +149,6 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 .pf-fit-t{display:grid;gap:1px}.pf-fit-t b{font-size:16px}.pf-fit-a{display:flex;gap:10px;align-items:center}
 .pf-try{display:flex;gap:8px;align-items:center;padding:5px 10px 5px 5px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--text)}
 .pf-try:hover{border-color:var(--accent)}.pf-try img{border-radius:8px}.pf-try>span{display:grid;line-height:1.15}
+/* 5.128: phone: game rows keep their words whole, a smaller name and Coach button */
+@media(max-width:600px){.pf-mp>span,.pf-mp .li-s{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pf-co .btn{padding:5px 9px;font-size:12.5px}.pf-id h1{font-size:26px;line-height:1.1}.pf-id h1 .muted{font-size:.62em}}
