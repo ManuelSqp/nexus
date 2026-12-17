@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
-from . import winprob
+from . import permatch, winprob
 
 TRADE_M = 15.0               # a teammate this close (metres) can usually trade you
 TRADE_S = 3.0
@@ -69,15 +69,21 @@ def review(rows: list[dict], cache_dir: Path, puuid: str, load, callouts=None, l
         f = Path(cache_dir) / "matches" / f"{r['match_id']}.json"
         if not f.is_file():
             continue
-        try:
-            m = load(f)
-        except Exception:                        # noqa: BLE001 (a broken cache file: skip it)
+        def compute(f=f):
+            try:
+                m = load(f)
+            except Exception:                    # noqa: BLE001 (a broken cache file: skip it)
+                return None, False
+            if puuid not in m.players:
+                return None, True
+            co = callouts(m.map_id, m.map_name) if callouts else None
+            return (m.map_name, deaths(m, puuid, table, co)), co is not None or not callouts
+        got = permatch.cached("deaths", f, (puuid, (table or {}).get("at")), compute)   # 5.128
+        if got is None:
             continue
-        if puuid not in m.players:
-            continue
-        co = callouts(m.map_id, m.map_name) if callouts else None
-        for d in deaths(m, puuid, table, co):
-            items.append({**d, "match_id": r["match_id"], "map": r.get("map") or m.map_name, "agent": r.get("agent", ""),
+        map_name, ds = got
+        for d in ds:
+            items.append({**d, "match_id": r["match_id"], "map": r.get("map") or map_name, "agent": r.get("agent", ""),
                           "date": str(r.get("started_at", ""))[:10], "url": links(r["match_id"]) if links else ""})
         n += 1
         if n >= MAX_MATCHES:

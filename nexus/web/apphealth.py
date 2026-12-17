@@ -265,5 +265,6 @@ def register(app, store, admin_required) -> None:
             hm.refresh(replays_dir(store), cache, pipeline.load_match_from_file, uv_for)
             agent_roles.load(cache)                                   # 5.125: the ghost run's index of every round
             ghost.refresh(replays_dir(store), cache, pipeline.load_match_from_file, mi_for, agent_roles.role_of)
+            ghost.all_rounds(cache)                                   # 5.128: in memory before anyone opens the page
         threading.Thread(target=run, daemon=True, name="heatmaps").start()
     ext["ticks"].append(heatmaps_tick)
