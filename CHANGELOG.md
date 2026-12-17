@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.130.2
+
 - **Checks catch the 5.130.1 test error earlier**: the linter (`ruff check`) now refuses `from tests.… import` in the tests. That kind of import only works with `python -m pytest`, so it passed locally and broke the whole test run on GitHub. It now fails within seconds, in the quick lint step. Nothing in Nexus itself changed.
 
 ## 5.130.1
