@@ -3,7 +3,7 @@ import json
 
 from nexus import replayfile
 from nexus.stats import ghost
-from tests.replay.test_replay_files import data, fake_replay, map_info, match  # noqa: F401 (fixtures)
+from test_replay_files import data, fake_replay, map_info, match  # noqa: F401 (fixtures from the same folder)
 
 
 def _g(p, m="m1", r=0, side="attack", won=1, tier="Diamond", cls="Duelist", agent="Jett", start=(0.2, 0.8),
