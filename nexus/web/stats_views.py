@@ -1146,7 +1146,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                         "status": sr.status(f"import:{m['pid']}"),
                         "user": users.get(m.get("user_id")), "me": m.get("user_id") == g.user.id} for m in members]
         return render_template(
-            "team.html", t=t, apps=(app.extensions["nexus"].get("app_lines") or (lambda _t: []))(t),
+            "team.html", t=t,
             premier_status=sr.status(f"premier:{tid}"), member_info=member_info, n_starters=len(starters), n_subs=len(subs),
             starters=[s.label for s in starters], plan=plan, maps=maps, sel=sel,
             detail=next((m for m in plan if m["map"] == sel), None) if plan else None,
@@ -1193,6 +1193,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         others = [u for u in store.users() if u.id != t.owner_id and u.id not in {a.id for a in access} and not u.disabled]
         return render_template(
             "team_settings.html", t=t, premier_status=sr.status(f"premier:{tid}"), own=own,
+            apps=(app.extensions["nexus"].get("app_lines") or (lambda _t: []))(t),       # 5.127: moved here from Comps
             share=_share_context(store, t.id), status_url=app.extensions["nexus"]["status_url"](t), kinds={m["pid"]: m["kind"] for m in c["members"]},
             access=access, others=others, discord=t.discord_info, plays_as=plays_as, access_roles=store.team_roles(t.id),
             games={pid: len(rs) for pid, rs in c["rows_by"].items()},

@@ -106,10 +106,11 @@ def test_status_check_team_and_storage_pages(app):  # noqa: F811 (fixture)
     assert "Gaming PC" in page and "Ready" in page and "Ascent 13-9" in page
     tid = store.create_team(uid, "Squad")
     store.update_team(tid, members=[{"pid": pid, "kind": "starter"}])
-    page = c.get(f"/teams/{tid}").data.decode()
+    assert 'id="apps"' not in c.get(f"/teams/{tid}").data.decode()                  # 5.127: moved to Members & maps
+    page = c.get(f"/teams/{tid}/settings").data.decode()
     assert 'id="apps"' in page and "No Nexus account linked" in page                  # whose app: the member's account
     store.update_team(tid, members=[{"pid": pid, "kind": "starter", "user_id": uid}])
-    page = c.get(f"/teams/{tid}").data.decode()
+    page = c.get(f"/teams/{tid}/settings").data.decode()
     assert "recording ok" in page
     page = c.get("/this-pc").data.decode()
     assert "/recording-check" in page and 'id="pc-keep-days"' in page

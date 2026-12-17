@@ -43,3 +43,9 @@
 .counter ul{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.6}
 .opt .ofoot{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap}
 .role{font-size:11px;color:var(--muted);}
+/* 5.127: the comp maker as one line, the other options folded */
+.cm-card{padding-top:12px;padding-bottom:12px}.cm-fold>summary{list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;cursor:pointer}
+.cm-fold>summary::-webkit-details-marker{display:none}.cm-fold .grow{flex:1}.cm-open{color:var(--accent)}.cm-fold[open] .cm-open{display:none}
+details.opt>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::after{content:"▾";margin-left:auto;color:var(--muted)}details.opt[open]>summary::after{content:"▴"}
+details.opt:not([open]){padding-top:10px;padding-bottom:10px}.ochg{font-size:13.5px}details.opt[open] .ochg{display:none}

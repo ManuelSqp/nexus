@@ -93,19 +93,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 <div class="wrap"><main>
 {% if meta.llm_failed_rounds %}<section class="card err">The model failed on {{ meta.llm_failed_rounds|length }} of {{ rounds|length }} rounds (R{{ meta.llm_failed_rounds|join(', R') }}). They show facts only. Use <i>Run again</i> on the job page to retry.</section>{% endif %}
 
-<section class="card"><h2>Rounds</h2>
+{% if power_html %}<section class="card"><h2>How the match went</h2>{# 5.127: the round filter is on the round list now #}
 {{ power_html|safe }}
-<span class="muted">Click a round to open it{% if vod %} and jump the VOD{% endif %}.</span>
-{% set lessons = rounds|selectattr('feedback.importance', 'equalto', 3)|list %}
-{% set thrown = rounds|selectattr('team_facts.threw_advantage')|list %}
-{% set died = rounds|rejectattr('player_facts', 'none')|selectattr('player_facts.survived', 'sameas', false)|list %}
-<div class="rfilter" role="group" aria-label="Show rounds">
-  <button class="on" data-f="all">All {{ rounds|length }}</button>
-  {% if lessons %}<button data-f="{{ lessons|map(attribute='number')|join(',') }}">★ Lessons {{ lessons|length }}</button>{% endif %}
-  {% if thrown %}<button data-f="{{ thrown|map(attribute='number')|join(',') }}">Leads thrown {{ thrown|length }}</button>{% endif %}
-  {% if died %}<button data-f="{{ died|map(attribute='number')|join(',') }}">Your deaths {{ died|length }}</button>{% endif %}
-  <button data-f="{{ rounds|rejectattr('team_facts.won')|map(attribute='number')|join(',') }}">Lost {{ rounds|rejectattr('team_facts.won')|list|length }}</button>
-</div></section>
+</section>{% endif %}
 
 {{ skills_html|safe }}
 
@@ -129,6 +119,30 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 {% if findings and not (coaching and coaching.issues) %}<ul>{% for f in findings[:12] %}<li><a class="rref" href="#r{{ f.round }}" onclick="openRound({{ f.round }});return false">R{{ f.round }}</a> {{ f.line.split(': ', 1)[1] if ': ' in f.line else f.line }}</li>{% endfor %}</ul>
 {% if findings|length > 12 %}<p class="ev">{{ findings|length - 12 }} more in the rounds below.</p>{% endif %}{% endif %}
 <p class="ev">Findings are checked by code against the match data{% if meta.positions %} and the {{ 'replay file' if meta.positions == 'replay' else 'recording' }}{% endif %}.</p>
+</section>{% endif %}
+
+{% if review %}<section class="card review"><h2>Match review</h2>
+{% if review.error %}<p class="err">Match review failed: {{ review.error }}</p>{% endif %}
+{% if review.headline %}<p class="headline">{{ review.headline }}</p>{% endif %}
+{% set has_team = review.team_issues or review.igl_notes %}
+{% set has_me = review.player_issues %}
+<div class="{{ 'cols' if has_team and has_me else '' }}">
+{% if has_team %}<div>
+{% if review.team_issues %}<h3>Team issues</h3>{% for i in review.team_issues %}<div class="issue"><b>{{ i.issue }}</b><div class="ev">{{ i.evidence }}</div><div>→ {{ i.fix }}</div></div>{% endfor %}{% endif %}
+{% if review.igl_notes %}<h3>IGL notes</h3><ul>{% for n in review.igl_notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+</div>{% endif %}
+{% if has_me %}<div>
+<h3>Your issues</h3>{% for i in review.player_issues %}<div class="issue"><b>{{ i.issue }}</b><div class="ev">{{ i.evidence }}</div><div>→ {{ i.fix }}</div></div>{% endfor %}
+</div>{% endif %}
+</div>
+<div class="cols">
+{% if review.strengths %}<div><h3>Strengths</h3><ul class="good">{% for x in review.strengths %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+{% if review.practice_plan %}<div><h3>Practice plan</h3>
+{% if review.practice_plan[0] is mapping %}<table class="plan"><tr><th>Drill</th><th>Where</th><th>Min</th></tr>
+{% for d in review.practice_plan %}<tr><td>{{ d.drill }}{% if d.fixes %}<div class="ev">for: {{ d.fixes }}</div>{% endif %}</td><td>{{ d.where }}</td><td>{{ d.minutes }}</td></tr>{% endfor %}</table>
+{% else %}<ol>{% for x in review.practice_plan %}<li>{{ x }}</li>{% endfor %}</ol>{% endif %}
+</div>{% endif %}
+</div>
 </section>{% endif %}
 
 {% if strengths %}<section class="card review" id="strengths"><h2>What went well</h2>
@@ -155,29 +169,6 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 .ut-r td.dry{background:rgba(255,84,104,.18);color:var(--red,#ff5468);font-weight:650}</style>
 </section>{% endif %}
 
-{% if review %}<section class="card review"><h2>Match review</h2>
-{% if review.error %}<p class="err">Match review failed: {{ review.error }}</p>{% endif %}
-{% if review.headline %}<p class="headline">{{ review.headline }}</p>{% endif %}
-{% set has_team = review.team_issues or review.igl_notes %}
-{% set has_me = review.player_issues %}
-<div class="{{ 'cols' if has_team and has_me else '' }}">
-{% if has_team %}<div>
-{% if review.team_issues %}<h3>Team issues</h3>{% for i in review.team_issues %}<div class="issue"><b>{{ i.issue }}</b><div class="ev">{{ i.evidence }}</div><div>→ {{ i.fix }}</div></div>{% endfor %}{% endif %}
-{% if review.igl_notes %}<h3>IGL notes</h3><ul>{% for n in review.igl_notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
-</div>{% endif %}
-{% if has_me %}<div>
-<h3>Your issues</h3>{% for i in review.player_issues %}<div class="issue"><b>{{ i.issue }}</b><div class="ev">{{ i.evidence }}</div><div>→ {{ i.fix }}</div></div>{% endfor %}
-</div>{% endif %}
-</div>
-<div class="cols">
-{% if review.strengths %}<div><h3>Strengths</h3><ul class="good">{% for x in review.strengths %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
-{% if review.practice_plan %}<div><h3>Practice plan</h3>
-{% if review.practice_plan[0] is mapping %}<table class="plan"><tr><th>Drill</th><th>Where</th><th>Min</th></tr>
-{% for d in review.practice_plan %}<tr><td>{{ d.drill }}{% if d.fixes %}<div class="ev">for: {{ d.fixes }}</div>{% endif %}</td><td>{{ d.where }}</td><td>{{ d.minutes }}</td></tr>{% endfor %}</table>
-{% else %}<ol>{% for x in review.practice_plan %}<li>{{ x }}</li>{% endfor %}</ol>{% endif %}
-</div>{% endif %}
-</div>
-</section>{% endif %}
 
 {% if team_review and team_review.players %}<section class="card team" id="team"><h2>Your team</h2>
 <div class="ttabs">{% for p in team_review.players %}<button class="ttb{{ ' on' if loop.first }}" onclick="teamTab({{ loop.index0 }})">{{ p.name }} <span class="muted">{{ p.agent }}</span></button>{% endfor %}
@@ -256,6 +247,16 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 <section class="rounds" id="rounds">
 <div class="rlist">
 <h2 style="margin:4px 0 6px">Rounds <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">· click a round to open it and show it on the map</span></h2>
+{% set lessons = rounds|selectattr('feedback.importance', 'equalto', 3)|list %}
+{% set thrown = rounds|selectattr('team_facts.threw_advantage')|list %}
+{% set died = rounds|rejectattr('player_facts', 'none')|selectattr('player_facts.survived', 'sameas', false)|list %}
+<div class="rfilter" role="group" aria-label="Show rounds">
+  <button class="on" data-f="all">All {{ rounds|length }}</button>
+  {% if lessons %}<button data-f="{{ lessons|map(attribute='number')|join(',') }}">★ Lessons {{ lessons|length }}</button>{% endif %}
+  {% if thrown %}<button data-f="{{ thrown|map(attribute='number')|join(',') }}">Leads thrown {{ thrown|length }}</button>{% endif %}
+  {% if died %}<button data-f="{{ died|map(attribute='number')|join(',') }}">Your deaths {{ died|length }}</button>{% endif %}
+  <button data-f="{{ rounds|rejectattr('team_facts.won')|map(attribute='number')|join(',') }}">Lost {{ rounds|rejectattr('team_facts.won')|list|length }}</button>
+</div>
 {% for r in rounds %}{% set f = r.feedback %}{% set t = r.team_facts %}{% set p = r.player_facts %}
 <div class="round" id="r{{ r.number }}">
 <button class="rhead" onclick="selectRound({{ r.number }}, true)" aria-expanded="false">
