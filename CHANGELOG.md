@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.130.1
+
 - **Tests on GitHub fixed**: since 5.125.0 the Ghost run tests imported their fixtures in a way that only worked when the tests were started with `python -m pytest`. GitHub starts them with plain `pytest`, so the whole test run failed with "No module named 'tests'". Nothing in Nexus itself changed.
 
 ## 5.130.0
