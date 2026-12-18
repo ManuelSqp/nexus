@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Code scanning alert fixed**: the test for the https:// links (5.130.3) checked addresses as plain text, which CodeQL reports as "incomplete URL substring sanitization". It now reads each address and compares its scheme and host exactly. Only the test changed.
+
 ## 5.131.1
 
 - **No more waiting when valorant-api.com is down**: as long as Nexus had no map or agent list saved yet (a new install, a server without internet, valorant-api.com down), every page asked for it again, once per map. Callouts asked 13 times and took 3.7 s; while valorant-api.com doesn't answer at all, each request can wait up to 30 s. A failed download is now remembered for 5 minutes, so these pages answer at once (Callouts: 3.7 s → under 0.01 s). Measured over every page with 300 matches for each of five players: with the lists saved, as on a running server, no page took longer than about 70 ms.
