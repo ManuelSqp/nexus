@@ -274,6 +274,20 @@
   else tieLabels(document);
 })();
 
+// 5.132.0: "last online": 12 min ago / 3 h ago / yesterday 21:14 / 4 days ago / 28.10.2026 (de.json has each pattern)
+window.nexusLastOnline = function (ts) {
+  if (!ts) return '';
+  const t = new Date(ts * 1000), now = new Date(), mins = Math.max(1, Math.floor((now - t) / 60000));
+  const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(now) - day(t)) / 86400000);
+  const hm = t.toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'});
+  if (mins < 60) return `${mins} min ago`;
+  if (days === 0) return `${Math.floor(mins / 60)} h ago`;
+  if (days === 1) return `yesterday ${hm}`;
+  if (days < 7) return `${days} days ago`;
+  return t.toLocaleDateString('de-CH', {day: '2-digit', month: '2-digit', year: 'numeric'});
+};
+
 // 5.42: who's online (web/online.py): the count in the menu, the list on a click. Asks every minute while the page is
 // in front, which also keeps you counted as online; a hidden tab doesn't ask.
 (function () {
@@ -285,7 +299,8 @@
     if (!data) return;
     n.textContent = String(data.n);
     pop.innerHTML = data.people.map(p => `<div class="op"><span class="odot" aria-hidden="true"></span><span><b>${esc(p.name)}</b>${p.you ? ' <span class="muted">(you)</span>' : ''}${p.playing ? ' 🎮' : ''}${p.hidden ? `<small>${esc('Hidden from the others (Account)')}</small>` : (p.teams.length ? `<small>${esc(p.teams.join(', '))}</small>` : '')}</span>${p.compare ? `<a class="op-cmp" href="${esc(p.compare)}">${esc('Compare')}</a>` : ''}</div>`).join('')
-      + `<div class="op-note">${esc('Online: Nexus open in the last ' + data.minutes + ' minutes.')}</div>`;
+      + `<div class="op-note">${esc('Online: Nexus open in the last ' + data.minutes + ' minutes.')}</div>`
+      + ((data.recent || []).length ? `<div class="op-head">${esc('Last online')}</div>` + data.recent.map(p => `<div class="op off"><span class="odot" aria-hidden="true"></span><span><b>${esc(p.name)}</b><small><span>${esc(window.nexusLastOnline(p.seen))}</span>${p.teams.length ? ` · <span translate="no">${esc(p.teams.join(', '))}</span>` : ''}</small></span></div>`).join('') : '');
     pop.querySelectorAll('b, small').forEach(el => el.setAttribute('translate', el.tagName === 'B' ? 'no' : 'yes'));
   }
   async function load() {
@@ -321,7 +336,7 @@
       const d = await r.json();
       const others = d.people.filter(p => p.online && !p.you).length;
       const pl = d.plan;                                   // 5.51: a review planned for later today
-      box.innerHTML = d.people.map(p => `<span class="tp${p.online ? ' on' : ''}" title="${esc(p.online ? 'online' : 'offline')}"><span class="odot" aria-hidden="true"></span><span translate="no">${esc(p.name)}</span>${p.plays && p.plays !== p.name ? ` <span class="muted" translate="no">(${esc(p.plays)})</span>` : ''}${p.you ? ' <span class="muted">(you)</span>' : ''}${p.compare ? ` <a class="tp-cmp" href="${esc(p.compare)}" title="Compare with you">${esc('Compare')}</a>` : ''}${p.playing ? ` <span class="tp-game" title="${p.match_at ? 'In a match since ' + new Date(p.match_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : 'VALORANT is running'}">🎮${p.match_at ? ' ' + new Date(p.match_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : ''}</span>` : ''}</span>`).join('')
+      box.innerHTML = d.people.map(p => `<span class="tp${p.online ? ' on' : ''}" title="${esc(p.online ? 'online' : 'offline')}"><span class="odot" aria-hidden="true"></span><span translate="no">${esc(p.name)}</span>${p.plays && p.plays !== p.name ? ` <span class="muted" translate="no">(${esc(p.plays)})</span>` : ''}${p.you ? ' <span class="muted">(you)</span>' : ''}${!p.online && p.seen ? ` <span class="tp-seen" title="${esc('Last online')}">${esc(window.nexusLastOnline(p.seen))}</span>` : ''}${p.compare ? ` <a class="tp-cmp" href="${esc(p.compare)}" title="Compare with you">${esc('Compare')}</a>` : ''}${p.playing ? ` <span class="tp-game" title="${p.match_at ? 'In a match since ' + new Date(p.match_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : 'VALORANT is running'}">🎮${p.match_at ? ' ' + new Date(p.match_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : ''}</span>` : ''}</span>`).join('')
         + (others ? ` <button type="button" class="btn sm ghost" id="review-now">Review now?</button>` : '')
         + (pl ? ` <span class="tp-plan"><b>Review at ${esc(pl.time)}</b> <span class="muted">${pl.yes.length} yes${pl.no.length ? ` · ${pl.no.length} no` : ''}</span>
               <button type="button" class="btn sm ${pl.mine === 'yes' ? 'primary' : 'ghost'}" data-ans="yes">Yes</button><button type="button" class="btn sm ${pl.mine === 'no' ? 'primary' : 'ghost'}" data-ans="no">No</button></span>`
