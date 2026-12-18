@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **No more waiting when valorant-api.com is down**: as long as Nexus had no map or agent list saved yet (a new install, a server without internet, valorant-api.com down), every page asked for it again, once per map. Callouts asked 13 times and took 3.7 s; while valorant-api.com doesn't answer at all, each request can wait up to 30 s. A failed download is now remembered for 5 minutes, so these pages answer at once (Callouts: 3.7 s → under 0.01 s). Measured over every page with 300 matches for each of five players: with the lists saved, as on a running server, no page took longer than about 70 ms.
+
 ## 5.131.0
 
 - **What's new in pages**: the page showed all 350 versions at once (about 380 KB). It now shows 25 per page, newest first, with *Newer* / *Older* and a row of version ranges to jump to. *Show all on one page* still puts everything on one page, to search with Ctrl+F. The file is also read only once until it changes, instead of on every visit.

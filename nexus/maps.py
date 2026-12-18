@@ -111,6 +111,25 @@ def _parse_maps(payload: dict) -> list[MapInfo]:
 
 MAPS_MAX_AGE_S = 7 * 86400      # 4.56.2: the cached list is fetched again after a week (new maps: Summit)
 MAPS_RETRY_S = 3600              # offline: try again at most once an hour (the old list stays meanwhile)
+FIRST_RETRY_S = 300              # 5.131.1: no list yet and valorant-api.com didn't answer: try again in 5 minutes
+_FAILED: dict[str, float] = {}   # the list file -> when fetching it last failed (this process)
+
+
+def _fetch_first(key: Path, fetch) -> None:
+    """5.131.1: fetch a list that isn't on disk yet. When that fails, every page asked again: a page with 13 maps
+    sent 13 requests, each waiting up to 30 s while valorant-api.com was down or unreachable (a new install, a
+    server without internet). Now a failure is remembered for FIRST_RETRY_S and answered at once meanwhile."""
+    k = str(key)
+    since = time.time() - _FAILED.get(k, 0.0)
+    if since < FIRST_RETRY_S:
+        raise requests.ConnectionError(f"valorant-api.com didn't answer {int(since)} s ago; trying again in "
+                                       f"{int(FIRST_RETRY_S - since)} s")
+    try:
+        fetch()
+    except Exception:
+        _FAILED[k] = time.time()
+        raise
+    _FAILED.pop(k, None)
 
 
 class MapRegistry:
@@ -145,8 +164,10 @@ class MapRegistry:
     def load(self, refresh: bool = False) -> list[MapInfo]:
         if self._maps is not None and not refresh:
             return self._maps
-        if refresh or not self.cache_file.exists():
+        if refresh:
             self._fetch()
+        elif not self.cache_file.exists():
+            _fetch_first(self.cache_file, self._fetch)
         elif self._stale():
             try:
                 self._fetch()
@@ -189,11 +210,10 @@ class AgentRegistry:
     def load(self, refresh: bool = False) -> list[dict]:
         if self._agents is not None and not refresh:
             return self._agents
-        if refresh or not self.list_file.exists():
-            r = requests.get(VALORANT_API_AGENTS, timeout=30)
-            r.raise_for_status()
-            self.dir.mkdir(parents=True, exist_ok=True)
-            atomic.write_text(self.list_file, r.text)
+        if refresh:
+            self._fetch()
+        elif not self.list_file.exists():
+            _fetch_first(self.list_file, self._fetch)
         data = json.loads(self.list_file.read_text()).get("data", []) or []
         self._agents = [{
             "uuid": a.get("uuid", ""), "name": a.get("displayName", ""), "dev": a.get("developerName", ""),
@@ -203,6 +223,12 @@ class AgentRegistry:
                           for ab in (a.get("abilities") or []) if ab.get("slot") and ab.get("slot") != "Passive"],
         } for a in data]
         return self._agents
+
+    def _fetch(self) -> None:
+        r = requests.get(VALORANT_API_AGENTS, timeout=30)
+        r.raise_for_status()
+        self.dir.mkdir(parents=True, exist_ok=True)
+        atomic.write_text(self.list_file, r.text)
 
     def find(self, agent_id: str = "", name: str = "") -> dict | None:
         agents = self.load()
