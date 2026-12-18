@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.131.0
+
 - **What's new in pages**: the page showed all 350 versions at once (about 380 KB). It now shows 25 per page, newest first, with *Newer* / *Older* and a row of version ranges to jump to. *Show all on one page* still puts everything on one page, to search with Ctrl+F. The file is also read only once until it changes, instead of on every visit.
 
 ## 5.130.4
