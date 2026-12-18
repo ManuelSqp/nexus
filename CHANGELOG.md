@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.130.3
+
 - **https:// links behind the reverse proxy**: behind Nginx Proxy Manager, Nexus showed and sent `http://` addresses: the address to type into the Windows app (*This PC*), the passkey address, the healthz URL for Uptime Kuma, the Discord redirect hint, Discord link previews, share links and links in reminders. Nexus now takes over the scheme and host the proxy reports (only from a proxy on this machine or the local network, as before), so every address is the `https://` one your browser shows.
 
 ## 5.130.2
