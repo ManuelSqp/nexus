@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.133.0
+
 - **Change your login name**: *Account › Login name* changes the name you log in with (not the in-game name), with your current password. The same rules as for a new account apply (3 to 32 characters: letters, digits, - _ and .), and a name that's taken is taken in upper or lower case too. You stay logged in, and the security log records the change. Passkeys and the authenticator app keep working.
 - **The online lists show the account name**: the *online* list in the menu and the people on team pages show the account (login) name instead of the in-game name. Team pages still add who someone plays as in brackets.
 
