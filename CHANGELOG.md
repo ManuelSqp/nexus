@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Housekeeping (from an outside review)**: GitHub now also tests Python 3.13, the version the Docker image runs (before, only 3.11 and 3.12 were tested). A new test checks that the version number is the same in all four places (pyproject.toml, nexus, the desktop app, the README) and matches the newest CHANGELOG entry. Two misplaced or outdated comments in pyproject.toml fixed. Nothing in Nexus itself changed.
+
 ## 5.130.3
 
 - **https:// links behind the reverse proxy**: behind Nginx Proxy Manager, Nexus showed and sent `http://` addresses: the address to type into the Windows app (*This PC*), the passkey address, the healthz URL for Uptime Kuma, the Discord redirect hint, Discord link previews, share links and links in reminders. Nexus now takes over the scheme and host the proxy reports (only from a proxy on this machine or the local network, as before), so every address is the `https://` one your browser shows.

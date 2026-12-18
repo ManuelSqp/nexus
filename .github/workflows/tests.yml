@@ -30,8 +30,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest version pyproject.toml allows (requires-python) and the one most servers run.
-        python-version: ["3.11", "3.12"]
+        # The oldest version pyproject.toml allows (requires-python), the one most servers run, and the one the
+        # Docker image uses (Dockerfile: python:3.13-slim; 5.130.4).
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
