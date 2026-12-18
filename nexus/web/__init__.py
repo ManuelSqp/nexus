@@ -730,6 +730,25 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                                             **{f"t:{t.id}": t.name for t in store.teams_for_user(g.user.id)}},
                                api_max=store.API_TOKENS_MAX)
 
+    @app.post("/account/username")
+    def account_username():
+        """5.133.0: change the name you log in with (not the in-game name). Needs the current password; you stay
+        logged in (the session goes by the account's id, not its name)."""
+        new = request.form.get("username", "").strip()
+        if store.verify_login(g.user.username, request.form.get("current", "")) is None:
+            flash("Your current password is wrong.", "error")
+        elif new == g.user.username:
+            flash("That's already your login name.", "error")
+        else:
+            old = g.user.username
+            err = store.rename_user(g.user.id, new)
+            if err:
+                flash(err, "error")
+            else:
+                security_log(store, "username_changed", store.user(g.user.id), detail=f"{old} → {new}")
+                flash(f"Your login name is now {new}. Use it the next time you log in.", "ok")
+        return redirect(url_for("account") + "#login-name")
+
     @app.post("/account/devices/<int:device_id>/delete")
     def device_delete(device_id: int):
         if store.delete_device(g.user.id, device_id):

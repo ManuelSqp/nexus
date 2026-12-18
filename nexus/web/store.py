@@ -710,6 +710,22 @@ class Store:
         self._exec("UPDATE users SET last_login = ? WHERE id = ?", (now(), u.id))
         return u
 
+    def rename_user(self, uid: int, username: str) -> str | None:
+        """5.133.0: a new login name. None when done, else why not (invalid or taken; "Manuel" and "manuel" are the
+        same name: the column is UNIQUE COLLATE NOCASE). Sessions, teams and everything else go by the id."""
+        username = username.strip()
+        err = validate_username(username)
+        if err:
+            return err
+        other = self.user_by_name(username)
+        if other is not None and other.id != uid:
+            return "This username is taken."
+        try:
+            self._exec("UPDATE users SET username = ? WHERE id = ?", (username, uid))
+        except sqlite3.IntegrityError:
+            return "This username is taken."
+        return None
+
     def set_password(self, uid: int, password: str) -> str:
         """Change password and rotate the session key (logs out all other sessions)."""
         key = secrets.token_hex(16)

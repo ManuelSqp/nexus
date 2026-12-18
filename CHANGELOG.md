@@ -8,6 +8,9 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Change your login name**: *Account › Login name* changes the name you log in with (not the in-game name), with your current password. The same rules as for a new account apply (3 to 32 characters: letters, digits, - _ and .), and a name that's taken is taken in upper or lower case too. You stay logged in, and the security log records the change. Passkeys and the authenticator app keep working.
+- **The online lists show the account name**: the *online* list in the menu and the people on team pages show the account (login) name instead of the in-game name. Team pages still add who someone plays as in brackets.
+
 ## 5.132.0
 
 - **When the others were last online**: the *online* list in the menu now has *Last online* under the ones online now: everyone who was there in the last 30 days, newest first, with when ("23 min ago", "3 h ago", "yesterday 21:14", "4 days ago", or the date) and the teams you share. Team pages show it next to the people who are offline, most recently online first. Unticking *Account › Show others when I'm online* hides your last online time too.

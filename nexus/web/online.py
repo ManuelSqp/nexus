@@ -9,7 +9,9 @@ sends the ones online a notification (and, with a Discord webhook for the team, 
 
 5.132.0: when the others were last online: the menu's list has "Last online" under the ones online now (the last
 RECENT_DAYS days, at most RECENT_MAX people), and team pages show it next to the ones offline. Someone who hides being
-online hides this too."""
+online hides this too.
+
+5.133.0: the lists show the account (login) name, not the in-game name; team pages add who someone plays as."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -41,7 +43,7 @@ def recent(store, me) -> list[dict]:
         if u.id == me.id or u.disabled or hidden(u) or not (old_cut <= seen < on_cut):
             continue
         shared = sorted({mine[t.id] for t in store.teams_for_user(u.id) if t.id in mine})
-        out.append({"name": u.label, "teams": shared, "seen": int(seen)})
+        out.append({"name": u.username, "teams": shared, "seen": int(seen)})
     return sorted(out, key=lambda x: -x["seen"])[:RECENT_MAX]
 
 
@@ -68,7 +70,7 @@ def online(store, me) -> list[dict]:
         shared = sorted({mine[t.id] for t in store.teams_for_user(u.id) if t.id in mine}) if u.id != me.id else []
         from .compare import linked_player
         pid = linked_player(store, me.id, u.id) if u.id != me.id and shared else None
-        out.append({"name": u.label, "you": u.id == me.id, "teams": shared, "ago": ago,
+        out.append({"name": u.username, "you": u.id == me.id, "teams": shared, "ago": ago,
                     "hidden": u.id == me.id and hidden(u), "playing": bool(playing(store, u.id)),
                     "compare": f"/compare?b={pid}" if pid else ""})                     # 5.113
     return sorted(out, key=lambda x: (not x["you"], x["name"].lower()))
@@ -111,7 +113,7 @@ def team_online(store, t, me) -> list[dict]:
         on = seen >= cut and shows
         pl = playing(store, u.id) if (u.id == me.id or not hidden(u)) else None    # 5.56: VALORANT running (the app)
         pid = next((m["pid"] for m in t.member_list if m.get("user_id") == u.id), None) if u.id != me.id else None
-        out.append({"uid": u.id, "name": u.label, "plays": plays.get(u.id, ""), "online": on or bool(pl), "you": u.id == me.id,
+        out.append({"uid": u.id, "name": u.username, "plays": plays.get(u.id, ""), "online": on or bool(pl), "you": u.id == me.id,
                     "playing": bool(pl), "match_at": (pl or {}).get("match_at"),
                     "seen": int(seen) if shows else 0,                                      # 5.132.0: last online
                     "compare": f"/compare?b={pid}" if pid else ""})                      # 5.113

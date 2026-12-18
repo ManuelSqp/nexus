@@ -30,6 +30,7 @@ KINDS = {
     "2fa_off": "Two-factor turned off",
     "backup_codes": "New backup codes",
     "password_changed": "Password changed",
+    "username_changed": "Login name changed",
     "reset_requested": "Asked for a reset email",
     "reset_link": "Reset link made",
     "password_reset": "Password set with a reset link",
@@ -46,7 +47,8 @@ KINDS = {
 BAD = {"login_failed", "lockout", "code_failed", "code_lock"}
 GROUPS = {"all": ("Everything", []), "bad": ("Failed and locked", sorted(BAD)),
           "logins": ("Logins", ["login", "login_failed", "lockout", "code_failed", "code_lock"]),
-          "changes": ("Account changes", ["2fa_on", "2fa_off", "backup_codes", "password_changed", "password_reset",
+          "changes": ("Account changes", ["2fa_on", "2fa_off", "backup_codes", "password_changed", "username_changed",
+                                          "password_reset",
                                           "admin_changed", "perm_changed", "user_disabled", "device_added", "api_token_added", "logout_everywhere"]),
           "links": ("Links and new accounts", ["reset_requested", "reset_link", "invite_link", "invite_used",
                                                "account_created"])}
