@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **What's new in pages**: the page showed all 350 versions at once (about 380 KB). It now shows 25 per page, newest first, with *Newer* / *Older* and a row of version ranges to jump to. *Show all on one page* still puts everything on one page, to search with Ctrl+F. The file is also read only once until it changes, instead of on every visit.
+
 ## 5.130.4
 
 - **Housekeeping (from an outside review)**: GitHub now also tests Python 3.13, the version the Docker image runs (before, only 3.11 and 3.12 were tested). A new test checks that the version number is the same in all four places (pyproject.toml, nexus, the desktop app, the README) and matches the newest CHANGELOG entry. Two misplaced or outdated comments in pyproject.toml fixed. Nothing in Nexus itself changed.

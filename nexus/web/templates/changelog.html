@@ -8,6 +8,14 @@
 {% if lang != 'en' %}<p class="small muted">The change notes are only in English.</p>{% endif %}
 <p class="sub">You're on <b>{{ app_version }}</b>. Updating: unzip the new version over your install (keep <code>data/</code>),
   <code>pip install -e .</code>, <code>sudo systemctl restart nexus</code>.</p>
+{% macro pager() %}{% if pages and pages|length > 1 %}
+<nav class="cl-pager" aria-label="Older and newer versions">
+  {% if page > 0 %}<a class="btn sm ghost" href="{{ url_for('changelog', page=page - 1) }}">‹ Newer</a>{% endif %}
+  <span class="cl-pages">{% for pg in pages %}<a href="{{ url_for('changelog', page=pg.n) }}" class="{{ 'on' if pg.n == page }}" {{ 'aria-current="page"'|safe if pg.n == page }} translate="no">{{ pg.first }} – {{ pg.last }}</a>{% endfor %}</span>
+  {% if page < pages|length - 1 %}<a class="btn sm ghost" href="{{ url_for('changelog', page=page + 1) }}">Older ›</a>{% endif %}
+</nav>{% endif %}{% endmacro %}
+<p class="small muted">{% if everything %}All versions on one page. <a href="{{ url_for('changelog') }}">Back to the newest</a>{% else %}25 versions per page. <a href="{{ url_for('changelog', all=1) }}">Show all on one page</a> (to search with Ctrl+F){% endif %}</p>
+{{ pager() }}
 <section class="card" translate="no" lang="en">
   {% for v in versions %}
   <div class="ver-block {{ 'current' if v.version == app_version }}">
@@ -16,4 +24,5 @@
   </div>
   {% else %}<p class="muted">No changelog found next to the app (CHANGELOG.md).</p>{% endfor %}
 </section>
+{{ pager() }}
 {% endblock %}

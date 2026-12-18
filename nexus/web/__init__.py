@@ -632,8 +632,17 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
 
     @app.get("/changelog")
     def changelog():
+        """5.131.0: 25 versions per page (the whole file was one 380 KB page); ?all=1 shows everything at once."""
         store.set(f"seen_version:{g.user.id}", __version__)
-        return render_template("changelog.html", versions=_changelog())
+        versions = [v for v in _changelog() if v["items"] or v["version"] != "Unreleased"]   # an empty Unreleased: no block
+        if request.args.get("all"):
+            return render_template("changelog.html", versions=versions, pages=None, page=0, everything=True)
+        per = CHANGELOG_PER_PAGE
+        pages = [{"n": i // per, "first": versions[i]["version"],
+                  "last": versions[min(i + per, len(versions)) - 1]["version"]} for i in range(0, len(versions), per)]
+        page = min(max(request.args.get("page", 0, type=int), 0), max(len(pages) - 1, 0))
+        return render_template("changelog.html", versions=versions[page * per:(page + 1) * per], pages=pages,
+                               page=page, everything=False)
 
     @app.route("/account", methods=["GET", "POST"])
     def account():
@@ -1963,14 +1972,28 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     return app
 
 
+CHANGELOG_PER_PAGE = 25
+_CHANGELOG_CACHE: dict = {}
+
+
 def _changelog() -> list[dict]:
     """CHANGELOG.md -> [{version, items: [{text, sub: [html]}]}] (a tiny Markdown subset: headings, bullets with one
-    level of sub-bullets ("  - "), **bold**, *italic*, `code`; indented lines continue the bullet above)."""
+    level of sub-bullets ("  - "), **bold**, *italic*, `code`; indented lines continue the bullet above).
+    5.131.0: read again only when the file changed (it's over 300 KB)."""
+    p = Path(__file__).resolve().parents[2] / "CHANGELOG.md"
+    try:
+        st = p.stat()
+    except OSError:
+        return []
+    key = (st.st_mtime_ns, st.st_size)
+    if _CHANGELOG_CACHE.get("key") != key:
+        _CHANGELOG_CACHE.update(key=key, versions=_parse_changelog(p))
+    return _CHANGELOG_CACHE["versions"]
+
+
+def _parse_changelog(p: Path) -> list[dict]:
     import html
     import re
-    p = Path(__file__).resolve().parents[2] / "CHANGELOG.md"
-    if not p.exists():
-        return []
     out, cur = [], None
     for line in p.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
