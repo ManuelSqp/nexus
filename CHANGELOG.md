@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.130.4
+
 - **Housekeeping (from an outside review)**: GitHub now also tests Python 3.13, the version the Docker image runs (before, only 3.11 and 3.12 were tested). A new test checks that the version number is the same in all four places (pyproject.toml, nexus, the desktop app, the README) and matches the newest CHANGELOG entry. Two misplaced or outdated comments in pyproject.toml fixed. Nothing in Nexus itself changed.
 
 ## 5.130.3
