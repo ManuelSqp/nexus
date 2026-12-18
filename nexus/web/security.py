@@ -77,6 +77,28 @@ def public_origin() -> str:
     return f"{scheme if scheme in ('http', 'https') else 'https'}://{host}"
 
 
+class Forwarded:
+    """5.130.3: behind the reverse proxy, the address the browser shows. Nginx Proxy Manager talks plain http to Nexus
+    and says "https" in X-Forwarded-Proto, so request.host_url, request.url and url_for(_external=True) all said
+    http://. For a proxy we may believe (on this machine or the LAN, as public_origin) the scheme and host it reports
+    are taken over before Flask sees the request. The client's own address (REMOTE_ADDR) stays as it is: client_ip()
+    reads it from the proxy's headers itself."""
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        from . import _from_proxy
+        if _from_proxy(environ.get("REMOTE_ADDR")):
+            proto = (environ.get("HTTP_X_FORWARDED_PROTO") or "").split(",")[0].strip().lower()
+            if proto in ("http", "https"):
+                environ["wsgi.url_scheme"] = proto
+            host = (environ.get("HTTP_X_FORWARDED_HOST") or "").split(",")[0].strip()
+            if host:
+                environ["HTTP_HOST"] = host
+        return self.wsgi_app(environ, start_response)
+
+
 def record(store, kind: str, user=None, username: str = "", detail: str = "") -> None:
     """One line in the security log (never fails the request that writes it)."""
     try:
