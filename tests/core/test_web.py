@@ -762,7 +762,8 @@ def test_changelog_page_and_update_note(app):
     page = c.get("/").data.decode()
     assert f"was updated to <b>{__version__}</b>" in page and "newdot" in page
     page = c.get("/changelog").data.decode()
-    assert f"{__version__}<span class=\"tag\">running</span>" in page and "<b>Premier import:</b>" in page
+    assert f"{__version__}<span class=\"tag\">running</span>" in page
+    assert "<b>Premier import:</b>" in c.get("/changelog?all=1").data.decode()              # an old version: all on one page
     assert "was updated to" not in c.get("/").data.decode()                    # seen now
 
 
@@ -2234,7 +2235,7 @@ def test_small_fixes_37(app):
     assert sp["where"] == "split" and round(sp["share"], 1) == 0.6
     assert loaded_model({"name": "m", "size": 10 * 2**30, "size_vram": 0})["where"] == "cpu"
     # What's new: sub-bullets are their own list
-    page = c.get("/changelog").data.decode()
+    page = c.get("/changelog?all=1").data.decode()
     assert "<ul><li><b>Progress over time:</b>" in page
     # error pages don't mark a menu entry as the current page
     assert 'aria-current="page"' not in c.get("/teams/999").data.decode()
