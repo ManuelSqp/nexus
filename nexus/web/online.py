@@ -5,7 +5,11 @@ Account › Profile › "Show others when I'm online" (on by default) hides you;
 Admins see the same list (Overview keeps its count).
 
 5.46: every team page shows the team's people with a green dot when they're online (team_online), and "Review now?"
-sends the ones online a notification (and, with a Discord webhook for the team, a message there) to review together."""
+sends the ones online a notification (and, with a Discord webhook for the team, a message there) to review together.
+
+5.132.0: when the others were last online: the menu's list has "Last online" under the ones online now (the last
+RECENT_DAYS days, at most RECENT_MAX people), and team pages show it next to the ones offline. Someone who hides being
+online hides this too."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -13,6 +17,32 @@ from datetime import datetime, timezone
 from flask import g, jsonify
 
 ONLINE_MIN = 5
+RECENT_DAYS = 30
+RECENT_MAX = 15
+
+
+def _seen(u) -> float:
+    """last_seen as a timestamp (0: never or unreadable)."""
+    try:
+        return datetime.fromisoformat(u.last_seen).timestamp() if u.last_seen else 0.0
+    except ValueError:
+        return 0.0
+
+
+def recent(store, me) -> list[dict]:
+    """5.132.0: the accounts not online now that were in the last RECENT_DAYS days (the ones that show themselves),
+    newest first: {name, teams you share, seen}."""
+    now = datetime.now(timezone.utc).timestamp()
+    on_cut, old_cut = now - ONLINE_MIN * 60, now - RECENT_DAYS * 86400
+    mine = {t.id: t.name for t in store.teams_for_user(me.id)}
+    out = []
+    for u in store.users():
+        seen = _seen(u)
+        if u.id == me.id or u.disabled or hidden(u) or not (old_cut <= seen < on_cut):
+            continue
+        shared = sorted({mine[t.id] for t in store.teams_for_user(u.id) if t.id in mine})
+        out.append({"name": u.label, "teams": shared, "seen": int(seen)})
+    return sorted(out, key=lambda x: -x["seen"])[:RECENT_MAX]
 
 
 def hidden(u) -> bool:
@@ -76,17 +106,18 @@ def team_online(store, t, me) -> list[dict]:
         u = store.user(uid)
         if u is None or u.disabled:
             continue
-        try:
-            seen = datetime.fromisoformat(u.last_seen).timestamp() if u.last_seen else 0
-        except ValueError:
-            seen = 0
-        on = seen >= cut and (u.id == me.id or not hidden(u))
+        seen = _seen(u)
+        shows = u.id == me.id or not hidden(u)
+        on = seen >= cut and shows
         pl = playing(store, u.id) if (u.id == me.id or not hidden(u)) else None    # 5.56: VALORANT running (the app)
         pid = next((m["pid"] for m in t.member_list if m.get("user_id") == u.id), None) if u.id != me.id else None
         out.append({"uid": u.id, "name": u.label, "plays": plays.get(u.id, ""), "online": on or bool(pl), "you": u.id == me.id,
                     "playing": bool(pl), "match_at": (pl or {}).get("match_at"),
+                    "seen": int(seen) if shows else 0,                                      # 5.132.0: last online
                     "compare": f"/compare?b={pid}" if pid else ""})                      # 5.113
-    return sorted(out, key=lambda x: (not x["online"], not x["you"], x["name"].lower()))
+    # online first; then the offline ones by when they were last online (5.132.0), newest first
+    return sorted(out, key=lambda x: (not x["online"], not x["you"], -x["seen"] if not x["online"] else 0,
+                                      x["name"].lower()))
 
 
 def register(app, store) -> None:
@@ -95,7 +126,8 @@ def register(app, store) -> None:
         if g.user is None:
             return jsonify(error="login"), 401
         people = online(store, g.user)
-        return jsonify(n=sum(1 for p in people if not p["hidden"]), people=people, minutes=ONLINE_MIN)
+        return jsonify(n=sum(1 for p in people if not p["hidden"]), people=people, minutes=ONLINE_MIN,
+                       recent=recent(store, g.user), days=RECENT_DAYS)
 
     @app.post("/api/companion/playing")
     def api_companion_playing():

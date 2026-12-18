@@ -47,7 +47,8 @@ def test_who_is_online(app):
 def test_texts_and_version():
     import nexus
     de = json.loads((ROOT / "nexus/i18n/de.json").read_text())
-    for k in ("online", "Who's online", "(you)", 'Show others when I\'m online (the "online" list in the menu)',
+    for k in ("online", "Who's online", "(you)",
+              'Show others when I\'m online and when I was last online (the "online" list in the menu, team pages)',
               "Hidden from the others (Account)", "Online: Nexus open in the last # minutes."):
         assert k in de and "ß" not in de[k], k
     js = (ROOT / "nexus/web/static/ui.js").read_text()
