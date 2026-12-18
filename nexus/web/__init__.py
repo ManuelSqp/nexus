@@ -126,6 +126,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     uploads = Uploads(store.data_dir / "tmp")
 
     app = Flask(__name__)
+    from .security import Forwarded
+    app.wsgi_app = Forwarded(app.wsgi_app)                  # 5.130.3: https:// links behind the reverse proxy
     from .speed import install as install_speed
     install_speed(app)                                       # gzip + caching; first, so it runs after every other hook
     app.secret_key = store.get("secret_key")
