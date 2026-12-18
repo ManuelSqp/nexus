@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.132.0
+
 - **When the others were last online**: the *online* list in the menu now has *Last online* under the ones online now: everyone who was there in the last 30 days, newest first, with when ("23 min ago", "3 h ago", "yesterday 21:14", "4 days ago", or the date) and the teams you share. Team pages show it next to the people who are offline, most recently online first. Unticking *Account › Show others when I'm online* hides your last online time too.
 - **Code scanning alert fixed**: the test for the https:// links (5.130.3) checked addresses as plain text, which CodeQL reports as "incomplete URL substring sanitization". It now reads each address and compares its scheme and host exactly. Only the test changed.
 
