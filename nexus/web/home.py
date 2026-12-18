@@ -74,7 +74,8 @@ def today(app, store, sr, user, since: float) -> dict:
         out["teams"].append(x)
         # what's new since the last visit (by others)
         for s in store.strats(t.id):
-            if _ts(s["updated_at"]) > since and s.get("author") and s["author"] not in (user.username, user.display_name):
+            mine = s.get("author_id") == user.id if s.get("author_id") else s["author"] in (user.username, user.display_name)
+            if _ts(s["updated_at"]) > since and s.get("author") and not mine:      # 5.133.0: by id (names can change)
                 out["new"].append({"t": _ts(s["updated_at"]), "kind": "strat", "text": f"{s['author']} changed the strat “{s['name']}” ({s['map']})",
                                    "url": ("strat_edit", {"tid": t.id, "sid": s["id"]}), "team": t.name})
         for d in store.drafts(t.id):
