@@ -84,3 +84,38 @@ def test_the_page_says_no_need_to_change(app):
     c.post(f"/profiles/{pid}/trainer/setup", json={"sens": 0.6}, headers=H)            # outside
     page = c.get(f"/profiles/{pid}/trainer").get_data(as_text=True)
     assert "no need to change it" not in page and "Change it in steps" in page
+
+
+def test_only_the_latest_tests_count():
+    """5.135.0: choose how many of the latest sens tests count (all of 90 days, 10, 5, 3, 1); scenario runs only
+    since the oldest of them."""
+    now = time.time()
+    old = [_at(now - (30 - k) * DAY) for k in range(4)]
+    new = _at(now - DAY)
+    for t in new["tests"]:                                           # the newest test: far flicks much higher
+        t["parts"]["ff"] = round(1000 * t["sens"], 1)
+    runs = [{"s": "six_shot", "sens": 0.3, "score": 900, "t": now - 25 * DAY},
+            {"s": "six_shot", "sens": 0.3, "score": 900, "t": now - 2 * DAY / 3}]
+    ss, rs = tr.pick_last(old + [new], runs, 1)
+    assert ss == [new] and [r["t"] for r in rs] == [runs[1]["t"]]
+    assert tr.pick_last(old + [new], runs, 0) == (old + [new], runs)
+    assert tr.pick_last(old + [new], None, 10) == (old + [new], None)
+    one = tr.recommend(*tr.pick_last(old + [new], None, 1))
+    assert one["sessions"] == 1 and one["sens"] == tr.recommend([new])["sens"] != tr.recommend(old + [new])["sens"]
+    r = tr.since(old + [new], None, now=now, last=1)                 # with only the latest: it changed at that test
+    assert abs(r["since"] - new["t"]) < 1
+
+
+def test_the_choice_is_saved_and_shown(app):
+    c = setup_admin(app)
+    pid = add_profile(c)
+    H = {"Origin": "http://localhost"}
+    for _ in range(3):
+        s = _session()
+        c.post(f"/profiles/{pid}/trainer/sens", json={"base": s["base"], "mode": "standard", "tests": s["tests"]}, headers=H)
+    page = c.get(f"/profiles/{pid}/trainer").get_data(as_text=True)
+    assert "Your sens by 3 tests" in page and 'value="0" aria-pressed=true' in page
+    assert c.post(f"/profiles/{pid}/trainer/sens-last", data={"n": "1"}, headers=H).status_code == 302
+    page = c.get(f"/profiles/{pid}/trainer").get_data(as_text=True)
+    assert "Your sens by your latest 1 of 3 tests" in page and 'value="1" aria-pressed=true' in page
+    assert c.post(f"/profiles/{pid}/trainer/sens-last", data={"n": "7"}, headers=H).status_code == 400

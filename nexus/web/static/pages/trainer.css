@@ -168,3 +168,6 @@
 .tr-mode:hover{border-color:var(--accent)}.tr-mode:focus-visible{outline:none;box-shadow:var(--focus)}
 .tr-mode b{font-size:14px}.tr-mode span{font-size:12.5px;color:var(--muted)}
 .tr-mode:first-child{border-color:var(--accent)}
+
+.tr-slast{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px}
+.tr-slast .btn.on{background:var(--accent);color:var(--accent-ink,#141a22);border-color:var(--accent)}

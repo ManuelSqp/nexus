@@ -166,9 +166,13 @@
       <label class="switch"><input type="checkbox" {{ 'checked' if sens_normal }} onchange="this.form.submit()"> <span>Count my normal scenarios too</span></label>
       <noscript><button class="btn sm">{{ 'Turn off' if sens_normal else 'Turn on' }}</button></noscript>
       <span class="small muted">Scenarios you played at 2 or more different sens values (last 90 days) add points to the curve, at half the weight of a sens-test round.{% if sens_normal and rec and rec.normal %} Now: {{ rec.normal.runs }} runs, {{ rec.normal.points }} points.{% elif sens_normal %} Nothing yet: runs remember their sens from now on.{% endif %}</span>
+    </form>
+    <form method="post" action="{{ url_for('trainer_sens_last', pid=p.id) }}" class="tr-slast" aria-label="Which sens tests count">{# 5.135.0 #}
+      <span class="small muted">Latest sens tests that count:</span>
+      {% for n in sens_last_choices %}<button class="btn sm {{ 'on' if n == sens_last else 'ghost' }}" name="n" value="{{ n }}" {{ 'aria-pressed=true' if n == sens_last else 'aria-pressed=false' }}>{% if n == 0 %}All{% else %}{{ n }}{% endif %}</button>{% endfor %}
     </form>{% endif %}
     {% if rec %}
-    <div class="small muted">Your sens by {{ rec.sessions }} test{{ 's' if rec.sessions != 1 }}{% if rec.normal and rec.normal.runs %} and {{ rec.normal.runs }} scenario runs{% endif %} (last 90 days)</div>
+    <div class="small muted">{% if sens_last and sens_total > rec.sessions %}Your sens by your latest {{ rec.sessions }} of {{ sens_total }} tests{% else %}Your sens by {{ rec.sessions }} test{{ 's' if rec.sessions != 1 }}{% endif %}{% if rec.normal and rec.normal.runs %} and {{ rec.normal.runs }} scenario runs{% endif %} (last 90 days)</div>
     <div class="tr-rec"><b>{{ '%.3f'|format(rec.sens) }}</b>
       <span>{{ '%.3f'|format(rec.low) }}–{{ '%.3f'|format(rec.high) }} works about as well{% if setup.dpi %} · {{ (360 / (0.07 * rec.sens) / setup.dpi * 2.54)|round(1) }} cm per 360°{% endif %}</span></div>
     {% if rec.long %}<div class="small muted mb2">{{ rec.long }} of them 15 or 30 minutes (they count more)</div>{% endif %}
