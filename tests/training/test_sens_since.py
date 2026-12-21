@@ -61,3 +61,26 @@ def test_texts():
     de = json.loads((ROOT / "nexus/i18n/de.json").read_text(encoding="utf-8"))
     for k in ("Changed today", "Unchanged since # (# day)", "Unchanged since # (# days)", "before #", "last sens test #"):
         assert k in de and "ß" not in de[k], k
+
+
+def test_no_steps_when_your_sens_is_in_the_range():
+    """5.134.1: your 0.35 inside "0.203–0.438 works about as well" said "That's -16% from your 0.35, change it in
+    steps": now it says no need to change; outside the range the steps stay."""
+    assert tr.sens_step(0.35, 0.294, 0.203, 0.438) == {"change": -0.16, "steps": [], "in_range": True}
+    out = tr.sens_step(0.5, 0.294, 0.203, 0.438)
+    assert not out.get("in_range") and len(out["steps"]) > 1 and out["steps"][-1] == 0.294
+    assert tr.sens_step(0.4, 0.3)["steps"][-1] == 0.3                 # without a range: as before
+
+
+def test_the_page_says_no_need_to_change(app):
+    c = setup_admin(app)
+    pid = add_profile(c)
+    H = {"Origin": "http://localhost"}
+    s = _session()
+    c.post(f"/profiles/{pid}/trainer/sens", json={"base": s["base"], "mode": "standard", "tests": s["tests"]}, headers=H)
+    c.post(f"/profiles/{pid}/trainer/setup", json={"sens": 0.3}, headers=H)            # inside 0.25–0.34
+    page = c.get(f"/profiles/{pid}/trainer").get_data(as_text=True)
+    assert "no need to change it" in page and "Change it in steps" not in page
+    c.post(f"/profiles/{pid}/trainer/setup", json={"sens": 0.6}, headers=H)            # outside
+    page = c.get(f"/profiles/{pid}/trainer").get_data(as_text=True)
+    assert "no need to change it" not in page and "Change it in steps" in page
