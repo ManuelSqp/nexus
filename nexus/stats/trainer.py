@@ -611,6 +611,22 @@ def _points(session: dict) -> list[tuple[float, float, dict]]:
     return [(t["sens"], (t["click"] * k / cmax + t["track"] * k / tmax) / 2, t) for t, k in zip(ts, fix)]
 
 
+def _chart_points(session: dict) -> list[tuple[float, float, dict]]:
+    """5.133.1: the chart's dots for one session: with parts, each round as the average of its parts (each scaled to
+    that part's best in the session, as the curve is), so dots and curve show the same; without parts, _points."""
+    keys = sorted({k for t in session["tests"] for k in t.get("parts", {})})
+    if not keys:
+        return _points(session)
+    per = _tiring(session)
+    fix = [1 + per * t.get("i", 0) for t in session["tests"]]
+    top = {k: max((t.get("parts", {}).get(k, 0) * f for t, f in zip(session["tests"], fix)), default=0) or 1 for k in keys}
+    out = []
+    for t, f in zip(session["tests"], fix):
+        vals = [t["parts"][k] * f / top[k] for k in keys if k in t.get("parts", {})]
+        out.append((t["sens"], sum(vals) / len(vals) if vals else 0.0, t))
+    return out
+
+
 def _fit(points: list[tuple]) -> tuple[float, float, float] | None:
     """Least squares y = a·x² + b·x + c over x = ln(sens); points (x, y) or (x, y, weight). None if it can't be
     solved."""
@@ -670,33 +686,24 @@ def recommend(sessions: list[dict], now: float | None = None, runs: list[dict] |
     npts, nwts, nused = normal_points(runs, now) if runs is not None else ([], [], 0)
     if not recent and len({p[0] for p in npts}) < 3:
         return None
-    pts = [p for s in recent for p in _points(s)] + npts
+    pts = [p for s in recent for p in _chart_points(s)] + npts
     meta = [(s.get("d", ""), s.get("mode", "quick")) for s in recent for _ in s["tests"]] + [("", "normal")] * len(npts)
     wts = [MODE_WEIGHT.get(s.get("mode"), 1) for s in recent for _ in s["tests"]] + nwts
     xs = [math.log(s) for s, _, _ in pts]
     lo, hi = min(xs), max(xs)
-    fit = _fit([(math.log(s), y, w) for (s, y, _), w in zip(pts, wts)])
-    best_measured = max(pts, key=lambda p: p[1])[0]
-    if fit and fit[0] < 0:
-        x = min(max(-fit[1] / (2 * fit[0]), lo), hi)
-    else:
-        x = math.log(best_measured)
+    best = _best(recent, npts, nwts)
+    if best:                                             # 5.133.1: from the parts (see _best)
+        x, low, high, curve = best
+    else:                                                # sessions without parts (old 5-minute tests): one curve
+        x, low, high, curve = _best_total(pts, wts, lo, hi)
     sens = math.exp(x)
     edge = "higher" if x >= hi - 1e-6 and sens > 0 else "lower" if x <= lo + 1e-6 else ""
-    # the range where the curve is within 3% of its top: "anything in here is fine"
-    if fit and fit[0] < 0:
-        top = fit[0] * x * x + fit[1] * x + fit[2]
-        span = math.sqrt(0.03 * abs(top) / -fit[0]) if top else 0.05
-        low, high = math.exp(max(lo, x - span)), math.exp(min(hi, x + span))
-    else:
-        low = high = sens
     per = []
     for s in recent:
-        f = _fit([(math.log(a), y) for a, y, _ in _points(s)])
-        if f and f[0] < 0:
-            per.append(math.exp(-f[1] / (2 * f[0])))
-        else:
-            per.append(max(_points(s), key=lambda p: p[1])[0])
+        one = _best([s], [], []) or _best_total(_points(s), [1.0] * len(s["tests"]),
+                                                min(math.log(t["sens"]) for t in s["tests"]),
+                                                max(math.log(t["sens"]) for t in s["tests"]))
+        per.append(math.exp(one[0]))
     spread = (max(per) - min(per)) / sens if len(per) > 1 else None
     weight = sum(MODE_WEIGHT.get(s.get("mode"), 1) for s in recent)        # a thorough test counts as two quick ones
     sure = ("low" if weight <= 1 else
@@ -709,11 +716,6 @@ def recommend(sessions: list[dict], now: float | None = None, runs: list[dict] |
         my = sum(b for _, b in over) / len(over)
         cov = sum((a - mx) * (b - my) for a, b in over)
         trend = "up" if cov > 0 else "down"
-    curve = []
-    if fit:
-        for i in range(25):
-            cx = lo + (hi - lo) * i / 24
-            curve.append((round(math.exp(cx), 4), round(fit[0] * cx * cx + fit[1] * cx + fit[2], 4)))
     return {"sens": round(sens, 3), "low": round(low, 3), "high": round(high, 3), "edge": edge,
             "sessions": len(recent), "long": sum(1 for s in recent if MODE_WEIGHT.get(s.get("mode"), 1) > 1),
             "tiring": round(_tiring(recent[-1]), 4) if recent else 0.0, "sure": sure, "curve": curve, "over_trend": trend,
@@ -724,10 +726,9 @@ def recommend(sessions: list[dict], now: float | None = None, runs: list[dict] |
                        for (s, y, t), (d, mode) in zip(pts, meta)]}
 
 
-def _part_best(sessions: list[dict]) -> dict:
-    """Which sens each part of the test likes on its own (close and far flicks, close, far and reactive tracking),
-    from the sessions that have parts: each part scaled to its session's best, a curve through it, its top."""
-    out = {}
+def _part_points(sessions: list[dict]) -> dict[str, list[tuple[float, float, float]]]:
+    """Per part of the test: (ln sens, 0..1 scaled to that part's best in its session, weight of the session's mode)."""
+    out: dict[str, list] = {}
     for k in PARTS:
         pts = []
         for s in sessions:
@@ -737,18 +738,113 @@ def _part_best(sessions: list[dict]) -> dict:
             if top > 0:
                 w = MODE_WEIGHT.get(s.get("mode"), 1)
                 pts += [(math.log(a), v / top, w) for a, v in vals]
-        if len({round(x, 4) for x, _, _ in pts}) < 3:
-            continue
-        lo, hi = min(x for x, _, _ in pts), max(x for x, _, _ in pts)
-        fit = _fit(pts)
-        x = min(max(-fit[1] / (2 * fit[0]), lo), hi) if fit and fit[0] < 0 else max(pts, key=lambda p: p[1])[0]
-        out[k] = round(math.exp(x), 3)
+        if len({round(x, 4) for x, _, _ in pts}) >= 3:
+            out[k] = pts
+    return out
+
+
+def _curve(pts: list[tuple[float, float, float]]) -> dict | None:
+    """A curve through one part's points: the parabola (when it has a top) or, when not, a straight line (the
+    part gets better towards one end of what was tested). Evaluated only inside the sens this part was tested at."""
+    lo, hi = min(x for x, _, _ in pts), max(x for x, _, _ in pts)
+    fit = _fit(pts)
+    if fit is None:
+        return None
+    if fit[0] >= 0:                                      # no top: a line, so it pulls towards its better end only
+        sw = sum(w for _, _, w in pts)
+        mx = sum(w * x for x, _, w in pts) / sw
+        my = sum(w * y for _, y, w in pts) / sw
+        vx = sum(w * (x - mx) ** 2 for x, _, w in pts) or 1e-9
+        b = sum(w * (x - mx) * (y - my) for x, y, w in pts) / vx
+        fit = (0.0, b, my - b * mx)
+    return {"fit": fit, "lo": lo, "hi": hi}
+
+
+def _at(c: dict, x: float) -> float:
+    x = min(max(x, c["lo"]), c["hi"])                    # outside what this part was tested at: flat
+    a, b, k = c["fit"]
+    return a * x * x + b * x + k
+
+
+def _top(c: dict) -> float:
+    a, b, _ = c["fit"]
+    if a < 0:
+        return min(max(-b / (2 * a), c["lo"]), c["hi"])
+    return c["hi"] if b > 0 else c["lo"]
+
+
+GRID = 400
+
+
+def _best(sessions: list[dict], npts: list, nwts: list) -> tuple[float, float, float, list] | None:
+    """5.133.1: the recommendation from the parts of the test. Before, one curve went through the whole round's
+    score (all points × the whole round's accuracy, plus time on target): it could contradict every part (a test
+    said 0.198 while each part said 0.22 to 0.46), and with no top it fell back to the single best round.
+    Now: each part's curve (as shown per part), the sessions without parts (5-minute tests) as one more curve and
+    the normal scenarios (when turned on) as one more; the recommendation is the top of their average. With every
+    part's curve having a top, it lies between the lowest and the highest part. -> (ln sens, low, high, chart curve)
+    or None without parts."""
+    curves = [c for c in (_curve(p) for p in _part_points(sessions).values()) if c]
+    if not curves:
+        return None
+    rest = [s for s in sessions if not any(t.get("parts") for t in s["tests"])]
+    extra = [(math.log(sv), y, MODE_WEIGHT.get(s.get("mode"), 1)) for s in rest for sv, y, _ in _points(s)]
+    extra += [(math.log(sv), y, w) for (sv, y, _), w in zip(npts, nwts)]
+    if len({round(x, 4) for x, _, _ in extra}) >= 3:
+        c = _curve(extra)
+        if c:
+            curves.append(c)
+    lo, hi = min(c["lo"] for c in curves), max(c["hi"] for c in curves)
+
+    def avg(x: float) -> float:
+        return sum(_at(c, x) for c in curves) / len(curves)
+    grid = [lo + (hi - lo) * i / GRID for i in range(GRID + 1)] if hi > lo else [lo]
+    vals = [avg(x) for x in grid]
+    i = max(range(len(grid)), key=lambda j: vals[j])
+    x, top = grid[i], vals[i]
+    j = i                                                # within 3% of the top around it: "anything in here is fine"
+    while j > 0 and vals[j - 1] >= top - 0.03 * abs(top):
+        j -= 1
+    k = i
+    while k < len(grid) - 1 and vals[k + 1] >= top - 0.03 * abs(top):
+        k += 1
+    low, high = math.exp(grid[j]), math.exp(grid[k])
+    chart = [(round(math.exp(grid[n]), 4), round(vals[n], 4)) for n in range(0, len(grid), GRID // 24)]
+    return x, low, high, chart
+
+
+def _best_total(pts: list, wts: list, lo: float, hi: float) -> tuple[float, float, float, list]:
+    """Sessions without parts (5-minute tests before 4.95): one curve through the whole round's score, as before."""
+    fit = _fit([(math.log(s), y, w) for (s, y, _), w in zip(pts, wts)])
+    if fit and fit[0] < 0:
+        x = min(max(-fit[1] / (2 * fit[0]), lo), hi)
+        top = fit[0] * x * x + fit[1] * x + fit[2]
+        span = math.sqrt(0.03 * abs(top) / -fit[0]) if top else 0.05
+        low, high = math.exp(max(lo, x - span)), math.exp(min(hi, x + span))
+    else:
+        x = math.log(max(pts, key=lambda p: p[1])[0])
+        low = high = math.exp(x)
+    curve = []
+    if fit:
+        for i in range(25):
+            cx = lo + (hi - lo) * i / 24
+            curve.append((round(math.exp(cx), 4), round(fit[0] * cx * cx + fit[1] * cx + fit[2], 4)))
+    return x, low, high, curve
+
+
+def _part_best(sessions: list[dict]) -> dict:
+    """Which sens each part of the test likes on its own (close and far flicks, close, far and reactive tracking),
+    from the sessions that have parts: each part scaled to its session's best, a curve through it, its top."""
+    out = {}
+    for k, pts in _part_points(sessions).items():
+        c = _curve(pts)
+        out[k] = round(math.exp(_top(c) if c else max(pts, key=lambda p: p[1])[0]), 3)
     return out
 
 
 def round2(round1: list[dict]) -> list[float]:
-    """Round 2's sensitivities: close around round 1's best (by the same measure the recommendation uses)."""
-    best = max(_points({"tests": round1}), key=lambda p: p[1])[0]
+    """Round 2's sensitivities: close around round 1's best (by its parts when it has them, as trainer.js does)."""
+    best = max(_chart_points({"tests": round1, "base": 0, "mode": "quick"}), key=lambda p: p[1])[0]
     return [round(best * f, 4) for f in (0.9, 0.95, 1.0, 1.05, 1.1)]
 
 

@@ -1650,8 +1650,16 @@
     if (finder.i === finder.list.length && !finder.round2) {        // round 2: close around round 1's best
       finder.round2 = true;
       const r1 = finder.done.slice(m.control ? 1 : 0);
+      // 5.133.1: the best round by its parts (each scaled to its best in round 1, then averaged), as the result is
+      // worked out (stats/trainer.py _best); without parts by the whole round's score as before
+      const keys = [...new Set(r1.flatMap(t => Object.keys(t.parts || {})))];
+      const pmax = Object.fromEntries(keys.map(k => [k, Math.max(...r1.map(t => (t.parts || {})[k] || 0), 1e-9)]));
       const cmax = Math.max(...r1.map(t => t.click), 1e-9), tmax = Math.max(...r1.map(t => t.track), 1e-9);
-      const best = r1.reduce((b, t) => ((t.click / cmax + t.track / tmax) > (b.click / cmax + b.track / tmax) ? t : b)).sens;
+      const q = t => {
+        const ks = keys.filter(k => t.parts && k in t.parts);
+        return ks.length ? ks.reduce((a, k) => a + t.parts[k] / pmax[k], 0) / ks.length : (t.click / cmax + t.track / tmax) / 2;
+      };
+      const best = r1.reduce((b, t) => (q(t) > q(b) ? t : b)).sens;
       const r2 = [];
       for (let k = 0; k < m.rep; k++) r2.push(...shuffle(m.r2.map(f => r4(best * f))));
       if (m.control >= 3) r2.splice(Math.floor(r2.length / 2), 0, r4(finder.base));   // your sens in the middle too
