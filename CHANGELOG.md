@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.134.1
+
 - **Sens finder: no step plan when your sens already fits**: with your 0.35 inside "0.203–0.438 works about as well", the page still said "That's −16% from your 0.35. Change it in steps". Now it says your sens is within what works about as well and there's no need to change it (and, if the middle is a bit away, that you can try it anyway). The steps only show when your sens is outside that range.
 
 ## 5.134.0
