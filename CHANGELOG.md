@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Sens finder: the result fits the parts**: a 15-minute test said 0.198 while every part said between 0.222 and 0.458. The result was a separate curve through the whole round's score (all points × the whole round's accuracy). That curve could point elsewhere than every part, it stuck at the edge of what was tested, and without a top it took the single best round. Now the result is the top of the average of the parts' curves, so it lies between the lowest and the highest part, and the "works about as well" range is a real range again instead of e.g. 0.307–0.307. 5-minute tests (no parts) and normal scenarios count as one more curve each. The chart's dots are each round's average over its parts, so they sit on the same curve. Round 2 of a test is now centered on round 1's best by its parts too. Your saved tests are recalculated the new way.
+
 ## 5.133.0
 
 - **Change your login name**: *Account › Login name* changes the name you log in with (not the in-game name), with your current password. The same rules as for a new account apply (3 to 32 characters: letters, digits, - _ and .), and a name that's taken is taken in upper or lower case too. You stay logged in, and the security log records the change. Passkeys and the authenticator app keep working.
