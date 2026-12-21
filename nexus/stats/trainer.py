@@ -856,6 +856,19 @@ def _part_best(sessions: list[dict]) -> dict:
 
 
 _SINCE_CACHE: dict = {}
+SENS_LAST = (0, 10, 5, 3, 1)      # 5.135.0: how many of the latest sens tests count (0: all of the last 90 days)
+
+
+def pick_last(sessions: list[dict], runs: list[dict] | None, last: int = 0) -> tuple[list[dict], list[dict] | None]:
+    """5.135.0: only the latest `last` sens tests (0: all), and only the scenario runs since the oldest of them,
+    so older data doesn't come back in through the scenarios."""
+    if not last or len(sessions) <= last:
+        return sessions, runs
+    keep = sorted(sessions, key=lambda s: s.get("t", 0))[-last:]
+    if runs is not None:
+        start = keep[0].get("t", 0)
+        runs = [r for r in runs if r.get("t", 0) >= start]
+    return keep, runs
 
 
 def _sens_only(sessions: list[dict], now: float, runs: list[dict] | None) -> float | None:
@@ -873,7 +886,8 @@ def _sens_only(sessions: list[dict], now: float, runs: list[dict] | None) -> flo
     return round(math.exp(best[0]), 3)
 
 
-def since(sessions: list[dict], runs: list[dict] | None, key=None, now: float | None = None) -> dict | None:
+def since(sessions: list[dict], runs: list[dict] | None, key=None, now: float | None = None,
+          last: int = 0) -> dict | None:
     """5.134.0: since when the recommendation is what it is. Worked out from what's saved (no history kept): the
     result as it stood right after each sens test and each day with scenario runs (when those count), and the last
     moment it changed. -> {since (time), before (the value until then, None: it was the first), last_test (time of
@@ -895,8 +909,9 @@ def since(sessions: list[dict], runs: list[dict] | None, key=None, now: float | 
     out = None
     if events:
         def value(t: float):
-            return _sens_only([x for x in sessions if x.get("t", 0) <= t], t,
-                              [x for x in runs if x.get("t", 0) <= t] if runs is not None else None)
+            ss, rs = pick_last([x for x in sessions if x.get("t", 0) <= t],
+                               [x for x in runs if x.get("t", 0) <= t] if runs is not None else None, last)
+            return _sens_only(ss, t, rs)
         order = sorted(events)
         cur = value(order[-1])
         if cur is not None:

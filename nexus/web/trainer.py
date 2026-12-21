@@ -155,13 +155,15 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         setup = d.get("setup", {})
         start = request.args.get("plan")
         play = request.args.get("play")
-        rec = tr.recommend(d.get("sensfind", []), runs=runs if d.get("sens_normal") else None)   # 4.69.1
+        last = d.get("sens_last", 0) if d.get("sens_last", 0) in tr.SENS_LAST else 0     # 5.135.0
+        all_ss, all_nr = d.get("sensfind", []), (runs if d.get("sens_normal") else None)
+        use_ss, use_nr = tr.pick_last(all_ss, all_nr, last)
+        rec = tr.recommend(use_ss, runs=use_nr)                                           # 4.69.1
         rec_since = None
         if rec:                                               # 5.134.0: "unchanged since …"
-            ss, nr = d.get("sensfind", []), (runs if d.get("sens_normal") else None)
-            key = (pid, len(ss), ss[-1].get("t") if ss else 0, None if nr is None else len(nr),
-                   nr[-1].get("t") if nr else 0, date.today().isoformat())
-            rec_since = tr.since(ss, nr, key=key)
+            key = (pid, last, len(all_ss), all_ss[-1].get("t") if all_ss else 0, None if all_nr is None else len(all_nr),
+                   all_nr[-1].get("t") if all_nr else 0, date.today().isoformat())
+            rec_since = tr.since(all_ss, all_nr, key=key, last=last)
         pl = plans(pid, runs, setup)
         if start == "prep":                                   # 4.94: map prep is on the real map now
             return redirect(url_for("aim_prep", pid=pid, map=request.args.get("map", "")))
@@ -211,6 +213,8 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                                skills_meta=[(k, v["name"]) for k, v in tr.SKILLS.items()],
                                sandbox=sandbox,
                                groups=tr.GROUPS, part_names=tr.PARTS, rec=rec, sens_normal=bool(d.get("sens_normal")),
+                               sens_last=last, sens_last_choices=tr.SENS_LAST,
+                               sens_total=sum(1 for x in all_ss if time.time() - x.get("t", 0) <= tr.SENS_KEEP_DAYS * 86400),
                                sens_runs=sum(1 for r in runs if "sens" in r), step=tr.sens_step(setup.get("sens"), rec["sens"], rec["low"], rec["high"]) if rec else None,
                                chart=sens_chart(rec) if rec else None,
                                scenarios=tr.scenario_list(), summary=tr.summary(runs), plans=pl, levels=tr.LEVELS,
@@ -394,7 +398,8 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             ss.append(session)
             del ss[:-tr.MAX_SESSIONS]
             _write(path(pid), d)
-        rec = tr.recommend(ss, runs=d.get("runs", []) if d.get("sens_normal") else None)
+        last = d.get("sens_last", 0) if d.get("sens_last", 0) in tr.SENS_LAST else 0     # 5.135.0
+        rec = tr.recommend(*tr.pick_last(ss, d.get("runs", []) if d.get("sens_normal") else None, last))
         this = tr.recommend([session])
         return jsonify(ok=True, this=this["sens"] if this else None, sens=rec["sens"], low=rec["low"], high=rec["high"],
                        edge=rec["edge"], sessions=rec["sessions"], sure=rec["sure"], parts=this["parts"] if this else {})
@@ -408,6 +413,21 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         with _lock:
             d = _read(path(pid), {})
             d["sens_normal"] = request.form.get("on") == "1"
+            _write(path(pid), d)
+        return redirect(url_for("trainer", pid=pid) + "#sens")
+
+    @app.post("/profiles/<int:pid>/trainer/sens-last")
+    def trainer_sens_last(pid: int):
+        """5.135.0: how many of the latest sens tests count for the result (0: all of the last 90 days)."""
+        p, can_edit = view_profile(pid)
+        if not can_save(p, can_edit):
+            abort(403)
+        n = request.form.get("n", type=int)
+        if n not in tr.SENS_LAST:
+            abort(400)
+        with _lock:
+            d = _read(path(pid), {})
+            d["sens_last"] = n
             _write(path(pid), d)
         return redirect(url_for("trainer", pid=pid) + "#sens")
 
