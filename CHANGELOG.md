@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.135.0
+
 - **Sens finder: choose how many latest tests count**: under *Count my normal scenarios too* there's now *Latest sens tests that count: All · 10 · 5 · 3 · 1*, saved per player. With a limit, only those tests count, and only the scenario runs since the oldest of them, so older data doesn't come back in through the scenarios. It applies to the result, the chart, *Which sens each part likes*, *Unchanged since* and the result shown right after a test. The line above the result then says e.g. "Your sens by your latest 3 of 10 tests".
 
 ## 5.134.1
