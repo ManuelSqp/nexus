@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.134.0
+
 - **Sens finder: since when the result is what it is**: under the result it now says *Unchanged since 07.12.2026 (14 days) · before 0.310 · last sens test 20.12.2026*, or *Changed today*. Nexus works this out from the tests and scenario runs it already has, by recalculating the result as it stood after each test and each day of runs. So it's right for the past weeks too, not only from now on. This is also what kept the result at 0.307 for weeks: with no top on the old curve, it took the single best dot, your scenarios at your own sens. 5.133.1 fixed that.
 
 ## 5.133.1
