@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Sens finder: no step plan when your sens already fits**: with your 0.35 inside "0.203–0.438 works about as well", the page still said "That's −16% from your 0.35. Change it in steps". Now it says your sens is within what works about as well and there's no need to change it (and, if the middle is a bit away, that you can try it anyway). The steps only show when your sens is outside that range.
+
 ## 5.134.0
 
 - **Sens finder: since when the result is what it is**: under the result it now says *Unchanged since 07.12.2026 (14 days) · before 0.310 · last sens test 20.12.2026*, or *Changed today*. Nexus works this out from the tests and scenario runs it already has, by recalculating the result as it stood after each test and each day of runs. So it's right for the past weeks too, not only from now on. This is also what kept the result at 0.307 for weeks: with no top on the old curve, it took the single best dot, your scenarios at your own sens. 5.133.1 fixed that.

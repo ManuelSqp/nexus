@@ -183,7 +183,9 @@
     <p class="small muted m-t1">Flicks often like a little less sens than tracking. The line in each bar is the overall result.</p>{% endif %}
     {% if rec.tiring >= 0.004 %}<p class="mt3">In your last long test you got about {{ (rec.tiring * 100)|round(1) }}% worse each round towards the end: the result is corrected for that.</p>{% endif %}
     {% if rec.over_trend == 'up' %}<p class="mt3">The faster the sens, the more you flew past targets.</p>{% endif %}
-    {% if step and step.change is defined and step.steps|length > 1 %}
+    {% if step and step.in_range %}{# 5.134.1 #}
+    <p class="m-t3"><span>Your {{ setup.sens }} is within what works about as well: no need to change it.</span>{% if step.change|abs >= 0.03 %} <span class="muted">Want to try the middle anyway? {{ '%.3f'|format(rec.sens) }}.</span>{% endif %}</p>
+    {% elif step and step.change is defined and step.steps|length > 1 %}
     <p class="m-t3">That's {{ '%+d'|format((step.change * 100)|round|int) }}% from your {{ setup.sens }}. Change it in steps, one a week:</p>
     <ol class="tr-steps">{% for s in step.steps %}<li>{{ '%.3f'|format(s) }}</li>{% endfor %}</ol>
     {% endif %}

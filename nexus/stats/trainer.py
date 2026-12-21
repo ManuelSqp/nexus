@@ -921,11 +921,14 @@ def round2(round1: list[dict]) -> list[float]:
     return [round(best * f, 4) for f in (0.9, 0.95, 1.0, 1.05, 1.1)]
 
 
-def sens_step(current: float | None, rec: float) -> dict:
-    """How to get there: big changes in steps of about 10% a week, so muscle memory keeps up."""
+def sens_step(current: float | None, rec: float, low: float | None = None, high: float | None = None) -> dict:
+    """How to get there: big changes in steps of about 10% a week, so muscle memory keeps up. 5.134.1: when your
+    sens is already inside what works about as well (low..high), nothing to change: {"in_range": True}."""
     if not current:
         return {"steps": [rec]}
     change = rec / current - 1
+    if low is not None and high is not None and low <= current <= high:
+        return {"change": round(change, 3), "steps": [], "in_range": True}
     if abs(change) <= 0.12:
         return {"change": round(change, 3), "steps": [rec]}
     n = math.ceil(abs(math.log(rec / current)) / math.log(1.1))
