@@ -1,0 +1,63 @@
+"""5.134.0: the sens finder shows since when its result is what it is ("Unchanged since 07.12.2026 (14 days) ·
+before 0.310 · last sens test 20.12.2026"), worked out from the saved tests and scenario runs, no history kept."""
+import json
+import time
+from pathlib import Path
+
+from helpers import add_profile, setup_admin
+from test_sens_from_parts import _session
+
+from nexus.stats import trainer as tr
+
+ROOT = Path(__file__).parents[2]
+DAY = 86400
+
+
+def _at(t, **kw):
+    s = _session(**kw)
+    s["t"] = t
+    return s
+
+
+def test_since_the_last_change():
+    now = time.time()
+    a = _at(now - 20 * DAY)                                          # result after a: x
+    b = _at(now - 10 * DAY, total_best=0.3)                          # parts the same: result stays x
+    r = tr.since([a, b], None, now=now)
+    assert abs(r["since"] - a["t"]) < 1 and r["before"] is None
+    assert abs(r["last_test"] - b["t"]) < 1
+    c = _at(now - 2 * DAY)
+    for t in c["tests"]:                                             # a test that moves it: far flicks much higher
+        t["parts"]["ff"] = round(1000 * t["sens"], 1)
+    r2 = tr.since([a, b, c], None, now=now)
+    assert abs(r2["since"] - c["t"]) < 1 and r2["before"] == tr.recommend([a, b], now=b["t"])["sens"]
+    assert tr.recommend([a, b, c], now=now)["sens"] != r2["before"]
+
+
+def test_scenario_runs_count_per_day_when_turned_on():
+    now = time.time()
+    a = _at(now - 20 * DAY)
+    runs = [{"s": "six_shot", "sens": sv, "score": sc, "t": now - 3 * DAY + i}
+            for i, (sv, sc) in enumerate([(0.2, 900), (0.25, 1000), (0.46, 300)] * 3)]
+    with_runs = tr.since([a], runs, now=now)
+    without = tr.since([a], None, now=now)
+    assert abs(without["since"] - a["t"]) < 1
+    if tr.recommend([a], now=now, runs=runs)["sens"] != tr.recommend([a], now=now)["sens"]:
+        assert with_runs["since"] > a["t"]                                   # the runs' day changed it
+
+
+def test_the_page_shows_it(app):
+    c = setup_admin(app)
+    pid = add_profile(c)
+    H = {"Origin": "http://localhost"}
+    s = _session()
+    assert c.post(f"/profiles/{pid}/trainer/sens", json={"base": s["base"], "mode": "standard", "tests": s["tests"]},
+                  headers=H).status_code == 200
+    page = c.get(f"/profiles/{pid}/trainer").get_data(as_text=True)
+    assert 'class="small muted mb2 tr-since"' in page and "Changed today" in page and "last sens test" in page
+
+
+def test_texts():
+    de = json.loads((ROOT / "nexus/i18n/de.json").read_text(encoding="utf-8"))
+    for k in ("Changed today", "Unchanged since # (# day)", "Unchanged since # (# days)", "before #", "last sens test #"):
+        assert k in de and "ß" not in de[k], k

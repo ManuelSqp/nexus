@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Sens finder: since when the result is what it is**: under the result it now says *Unchanged since 07.12.2026 (14 days) · before 0.310 · last sens test 20.12.2026*, or *Changed today*. Nexus works this out from the tests and scenario runs it already has, by recalculating the result as it stood after each test and each day of runs. So it's right for the past weeks too, not only from now on. This is also what kept the result at 0.307 for weeks: with no top on the old curve, it took the single best dot, your scenarios at your own sens. 5.133.1 fixed that.
+
 ## 5.133.1
 
 - **Sens finder: the result fits the parts**: a 15-minute test said 0.198 while every part said between 0.222 and 0.458. The result was a separate curve through the whole round's score (all points × the whole round's accuracy). That curve could point elsewhere than every part, it stuck at the edge of what was tested, and without a top it took the single best round. Now the result is the top of the average of the parts' curves, so it lies between the lowest and the highest part, and the "works about as well" range is a real range again instead of e.g. 0.307–0.307. 5-minute tests (no parts) and normal scenarios count as one more curve each. The chart's dots are each round's average over its parts, so they sit on the same curve. Round 2 of a test is now centered on round 1's best by its parts too. Your saved tests are recalculated the new way.

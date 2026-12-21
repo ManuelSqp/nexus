@@ -172,6 +172,8 @@
     <div class="tr-rec"><b>{{ '%.3f'|format(rec.sens) }}</b>
       <span>{{ '%.3f'|format(rec.low) }}–{{ '%.3f'|format(rec.high) }} works about as well{% if setup.dpi %} · {{ (360 / (0.07 * rec.sens) / setup.dpi * 2.54)|round(1) }} cm per 360°{% endif %}</span></div>
     {% if rec.long %}<div class="small muted mb2">{{ rec.long }} of them 15 or 30 minutes (they count more)</div>{% endif %}
+    {% if rec_since %}<div class="small muted mb2 tr-since">{# 5.134.0: since when the result is what it is #}
+      <span>{% if rec_since.days == 0 %}Changed today{% elif rec_since.days == 1 %}Unchanged since {{ rec_since.date }} (1 day){% else %}Unchanged since {{ rec_since.date }} ({{ rec_since.days }} days){% endif %}</span>{% if rec_since.before %} · <span>before {{ '%.3f'|format(rec_since.before) }}</span>{% endif %}{% if rec_since.last_test %} · <span>last sens test {{ rec_since.last_test }}</span>{% endif %}</div>{% endif %}
     <span class="tr-sure {{ rec.sure }}">{{ {'low': 'One test: a first hint', 'medium': 'Getting there: test again on another day', 'high': 'Steady over several days'}[rec.sure] }}</span>
     {% if rec.edge %}<p class="mt3">The best was at the {{ 'top' if rec.edge == 'higher' else 'bottom' }} of what was tested: the next test starts from {{ '%.3f'|format(rec.sens) }} and goes {{ rec.edge }}.</p>{% endif %}
     {% if rec.parts %}<table class="tr-ptable"><caption class="small muted">Which sens each part likes</caption>

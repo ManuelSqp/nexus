@@ -156,6 +156,12 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         start = request.args.get("plan")
         play = request.args.get("play")
         rec = tr.recommend(d.get("sensfind", []), runs=runs if d.get("sens_normal") else None)   # 4.69.1
+        rec_since = None
+        if rec:                                               # 5.134.0: "unchanged since …"
+            ss, nr = d.get("sensfind", []), (runs if d.get("sens_normal") else None)
+            key = (pid, len(ss), ss[-1].get("t") if ss else 0, None if nr is None else len(nr),
+                   nr[-1].get("t") if nr else 0, date.today().isoformat())
+            rec_since = tr.since(ss, nr, key=key)
         pl = plans(pid, runs, setup)
         if start == "prep":                                   # 4.94: map prep is on the real map now
             return redirect(url_for("aim_prep", pid=pid, map=request.args.get("map", "")))
@@ -191,7 +197,15 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             c = amv.counts(d, _read(aim_path(pid), {}))
             if others and any(c.values()):
                 movable = {"to": [(x.id, f"{x.name}#{x.tag}") for x in others], **c}
+        since_txt = None
+        if rec_since:
+            def _day(t):
+                return datetime.fromtimestamp(t).strftime("%d.%m.%Y")
+            days = (date.today() - datetime.fromtimestamp(rec_since["since"]).date()).days
+            since_txt = {"date": _day(rec_since["since"]), "days": days, "before": rec_since["before"],
+                         "last_test": _day(rec_since["last_test"]) if rec_since["last_test"] else None}
         return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None, movable=movable,
+                               rec_since=since_txt,
                                all_plans={**pl, **skill_plans}, quick=quick,
                                skills=tr.skill_ratings(runs, extra), skill_plans=skill_plans, minutes=tr.SESSION_MINUTES,
                                skills_meta=[(k, v["name"]) for k, v in tr.SKILLS.items()],

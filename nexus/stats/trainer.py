@@ -773,7 +773,7 @@ def _top(c: dict) -> float:
     return c["hi"] if b > 0 else c["lo"]
 
 
-GRID = 400
+GRID = 100
 
 
 def _best(sessions: list[dict], npts: list, nwts: list) -> tuple[float, float, float, list] | None:
@@ -796,12 +796,25 @@ def _best(sessions: list[dict], npts: list, nwts: list) -> tuple[float, float, f
             curves.append(c)
     lo, hi = min(c["lo"] for c in curves), max(c["hi"] for c in curves)
 
-    def avg(x: float) -> float:
-        return sum(_at(c, x) for c in curves) / len(curves)
+    def vals_at(xs: list[float]) -> list[float]:          # the average of the curves at each x (one pass per curve)
+        tot = [0.0] * len(xs)
+        for c in curves:
+            a2, b2, k2, clo, chi = c["fit"][0], c["fit"][1], c["fit"][2], c["lo"], c["hi"]
+            for n, x in enumerate(xs):
+                z = clo if x < clo else chi if x > chi else x
+                tot[n] += a2 * z * z + b2 * z + k2
+        return [t / len(curves) for t in tot]
     grid = [lo + (hi - lo) * i / GRID for i in range(GRID + 1)] if hi > lo else [lo]
-    vals = [avg(x) for x in grid]
+    vals = vals_at(grid)
     i = max(range(len(grid)), key=lambda j: vals[j])
-    x, top = grid[i], vals[i]
+    if hi > lo:                                          # finer around the top: between its neighbours on the grid
+        a0, a1 = grid[max(i - 1, 0)], grid[min(i + 1, GRID)]
+        fine = [a0 + (a1 - a0) * n / 40 for n in range(41)]
+        fv = vals_at(fine)
+        m = max(range(len(fine)), key=lambda j: fv[j])
+        x, top = fine[m], fv[m]
+    else:
+        x, top = grid[i], vals[i]
     j = i                                                # within 3% of the top around it: "anything in here is fine"
     while j > 0 and vals[j - 1] >= top - 0.03 * abs(top):
         j -= 1
@@ -839,6 +852,66 @@ def _part_best(sessions: list[dict]) -> dict:
     for k, pts in _part_points(sessions).items():
         c = _curve(pts)
         out[k] = round(math.exp(_top(c) if c else max(pts, key=lambda p: p[1])[0]), 3)
+    return out
+
+
+_SINCE_CACHE: dict = {}
+
+
+def _sens_only(sessions: list[dict], now: float, runs: list[dict] | None) -> float | None:
+    """recommend()'s number alone (no chart, per-session values or confidence), for since()."""
+    recent = [s for s in sessions if now - s.get("t", 0) <= SENS_KEEP_DAYS * 86400]
+    npts, nwts, _ = normal_points(runs, now) if runs is not None else ([], [], 0)
+    if not recent and len({p[0] for p in npts}) < 3:
+        return None
+    best = _best(recent, npts, nwts)
+    if not best:
+        pts = [p for s in recent for p in _chart_points(s)] + npts
+        wts = [MODE_WEIGHT.get(s.get("mode"), 1) for s in recent for _ in s["tests"]] + nwts
+        xs = [math.log(sv) for sv, _, _ in pts]
+        best = _best_total(pts, wts, min(xs), max(xs))
+    return round(math.exp(best[0]), 3)
+
+
+def since(sessions: list[dict], runs: list[dict] | None, key=None, now: float | None = None) -> dict | None:
+    """5.134.0: since when the recommendation is what it is. Worked out from what's saved (no history kept): the
+    result as it stood right after each sens test and each day with scenario runs (when those count), and the last
+    moment it changed. -> {since (time), before (the value until then, None: it was the first), last_test (time of
+    the newest sens test)} or None. Goes back from the newest moment and stops at the first change. key (what the data looks like:
+    counts and newest times): worked out once per change, per player (a small cache)."""
+    if key is not None and key in _SINCE_CACHE:
+        return _SINCE_CACHE[key]
+    now = now or time.time()
+    cut = now - SENS_KEEP_DAYS * 86400
+    events = {s.get("t", 0) for s in sessions if s.get("t", 0) >= cut}
+    if runs is not None:                                 # one moment per day with runs (the end of that day's runs)
+        days: dict[str, float] = {}
+        for r in runs:
+            t = r.get("t", 0)
+            if "sens" in r and t >= cut:
+                d = time.strftime("%Y-%m-%d", time.localtime(t))
+                days[d] = max(days.get(d, 0), t)
+        events |= set(days.values())
+    out = None
+    if events:
+        def value(t: float):
+            return _sens_only([x for x in sessions if x.get("t", 0) <= t], t,
+                              [x for x in runs if x.get("t", 0) <= t] if runs is not None else None)
+        order = sorted(events)
+        cur = value(order[-1])
+        if cur is not None:
+            since_t, before = order[0], None
+            for n in range(len(order) - 2, -1, -1):      # back from the newest: stop at the first other value
+                v = value(order[n])
+                if v != cur:
+                    since_t, before = order[n + 1], v
+                    break
+            tests = [x.get("t", 0) for x in sessions if x.get("t", 0) >= cut]
+            out = {"since": since_t, "before": before, "last_test": max(tests) if tests else None}
+    if key is not None:
+        if len(_SINCE_CACHE) > 200:
+            _SINCE_CACHE.clear()
+        _SINCE_CACHE[key] = out
     return out
 
 
