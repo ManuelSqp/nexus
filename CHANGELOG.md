@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.157.0
+
 - **The coach knows your team** (*Ask the coach*): it can now also look up your comp for a map, your strat book (which strats there are, their steps, jobs and how they went), team rules, open questions, the practice plan and team notes, how you and a teammate play together, your buys against what usually wins at your rank, and what you train. So "What should we run on Lotus?" gets an answer that fits your comp and the strats you already have. It uses the team you've picked in the menu, and only if you and the player are both on it.
 
 ## 5.156.0
