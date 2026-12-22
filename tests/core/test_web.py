@@ -1599,7 +1599,7 @@ def test_decision_quiz(app, monkeypatch):
     # score is counted on the server
     n = len(q["questions"])
     r = c.post(f"/api/profiles/{me}/quiz/result", json={"answers": [1] * n})
-    assert r.get_json() == {"ok": True, "score": n, "of": n}
+    assert r.get_json() == {"ok": True, "score": n, "of": n, "back": 0}
     assert c.post(f"/api/profiles/{me}/quiz/result", json={"answers": [1]}).status_code == 400
     assert "Your scores" in c.get(f"/profiles/{me}/quiz").data.decode()
     c2 = make_user(app, c, "burn")
