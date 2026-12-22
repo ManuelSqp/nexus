@@ -23,8 +23,10 @@ permissions:
   contents: write
   actions: write
 
+# One group per commit. With one group for all, GitHub keeps only the newest waiting run and cancels the others: v5.140.0
+# and v5.141.0 never got their tag because the merges came faster than the runs.
 concurrency:
-  group: release-tag
+  group: release-tag-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
