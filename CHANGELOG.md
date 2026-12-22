@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Several chats with the coach**: every topic gets its own chat, listed next to the conversation and named after your first question. The coach only knows what was said in the same chat, so your question about sens no longer mixes with the one about Ascent. *⋯* on a chat renames it, puts it into a folder (type a name, for example "Aim" or "Maps") or deletes it. You can search them, and your conversation so far is still there as a chat of its own. On a phone the list is behind *Chats*.
+
 ## 5.155.0
 
 - **The coach's answer appears while it's being written** (*Ask the coach*), word by word like in other chats, instead of all at once at the end. With the local model you now read the first sentence after a few seconds. Works with your local model and with Claude. Scroll up and the page stays where you are. If your device is set to reduce motion, whole pieces appear without the typing effect.

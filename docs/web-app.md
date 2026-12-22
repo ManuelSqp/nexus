@@ -233,12 +233,12 @@ teammates come in while you watch. Everyone in a team with that player can watch
 and the report's owner can remove it.
 
 **Ask the coach:** *Ask the coach* is a chat with the coach about one player. It knows the player's stats,
-habits, aim and KovaaK's scores and remembers the conversation (per user and player). 4.57: it picks the games a
+habits, aim and KovaaK's scores and remembers the conversation (per user, player and chat). 4.57: it picks the games a
 question is about from all the stored ones ("my last two Premier games", "my KAY/O games") and looks at those one by
 one; under the answer, *Games: …* says which. 5.154.0: it looks up what the question needs while it answers (games,
 rounds, deaths, one round, the web), links the rounds its answer rests on, and *Looked up* says what it read. It can only
 read. Models without tool support answer the older way.
-5.155.0: the answer appears while it's being written.
+5.155.0: the answer appears while it's being written. 5.156.0: one chat per topic, in folders if you like (*⋯* on a chat).
 
 **Nexus for Windows:** [desktop/](../desktop/README.md) is an app that shows Nexus in its own window and adds
 *This PC* to the menu. It puts the coach's KovaaK's playlists into KovaaK's, sends new KovaaK's scores, and cuts
