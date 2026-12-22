@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.153.1
+
 - **Pinning a page keeps you on that page**: the pin was saved, but the browser then showed "Method Not Allowed". The address of a button, opened as a page, now shows a normal Nexus page with a way back. And if you press a button after your login ran out, you come back to Nexus after logging in instead of that same error.
 
 ## 5.153.0
