@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{# 5.150.0: the rulebook (web/teamtalk.py, stats/teamrules.py) #}
+{% block title %}Team rules · {{ t.name }} · Nexus{% endblock %}
+{% macro act(what, r, label, cls='ghost') %}<form method="post"><input type="hidden" name="act" value="{{ what }}"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm {{ cls }}">{{ label }}</button></form>{% endmacro %}
+{% macro rule(r) %}<li class="rl {{ 'todo' if r.in and not r.mine }}" id="r-{{ r.id }}"><p class="m0" translate="no">{{ r.text }}</p>
+  <p class="small muted m0">{% if r.missing|length == 0 %}<span class="c-win">Everyone agreed</span>{% else %}<span>Agreed: {{ r.yes|length }} of {{ everyone }}</span> · <span>missing:</span> <span translate="no">{{ r.missing|join(', ') }}</span>{% endif %}{% if r.coach %} · <span class="pill queued">for the coach</span>{% endif %}{% if r.changed %} · <span>changed</span> <span translate="no">{{ r.changed|epoch }}</span>{% endif %}</p>
+  {% if not g.team_spectator %}<div class="row gap2 flex-wrap">{{ act('agree', r, 'Take it back' if r.mine else 'I agree', 'ghost' if r.mine else 'primary') }}
+    {% if g.team_owner %}{% if r.coachable %}{{ act('coach', r, 'Not for the coach' if r.coach else 'Let the coach check it') }}{% endif %}
+    <details class="small"><summary>Change</summary><form method="post" class="row gap2 mt2"><input type="hidden" name="act" value="change"><input type="hidden" name="id" value="{{ r.id }}"><input type="text" name="text" value="{{ r.text }}" maxlength="{{ max_len }}" class="grow" aria-label="The rule"><button class="btn sm">Save</button></form>{{ act('remove', r, 'Remove') }}</details>{% endif %}</div>{% endif %}</li>{% endmacro %}
+{% block content %}
+{% include "_team_head.html" %}
+<div class="row between flex-wrap gap2 mb3"><p class="small muted m0">What you agreed on as a team, one line each. When a rule changes, everyone agrees again.</p>
+  {% if v.todo and not g.team_spectator %}<form method="post"><input type="hidden" name="act" value="agree_all"><button class="btn primary sm">I agree to all {{ v.n }}</button></form>{% endif %}</div>
+{% for label, rules in v.groups %}<section class="card mb3"><h2 class="fs15 mt0">{{ label }}</h2><ol class="rl-l">{% for r in rules %}{{ rule(r) }}{% endfor %}</ol></section>
+{% else %}<section class="card mb3"><p class="muted m0">No rules yet.{% if g.team_owner and not v.suggested %} <span>Start with a few examples and keep the ones you like.</span>{% endif %}</p>
+  {% if g.team_owner and not v.suggested %}<form method="post" class="mt3"><input type="hidden" name="act" value="examples"><button class="btn primary">Show me examples</button></form>{% endif %}</section>{% endfor %}
+{% if v.suggested %}<section class="card mb3" id="suggested"><h2 class="fs15 mt0">Suggested</h2><ul class="rl-l">{% for r in v.suggested %}<li class="rl"><p class="m0"><span class="pill">{{ cats[r.cat] }}</span> <span translate="no">{{ r.text }}</span></p>
+  <p class="small muted m0"><span>from</span> <span translate="no">{{ r.by }}</span>{% if r.yes %} · <span>for it:</span> <span translate="no">{{ r.yes|join(', ') }}</span>{% endif %}</p>
+  {% if not g.team_spectator %}<div class="row gap2 flex-wrap">{{ act('agree', r, 'Take it back' if r.mine else "I'm for it") }}{% if g.team_owner %}{{ act('accept', r, 'Make it a rule', 'primary') }}{% endif %}{% if g.team_owner or r.uid == g.user.id %}{{ act('remove', r, 'Remove') }}{% endif %}</div>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if not g.team_spectator %}<section class="card"><h2 class="fs15 mt0">{{ 'New rule' if g.team_owner else 'Suggest a rule' }}</h2>
+  <form method="post"><input type="hidden" name="act" value="new"><div class="row gap2 flex-wrap"><select name="cat" class="w-auto" aria-label="About">{% for k, l in cats.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+    <input type="text" name="text" maxlength="{{ max_len }}" required class="grow" style="min-width:240px" placeholder="In a clutch only the last player alive talks." aria-label="The rule"><button class="btn primary">{{ 'Add' if g.team_owner else 'Suggest' }}</button></div></form></section>{% endif %}
+<style>.rl-l{margin:0;padding:0;list-style:none}.rl{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}.rl:first-child{border-top:0;padding-top:0}.rl.todo{border-left:3px solid var(--accent);padding-left:12px}.rl form{margin:0}.rl details[open]{flex-basis:100%}</style>
+{% endblock %}

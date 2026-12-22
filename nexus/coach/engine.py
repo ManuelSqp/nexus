@@ -96,16 +96,28 @@ def playbook_note(own: Path | None, team: Path | None) -> str:
     return "the player's own" if o else ""
 
 
+def rules_block(path: Path | None) -> str:
+    """5.150.0: the rulebook's rules marked for the coach ("" without any). path: the team's rules.json (stats/teamrules.py)."""
+    try:
+        rules = json.loads(Path(path).read_text()) if path else []
+    except (OSError, ValueError):
+        return ""
+    lines = [r["text"] for r in rules if isinstance(r, dict) and r.get("in") and r.get("coach") and r.get("text")][:20]
+    return ("\nTeam rules (agreed by the whole team; say it when a round clearly breaks one, and which one):\n"
+            + "\n".join(f"- {x}" for x in lines) + "\n") if lines else ""
+
+
 def load_playbooks(own: Path | None, team: Path | None, map_name: str) -> str:
     """5.30: the team's playbook, then the player's own on top of it (left out when it's the same text, e.g. a copy
     of the team's). Without a team playbook the player's own is the team playbook, as before."""
+    rules = rules_block(team.with_name("rules.json")) if team else ""      # 5.150.0: the rulebook's rules for the coach
     t, o = _text(team), _text(own)
     if not t:
-        return load_playbook(own, map_name) if own else ""
+        return (load_playbook(own, map_name) if own else "") + rules
     out = load_playbook(team, map_name)
     if o and o != t:
         out += load_playbook(own, map_name, OWN_TITLE)
-    return out
+    return out + rules
 
 
 PLAYBOOK_RULE = ("\nWhere the playbook covers it, advise within it (its defaults, executes, setups, economy) and "
