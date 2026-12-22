@@ -48,3 +48,9 @@
 .cpop form{display:grid;gap:8px}.cpop label{display:grid;gap:3px;font-size:12px;color:var(--muted)}.cpop input[type=text]{width:100%;font-size:13.5px}
 .chats-btn{display:none}
 @media(max-width:1000px){.askcols{grid-template-columns:minmax(0,1fr);gap:12px}.chats-btn{display:inline-flex}.chats{position:static;max-height:none;display:none}.chats.open{display:flex;margin-bottom:10px}}
+/* 5.158.0: drafts */
+.draft{max-width:860px;margin:12px 0 4px;padding:14px 16px;background:var(--panel);border:1px solid var(--line2);border-radius:14px;display:grid;gap:10px}.draft.d-open{border-color:var(--accent)}.draft.d-dropped,.draft.d-replaced{opacity:.6}
+.draft header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.draft footer form{display:flex;gap:8px;flex-wrap:wrap}.draft ul{margin:0;padding-left:16px;line-height:1.65}
+.d-step{border-top:1px solid var(--line);padding-top:8px}.d-step summary{cursor:pointer;font-size:14px}.d-cols{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}.d-cols figure{margin:0}
+.d-map{width:min(280px,100%);aspect-ratio:1;background:var(--bg);border-radius:10px}.d-ag{fill:var(--panel3);stroke:#2dd4bf;stroke-width:6}.d-ab{fill:rgba(10,14,20,.75);stroke:#c8d0dc;stroke-width:3}
+.d-changes ul{font-size:13px}.d-notes{white-space:pre-wrap;margin:0}.d-dropped .d-step,.d-dropped .d-notes,.d-replaced .d-step,.d-replaced .d-notes,.d-replaced .d-changes,.d-dropped .d-changes{display:none}

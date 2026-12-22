@@ -12,7 +12,7 @@
 | `video/minimap.py` | HSV icon detection, ICP calibration against API positions, round tracking, rotations |
 | `video/allies.py` | teammate identities from kill snapshots, forward/backward tracking, enemy sightings |
 | `coach/` | YAML round facts → Ollama with JSON schema → match review from round digests |
-| `coach/tooluse.py`, `assist/coachtools.py`, `assist/teamtools.py` | tool calling for *Ask the coach*: the loop (Ollama and Claude alike), and what it can look up |
+| `coach/tooluse.py`, `assist/coachtools.py`, `assist/teamtools.py`, `assist/drafts.py` | tool calling for *Ask the coach*: the loop (Ollama and Claude alike), what it can look up, and the drafts it makes |
 | `pipeline.py` | the full run, shared by CLI and web |
 | `web/` | Flask app: SQLite store (settings, users, profiles, jobs), accounts, job queue, templates |
 | `coach/replay.py` | round replay data (positions, view angles, path) for the report |

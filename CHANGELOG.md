@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **The coach makes strats** (*Ask the coach*): ask for one, for example "Make us a B execute on Ascent", and it looks at your comp, your strats and your rules, then draws it on the map: the steps with their calls, where everyone stands, the utility and a job for each of you. You get it as a draft in the chat with *Save*, *Change* and *Discard*. Only *Save* puts it into the strat book. It can also change a strat you have: you see now and new next to each other, the version before stays under *History*, and if someone edited the strat in the meantime, nothing is overwritten. Everyone stands at the middle of a callout, so you'll want to move a few icons afterwards. Spectators don't get drafts.
+
 ## 5.157.0
 
 - **The coach knows your team** (*Ask the coach*): it can now also look up your comp for a map, your strat book (which strats there are, their steps, jobs and how they went), team rules, open questions, the practice plan and team notes, how you and a teammate play together, your buys against what usually wins at your rank, and what you train. So "What should we run on Lotus?" gets an answer that fits your comp and the strats you already have. It uses the team you've picked in the menu, and only if you and the player are both on it.
