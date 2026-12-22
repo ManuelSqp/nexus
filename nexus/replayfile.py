@@ -160,6 +160,7 @@ def extract(export_dir: Path, vrf_name: str = "") -> dict:
     manifest = json.loads((export_dir / "manifest.json").read_text())
     agents = _loadouts(manifest)
     guid_to: dict[int, str] = {}
+    states: dict[int, str] = {}                          # player state guid -> subject (5.139.0: ultimate points)
     players: dict[str, dict] = {}
     for p in manifest.get("players") or []:
         sub = str(p.get("subject") or "").lower()
@@ -171,6 +172,8 @@ def extract(export_dir: Path, vrf_name: str = "") -> dict:
         for g in guids:
             guid_to[g] = sub
         players[sub] = {"agent_id": agents.get(sub, "")}
+        if p.get("actor_net_guid"):
+            states[int(p["actor_net_guid"])] = sub
     levels = manifest.get("level_names_and_times") or []
 
     # server timeline
@@ -220,6 +223,8 @@ def extract(export_dir: Path, vrf_name: str = "") -> dict:
         "format": FORMAT,
         "casts": casts,
         "effects": effects,
+        "ult": _ult_points(export_dir, states),
+        "orbs": _orbs(export_dir),
         "match_id": _match_id(manifest, vrf_name),
         "build": str(manifest.get("replay_build") or ""),
         "duration_ms": int(manifest.get("duration_ms") or 0),
@@ -304,6 +309,73 @@ EFFECT_WORDS = ("smoke", "wall", "barrier", "toxicscreen", "slow", "trap", "cage
 AGENT_PATH_RE = re.compile(r"/Game/Characters/(\w+)/")
 SLOT_RE = re.compile(r"_(Q|E|C|X|4)_", re.I)
 SLOT_LETTER = {"q": "Q", "e": "E", "c": "C", "x": "X", "4": "E"}     # "4" is the E slot in class names
+
+
+# 5.139.0: ultimate points and the orbs. Every player's state has NumUltimatePoints (what he has now) and
+# TotalAcquiredUltimatePoints (all he ever got); an orb is an actor that closes the moment somebody takes it.
+ULT_FIELDS = ("NumUltimatePoints", "TotalAcquiredUltimatePoints")
+ORB_CLASS = "/CollectibleOrbs/UltPointOrb"
+
+
+def _ult_points(export_dir: Path, states: dict[int, str]) -> dict[str, list]:
+    """{subject: [[time_ms, points now, points ever]]}, one entry per change. states: player state guid -> subject.
+    {} when the export doesn't have them (older vrfkit)."""
+    f = Path(export_dir) / "fields.parquet"
+    if not f.is_file() or not states:
+        return {}
+    try:
+        import pyarrow as pa
+        import pyarrow.compute as pc
+        import pyarrow.parquet as pq
+        need = ["time_ms", "actor_net_guid", "field_name", "value_i64"]
+        if not set(need) <= set(pq.read_schema(f).names):
+            return {}
+        t = _plain(pq.read_table(f, columns=need))
+        t = t.filter(pc.is_in(t["field_name"], value_set=pa.array(ULT_FIELDS, type=t.schema.field("field_name").type)))
+        rows = sorted(t.to_pylist(), key=lambda r: r["time_ms"] or 0)
+    except Exception as e:                      # extra: never fail the import over them
+        log_.warning("ultimate points not read: %s", e)
+        return {}
+    now: dict[str, list] = {}
+    out: dict[str, list] = {}
+    for r in rows:
+        sub = states.get(int(r["actor_net_guid"] or 0))
+        if not sub or r["value_i64"] is None:
+            continue
+        cur = now.setdefault(sub, [0, 0])
+        cur[ULT_FIELDS.index(r["field_name"])] = int(r["value_i64"])
+        seq = out.setdefault(sub, [])
+        t_ms = int(r["time_ms"] or 0)
+        if seq and seq[-1][0] == t_ms:
+            seq[-1] = [t_ms, *cur]
+        elif not seq or seq[-1][1:] != cur:
+            seq.append([t_ms, *cur])
+    return out
+
+
+def _orbs(export_dir: Path) -> list[list]:
+    """The ultimate orbs: [[open_ms, close_ms or None, x, y]], one per orb and round."""
+    f = Path(export_dir) / "actors.parquet"
+    if not f.is_file():
+        return []
+    try:
+        import pyarrow.parquet as pq
+        need = ["actor_net_guid", "event", "time_ms", "class_path", "spawn_x", "spawn_y"]
+        if not set(need) <= set(pq.read_schema(f).names):
+            return []
+        rows = [r for r in pq.read_table(f, columns=need).to_pylist() if ORB_CLASS in str(r.get("class_path") or "")]
+    except Exception as e:
+        log_.warning("ultimate orbs not read: %s", e)
+        return []
+    rows.sort(key=lambda r: r["time_ms"] or 0)
+    out, at = [], {}
+    for r in rows:
+        if r["event"] == "open" and r.get("spawn_x") is not None:
+            at[r["actor_net_guid"]] = len(out)
+            out.append([int(r["time_ms"] or 0), None, round(float(r["spawn_x"])), round(float(r["spawn_y"]))])
+        elif r["event"] == "close" and r["actor_net_guid"] in at:
+            out[at.pop(r["actor_net_guid"])][1] = int(r["time_ms"] or 0)
+    return out
 
 
 def effect_type(class_path: str) -> str:
@@ -576,7 +648,7 @@ def load(replays_dir: Path, match_id: str, work_dir: Path | None = None, vrfkit:
     return None
 
 
-READER = 2        # 4.42.1: bump when reading changes in a way worth re-reading the kept .vrf files for
+READER = 3        # 3 (5.139.0): ultimate points and orbs. 4.42.1: bump when reading changes in a way worth re-reading the kept .vrf files for
 
 
 def reread_all(replays_dir: Path, work_dir: Path, vrfkit: str, lock=None) -> dict:

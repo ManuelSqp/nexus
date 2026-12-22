@@ -79,6 +79,12 @@
 </div>
 {# 5.71: the spike #}
 {% set sp = r.spike %}{% if sp and sp.rounds %}
+{% if r.orbs %}<section class="card" id="orbs">{# 5.139.0: stats/ultpoints.py #}
+  <h2 class="mt0">Who takes the ult orbs <span class="muted small">{{ r.orb_games }} matches with a replay</span></h2>
+  <table class="small w-full"><tr class="muted"><th class="ta-l">Player</th><th>Per match</th><th>Total</th><th>Died near one</th></tr>
+    {% for o in r.orbs %}<tr><td><b translate="no">{{ o.name }}</b></td><td class="ta-c">{{ o.per_game }}</td><td class="ta-c">{{ o.orbs }}</td><td class="ta-c">{{ o.deaths }}</td></tr>{% endfor %}</table>
+  <p class="small muted m-t2">Died near one: within 6 m of an orb that was still there. Give the orbs to the player whose ultimate wins you the most.</p>
+</section>{% endif %}
 <section class="card mt4" id="spike">
   <h2 class="mt0">The spike <span class="muted small">{{ sp.rounds }} attack rounds</span></h2>
   <p class="small m0">Planted in <b>{{ sp.planted }}</b> ({{ (100 * sp.planted / sp.rounds)|round|int }}%){% if sp.median_s %}, usually at {{ sp.median_s }} s{% endif %}.

@@ -37,7 +37,7 @@ from ..maps import MapRegistry
 from ..parse import parse_match
 from .. import atomic
 
-VERSION = 4                 # 3 (5.124): + looks; 4 (5.130): + abilities
+VERSION = 5                 # 3 (5.124): + looks; 4 (5.130): + abilities; 5 (5.139.0): + ultimates and orbs
 UNITS_PER_M = 100.0
 TRADE_M = 15.0
 TRADE_S = 3.0
@@ -269,6 +269,10 @@ def for_match(replays_dir: Path, cache_dir: Path, match_id: str, registry: MapRe
             for p, rows in looks(match, data, offsets, mi).items():            # 5.124
                 if p in out["players"]:
                     out["players"][p]["looks"] = rows
+            from . import ultpoints                                             # 5.139.0
+            u = ultpoints.match_ults(match, data, offsets)
+            if u:
+                out["ult"] = u
             if casts:                                                           # 5.130
                 for p, ab in abilities(match, replayfile.round_cast_slots(data, match, offsets)).items():
                     if p in out["players"]:
@@ -383,6 +387,23 @@ def player(replays_dir: Path, cache_dir: Path, rows: list[dict], puuid: str) -> 
             if util["games"] else None}
 
 
+def ults(replays_dir: Path, cache_dir: Path, rows: list[dict], puuid: str) -> dict | None:
+    """5.139.0: the player's ultimates and orbs over his games with a replay file (rows newest first)."""
+    from . import ultpoints
+    if not puuid or not Path(replays_dir).exists():
+        return None
+    reg = MapRegistry(cache_dir)
+    games = []
+    for r in rows:
+        mid = str(r.get("match_id") or "").lower()
+        if r.get("source") != "full" or not replayfile.has_replay(Path(replays_dir), mid):
+            continue
+        m = for_match(replays_dir, cache_dir, mid, reg)
+        if m and m.get("ult"):
+            games.append((r, m["ult"], r.get("agent") or "", r.get("map") or m.get("map") or "?"))
+    return ultpoints.player(games, puuid, ultpoints.learn_costs([g[1] for g in games])) if games else None
+
+
 def setup_notes(p: dict, min_rounds: int = 6) -> list[str]:
     """Plain lines for the coach: per map and side, the spot played most and spots that lose a lot."""
     out = []
@@ -403,7 +424,7 @@ def setup_notes(p: dict, min_rounds: int = 6) -> list[str]:
     return out
 
 
-def facts(p: dict | None) -> dict | None:
+def facts(p: dict | None, ult: dict | None = None) -> dict | None:
     """Compact block for the coach."""
     if not p:
         return None
@@ -441,6 +462,11 @@ def facts(p: dict | None) -> dict | None:
                 f"{a['map']} {a['side']}, at {a['where']} killed from {a['from']}"
                 + (f" while watching {a['watching']}" if a["watching"] else "") + f" ({a['n']}x)" for a in opens)
         out["caught_looking_away"] = line
+    if ult:                                                # 5.139.0
+        from . import ultpoints
+        ul = ultpoints.lines(ult)
+        if ul:
+            out["ultimates"] = " ".join(ul) + f" ({confidence(ult['rounds'], 100)})"
     notes = setup_notes(p)
     if notes:
         out["setups"] = notes[:8]

@@ -36,6 +36,21 @@
   </section>
 </div>
 {% if e.notes %}<section class="card"><h2>What stands out</h2><ul class="notes">{% for n in e.notes %}<li class="{{ 'bad' if n.bad else 'good' }}">{{ n.text }}</li>{% endfor %}</ul></section>{% endif %}
+{% if ult %}<section class="card" id="ults">{# 5.139.0: stats/ultpoints.py #}
+  <h2>Your ultimate and the orbs</h2>
+  <p class="small muted mt-n2 mb3 mx0">From {{ ult.games }} game{{ 's' if ult.games != 1 }} with a replay file, {{ ult.rounds }} rounds.</p>
+  <div class="rk">
+    <div><span class="t">Ready at the start of a round</span><b>{{ ult.ready }}×</b><span class="s">used in {{ ult.used }} of them</span></div>
+    <div><span class="t">Rounds it waits once ready</span><b>{{ ult.wait if ult.wait is not none else '–' }}</b><span class="s">longest: {{ ult.sat }} rounds</span></div>
+    <div><span class="t">Won with it used</span><b>{{ wr(ult.used_wr) }}</b><span class="s">kept it: {{ wr(ult.kept_wr) }} of {{ ult.kept }} rounds</span></div>
+    <div><span class="t">Orbs you take per game</span><b>{{ ult.orbs_game }}</b><span class="s">died near one: {{ ult.orb_deaths }}×</span></div>
+  </div>
+  {% if ult_lines %}<ul class="notes mt3">{% for l in ult_lines %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+  {% if ult.lost_ready %}<details class="mt3"><summary>Rounds you lost with it ready and unused <span class="muted">{{ ult.lost_ready|length }}</span></summary>
+  <div class="tablewrap"><table class="small w-full mt2"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Round</th><th>Side</th><th>Rounds ready</th></tr>
+    {% for x in ult.lost_ready[:20] %}<tr><td>{{ x.date }}</td><td>{{ x.map }} <span class="muted">{{ x.agent }}</span></td><td class="ta-c">{{ x.round }}</td><td class="ta-c">{{ x.side }}</td><td class="ta-c">{{ x.waited }}</td></tr>{% endfor %}</table></div></details>{% endif %}
+  <p class="small muted m-t3">Keeping it can be right (an eco, a round that's already lost), so look at the waiting time first. What an ultimate costs is read from the replays, not from a list.</p>
+</section>{% endif %}
 <p class="small muted">Buy types from the team's average loadout: eco under 2,000 credits, force 2,000 to 3,900, full buy 3,900 and more. Pistol rounds are rounds 1 and 13.</p>
 {% endif %}
 {% endblock %}
