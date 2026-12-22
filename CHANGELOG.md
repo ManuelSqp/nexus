@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.159.0
+
 - **More things the coach prepares for you** (*Ask the coach*), each as a draft with *Save*, *Change* and *Discard*: a team rule, an open question about a map or strat, a poll, an item on a day of this week's practice plan, your focus for the next match, and an aim session you can start right from the chat. Saving does exactly what the page itself would do: a rule from a member is a suggestion, one from the owner or a manager counts at once, and a poll tells your teammates. The coach can't delete anything, can't change settings, and posts nothing to Discord.
 
 ## 5.158.0
