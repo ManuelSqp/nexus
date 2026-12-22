@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{# 5.149.0: open strat questions (web/teamtalk.py) #}
+{% block title %}Open questions · {{ t.name }} · Nexus{% endblock %}
+{% block content %}
+{% include "_team_head.html" %}
+<p class="small muted m-b2">What has to be clear before the match: what your strat book doesn't answer yet, and what you ask each other.</p>
+<nav class="subtabs mb3" aria-label="Map">{% for x in maps %}<a class="{{ 'on' if x == sel }}" href="{{ url_for('team_questions', tid=t.id, map=x) }}"><span translate="no">{{ x }}</span>{% if x == week %} <span class="pill queued">this week</span>{% endif %}{% if counts[x] %} <span class="muted">{{ counts[x] }}</span>{% endif %}</a>{% endfor %}</nav>
+{% if not v %}<section class="card"><p class="muted m0">No maps yet: set the team's map pool on the comps page.</p></section>{% else %}
+<div class="grid2">
+  <section class="card"><h2 class="fs15 mt0">You ask</h2>
+    {% for x in v.asked %}<div class="oq {{ 'done' if x.answer }}">
+      <p class="m0"><b translate="no">{{ x.text }}</b></p>
+      <p class="small muted m0"><span translate="no">{{ x.by }}</span>{% if x.sid %} · <a href="{{ url_for('strat_edit', tid=t.id, sid=x.sid) }}" translate="no">{{ x.strat }}</a>{% endif %}</p>
+      {% if x.answer %}<p class="oq-a"><span translate="no">{{ x.answer }}</span> <span class="small muted" translate="no">{{ x.answered_by }}</span></p>{% endif %}
+      {% if not g.team_spectator %}<div class="row gap2 flex-wrap">{% if not x.answer %}<form method="post" class="row gap2 grow"><input type="hidden" name="act" value="answer"><input type="hidden" name="map" value="{{ sel }}"><input type="hidden" name="id" value="{{ x.id }}">
+        <input type="text" name="text" maxlength="{{ max_len }}" required placeholder="What do we do?" aria-label="Answer" class="grow"><button class="btn sm primary">Answer</button></form>
+        {% else %}<form method="post"><input type="hidden" name="act" value="reopen"><input type="hidden" name="map" value="{{ sel }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn sm ghost">Ask again</button></form>{% endif %}
+        {% if x.uid == g.user.id or g.team_owner %}<form method="post"><input type="hidden" name="act" value="remove"><input type="hidden" name="map" value="{{ sel }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn sm ghost">Remove</button></form>{% endif %}</div>{% endif %}</div>
+    {% else %}<p class="muted small">No questions yet on this map.</p>{% endfor %}
+    {% if not g.team_spectator %}<form method="post" class="mt3"><input type="hidden" name="act" value="ask"><input type="hidden" name="map" value="{{ sel }}">
+      <textarea name="text" rows="2" maxlength="{{ max_len }}" required class="w-full" placeholder="Who smokes mid when Omen is dead?" aria-label="Your question"></textarea>
+      <div class="row gap2 mt2 flex-wrap"><select name="sid" aria-label="Strat" class="w-auto"><option value="">About the map</option>{% for s in strats %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select><button class="btn sm primary">Ask the team</button></div></form>{% endif %}</section>
+  <section class="card"><h2 class="fs15 mt0">Your strat book doesn't say yet</h2>
+    {% for x in v.found %}<div class="oq"><p class="m0">{% if x.sid %}<a href="{{ url_for('strat_edit', tid=t.id, sid=x.sid) }}" translate="no"><b>{{ x.strat }}</b></a>: {% endif %}{% for k, s in x.parts %}<span{{ ' translate=no' if k == 'name' }}>{{ s }}</span>{{ ' ' if not loop.last }}{% endfor %}</p>
+      <div class="row gap2">{% if x.sid %}<a class="btn sm" href="{{ url_for('strat_edit', tid=t.id, sid=x.sid) }}">Open the board</a>{% else %}<a class="btn sm" href="{{ url_for('team_strats', tid=t.id, map=sel) }}">Strat book</a>{% endif %}
+      {% if not g.team_spectator %}<form method="post"><input type="hidden" name="act" value="skip"><input type="hidden" name="map" value="{{ sel }}"><input type="hidden" name="key" value="{{ x.key }}"><button class="btn sm ghost">Not needed</button></form>{% endif %}</div></div>
+    {% else %}<p class="small"><b class="c-win">All answered.</b> <span class="muted">Every board on this map has a call and a job for everyone.</span></p>{% endfor %}
+    {% if v.skipped and not g.team_spectator %}<form method="post" class="mt3"><input type="hidden" name="act" value="unskip"><input type="hidden" name="map" value="{{ sel }}"><button class="btn sm ghost">Show the hidden ones again ({{ v.skipped }})</button></form>{% endif %}</section>
+</div>{% endif %}
+<style>.oq{display:grid;gap:7px;padding:12px 0;border-top:1px solid var(--line)}.oq:first-of-type{border-top:0;padding-top:0}.oq.done>p:first-child b{font-weight:500;color:var(--muted)}.oq-a{margin:0;border-left:3px solid var(--win);padding-left:10px}</style>
+{% endblock %}

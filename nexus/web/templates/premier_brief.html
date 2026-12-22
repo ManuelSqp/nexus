@@ -30,6 +30,10 @@
       <div><span>Attack rounds</span><b>{{ b.ours.attack|pct if b.ours.attack is not none else '–' }}</b></div>
       <div><span>Defense rounds</span><b>{{ b.ours.defense|pct if b.ours.defense is not none else '–' }}</b></div>
     </div></div>
+  {% if qs and (qs.open or qs.answered) %}<div class="bk"><h2>Open questions</h2>{# 5.149.0 #}
+    {% for x in qs.asked[:6] %}<div class="small"><b translate="no">{{ x.text }}</b>{% if x.answer %} → <span translate="no">{{ x.answer }}</span>{% else %} <span class="c-amber">open</span>{% endif %}</div>{% endfor %}
+    {% for x in qs.found[:4] %}<div class="small">{% if x.sid %}<b translate="no">{{ x.strat }}</b>: {% endif %}{% for k, s in x.parts %}<span{{ ' translate=no' if k == 'name' }}>{{ s }}</span>{{ ' ' if not loop.last }}{% endfor %}</div>{% endfor %}
+    <p class="small m-t2"><a href="{{ url_for('team_questions', tid=t.id, map=b.map) }}">Answer them together →</a></p></div>{% endif %}
   {% if b.prep %}<div class="bk"><h2>Against your opponents</h2>{# 4.79 #}
     {% for p in b.prep %}<div class="plan {{ p.side }}"><b>{{ '⚔' if p.side == 'attack' else '🛡' }} <a href="{{ p.url }}">{{ p.name }}</a></b><div class="small muted">drafted {{ p.made }} from their scouting</div></div>{% endfor %}</div>{% endif %}
   {% if b.plans %}<div class="bk"><h2>Game plans</h2>

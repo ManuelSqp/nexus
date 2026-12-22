@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{# 5.149.0: short polls (web/teamtalk.py) #}
+{% block title %}Polls · {{ t.name }} · Nexus{% endblock %}
+{% macro poll(p) %}<section class="card pl"><div class="row between flex-wrap gap2"><h2 class="fs15 m0" translate="no">{{ p.q }}</h2>
+  <span class="small muted">{% if p.open %}{% if p.hours >= 48 %}{{ (p.hours / 24)|round|int }} days left{% else %}{{ p.hours }} h left{% endif %}{% elif p.won %}<span>Result:</span> <b translate="no">{{ p.won|join(' / ') }}</b>{% else %}nobody voted{% endif %}</span></div>
+  <p class="small muted m0"><span translate="no">{{ p.by }}</span> · <span>{{ p.n }} of {{ voters }} voted</span>{% if p.secret %} · <span>secret</span>{% endif %}</p>
+  <div class="pl-o">{% for r in p.rows %}<form method="post"><input type="hidden" name="act" value="vote"><input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="i" value="{{ r.i }}">
+    <button class="{{ 'on' if p.mine == r.i }}" {{ 'disabled' if not p.open or g.team_spectator }} aria-pressed="{{ 'true' if p.mine == r.i else 'false' }}"><i style="width:{{ (100 * r.share)|round|int }}%"></i><span translate="no">{{ r.text }}</span><b translate="no">{{ r.n }}</b></button>{% if r.who %}<small class="muted" translate="no">{{ r.who|join(', ') }}</small>{% endif %}</form>{% endfor %}</div>
+  {% if p.uid == g.user.id or g.team_owner %}<div class="row gap2">{% if p.open %}<form method="post"><input type="hidden" name="act" value="close"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm ghost">Close now</button></form>{% endif %}<form method="post"><input type="hidden" name="act" value="delete"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm ghost">Delete</button></form></div>{% endif %}</section>{% endmacro %}
+{% block content %}
+{% include "_team_head.html" %}
+{% for p in polls %}{{ poll(p) }}{% else %}<section class="card"><p class="muted m0">No open poll. Ask something below: everyone gets a notification and votes with one click.</p></section>{% endfor %}
+{% if not g.team_spectator %}<section class="card mt3" id="new"><h2 class="fs15 mt0">Ask the team</h2>
+  <form method="post" id="pf"><input type="hidden" name="act" value="new"><label for="pq">Question</label><input type="text" id="pq" name="q" maxlength="140" required placeholder="Which map do we practise on Thursday?">
+    <div class="row gap2 flex-wrap mt2"><span class="small muted">Answers:</span><button type="button" class="btn sm ghost" data-set='["Yes","No"]'>Yes / No</button>{% if maps|length >= 2 %}<button type="button" class="btn sm ghost" data-set='{{ maps|tojson }}'>Our maps</button>{% endif %}<button type="button" class="btn sm ghost" data-set='["19:00","20:00","21:00"]'>Times</button></div>
+    <div class="pl-in">{% for i in range(6) %}<input type="text" name="o" maxlength="60" {{ 'required' if i < 2 }} aria-label="Answer {{ i + 1 }}" placeholder="Answer {{ i + 1 }}">{% endfor %}</div>
+    <div class="row gap3 flex-wrap ai-center mt3"><label class="row gap2 m0">Open for <select name="days" class="w-auto">{% for d in days %}<option value="{{ d }}" {{ 'selected' if d == 3 }}>{{ d }} day{{ 's' if d != 1 }}</option>{% endfor %}</select></label>
+      <label class="row gap2 m0"><input type="checkbox" name="secret" value="1"> <span>Don't show who voted for what</span></label>
+      {% if discord %}<label class="row gap2 m0"><input type="checkbox" name="discord" value="1"> <span>Post it in Discord too</span></label>{% endif %}<button class="btn primary">Start the poll</button></div></form></section>{% endif %}
+{% if old %}<h2 class="mt4 mb2">Over</h2>{% for p in old %}{{ poll(p) }}{% endfor %}{% endif %}
+<style>.pl{display:grid;gap:10px}.pl+.pl{margin-top:14px}.pl-o{display:grid;gap:7px}.pl-o form{display:grid;gap:2px;margin:0}.pl-o button{position:relative;display:flex;justify-content:space-between;gap:12px;width:100%;padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--text);font:inherit;cursor:pointer;overflow:hidden;text-align:left}
+.pl-o button:disabled{cursor:default;opacity:1}.pl-o button:not(:disabled):hover,.pl-o button.on{border-color:var(--accent)}.pl-o button i{position:absolute;inset:0 auto 0 0;background:var(--panel3)}.pl-o button span,.pl-o button b{position:relative}.pl-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:10px}</style>
+<script>document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const v = JSON.parse(b.dataset.set); document.querySelectorAll('#pf [name=o]').forEach((x, i) => { x.value = v[i] || ''; }); });</script>
+{% endblock %}

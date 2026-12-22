@@ -777,7 +777,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                     ("team_division", "opponents"), ("team_replay_prep", "replay scouting"), ("team_economy", "team buys · economy"), ("team_match", "match screen"), ("team_practice", "practice plan"), ("team_evening", "review evening"), ("team_drafts", "drafts"),
                     ("team_plans", "game plans"), ("team_strats", "strat book"), ("team_lineups", "lineups"),
                     ("team_focus", "weekly focus"), ("team_overview", "player overview"), ("team_roles_page", "roles"),
-                    ("team_notes", "notes"), ("team_checkin", "check-in"), ("team_scrims", "scrims"),
+                    ("team_notes", "notes"), ("team_questions", "open strat questions"), ("team_polls", "polls · votes"), ("team_checkin", "check-in"), ("team_scrims", "scrims"),
                     ("team_recordings", "recordings"), ("team_aimboard", "aim board"),
                     ("team_rounds", "rounds · retakes · spike"), ("team_month", "month · duties · birthdays"), ("team_goals", "goal pool"),   # 5.77
                     ("team_clips", "clip of the week"), ("team_welcome", "welcome tour"), ("team_comms_drill", "comms drill"),
