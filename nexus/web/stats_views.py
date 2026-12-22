@@ -318,7 +318,9 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         queue = queue_arg()
         rows = filter_rows(sr.games(pid).rows(), queue)
         old = sum(1 for r in rows if r.get("source") == "full" and r.get("v", 1) < 5)
-        return render_template("rounds.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="rounds",
+        from ..stats import replaystats, ultpoints                   # 5.139.0: ultimates and orbs (replays)
+        ult = replaystats.ults(store.data_dir / "replays", cache_dir, rows, sr.games(pid).load().get("puuid") or "")
+        return render_template("rounds.html", ult=ult, ult_lines=ultpoints.lines(ult), p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="rounds",
                                can_edit=can_edit, e=economy(rows), old_rows=old)
 
     @app.get("/profiles/<int:pid>/late-rounds")
@@ -1359,6 +1361,13 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                    "wins": __import__("nexus.stats.deeper", fromlist=["win_conditions"]).win_conditions(items)}   # 5.80
             from ..stats import roundsplus as rp                     # 5.86: thrown advantages, utility timing, weapons
             out.update(thrown=rp.thrown(items), util_timing=rp.utility_timing(items), weapons=rp.weapons(items))
+            from ..stats import replaystats, ultpoints                 # 5.139.0: who takes the ult orbs
+            ug = []
+            for m, side in items:
+                rm = replaystats.for_match(store.data_dir / "replays", cache_dir, m.match_id.lower(), reg)
+                if rm and rm.get("ult"):
+                    ug.append((rm["ult"], {pl.puuid for pl in m.players_on(side) if pl.puuid in names}))
+            out["orbs"], out["orb_games"] = ultpoints.team(ug, names), len(ug)
             tr_fn = app.extensions["nexus"].get("team_replays")          # 5.65: what your utility led to
             if tr_fn:
                 try:

@@ -853,7 +853,9 @@ class StatsRunner:
             pass
         try:
             puuid = self.games(pid).load().get("puuid", "")
-            rp = replaystats.facts(replaystats.player(self.store.data_dir / "replays", cache_dir, rows, puuid))
+            rdir = self.store.data_dir / "replays"
+            rp = replaystats.facts(replaystats.player(rdir, cache_dir, rows, puuid),
+                                   replaystats.ults(rdir, cache_dir, rows, puuid))          # 5.139.0: + ultimates
             if rp:
                 out["replay_files"] = rp
         except Exception:
