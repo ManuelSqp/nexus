@@ -191,3 +191,7 @@
 .tr-ends{margin:10px auto;border-collapse:collapse;font-size:14px}.tr-ends th,.tr-ends td{padding:5px 14px;text-align:right}
 .tr-ends th:first-child,.tr-ends td:first-child{text-align:left}.tr-ends .up,#tr-pace.up{color:#5fd69a}#tr-pace.down{color:#ef7a72}
 .tr-fade{border:1px solid #6b5a2f;background:#2a2415;border-radius:10px;padding:10px 14px;margin:12px 0}
+
+/* 5.137.0: the range of each part (band) */
+.tr-pbar i{position:absolute;top:0;bottom:0;left:var(--a);width:calc(var(--b) - var(--a));background:var(--accent);opacity:.35;border-radius:3px}
+.tr-pbar.unclear i{opacity:.12}.tr-pbar.unclear::after{background:var(--muted)}

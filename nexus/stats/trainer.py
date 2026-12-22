@@ -8,6 +8,7 @@ Stored per player in data/profiles/<pid>/stats/trainer.json:
 from __future__ import annotations
 
 import math
+import random
 import re
 import time
 from datetime import date
@@ -535,8 +536,8 @@ def numbers(setup: dict) -> dict:
 # the start and the end, 7 wide + 6 close played twice, 25 s each, about 11 minutes). The thorough one measures how
 # much you tired between its first and last round at your own sens and corrects the rounds in between for it, and it
 # counts twice in the recommendation.
-MODE_WEIGHT = {"quick": 1, "thorough": 2, "standard": 2, "full": 3}     # thorough: 4.6's 11-minute mode
-MODES = {"quick": "5 min", "standard": "15 min", "full": "30 min", "thorough": "11 min"}
+MODE_WEIGHT = {"quick": 1, "thorough": 2, "standard": 2, "full": 3, "parts": 2}     # thorough: 4.6's 11-minute mode
+MODES = {"quick": "5 min", "standard": "15 min", "full": "30 min", "thorough": "11 min", "parts": "some parts again"}
 PARTS = {"fc": "Close flicks", "ff": "Far flicks", "tc": "Close tracking", "tf": "Far tracking", "tr": "Reactive tracking",
          # 4.95: a fresh mix every session from more parts (tracking parts start with t: their values are 0..1)
          "fw": "Wide flicks", "fv": "Up and down", "fm": "Mid flicks", "sp": "Spider", "sw": "Head switches", "rf": "Reflex",
@@ -691,7 +692,7 @@ def recommend(sessions: list[dict], now: float | None = None, runs: list[dict] |
         return None
     pts = [p for s in recent for p in _chart_points(s)] + npts
     meta = [(s.get("d", ""), s.get("mode", "quick")) for s in recent for _ in s["tests"]] + [("", "normal")] * len(npts)
-    wts = [MODE_WEIGHT.get(s.get("mode"), 1) for s in recent for _ in s["tests"]] + nwts
+    wts = [_weight(s) for s in recent for _ in s["tests"]] + nwts
     xs = [math.log(s) for s, _, _ in pts]
     lo, hi = min(xs), max(xs)
     best = _best(recent, npts, nwts)
@@ -723,7 +724,8 @@ def recommend(sessions: list[dict], now: float | None = None, runs: list[dict] |
             "sessions": len(recent), "long": sum(1 for s in recent if MODE_WEIGHT.get(s.get("mode"), 1) > 1),
             "tiring": round(_tiring(recent[-1]), 4) if recent else 0.0, "sure": sure, "curve": curve, "over_trend": trend,
             "normal": {"runs": nused, "points": len(npts)} if runs is not None else None,
-            "parts": _part_best(recent),
+            "parts": _part_best(recent), "part_info": _part_info(recent),
+            "unclear": sum(1 for s in recent if _unclear(s)),
             "per_session": [round(p, 3) for p in per],
             "points": [{"sens": s, "y": round(y, 3), "over": t.get("over"), "under": t.get("under"), "d": d, "mode": mode}
                        for (s, y, t), (d, mode) in zip(pts, meta)]}
@@ -739,7 +741,7 @@ def _part_points(sessions: list[dict]) -> dict[str, list[tuple[float, float, flo
             vals = [(t["sens"], t["parts"][k] * (1 + per * t.get("i", 0))) for t in s["tests"] if k in t.get("parts", {})]
             top = max((v for _, v in vals), default=0)
             if top > 0:
-                w = MODE_WEIGHT.get(s.get("mode"), 1)
+                w = _weight(s)
                 pts += [(math.log(a), v / top, w) for a, v in vals]
         if len({round(x, 4) for x, _, _ in pts}) >= 3:
             out[k] = pts
@@ -791,7 +793,7 @@ def _best(sessions: list[dict], npts: list, nwts: list) -> tuple[float, float, f
     if not curves:
         return None
     rest = [s for s in sessions if not any(t.get("parts") for t in s["tests"])]
-    extra = [(math.log(sv), y, MODE_WEIGHT.get(s.get("mode"), 1)) for s in rest for sv, y, _ in _points(s)]
+    extra = [(math.log(sv), y, _weight(s)) for s in rest for sv, y, _ in _points(s)]
     extra += [(math.log(sv), y, w) for (sv, y, _), w in zip(npts, nwts)]
     if len({round(x, 4) for x, _, _ in extra}) >= 3:
         c = _curve(extra)
@@ -858,6 +860,93 @@ def _part_best(sessions: list[dict]) -> dict:
     return out
 
 
+# 5.137.0: how sure is it? The rounds are drawn again at random (some twice, some not at all) and worked out again,
+# BOOT times: what most of the answers agree on is the range. A noisy test gives very different answers.
+BOOT = 40
+UNCLEAR = 1.6                 # a part whose range's top is 60% above its bottom: not clear yet
+TEST_UNCLEAR = 1.35           # a whole test (stricter: it averages six parts): it couldn't tell the sens values apart
+CLEAR = 1.25
+_RANGE_CACHE: dict = {}
+
+
+def _middle(vals: list[float]) -> tuple[float, float]:
+    """The middle 80%."""
+    v = sorted(vals)
+    return v[int(0.1 * (len(v) - 1))], v[math.ceil(0.9 * (len(v) - 1))]
+
+
+def sens_range(session: dict) -> tuple[float, float] | None:
+    """What this one test can say: the sens range most redraws of its rounds agree on. None: too few rounds."""
+    tests = session["tests"]
+    key = (session.get("t"), session.get("base"), len(tests), tests[0]["sens"], tests[0]["click"], tests[-1]["click"])
+    if key in _RANGE_CACHE:
+        return _RANGE_CACHE[key]
+    rnd = random.Random(1)
+    out = []
+    for _ in range(BOOT):
+        again = [tests[rnd.randrange(len(tests))] for _ in tests]
+        if len({t["sens"] for t in again}) < 3:
+            continue
+        x = dict(session, tests=again, _plain=True)      # _plain: its weight doesn't matter here (and would come back here)
+        b = _best([x], [], [])
+        if not b:
+            ls = [math.log(t["sens"]) for t in again]
+            b = _best_total(_points(x), [1.0] * len(again), min(ls), max(ls))
+        out.append(math.exp(b[0]))
+    val = _middle(out) if len(out) >= BOOT // 2 else None
+    if len(_RANGE_CACHE) > 500:
+        _RANGE_CACHE.clear()
+    _RANGE_CACHE[key] = val
+    return val
+
+
+def _unclear(session: dict) -> bool:
+    if session.get("_plain"):
+        return False
+    r = sens_range(session)
+    return bool(r and r[1] / r[0] > TEST_UNCLEAR)
+
+
+def _weight(session: dict) -> float:
+    """How much a test counts: its length, and half when it couldn't tell the sens values apart (5.137.0)."""
+    return MODE_WEIGHT.get(session.get("mode"), 1) * (0.5 if _unclear(session) else 1)
+
+
+def _part_info(sessions: list[dict]) -> dict[str, dict]:
+    """Per part: {low, high (the range most redraws agree on), edge ("higher"/"lower": the best was at the end of what
+    was tested), sure ("clear"/"rough"/"unclear")}."""
+    out = {}
+    rnd = random.Random(1)
+    by_test: dict[str, list] = {}                        # redraw whole tests first, then their rounds: days differ too
+    for one in sessions:
+        for k, v in _part_points([one]).items():
+            by_test.setdefault(k, []).append(v)
+    for k, pts in _part_points(sessions).items():
+        groups = by_test.get(k) or [pts]
+        c = _curve(pts)
+        x = _top(c) if c else max(pts, key=lambda p: p[1])[0]
+        tops = []
+        for _ in range(BOOT):
+            drawn = [groups[rnd.randrange(len(groups))] for _ in groups]
+            again = [g[rnd.randrange(len(g))] for g in drawn for _ in g]
+            if len({round(q[0], 4) for q in again}) >= 3 and (cc := _curve(again)):
+                tops.append(_top(cc))
+        lo, hi = _middle(tops) if len(tops) >= BOOT // 2 else (min(q[0] for q in pts), max(q[0] for q in pts))
+        lo, hi = min(lo, x), max(hi, x)
+        ratio = math.exp(hi - lo)
+        a, b = min(q[0] for q in pts), max(q[0] for q in pts)
+        out[k] = {"low": round(math.exp(lo), 3), "high": round(math.exp(hi), 3),
+                  "edge": "higher" if x >= b - 1e-6 else "lower" if x <= a + 1e-6 else "",
+                  "sure": "clear" if ratio <= CLEAR else "rough" if ratio <= UNCLEAR else "unclear"}
+    return out
+
+
+def retest(info: dict[str, dict], n: int = 3) -> list[str]:
+    """The parts worth testing again: the least clear ones, widest range first (n at most)."""
+    bad = [(v["high"] / v["low"], k) for k, v in info.items() if v["sure"] == "unclear"]
+    return [k for _, k in sorted(bad, reverse=True)[:n]]
+
+
 _SINCE_CACHE: dict = {}
 SENS_LAST = (0, 10, 5, 3, 1)      # 5.135.0: how many of the latest sens tests count (0: all of the last 90 days)
 
@@ -865,9 +954,11 @@ SENS_LAST = (0, 10, 5, 3, 1)      # 5.135.0: how many of the latest sens tests c
 def pick_last(sessions: list[dict], runs: list[dict] | None, last: int = 0) -> tuple[list[dict], list[dict] | None]:
     """5.135.0: only the latest `last` sens tests (0: all), and only the scenario runs since the oldest of them,
     so older data doesn't come back in through the scenarios."""
-    if not last or len(sessions) <= last:
+    whole = sorted((s for s in sessions if s.get("mode") != "parts"), key=lambda s: s.get("t", 0))
+    if not last or len(whole) <= last:
         return sessions, runs
-    keep = sorted(sessions, key=lambda s: s.get("t", 0))[-last:]
+    first = whole[-last].get("t", 0)                     # 5.137.0: testing some parts again isn't a test of its own
+    keep = [s for s in sessions if s.get("t", 0) >= first]
     if runs is not None:
         start = keep[0].get("t", 0)
         runs = [r for r in runs if r.get("t", 0) >= start]
@@ -883,7 +974,7 @@ def _sens_only(sessions: list[dict], now: float, runs: list[dict] | None) -> flo
     best = _best(recent, npts, nwts)
     if not best:
         pts = [p for s in recent for p in _chart_points(s)] + npts
-        wts = [MODE_WEIGHT.get(s.get("mode"), 1) for s in recent for _ in s["tests"]] + nwts
+        wts = [_weight(s) for s in recent for _ in s["tests"]] + nwts
         xs = [math.log(sv) for sv, _, _ in pts]
         best = _best_total(pts, wts, min(xs), max(xs))
     return round(math.exp(best[0]), 3)

@@ -90,4 +90,4 @@ def test_sens_finder_parts():
         {"sens": 0.4, "click": 100, "track": 0.5, "parts": {"sp": 40.5, "to": 0.61, "zz": 3}} for _ in range(4)]})
     assert s["tests"][0]["parts"] == {"sp": 40.5, "to": 0.61}
     js = (ROOT / "nexus/web/static/trainer.js").read_text()
-    assert "function freshSegs(m)" in js and "segs: freshSegs(m)" in js and "This time each round is:" in js
+    assert "function freshSegs(m)" in js and ": freshSegs(m)}" in js and "This time each round is:" in js
