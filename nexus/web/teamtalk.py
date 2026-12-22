@@ -1,5 +1,5 @@
-"""5.149.0: what the team has to agree on: open strat questions (stats/stratopen.py) and short polls (stats/polls.py).
-Files under data/teams/<tid>/: questions.json, polls.json."""
+"""5.149.0: what the team has to agree on: open strat questions (stats/stratopen.py), short polls (stats/polls.py) and
+(5.150.0) the rulebook (stats/teamrules.py). Files under data/teams/<tid>/: questions.json, polls.json, rules.json."""
 from __future__ import annotations
 
 import secrets
@@ -11,6 +11,7 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 from .. import docstore
 from ..stats import polls as pl
 from ..stats import stratopen as so
+from ..stats import teamrules as tr
 
 _lock = threading.Lock()
 
@@ -184,3 +185,63 @@ def register(app, store, sr, get_team) -> None:
                  + f"\n{url_for('team_polls', tid=t.id, _external=True)}")
         except DiscordError as e:
             flash(str(e), "error")
+
+    # ------------------------------------------------------------------ 5.150.0: the rulebook
+    def r_file(tid: int):
+        return sr.team_dir(tid) / "rules.json"
+
+    def r_read(tid: int) -> list[dict]:
+        d = docstore.read(r_file(tid), []) or []
+        return d if isinstance(d, list) else []
+
+    def rules_todo(t, uid: int) -> int:
+        """Rules this user hasn't agreed to yet (Home)."""
+        return tr.view(r_read(t.id), uid, people(t))["todo"]
+    ext["rules_todo"] = rules_todo
+
+    @app.route("/teams/<int:tid>/rules", methods=["GET", "POST"])
+    def team_rules(tid: int):
+        t = get_team(tid)
+        if request.method == "POST":
+            f, uid = request.form, g.user.id
+            act = f.get("act", "")
+            with _lock:
+                rules = r_read(tid)
+                r = next((x for x in rules if x["id"] == f.get("id")), None)
+                if act == "examples" and g.team_owner:
+                    have = {x["text"] for x in rules}
+                    rules += [x for c, text in tr.EXAMPLES if text not in have and (x := tr.new(c, text, me(), uid, False))]
+                elif act == "new":
+                    x = tr.new(f.get("cat", ""), f.get("text", ""), me(), uid, g.team_owner)
+                    if x is None:
+                        flash("Write the rule first.", "error")
+                    elif len(rules) >= tr.MAX:
+                        flash("Sixty rules are more than anyone remembers: remove one first.", "error")
+                    else:
+                        rules.append(x)
+                        notify(t, f"{me()} added a team rule" if x["in"] else f"{me()} suggests a team rule", x["text"],
+                               url_for("team_rules", tid=tid), f"rule-{x['id']}")
+                elif act == "agree_all":
+                    for x in rules:
+                        if x["in"] and uid not in x["ok"]:
+                            x["ok"].append(uid)
+                elif r is None:
+                    abort(404)
+                elif act == "agree":
+                    r["ok"] = [u for u in r["ok"] if u != uid] if uid in r["ok"] else r["ok"] + [uid]
+                elif act == "remove" and (g.team_owner or (r["uid"] == uid and not r["in"])):
+                    rules.remove(r)
+                elif not g.team_owner:
+                    abort(403)
+                elif act == "accept":
+                    r["in"] = True
+                elif act == "coach" and r["cat"] in tr.COACHABLE:
+                    r["coach"] = not r.get("coach")
+                elif act == "change":
+                    tr.change(r, f.get("text", ""), uid)
+                else:
+                    abort(400)
+                docstore.write(r_file(tid), rules[:tr.MAX])
+            return redirect(url_for("team_rules", tid=tid))
+        return render_template("team_rules.html", t=t, tab="rules", v=tr.view(r_read(tid), g.user.id, people(t)), cats=tr.CATS,
+                               max_len=tr.MAX_LEN, everyone=len(people(t)), page_title="Team rules")

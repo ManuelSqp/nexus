@@ -1350,8 +1350,17 @@ class Store:
     def playbook_team(self, profile: "Profile") -> "Team | None":
         """5.30: the team whose playbook the coach uses for this player: a team of his owner that lists him, or a team
         this account was added to where it plays as the same Riot ID. The oldest such team that has a playbook."""
+        return next((t for t in self._teams_of(profile) if self.team_playbook(t.id).strip()), None)
+
+    def rules_team(self, profile: "Profile") -> "Team | None":
+        """5.150.0: the same for the rulebook: the oldest team of this player with rules marked for the coach."""
+        from ..coach.engine import rules_block
+        return next((t for t in self._teams_of(profile) if rules_block(self.team_playbook_path(t.id).with_name("rules.json"))), None)
+
+    def _teams_of(self, profile: "Profile") -> list["Team"]:
+        """The teams this player is in, oldest first: his owner's, or one his account was added to as the same Riot ID."""
         if profile is None or profile.owner_id is None:
-            return None
+            return []
         rid = f"{profile.name}#{profile.tag}".lower()
         hits = []
         for t in self.teams_for_user(profile.owner_id):
@@ -1364,7 +1373,7 @@ class Store:
                     if mp is not None and f"{mp.name}#{mp.tag}".lower() == rid:
                         hits.append(t)
                         break
-        return next((t for t in sorted(hits, key=lambda t: t.id) if self.team_playbook(t.id).strip()), None)
+        return sorted(hits, key=lambda t: t.id)
 
     # ---- team access (teammates with their own accounts) -------------------
     def teams_for_user(self, uid: int) -> list["Team"]:
@@ -1613,7 +1622,7 @@ class Store:
             coach=CoachCfg(mode=profile.mode, language=profile.language,
                            engine=s["coach_engine"] if s["coach_engine"] in ("rounds", "findings") else "rounds",
                            playbook=str(pdir / "playbook.yaml"), notes_dir=str(pdir / "notes"),
-                           team_playbook=str(self.team_playbook_path(pt.id)) if (pt := self.playbook_team(profile)) else ""),
+                           team_playbook=str(self.team_playbook_path(pt.id)) if (pt := self.playbook_team(profile) or self.rules_team(profile)) else ""),
             video=VideoCfg(minimap_roi=parse_roi(s["minimap_roi"]), killfeed_roi=parse_roi(s["killfeed_roi"]),
                            sample_fps=float(s["sample_fps"])),
             replay=ReplayCfg(source=s["replay_source"] if s["replay_source"] in ("replay", "vod") else "replay",

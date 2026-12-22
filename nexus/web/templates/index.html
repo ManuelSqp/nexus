@@ -81,6 +81,7 @@
         {% if a %}<span>Next match <b>{{ 'today' if a.today else a.label }}</b></span>{% endif %}
         {% if f %}<span>Your focus <b>{{ f.focus }}</b></span>{% endif %}
         {% if x.questions %}<span><a href="{{ url_for('team_questions', tid=x.t.id, map=x.map) }}"><b>{{ x.questions }} open question{{ 's' if x.questions != 1 }}</b></a> <span>about your strats</span></span>{% endif %}{# 5.149.0 #}
+        {% if x.rules %}<span><a href="{{ url_for('team_rules', tid=x.t.id) }}"><b>{{ x.rules }} team rule{{ 's' if x.rules != 1 }}</b></a> <span>to agree to</span></span>{% endif %}{# 5.150.0 #}
         {% if x.warm %}<span>Warm up first: <a href="{{ url_for('aim', pid=x.warm.pid) }}#warmup"><b>{{ x.warm.routine.name }}</b></a> ({{ x.warm.routine.minutes }} min)</span>{% endif %}
         {% if not x.map and not a %}<span>Set match days under Premier to see who can play.</span>{% endif %}
       </div>

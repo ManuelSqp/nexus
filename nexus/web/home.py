@@ -66,8 +66,9 @@ def today(app, store, sr, user, since: float) -> dict:
         try:                                         # 5.149.0: polls you haven't voted in, open questions for this week's map
             x["polls"] = ext["open_polls"](t, user.id) if "open_polls" in ext else []
             x["questions"] = ext["strat_questions"](t, x["map"]) if "strat_questions" in ext and x["map"] else 0
+            x["rules"] = ext["rules_todo"](t, user.id) if "rules_todo" in ext else 0          # 5.150.0
         except Exception:                            # noqa: BLE001 (never break Home)
-            x["polls"], x["questions"] = [], 0
+            x["polls"], x["questions"], x["rules"] = [], 0, 0
         x["focus"] = sr.my_focus(t, user.id)
         x["warm"] = None
         if x["live"] and "aim" in ext:          # match day: your warm-up, until it's ticked off

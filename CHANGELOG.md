@@ -8,6 +8,9 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Team rules** (*Team › Roster › Team rules*): the team's rulebook, one line per rule. Anyone suggests one, the owner takes it in, and everybody ticks "I agree". When a rule changes, everyone agrees again. Home says when there are rules you haven't agreed to. There are examples to start with.
+- **The coach checks your rules**: rules about comms, the round or money can be marked for the coach. It then says in reports when a round clearly breaks one, next to the team playbook.
+
 ## 5.149.0
 
 - **Open questions about your strats** (*Team › Plans & strats › Open questions*), so they're answered before match day:
