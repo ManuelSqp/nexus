@@ -15,6 +15,7 @@ from pathlib import Path
 
 from ..models import Match
 from . import permatch
+from .evidence import Tip
 
 MAX_MATCHES = 120              # the newest games with full data that are read
 MIN_FOR_LINE = 5               # situations of a kind before a line about it
@@ -101,18 +102,23 @@ def review(rows: list[dict], cache_dir: Path, puuid: str, load, links=None) -> d
     out = {"items": items, "matches": n, "clutch": {v: _bucket([x for x in cl if x["vs"] == v]) for v in range(1, 6)},
            "clutch_all": _bucket(cl), "postplant": by_diff(pp), "postplant_all": _bucket(pp),
            "retake": by_diff(rt), "retake_all": _bucket(rt), "lines": []}
+    ref = lambda xs: [(x["match_id"], x["round"], x["map"]) for x in xs if not x["won"]]  # noqa: E731 (newest first, the lost ones)
     a = out["postplant"]["ahead"]
     if a["n"] >= MIN_FOR_LINE and a["rate"] < 0.7:
-        out["lines"].append(f"Post-plants with more of you alive: you won only {a['won']} of {a['n']}. Holding the "
-                            "plant (crossfires, playing for time, not peeking) is where those rounds go.")
+        out["lines"].append(Tip(f"Post-plants with more of you alive: you won only {a['won']} of {a['n']}. Holding the "
+                            "plant (crossfires, playing for time, not peeking) is where those rounds go.", a["n"], "rounds",
+                                ref(x for x in pp if x["diff"] > 0)))
     one = out["clutch"][1]
     if one["n"] >= MIN_FOR_LINE and one["rate"] < 0.5:
-        out["lines"].append(f"1v1s: {one['won']} of {one['n']} won. Worth practising that duel, and the info before it.")
+        out["lines"].append(Tip(f"1v1s: {one['won']} of {one['n']} won. Worth practising that duel, and the info before it.",
+                                one["n"], "clutches", ref(x for x in cl if x["vs"] == 1)))
     ev = out["retake"]["even"]
     if ev["n"] >= MIN_FOR_LINE and ev["rate"] < 0.35:
-        out["lines"].append(f"Retakes with even numbers: {ev['won']} of {ev['n']} won. Retake together, utility first.")
+        out["lines"].append(Tip(f"Retakes with even numbers: {ev['won']} of {ev['n']} won. Retake together, utility first.",
+                                ev["n"], "rounds", ref(x for x in rt if x["diff"] == 0)))
     lost_alive = sum(1 for x in cl if x["survived"] and not x["won"])
     if lost_alive >= 3:
-        out["lines"].append(f"{lost_alive} lost clutches you survived: the spike went off or got defused while you were "
-                            "alive. Keep an eye on the timer.")
+        out["lines"].append(Tip(f"{lost_alive} lost clutches you survived: the spike went off or got defused while you were "
+                            "alive. Keep an eye on the timer.", len(cl), "clutches",
+                                ref(x for x in cl if x["survived"])))
     return out

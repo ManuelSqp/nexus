@@ -35,9 +35,9 @@
     <p class="small muted m-t3">In brackets: how many rounds.</p>
   </section>
 </div>
-{% if e.notes %}<section class="card"><h2>What stands out</h2><ul class="notes">{% for n in e.notes %}<li class="{{ 'bad' if n.bad else 'good' }}">{{ n.text }}</li>{% endfor %}</ul></section>{% endif %}
+{% if e.notes %}<section class="card"><h2>What stands out</h2><ul class="notes">{% for n in e.notes %}<li class="{{ 'bad' if n.bad else 'good' }}">{{ vc.tip(n.text, p.id) }}</li>{% endfor %}</ul></section>{% endif %}
 {% if tn %}{% import "_turns.html" as tu %}{# 5.140.0 #}
-{% if tn.lines %}<section class="card"><h2>How your matches turn</h2><ul class="notes">{% for l in tn.lines %}<li>{{ l }}</li>{% endfor %}</ul></section>{% endif %}
+{% if tn.lines %}<section class="card"><h2>How your matches turn</h2><ul class="notes">{% for l in tn.lines %}<li>{{ vc.tip(l, p.id) }}</li>{% endfor %}</ul></section>{% endif %}
 <div class="grid2 ai-start">
   <section class="card" id="tip"><h2>The score at which matches tip</h2>{{ tu.score_table(tn) }}
     <p class="small muted m-t2">{{ tn.n }} matches with round data.</p></section>

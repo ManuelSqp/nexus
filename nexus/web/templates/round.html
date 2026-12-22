@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{# 5.143.0: one round, from any tip that rests on it (web/roundpage.py) #}
+{% block title %}Round {{ n }} · {{ m.map_name }} · Nexus{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='replay.css') }}?v={{ app_version }}">{% endblock %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{% call vc.pagehead('Round ' ~ n, [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
+   m.map_name ~ ' · ' ~ side ~ ' · ' ~ me.agent ~ ' · ' ~ m.started_at|localtime) %}
+  {% if n > 1 %}<a class="btn sm ghost" href="{{ url_for('round_page', pid=p.id, match_id=m.match_id, number=n - 1) }}">← Before</a>{% endif %}
+  {% if n < rounds %}<a class="btn sm ghost" href="{{ url_for('round_page', pid=p.id, match_id=m.match_id, number=n + 1) }}">Next →</a>{% endif %}
+{% endcall %}
+<div class="rd-top"><span class="pill {{ 'done' if won else 'error' }}">{{ 'Won' if won else 'Lost' }}</span>
+  {% if result %}<span class="muted small">{{ result }}</span>{% endif %}
+  <span class="small"><span class="muted">Score before:</span> <b translate="no">{{ score[0] }}–{{ score[1] }}</b></span>
+  <span class="grow"></span>
+  {% if replay %}<a class="btn sm" href="{{ replay }}">Watch in 3D</a>{% endif %}
+  {% if report %}<a class="btn sm" href="{{ report }}" target="_blank">Open in the report</a>{% elif coach_url %}<a class="btn sm" href="{{ coach_url }}">Coach this match</a>{% endif %}</div>
+<div class="grid2 rd-g">
+  <section class="card" id="rd-play"><div class="replay" id="rp-box"></div>
+    <p class="small muted m0" id="rd-note">Loading the round…</p></section>
+  <div>
+    <section class="card"><h2 class="fs15">Kills</h2>
+      {% if kills %}<table class="small w-full rd-k">{% for k in kills %}<tr class="{{ k.you }}">
+        <td><button type="button" class="btn sm ghost" data-t="{{ k.ms }}" title="Jump here" translate="no">{{ '%d:%02d' % (k.t // 60, k.t % 60) }}</button></td>
+        <td translate="no"><b class="{{ 'c-win' if k.ours else 'c-red' }}">{{ k.killer or '–' }}</b> <span class="muted">{{ k.killer_agent }}</span></td>
+        <td class="muted" translate="no">{{ k.weapon }}</td>
+        <td translate="no">{{ k.victim }} <span class="muted">{{ k.victim_agent }}</span></td>
+        <td class="ta-r" translate="no"><b>{{ k.alive }}</b></td></tr>{% endfor %}</table>
+      <p class="small muted m-t2">On the right: how many were alive after it, your team first.</p>
+      {% else %}<p class="small muted">No kills in this round.</p>{% endif %}
+      {% if plant %}<p class="small m-t2">Spike planted{% if plant.site %} on <b translate="no">{{ plant.site }}</b>{% endif %} after <b translate="no">{{ (plant.t_round_ms / 1000)|round|int }} s</b>.</p>{% endif %}
+    </section>
+    {% if coach %}<section class="card mt3"><h2 class="fs15">What the coach said about this round</h2>
+      <p class="m0">{{ coach.summary }}</p>
+      {% if coach.mistakes %}<ul class="small">{% for x in coach.mistakes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      {% if coach.better %}<p class="small m0"><b>Better:</b> <span>{{ coach.better }}</span></p>{% endif %}</section>{% endif %}
+  </div>
+</div>
+<style>.rd-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.rd-k tr.kill td:first-child,.rd-k tr.death td:first-child{box-shadow:inset 3px 0 var(--win)}
+.rd-k tr.death td:first-child{box-shadow:inset 3px 0 var(--red)}.rd-k td{padding:5px 6px}@media(max-width:900px){.rd-g{grid-template-columns:1fr}}</style>
+<script src="{{ url_for('replay_js') }}?v={{ app_version }}"></script>
+<script>
+(async () => {
+  const box = document.getElementById('rp-box'), note = document.getElementById('rd-note'), T = s => window.vcT ? vcT(s) : s;
+  let d = null;
+  try { const r = await fetch({{ url_for('round_playback', pid=p.id, match_id=m.match_id, number=n)|tojson }}); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+  if (!d || !window.nexusBuild) { note.textContent = T('No playback for this round: the map or the positions are missing. The kills are next to it.'); return; }
+  window.VALCOACH_REPLAY = d.replay; box.dataset.round = d.round;
+  window.nexusBuild(box);
+  note.textContent = T(d.replay.source ? 'From the replay file: everyone\'s real path.' : 'From the match data: exact at every kill, estimated in between.');
+  if (box._seek) {
+    box._seek({{ (start_t * 1000)|int }});
+    document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { box._seek(Math.max(0, b.dataset.t - 3000)); if (box._play) box._play(); });
+  }
+})();
+</script>
+{% endblock %}

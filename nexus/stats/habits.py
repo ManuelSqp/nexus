@@ -15,6 +15,8 @@ import re
 from collections import Counter
 from datetime import datetime
 
+from .evidence import SOLID_AT
+
 RECENT = 10          # "now": your last 10 games with round data
 BEFORE = 20          # "before": up to 20 games before those
 MIN_GAMES = 4        # per side of the comparison
@@ -101,6 +103,17 @@ def _value(rows: list[dict], key: str, spot: str | None = None) -> float | None:
     return num / den if den >= 3 else None
 
 
+UNITS = {"alone": "deaths", "untraded": "deaths", "no_util": "deaths", "opening": "duels", "kast": "rounds", "aim": "hits", "spot": "deaths"}
+
+
+def _basis(rows: list[dict], key: str) -> int:
+    """5.143.0: how many deaths, rounds ... a habit's number rests on."""
+    if key == "spot":
+        return sum(1 for r in rows for d in r.get("deaths_at", []) if d[1] and d[1] != "?")
+    s = _sum(rows, key)
+    return int(s[1]) if s else 0
+
+
 def _bad(key: str, v: float | None) -> bool:
     if v is None:
         return False
@@ -160,7 +173,8 @@ def track(rows: list[dict], coach: list[dict] | None = None) -> dict:
         out["habits"].append({"key": key, "title": title, "what": h["what"], "dir": h["dir"], "bad_at": h["bad"],
                               "before": b, "now": n, "status": st, "status_text": STATUS_TEXT[st],
                               "problem": st in ("same", "worse", "new", "better"), "drill": h["drill"],
-                              "trend": _trend(full, key, spot), "coach": []})
+                              "trend": _trend(full, key, spot), "coach": [],
+                              "n": (nb := _basis(now_rows, key)), "unit": UNITS[key], "solid": nb >= SOLID_AT[UNITS[key]]})
     by_key = {x["key"]: x for x in out["habits"]}
     # what the coach said, matched to a habit, and whether it changed since
     for c in coach or []:

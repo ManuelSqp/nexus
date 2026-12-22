@@ -27,7 +27,7 @@
   <section class="card"><h2 class="fs15">What a death cost</h2><div class="dr-big">{{ ('%.0f'|format(100 * d.cost_iso)) if d.cost_iso is not none else '–' }} % <span class="li-s">alone</span></div>
     <p class="small muted m0">Win chance your team lost per death: alone, against {{ ('%.0f'|format(100 * d.cost_rest)) if d.cost_rest is not none else '–' }} % near a teammate.</p></section>
 </div>
-{% if d.lines %}<section class="card mt3"><h2 class="fs15">What stands out</h2><ul class="m0">{% for l in d.lines %}<li>{{ l }}</li>{% endfor %}</ul></section>{% endif %}
+{% if d.lines %}<section class="card mt3"><h2 class="fs15">What stands out</h2><ul class="m0">{% for l in d.lines %}<li>{{ vc.tip(l, p.id) }}</li>{% endfor %}</ul></section>{% endif %}
 {{ lkcard }}
 {% if d.spots %}<section class="card mt3"><h2 class="fs15">Where you die most</h2>
   <div class="tablewrap"><table class="dr-t"><tr><th>Map</th><th>Where</th><th>Side</th><th>Deaths</th><th>Alone</th><th>Cost</th></tr>
@@ -35,10 +35,10 @@
   </table></div><p class="small muted m0">Cost: the win chance these deaths took from your team, added up, in rounds.</p></section>{% endif %}
 <section class="card mt3"><div class="sec mb2"><div><h2>The costliest deaths</h2><p>The deaths that took the most win chance from your team. Open one to watch it.</p></div></div>
   <div class="tablewrap"><table class="dr-t"><tr><th>Date</th><th>Map</th><th>Round</th><th>Where</th><th>Cost</th><th>Nearest teammate</th><th></th><th></th></tr>
-  {% for x in d['items'][:40] %}<tr><td>{{ x.date }}</td><td>{{ x.map }} <span class="muted small">{{ x.agent }}</span></td><td>{{ x.round }} <span class="muted small">{{ x.side }}</span></td>
+  {% for x in d['items'][:40] %}<tr><td>{{ x.date }}</td><td>{{ x.map }} <span class="muted small">{{ x.agent }}</span></td><td><a href="{{ url_for('round_page', pid=p.id, match_id=x.match_id, number=x.round, t=[x.t - 8, 0]|max) }}" title="Open this round">{{ x.round }}</a> <span class="muted small">{{ x.side }}</span></td>
     <td>{{ x.where or '–' }}</td><td><b>{{ '%.0f'|format(100 * x.cost) }} %</b></td>
     <td>{% if x.near is not none %}{{ x.near|round|int }} m{% else %}<span class="muted">nobody alive</span>{% endif %}{% if x.isolated %} <span class="pill error">alone</span>{% endif %}{% if x.traded %} <span class="pill done">traded</span>{% endif %}</td>
-    <td><span class="muted small">{{ x.weapon }}</span></td><td>{% if x.url %}<a href="{{ x.url }}">Open</a>{% endif %}</td></tr>{% endfor %}
+    <td><span class="muted small">{{ x.weapon }}</span></td><td><a href="{{ url_for('round_page', pid=p.id, match_id=x.match_id, number=x.round, t=[x.t - 8, 0]|max) }}">Watch</a></td></tr>{% endfor %}
   </table></div></section>
 {% endif %}
 <style>.lk-top{display:flex;gap:12px;align-items:baseline}.lk-top .dr-big{white-space:nowrap}

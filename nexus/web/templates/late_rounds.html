@@ -20,17 +20,17 @@
     <table class="lr-t"><tr><td>More of you</td><td>{{ rate(d.retake.ahead) }}</td></tr><tr><td>Even</td><td>{{ rate(d.retake.even) }}</td></tr><tr><td>Fewer</td><td>{{ rate(d.retake.behind) }}</td></tr></table>
     <p class="small muted m0">Defense: they planted while you were alive.</p></section>
 </div>
-{% if d.lines %}<section class="card mt3"><h2 class="fs15">What stands out</h2><ul class="m0">{% for l in d.lines %}<li>{{ l }}</li>{% endfor %}</ul></section>{% endif %}
+{% if d.lines %}<section class="card mt3"><h2 class="fs15">What stands out</h2><ul class="m0">{% for l in d.lines %}<li>{{ vc.tip(l, p.id) }}</li>{% endfor %}</ul></section>{% endif %}
 <section class="card mt3">
-  <div class="sec mb2"><div><h2>Round by round</h2><p>Newest first. Open the match to watch the round (its report, or coach it first).</p></div></div>
+  <div class="sec mb2"><div><h2>Round by round</h2><p>Newest first. Open a round to watch it; from there you get to the match's report.</p></div></div>
   <nav class="subtabs" aria-label="Kind">{% for val, label in [('', 'All'), ('clutch', 'Clutches'), ('postplant', 'Post-plants'), ('retake', 'Retakes')] %}<a class="{{ 'on' if kind == val }}" href="{{ url_for('late_rounds', pid=p.id, queue=queue, kind=val or None) }}">{{ label }}</a>{% endfor %}</nav>
   <div class="tablewrap"><table class="lr-t lr-all">
     <tr><th>Date</th><th>Map</th><th>Agent</th><th>Round</th><th>What</th><th>Result</th><th></th></tr>
     {% for x in items %}<tr>
-      <td>{{ x.date }}</td><td>{{ x.map }}</td><td>{{ x.agent }}</td><td>{{ x.round }} <span class="muted small">{{ x.side }}</span></td>
+      <td>{{ x.date }}</td><td>{{ x.map }}</td><td>{{ x.agent }}</td><td><a href="{{ url_for('round_page', pid=p.id, match_id=x.match_id, number=x.round) }}" title="Open this round">{{ x.round }}</a> <span class="muted small">{{ x.side }}</span></td>
       <td><b>{{ {'clutch': 'Clutch', 'postplant': 'Post-plant', 'retake': 'Retake'}[x.kind] }} {{ x.label }}</b>{% if x.kind == 'clutch' %} <span class="muted small">{{ x.kills }} kill{{ 's' if x.kills != 1 }}{{ ', survived' if x.survived }}</span>{% endif %}</td>
       <td><span class="pill {{ 'done' if x.won else 'error' }}">{{ 'Won' if x.won else 'Lost' }}</span></td>
-      <td>{% if x.url %}<a href="{{ x.url }}">Open</a>{% endif %}</td></tr>{% endfor %}
+      <td><a href="{{ url_for('round_page', pid=p.id, match_id=x.match_id, number=x.round) }}">Watch</a></td></tr>{% endfor %}
   </table></div>
 </section>
 {% endif %}

@@ -52,7 +52,7 @@ def test_review_and_page(app, synthetic):
     d = latereview.review([row], store.data_dir / "cache", me.puuid, load_match_from_file)
     assert d["matches"] == 1 and all(x["match_id"] == row["match_id"] for x in d["items"])
     page = c.get(f"/profiles/{pid}/late-rounds").data.decode()
-    assert "Clutches &amp; post-plants" in page and "Round by round" in page and f"/coach/{row['match_id']}" in page
+    assert "Clutches &amp; post-plants" in page and "Round by round" in page and f"/round/{row['match_id']}/" in page
     assert c.get(f"/profiles/{pid}/late-rounds?kind=clutch").status_code == 200
     sb = c.get(f"/profiles/{pid}/games/{row['match_id']}/scoreboard").data.decode()
     assert ">UT</th>" in sb and 'title="C ' in sb                       # utility per round from the match data

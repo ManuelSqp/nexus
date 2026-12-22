@@ -499,3 +499,5 @@ body.hc :focus-visible{outline:3px solid #ffd400!important;outline-offset:2px}
 /* 5.128: on a phone the tab rows scroll sideways instead of breaking onto a second line */
 @media(max-width:700px){.ptabs,.subtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
   .ptabs::-webkit-scrollbar,.subtabs::-webkit-scrollbar{display:none}.ptabs a,.subtabs a{white-space:nowrap;flex:none}}
+.basis{display:inline-flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:12px;color:var(--muted);margin-left:2px}.basis .early{color:var(--amber);font-weight:650}
+.basis-r a{font-weight:650;margin-left:4px;text-decoration:none;color:var(--text);border-bottom:1px solid var(--line)}.basis-r a:hover{border-color:var(--accent)}

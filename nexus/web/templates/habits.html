@@ -81,6 +81,7 @@
       <div><span>Now</span><b class="{{ 'bad' if x.now is not none and ((x.dir == 'high' and x.now > x.bad_at) or (x.dir == 'low' and x.now < x.bad_at)) else 'ok' if x.now is not none }}">{{ pct(x.now) }}</b></div>
       <div title="Your last 20 games (3-game average). The red area costs rounds.">{{ spark(x) }}</div>
     </div>
+    {% if x.n %}<p class="m-b2">{{ vc.basis(x.n, x.unit, x.solid) }}{% if x.key in ('alone', 'untraded') %} <a class="small" href="{{ url_for('deaths_page', pid=p.id) }}">The deaths behind it</a>{% endif %}</p>{% endif %}
     {% if x.coach %}<ul class="cs">{% for c in x.coach[:3] %}<li>“{{ c.text }}”
       <span class="vd {{ 'good' if c.verdict == 'better since' else 'bad' if c.verdict == 'worse since' else 'same' if c.verdict == 'no change since' else 'wait' }}">{{ c.verdict[:1]|upper ~ c.verdict[1:] }}{% if c.after is not none and c.before is not none %} ({{ pct(c.before) }} → {{ pct(c.after) }}){% endif %}</span><br>
       <span class="src"><a href="{{ c.url }}">{{ c.source }}</a>{% if fmt_date(c.date) %}, {{ fmt_date(c.date) }}{% endif %}</span></li>{% endfor %}
