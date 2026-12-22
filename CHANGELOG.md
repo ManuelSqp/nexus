@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.139.0
+
 - **Your ultimate and the orbs, exactly**: replay files hold every player's ultimate points and every orb, and Nexus now reads them. *Round review › Rounds* shows how often your ultimate was ready at the start of a round and how often you used it, how many rounds it waits, how many were never used before the half or the match was over, the rounds you lost with it ready, the orbs you take and how often you died next to one. *Team › Rounds* shows who takes the orbs. The coach gets the same facts.
 - Replays already on the server are read again once in the background after the update (the kept .vrf files), so the numbers cover them too. Replays without a kept .vrf stay as they are.
 
