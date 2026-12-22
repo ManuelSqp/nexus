@@ -6,6 +6,7 @@ loses the progress text)."""
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
 import time
@@ -18,6 +19,7 @@ from ..stats.games import CARD_RE, GameStore, import_games
 from .store import Store
 from .. import atomic
 
+log = logging.getLogger(__name__)
 RETRY_DOWN_S = 30 * 60   # 5.106: HenrikDev down: the next try
 FULL_LIMIT = 60          # recent full matches per queue (10 per request)
 STORED_LIMIT = 300       # archive summaries per queue (20 per request)
@@ -35,6 +37,7 @@ class StatsRunner:
         self._lock = threading.Lock()
         self.last_tick = 0.0             # when the scheduler last looked at the clock (admin overview)
         self._accounts: dict[int, dict] = {}   # pid -> the account follow_rename just looked up (save_account)
+        self._focus_first: set[str] = set()                 # 5.144.0: players whose first focus was worked out
         self._retries: dict[int, threading.Timer] = {}   # 5.106: pid -> the import waiting for HenrikDev to be back
 
     # ---- paths ------------------------------------------------------------
@@ -135,6 +138,10 @@ class StatsRunner:
             self._set(key, status="done")
             if res.get("full") or res.get("stored"):
                 try:
+                    self.focus_update(pid, notify=True)      # 5.144.0: did the last match keep the focus?
+                except Exception as e:                       # noqa: BLE001
+                    self._log(key, f"  ! focus check: {e}")
+                try:
                     self.break_check(pid)                    # 5.57: "take a break?" after losses tonight
                 except Exception as e:                       # noqa: BLE001
                     self._log(key, f"  ! break check: {e}")
@@ -158,6 +165,61 @@ class StatsRunner:
             self._retries.pop(pid, None)
         if self.store.profile(pid) is not None:
             self.submit_import(pid)
+
+    # ---- 5.144.0: one focus for the next match (stats/nextfocus.py)
+    def focus_store(self, pid: int):
+        from ..stats import nextfocus as nf
+        return nf.Store(self.store.profile_dir(pid) / "stats" / "next_focus.json")
+
+    def focus_matches(self, pid: int) -> list[dict]:
+        from ..stats import nextfocus as nf
+        from ..stats.aggregate import filter_rows
+        data = self.games(pid).load()
+        return nf.collect(filter_rows(self.games(pid).rows()), self.store.data_dir / "cache", data.get("puuid") or "",
+                          pipeline.load_match_from_file)
+
+    def focus_update(self, pid: int, notify: bool = False) -> dict:
+        """Check the matches since the focus was set and keep one going; notify: a push with how the newest one went."""
+        from ..stats import nextfocus as nf
+        from ..stats.experiments import Experiments
+        st, ms = self.focus_store(pid), self.focus_matches(pid)
+        was = st.load()
+        exps = Experiments(self.store.profile_dir(pid) / "stats" / "experiments.json")
+        rep = next((x["metric"] for x in reversed(exps.load()) if x.get("status") == "running"
+                    and str(x.get("why", "")).startswith("from")), "")
+        d = nf.update(st, ms, rep)
+        if d["now"] and d["now"] != was["now"] and nf.measured(d["now"]["key"]):
+            exps.start(d["now"]["key"], "your focus for the next match")
+        if notify and len(d["log"]) > len(was["log"]) and time.time() - d["log"][-1]["at"] < 6 * 3600:
+            from . import push
+            v, p = nf.view(d), self.store.profile(pid)
+            x = v["last"]
+            uids = {m.get("user_id") for t in self.store.all_teams() for m in t.member_list
+                    if m.get("pid") == pid and m.get("user_id")} or {p.owner_id if p else None}
+            for uid in uids - {None}:
+                push.send(self.store, uid, ("Focus kept: " if x["kept"] else "Focus not kept: ") + x["title"],
+                          f"{x['map']}: {x['n']} (at most {x['allowed']})." + (f" Next: {v['now']['title']}." if v["now"] else ""),
+                          url=f"/profiles/{pid}/experiments", tag=f"focus-{pid}", kind="focus")
+        return d
+
+    def focus_view(self, pid: int) -> dict:
+        """What's stored, for Home and Today (never reads match files); the first time it's worked out in the background."""
+        from ..stats import nextfocus as nf
+        st = self.focus_store(pid)
+        key = f"nextfocus:{pid}"
+        if not st.path.exists() and self.games(pid).path.exists():
+            with self._lock:
+                first = key not in self._focus_first
+                self._focus_first.add(key)
+            if first:
+                self.ex.submit(self._focus_quiet, pid)
+        return nf.view(st.load())
+
+    def _focus_quiet(self, pid: int) -> None:
+        try:
+            self.focus_update(pid)
+        except Exception:                                    # noqa: BLE001 (a line on Home: never worth an error)
+            log.exception("next focus")
 
     def break_check(self, pid: int, now=None) -> list[int]:
         """5.57: after new games: when tonight's session ends on 2+ losses in a row, a push ("Take a break?") to the

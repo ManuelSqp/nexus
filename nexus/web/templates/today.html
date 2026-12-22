@@ -14,6 +14,10 @@
   <a class="btn sm ghost" href="{{ url_for('month_report', pid=p.id) }}">Monthly report</a>
 </section>
 {% endif %}
+{% if nf.now %}{# 5.144.0 #}<section class="card mt3" id="next-focus"><div class="row between flex-wrap gap2"><h3 class="m0 fs15"><span>Your focus for the next match:</span> <b>{{ nf.now.title }}</b></h3>
+  <a class="btn sm ghost" href="{{ url_for('experiments_page', pid=p.id) }}">All about it</a></div>
+  <p class="m-t2 m0">{{ nf.now.do }}</p>
+  <p class="small muted m-t1">{{ nf.now.what[:1]|upper ~ nf.now.what[1:] }}: at most {{ nf.now.target }} (usually {{ nf.now.per }})</p></section>{% endif %}
 {% if kudos %}{# 5.82 #}<section class="card small mt3" id="kudos"><h3 class="m-b2 fs15">Kudos for you</h3>
   {% for k in kudos %}<div>👏 {{ k.text }} <span class="muted">· {{ k['from'] }}, {{ k.team }}</span></div>{% endfor %}</section>{% endif %}
 {% if aim_targets %}{# 5.75: today's aim targets #}

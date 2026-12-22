@@ -109,7 +109,7 @@ def today(app, store, sr, user, since: float) -> dict:
         played = {r.get("created") for r in q.get("results") or []}
         out["me"] = {"p": me, "warmup_done": done, "streak": streak,
                      "quiz": len(q.get("questions") or []) if q.get("questions") and q.get("created") not in played else 0,
-                     "has_quiz": bool(q.get("questions"))}
+                     "has_quiz": bool(q.get("questions")), "focus": sr.focus_view(me.id)}       # 5.144.0
     # ---- jobs: running now, or failed in the last day
     names = {"import": "history import", "tips": "playstyle tips", "premier": "Premier roster", "plans": "game plans",
              "focus": "weekly focus", "post": "Discord post", "scout": "scouting", "review": "match reviews",

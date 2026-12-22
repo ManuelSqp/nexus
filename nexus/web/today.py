@@ -101,7 +101,7 @@ def register(app, store, sr, view_profile) -> None:
         except OSError:
             pass
         return render_template("today.html", p=p, active_pid=pid, week=week, warm=warm, prep=prep, quiz_n=quiz_n, own=own,
-                               plan=plan, week_focus=week_focus,
+                               plan=plan, week_focus=week_focus, nf=sr.focus_view(pid),
                                tools=tools, can_edit=can_edit, streak=st, playlists=lists, sleep=sleep, aim_targets=aim_targets,
                                kudos=ext["kudos_for"](pid) if "kudos_for" in ext else [])                # 5.82
 
