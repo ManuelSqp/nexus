@@ -126,6 +126,12 @@ def refresh(replays_dir: Path, cache_dir: Path, load_match, mi_for, role_of=lamb
 _files: dict[str, tuple] = {}          # 5.128: path -> (mtime_ns, size, rounds): only changed files are read again
 
 
+def signature(cache_dir: Path) -> list:
+    """5.142.0: changes when a replay is added or read again (for pages that keep their numbers)."""
+    ts = [f.stat().st_mtime_ns for f in index_file(cache_dir, "x").parent.glob("*.json")]
+    return [len(ts), max(ts, default=0)]
+
+
 def all_rounds(cache_dir: Path) -> list[dict]:
     out = []
     d = Path(cache_dir) / DIR
