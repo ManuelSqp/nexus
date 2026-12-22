@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.147.0
+
 - **Listen to a report**: a button at the top of every report (old ones too) reads it to you in about two minutes: how it ended, what cost you the most and what to do instead, what went well, what to practise, and your focus for the next match. With pause and speed. A voice on your own device reads it, in the language of the report, so nothing is sent anywhere.
 
 ## 5.146.0
