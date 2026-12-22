@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Practice from your last losses** (*Team › Practice › Practice plan*): Nexus goes through your last five lost matches with three or more of you (ranked counts like a scrim) and says what the rounds were lost on: leads thrown, post-plants, retakes, full buys lost against cheap ones, first fights nobody traded, deaths on your own. With the rounds behind each to look at. The two most common ones go into every new week's plan with a drill for them, or into this week's with one click.
+
 ## 5.150.0
 
 - **Team rules** (*Team › Roster › Team rules*): the team's rulebook, one line per rule. Anyone suggests one, the owner takes it in, and everybody ticks "I agree". When a rule changes, everyone agrees again. Home says when there are rules you haven't agreed to. There are examples to start with.
