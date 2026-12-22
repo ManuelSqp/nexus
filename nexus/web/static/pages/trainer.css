@@ -195,3 +195,16 @@
 /* 5.137.0: the range of each part (band) */
 .tr-pbar i{position:absolute;top:0;bottom:0;left:var(--a);width:calc(var(--b) - var(--a));background:var(--accent);opacity:.35;border-radius:3px}
 .tr-pbar.unclear i{opacity:.12}.tr-pbar.unclear::after{background:var(--muted)}
+
+/* 5.138.0: the warm-up from your last matches, and training against matches */
+.tr-last{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;font-size:13.5px}
+.tr-last ul{margin:4px 0 0;padding-left:18px;color:var(--muted)}
+.tr-show{margin-bottom:14px}.tr-verdict{margin:0 0 10px}
+.tr-showsvg{display:block;width:100%;max-width:900px;height:auto}
+.tr-showsvg text{fill:var(--muted);font-size:11px}.tr-showsvg .avg{stroke:var(--line);stroke-dasharray:4 4}
+.tr-showsvg polyline{fill:none;stroke-width:2}.tr-showsvg polyline.train{stroke:var(--accent)}.tr-showsvg polyline.match{stroke:#5b9cf0}
+.tr-showsvg circle{stroke:var(--panel);stroke-width:2}.tr-showsvg circle.train{fill:var(--accent)}.tr-showsvg circle.match{fill:#5b9cf0}
+.tr-showsvg rect.b{fill:var(--panel3)}
+.tr-legend{display:flex;gap:18px;color:var(--muted);margin-bottom:6px}.tr-legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--accent)}
+.tr-legend .m::before{background:#5b9cf0}.tr-legend .b::before{background:var(--panel3);height:9px}
+.tr-showsvg text,.tr-showsvg rect{stroke:none}

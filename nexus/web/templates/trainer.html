@@ -80,6 +80,11 @@
     <p class="small muted m0">{% if length.why == 'fade' %}{{ length.minutes }} min fits you: about there your results usually start to drop.{% elif length.why == 'longer' %}{{ length.minutes }} min: you kept your level to the end last time, so a bit longer.{% else %}It starts at 20 minutes and learns after two sessions how long is right for you.{% endif %}</p>
     <ul class="tr-mixbar">{% for x in smart.skills %}<li><span class="n">{{ x.name }}</span><span class="bar"><i style="width:{{ x.share }}%"></i></span><span class="w small muted">{{ x.why }}</span></li>{% endfor %}</ul>
     <p class="small muted m0">Each scenario remembers your level and starts there next time.</p>
+    {% if lastday %}<div class="tr-last" id="tr-last">{# 5.138.0 #}
+      <div><b>Before you play:</b> <span>a warm-up from your last matches ({{ lastday.day[8:10] }}.{{ lastday.day[5:7] }}.)</span>
+        <ul>{% for t in lastday.topics %}<li>{{ t.text }}</li>{% endfor %}</ul></div>
+      <button type="button" class="btn" data-plan="yesterday">Warm up · 10 min</button>
+    </div>{% endif %}
   </section>
   <section class="tr-start tr-push" id="tr-push">
     <h2>High score</h2>
@@ -88,7 +93,24 @@
     <button type="button" class="btn" data-plan="push">Go for it · {{ push.minutes }} min</button>
   </section>
 </div>
-<details class="card tr-more" id="tr-more" {{ 'open' if start }}>
+{# 5.138.0: does the training show in the matches? One chart, both lines on the same scale #}
+{% if n_runs %}<section class="card tr-show" id="tr-show">
+  <h2 class="mt0">Does your training show in matches?</h2>
+  <p class="tr-verdict">{% if show.verdict == 'up' %}<b>Yes, so far.</b> <span>In weeks you trained, your aim in matches was {{ show.diff }}% better than in the other weeks.</span>
+    {% elif show.verdict == 'same' %}<b>Not yet.</b> <span>Your aim in matches was about the same in weeks with and without training.</span>
+    {% elif show.verdict == 'down' %}<b>Not so far.</b> <span>In weeks you trained, your aim in matches was {{ -show.diff }}% lower than in the other weeks.</span>
+    {% else %}<b>Too early to say.</b> <span>It takes {{ te.MIN_TRAINED }} weeks with training and {{ te.MIN_UNTRAINED }} without, each with at least {{ te.MIN_GAMES_WEEK }} matches. So far: {{ show.trained }} and {{ show.rest }}.</span>{% endif %}</p>
+  {% if show_chart %}{% set g = show_chart %}
+  <div class="tr-legend small"><span class="t">Aim trainer</span><span class="m">Your matches</span><span class="b">Rounds trained</span></div>
+  <svg class="tr-showsvg" viewBox="0 0 {{ g.w }} {{ g.h }}" role="img" aria-label="Aim in the trainer and in your matches by week, 100 is your average">
+    <line class="avg" x1="{{ g.left }}" x2="{{ g.w }}" y1="{{ g.avg }}" y2="{{ g.avg }}"/><text x="{{ g.left - 6 }}" y="{{ g.avg + 4 }}" text-anchor="end">100</text>
+    {% for x, y, w, bh in g.bars %}<rect class="b" x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ bh }}" rx="2"/>{% endfor %}
+    {% for k in ('train', 'match') %}<polyline class="{{ k }}" points="{{ g.lines[k] }}"/>{% for x, y, wk in g.points[k] %}<circle class="{{ k }}" cx="{{ x }}" cy="{{ y }}" r="4"><title>{{ wk.label }}: {{ wk[k] }} · {{ wk.rounds }} rounds · {{ wk.games }} matches</title></circle>{% endfor %}{% endfor %}
+    {% for x, t in g.labels %}<text x="{{ x }}" y="{{ g.h - 4 }}" text-anchor="middle">{{ t }}</text>{% endfor %}
+  </svg>
+  <p class="small muted m0">100 is your own average of the last 12 weeks. Matches: headshots, first duels won, kills per round and K/D together. A few weeks are noisy, and it isn't proof that one causes the other. <a href="{{ url_for('aim_insights', pid=p.id) }}#effect">Skill by skill</a></p>{% endif %}
+</section>{% endif %}
+<details class="card tr-more" id="tr-more" {{ 'open' if start and start not in ('yesterday', 'push') }}>
 <summary>More ways to train <span class="small muted">Warm-ups, focus training, your own routine, one skill</span></summary>
 {# 5.87: short on time #}
 {% if quick %}<div class="row wrap gap2 ai-center m-b3" id="quick">
