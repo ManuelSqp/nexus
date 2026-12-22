@@ -4,12 +4,15 @@
 {% block content %}
 {% import "_ui.html" as vc %}
 {{ vc.pagehead('Ghost run', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
-   'One of your rounds next to a player who won from the same start, at your rank') }}
+   'One of your rounds next to a player who won from the same start, or next to another round of yours') }}
 {% if not mine %}<section class="card"><p class="muted">No rounds of yours with a replay file yet. Upload replays (the Nexus app sends them by itself) and open this page again.</p></section>
 {% else %}
 <form method="get" class="card gh-pick">
   <label for="ghk" class="small muted">Your round</label>
   <select id="ghk" name="k" onchange="this.form.submit()">{% for g in mine %}<option value="{{ g.m }}:{{ g.r }}" {{ 'selected' if g is sameas sel or (g.m == sel.m and g.r == sel.r) }}>{{ g.date }} · {{ g.map }} · round {{ g.r + 1 }} · {{ g.side }} · {{ g.agent }} · {{ 'won' if g.won else 'lost' }}</option>{% endfor %}</select>
+  <label for="ghw" class="small muted">Next to</label>{# 5.141.0: another round of yours #}
+  <select id="ghw" name="with" onchange="this.form.submit()"><option value="">A ghost: a player who won</option>
+    {% for g in same %}<option value="{{ g.m }}:{{ g.r }}" {{ 'selected' if own and g.m == own.m and g.r == own.r }}>My round: {{ g.date }} · round {{ g.r + 1 }} · {{ g.agent }} · {{ 'won' if g.won else 'lost' }}</option>{% endfor %}</select>
   <noscript><button class="btn">Show</button></noscript>
 </form>
 {% if not gh %}<section class="card mt3"><p class="m0">No ghost for this round yet: no won round on {{ sel.map }} {{ sel.side }} at your rank started close enough to yours.</p>
@@ -33,14 +36,15 @@
       <span class="small tnum" id="gh-clock">0:00</span>
     </div>
     <p class="small m0 mt2"><span class="gh-key you"></span> You ({{ sel.agent }}, {{ 'won' if sel.won else 'lost' }}{% if sel.died is not none %}, died at {{ sel.died|round|int }} s{% endif %})
-      &nbsp; <span class="gh-key ghost"></span> Ghost: a {{ gh.tier or 'ranked' }} {{ gh.agent }} who won this round{% if gh.date %} ({{ gh.date }}){% endif %}{% if gh.died is not none %}, died at {{ gh.died|round|int }} s{% endif %}
+      &nbsp; <span class="gh-key ghost"></span> {% if own %}Your other round ({{ gh.agent }}, {{ 'won' if gh.won else 'lost' }}, {{ gh.date }}){% else %}Ghost: a {{ gh.tier or 'ranked' }} {{ gh.agent }} who won this round{% if gh.date %} ({{ gh.date }}){% endif %}{% endif %}{% if gh.died is not none %}, died at {{ gh.died|round|int }} s{% endif %}
       &nbsp; <span class="muted">Rings: kills. ✕: where a path ended in a death.</span></p>
   </section>
   <aside class="card gh-side"><h2 class="fs15 mt0">Where you went different ways</h2>
-    <table class="gh-t"><tr><th>Time</th><th>You</th><th>Ghost</th></tr>
+    <table class="gh-t"><tr><th>Time</th><th>{{ 'This round' if own else 'You' }}</th><th>{{ 'The other' if own else 'Ghost' }}</th></tr>
     {% for c in cmp %}<tr class="{{ 'same' if c.same else 'diff' }}"><td>{{ c.t }} s</td><td>{{ c.you }}</td><td><b>{{ c.ghost }}</b></td></tr>{% endfor %}</table>
+    {% if own %}<p class="small muted m0">Both are yours, same map and side. Grey rows: you were in the same place both times.</p>{% else %}
     <p class="small muted">Same start: on average {{ (100 * gh.gap)|round(1) }} % of the map apart in the first 8 s. Grey rows: you were both in the same place.</p>
-    <p class="small muted m0">The ghost comes from {{ pool_n }} replay{{ 's' if pool_n != 1 }} on this server: same map and side, {{ 'same role' if gh.cls == sel.cls else 'another role' }}, your rank or one around it, and his team won.</p>
+    <p class="small muted m0">The ghost comes from {{ pool_n }} replay{{ 's' if pool_n != 1 }} on this server: same map and side, {{ 'same role' if gh.cls == sel.cls else 'another role' }}, your rank or one around it, and his team won.</p>{% endif %}
   </aside>
 </div>
 <script type="application/json" id="gh-data">{{ {'you': sel.path, 'ghost': gh.path, 'youDied': sel.died, 'ghostDied': gh.died}|tojson }}</script>
@@ -75,7 +79,17 @@
 })();
 </script>
 {% endif %}{% endif %}
+{% if openings %}<section class="card mt3" id="openings">{# 5.141.0: stats/ghost.py openings() #}
+  <h2 class="fs15 mt0">How your rounds start</h2>
+  <p class="small muted">Where you were after 10 and after 20 seconds, from your replays, and how those rounds went.</p>
+  <div class="gh-open">{% for o in openings[:12] %}<div><h3 class="fs14 m0"><span translate="no">{{ o.map }}</span> · {{ o.side }} <span class="muted small">{{ o.rounds }} rounds, {{ (100 * o.wr)|round|int }}% won</span></h3>
+    <table class="gh-t"><tr><th>10 s → 20 s</th><th>Rounds</th><th>Won</th><th>Dead by 30 s</th></tr>
+    {% for x in o.routes %}<tr><td><b translate="no">{{ x.a }}</b> → {% if x.b %}<span translate="no">{{ x.b }}</span>{% else %}<span class="muted">dead</span>{% endif %}</td><td>{{ x.n }}</td>
+      <td>{{ (100 * x.wr)|round|int }}%{% if x.verdict == 'good' %} <span class="pill done">works</span>{% elif x.verdict == 'bad' %} <span class="pill error">loses more</span>{% endif %}</td><td>{{ x.early or '–' }}</td></tr>{% endfor %}</table></div>{% endfor %}</div>
+  <p class="small muted m0">“Works” and “loses more”: at least 20 points better or worse than your other starts on that map and side, with 6 rounds or more on both sides. A round has more reasons than its first 20 seconds, so treat it as a hint.</p>
+</section>{% endif %}
 <style>
+.gh-open{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px;margin:12px 0}
 .gh-pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.gh-pick select{width:auto;max-width:100%}
 .gh{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;margin-top:16px;align-items:start}@media(max-width:1000px){.gh{grid-template-columns:1fr}}
 .gh-map svg{width:100%;max-width:720px;display:block;margin:0 auto;border-radius:10px;background:var(--panel2)}

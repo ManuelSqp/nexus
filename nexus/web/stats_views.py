@@ -515,8 +515,11 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         sel = next((g for g in mine if f"{g['m']}:{g['r']}" == want), mine[0] if mine else None)
         pts, _ = rk.series(rk.RankStore(sr.rank_path(pid)).load(), sr.games(pid).rows())
         tier = hm.rank_group(((rk.summary(pts) or {}).get("name") or ""))
-        gh = ghost.find(sel, pool, tier) if sel else None
-        return render_template("ghost.html", p=p, active_pid=pid, can_edit=can_edit, mine=mine, sel=sel, gh=gh,
+        same = [g for g in mine if sel and g is not sel and g["map"] == sel["map"] and g["side"] == sel["side"]]   # 5.141.0
+        own = next((g for g in same if f"{g['m']}:{g['r']}" == request.args.get("with", "")), None)
+        gh = (dict(own, gap=ghost.start_gap(sel, own)) if own else ghost.find(sel, pool, tier)) if sel else None
+        return render_template("ghost.html", p=p, active_pid=pid, can_edit=can_edit, mine=mine, sel=sel, gh=gh, same=same, own=own,
+                               openings=ghost.openings(pool, puuid),
                                cmp=ghost.compare(sel, gh) if gh else [], pool_n=len({g["m"] for g in pool}),
                                max_t=max([x[0] for x in (sel or {}).get("path", [[0]])] +
                                          [x[0] for x in (gh or {}).get("path", [[0]])]))
