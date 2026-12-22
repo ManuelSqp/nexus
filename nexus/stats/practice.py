@@ -62,6 +62,7 @@ def build(week: str, start: date, cfg: dict, ctx: dict) -> dict:
     """ctx: map, strats {attack: [names], defense: [names]}, lineups {agent: n}, comp_agents, habits [team_habits],
     personal {name: [habit titles]}, review {title, url}, match_days [weekday ints], focus (str),
     evening [{title, detail, minutes, who, url, evening}] (from the last review evening),
+    losses [{key, title, detail, minutes}] (stats/losses.py: one per practice day),
     warmup {name, minutes, kind, steps, code} (the team's aim warm-up, if it has one)."""
     days = week_days(start, cfg.get("days") or DEFAULT_DAYS)
     total = int(cfg.get("minutes") or 90)
@@ -91,6 +92,9 @@ def build(week: str, start: date, cfg: dict, ctx: dict) -> dict:
         if before_match:
             add("prep", f"Match prep: {m}", "Go through the match-day brief together, then open the match screen: "
                 "comp, who plays what, the plans per side, the strats.", 20, link="brief")
+        loss = (ctx.get("losses") or [])[i:i + 1]                # 5.151.0: what the last losses were lost on
+        if loss:
+            add("loss", loss[0]["title"], loss[0]["detail"], min(loss[0]["minutes"], 15) if before_match else loss[0]["minutes"], link="losses")
         # the team's most common habit, a different one each day where possible
         if habits:
             h = habits[i % len(habits)] if len(habits) > 1 else habits[0]

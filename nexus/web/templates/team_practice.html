@@ -46,7 +46,7 @@
       {% if it.detail %}<div class="dt">{{ it.detail }}</div>{% endif %}
       <div class="meta">{% if it.who != 'team' %}<span class="who">{% for n in it.who %}<span>{{ n }}</span> {% endfor %}</span>{% endif %}
         {% set ln = links.get(it.link) if it.link in links else it.link %}{% if it.link == 'habits' %}{% set ln = '' %}{% endif %}
-        {% if ln %}<a href="{{ ln }}">{{ {'brief': 'Match screen', 'strats': 'Strat book', 'lineups': 'Lineups', 'aim': 'Your warm-up'}.get(it.link, 'Open the review' if it.kind == 'review' else ('Open the review evening' if it.kind == 'evening' else 'Open')) }}</a>{% endif %}
+        {% if ln %}<a href="{{ ln }}">{{ {'brief': 'Match screen', 'losses': 'The rounds behind it', 'strats': 'Strat book', 'lineups': 'Lineups', 'aim': 'Your warm-up'}.get(it.link, 'Open the review' if it.kind == 'review' else ('Open the review evening' if it.kind == 'evening' else 'Open')) }}</a>{% endif %}
         {% if it.done and it.by %}<span class="muted">ticked by {{ it.by }}</span>{% elif it.kind == 'own' and it.by %}<span class="muted">added by {{ it.by }}</span>{% endif %}</div>
     </div>
     {% endfor %}
@@ -56,6 +56,15 @@
 {% endfor %}
 </div>
 
+{% if losses and losses.causes %}{# 5.151.0: stats/losses.py #}
+<section class="card mt5" id="losses"><div class="row between flex-wrap gap2"><h2 class="fs15 m0">What your last losses were lost on</h2>
+  {% if g.team_owner and loss_new and loss_day %}<form method="post"><input type="hidden" name="action" value="losses"><button class="btn sm primary">Put it into this week's practice</button></form>{% endif %}</div>
+  <p class="small muted">The last {{ losses.matches|length }} lost matches with three or more of you, ranked or Premier: {% for m in losses.matches %}<span translate="no">{{ m.map }} {{ m.score }}</span>{{ ', ' if not loop.last }}{% endfor %}. Every lost round counts once, for the first reason that fits.</p>
+  {% for c in losses.causes %}<div class="ls"><div class="row between gap2"><span><b>{{ c.title }}</b>{% if c.site %} <span>mostly</span> <b translate="no">{{ c.site }}</b>{% endif %} <span class="small muted">{{ c.what }}</span></span><b class="nowrap">{{ c.n }} <span class="small muted">{{ (100 * c.share)|round|int }}%</span></b></div>
+    <span class="ls-b"><i style="width:{{ (100 * c.share)|round|int }}%"></i></span>
+    <span class="basis"><span class="basis-r"><span>Look at:</span>{% for mid, n, mp in c.refs if loss_pids.get(mid) %} <a href="{{ url_for('round_page', pid=loss_pids[mid], match_id=mid, number=n) }}" translate="no">{{ mp }} R{{ n }}</a>{% endfor %}</span></span></div>{% endfor %}
+  <p class="small muted m-t2 m0"><span>{{ losses.other }} of {{ losses.rounds }} lost rounds have none of these reasons.</span> New plans take the two most common ones by themselves.</p></section>
+<style>.ls{display:grid;gap:5px;padding:10px 0;border-top:1px solid var(--line)}.ls-b{height:6px;border-radius:3px;background:var(--panel3);overflow:hidden}.ls-b i{display:block;height:100%;background:var(--red)}</style>{% endif %}
 {% if plan.drills %}
 {# 4.70: one drill per player for the week, ticked by itself when it's played #}
 <h2 class="mt5 mb3 mx0">Drills this week</h2>

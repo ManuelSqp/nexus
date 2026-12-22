@@ -37,6 +37,7 @@ def register(app, store, sr, get_team) -> None:
         tmp.replace(p)
 
     def context(t) -> dict:
+        from ..stats import losses as lo
         ext = app.extensions["nexus"]
         m = ext["week_map"](t) if "week_map" in ext and t.premier_info.get("tag") else None
         m = m or (list(t.map_list)[0] if t.map_list else None)
@@ -71,7 +72,44 @@ def register(app, store, sr, get_team) -> None:
         brief = t.sync_info.get("brief") or {}
         return {"map": m, "strats": strats, "lineups": lineups, "habits": pr.team_habits(members), "personal": personal,
                 "review": review, "match_days": brief.get("days") or DEFAULT_DAYS, "focus": focus, "evening": evening_items(t),
-                "warmup": (ext.get("aim") or {}).get("team_routine", lambda _t: None)(t), "drills": player_drills(t, m)}
+                "warmup": (ext.get("aim") or {}).get("team_routine", lambda _t: None)(t), "drills": player_drills(t, m),
+                "losses": lo.items(losses_cached(t))}
+
+    def losses_of(t) -> dict | None:
+        """5.151.0: what the last lost matches of three or more of you were lost on (stats/losses.py)."""
+        from .. import timeline
+        from ..analysis import findings as fnd
+        from ..stats import losses as lo
+        fn = app.extensions["nexus"].get("team_data")
+        if not fn:
+            return None
+        found = lambda m, team: fnd.as_dicts(fnd.find(timeline.of(m), team))      # noqa: E731
+        try:
+            return lo.analyse(fn(t)["matches"], found)
+        except Exception:                                    # noqa: BLE001 (the plan works without it)
+            app.logger.exception("losses for the practice plan")
+            return None
+
+    def losses_cached(t) -> dict | None:
+        tc = app.extensions["nexus"].get("team_cached")
+        return tc("losses", t, None, lambda: losses_of(t)) if tc else losses_of(t)
+
+    def add_losses(t) -> int:
+        """Put the items from the last losses on this week's practice days still to come -> how many."""
+        from ..stats import losses as lo
+        plan = read(t.id, week_id()) or make(t, week_id())
+        have = {it["title"] for d in plan["days"] for it in d["items"]}
+        days = [d for d in plan["days"] if d["date"] >= date.today().isoformat()]
+        n = 0
+        for i, x in enumerate(x for x in lo.items(losses_cached(t)) if x["title"] not in have):
+            if not days:
+                break
+            its = days[min(i, len(days) - 1)]["items"]
+            its.insert(1 if its else 0, {"id": pr._id(), "kind": "loss", "title": x["title"], "detail": x["detail"], "minutes": x["minutes"],
+                                         "who": "team", "link": "losses", "done": False})
+            n += 1
+        write(t.id, plan)
+        return n
 
     def player_drills(t, m: str | None) -> list[dict]:
         """4.70: each starter's drill for the week: his open goal, else the drill that slipped most, else the match
@@ -168,10 +206,21 @@ def register(app, store, sr, get_team) -> None:
     def links(t, plan: dict) -> dict:
         m = plan.get("map")
         me = (app.extensions["nexus"].get("aim") or {}).get("card", lambda *_: None)(t, g.user.id)
-        return {"brief": url_for("team_match", tid=t.id) if m else "", "habits": "",
+        return {"brief": url_for("team_match", tid=t.id) if m else "", "habits": "", "losses": "#losses",
                 "aim": url_for("aim", pid=me["pid"]) + "#warmup" if me else "",
                 "strats": url_for("team_strats", tid=t.id) + (f"#map-{m}" if m else ""),
                 "lineups": url_for("team_lineups", tid=t.id, map=m) if m else url_for("team_lineups", tid=t.id)}
+
+    def loss_pids(t, ld: dict | None) -> dict[str, int]:
+        """{match id: a team player who was in it}, to open its rounds."""
+        ids = {x["id"] for x in (ld or {}).get("matches") or []}
+        out: dict[str, int] = {}
+        for m in t.member_list:
+            if store.profile(m["pid"]) is None or not ids - set(out):
+                continue
+            for mid in ids & set(sr.games(m["pid"]).load()["games"]):
+                out.setdefault(mid, m["pid"])
+        return out
 
     @app.get("/teams/<int:tid>/practice")
     def team_practice(tid: int):
@@ -201,7 +250,13 @@ def register(app, store, sr, get_team) -> None:
             streaks.append({"name": pr_.name, "now": s["now"], "best": s["best"], "today": s["today"], "last": s["last28"][-14:],
                             "days14": sum(1 for d in s["last28"][-14:] if d["what"])})
         streaks.sort(key=lambda x: (-x["now"], -x["days14"], x["name"].lower()))
-        return render_template("team_practice.html", t=t, tab="practice", premier_status=None, plan=plan, cfg=cfg_of(t), ahead=ahead,
+        from ..stats import losses as lo                                # 5.151.0
+        ld = losses_cached(t)
+        have = {it["title"] for d in plan["days"] for it in d["items"]}
+        return render_template("team_practice.html", losses=ld, loss_pids=loss_pids(t, ld),
+                               loss_new=[x for x in lo.items(ld) if x["title"] not in have],
+                               loss_day=any(d["date"] >= date.today().isoformat() for d in plan["days"]),
+                               t=t, tab="practice", premier_status=None, plan=plan, cfg=cfg_of(t), ahead=ahead,
                                streaks=streaks, playlists=t.sync_info.get("playlists") or [], maps=list(t.map_list),
                                callout_board=ext["callout_board"](t) if "callout_board" in ext else [],          # 5.75
                                month_map=ext["month_map"](t) if "month_map" in ext else "", my_pid=next((x["pid"] for x in t.member_list if (store.profile(x["pid"]) and store.profile(x["pid"]).owner_id == g.user.id)), None),
@@ -326,6 +381,9 @@ def register(app, store, sr, get_team) -> None:
         if f.get("action") == "remake":
             make(t, week_id())
             flash("Practice plan made again from the team's current numbers.", "ok")
+        elif f.get("action") == "losses":                     # 5.151.0
+            n = add_losses(t)
+            flash(f"Added to this week's practice: {n}." if n else "No practice day left this week for it: the next plan has it by itself.", "ok")
         elif f.get("action") == "post_report":                # 4.80: the week in one post
             try:
                 post_report(t)
