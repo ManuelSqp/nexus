@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **The coach knows your team** (*Ask the coach*): it can now also look up your comp for a map, your strat book (which strats there are, their steps, jobs and how they went), team rules, open questions, the practice plan and team notes, how you and a teammate play together, your buys against what usually wins at your rank, and what you train. So "What should we run on Lotus?" gets an answer that fits your comp and the strats you already have. It uses the team you've picked in the menu, and only if you and the player are both on it.
+
 ## 5.156.0
 
 - **Several chats with the coach**: every topic gets its own chat, listed next to the conversation and named after your first question. The coach only knows what was said in the same chat, so your question about sens no longer mixes with the one about Ascent. *⋯* on a chat renames it, puts it into a folder (type a name, for example "Aim" or "Maps") or deletes it. You can search them, and your conversation so far is still there as a chat of its own. On a phone the list is behind *Chats*.
