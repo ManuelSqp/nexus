@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{# 5.148.0: one teammate (stats/teammate.py) #}
+{% block title %}{{ p.name }} · {{ t.name }} · Nexus{% endblock %}
+{% macro ai(agent, size=22) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
+{% macro pct(x) %}{{ (x * 100)|round|int }}%{% endmacro %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{% include "_team_head.html" %}
+<nav class="subtabs mb3" aria-label="Player">{% for i, n in names %}<a class="{{ 'on' if i == p.id }}" href="{{ url_for('team_mate', tid=t.id, pid=i) }}" translate="no">{{ n }}</a>{% endfor %}</nav>
+<div class="grid2 tm-g">
+  <section class="card"><h2 class="fs15 mt0"><span translate="no">{{ p.name }}</span>{% if o and o.team_role and o.team_role.role %} <span class="pill">{{ o.team_role.role }}</span>{% endif %}</h2>
+    {% if o and o.games %}<p class="small muted m0"><span>{{ o.games }} games</span> · <span>{{ pct(o.wr) }} won</span> · ACS {{ o.acs|round|int }}</p>
+    <div class="tm-a">{% for a in o.top[:4] %}<span title="{{ a.agent }}: {{ a.games }}">{{ ai(a.agent, 26) }} <span translate="no">{{ a.agent }}</span> <span class="muted small">{{ a.games }}</span></span>{% endfor %}</div>
+    <h3 class="fs14 mt3 mb1">Good at</h3>
+    <ul class="tm-l">{% for s in o.thrives or [] %}<li><b class="c-win">{{ s.label|capitalize }}</b> <span>{{ s.text }}</span>{% if s.confidence == 'early sign' %} <span class="basis"><span class="early">early sign</span></span>{% endif %}</li>{% else %}<li class="muted">nothing stands out yet</li>{% endfor %}</ul>
+    <h3 class="fs14 mt3 mb1">Struggles with</h3>
+    <ul class="tm-l">{% for s in o.struggles or [] %}<li><b class="c-red">{{ s.label|capitalize }}</b> <span>{{ s.text }}</span>{% if s.confidence == 'early sign' %} <span class="basis"><span class="early">early sign</span></span>{% endif %}</li>{% else %}<li class="muted">nothing stands out yet</li>{% endfor %}</ul>
+    {% if o.best_maps %}<p class="small m-t3 m0"><b>Best maps:</b> {% for x in o.best_maps %}<span translate="no">{{ x.map }}</span> {{ pct(x.wr) }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+    {% else %}<p class="muted small">No games yet. They load with "Update everyone's stats" on the comps page.</p>{% endif %}</section>
+  <section class="card"><h2 class="fs15 mt0">How to play with him</h2>
+    {% if own %}<div class="tm-own" id="own"><span class="small muted">In his own words</span><p translate="no">{{ own.text }}</p></div>{% endif %}
+    <ul class="tm-l">{% for l in how %}<li>{{ vc.tip(l) }}</li>{% else %}<li class="muted small">Needs a few more games with round data.</li>{% endfor %}</ul>
+    {% if may_write %}<details class="small mt3" {{ 'open' if not own }}><summary>{{ 'Change your words' if own else 'Say what you need from the others' }}</summary>
+      <form method="post"><textarea name="text" rows="3" maxlength="600" class="w-full mt2" placeholder="Call my flashes. Don't talk to me in a clutch. I need one player with me on A." aria-label="What you need from your teammates">{{ own.text if own }}</textarea><button class="btn sm primary mt2">Save</button></form></details>{% endif %}
+    <h3 class="fs15 mt4 mb1">What he should practise next</h3>
+    <ul class="tm-l">{% for x in practise %}<li><b>{{ x.what }}</b> <span class="muted small">{{ x.why }}</span><div class="small"><span>{{ x.how }}</span></div></li>{% else %}<li class="muted small">Nothing yet: it comes with his next matches.</li>{% endfor %}</ul></section>
+</div>
+{% if other %}<section class="card mt4" id="two"><div class="row between flex-wrap gap2"><h2 class="fs15 m0">{% if mine %}<span>You and</span> <span translate="no">{{ p.name }}</span>{% else %}<span translate="no">{{ other.name }}</span> + <span translate="no">{{ p.name }}</span>{% endif %}</h2>
+  <form method="get"><label class="small muted">With <select name="with" onchange="this.form.submit()">{% for x in others %}<option value="{{ x.id }}" {{ 'selected' if x.id == other.id }}>{{ x.name }}</option>{% endfor %}</select></label></form></div>
+  {% if tg %}
+  <div class="tm-n"><div><span class="li-s">Won together</span><b>{{ pct(tg.share) if tg.share is not none else '–' }}</b><span class="li-s">{{ tg.won }} of {{ tg.won + tg.lost }} matches</span></div>
+    <div><span class="li-s">{% if mine %}You traded him{% else %}<span translate="no">{{ other.name }}</span> <span>traded him</span>{% endif %}</span><b>{{ pct(tg.you_trade.share) if tg.you_trade.share is not none else '–' }}</b><span class="li-s">{{ tg.you_trade.traded }} of {{ tg.you_trade.n }} deaths close by</span></div>
+    <div><span class="li-s">{% if mine %}He traded you{% else %}<span>He traded</span> <span translate="no">{{ other.name }}</span>{% endif %}</span><b>{{ pct(tg.he_trades.share) if tg.he_trades.share is not none else '–' }}</b><span class="li-s">{{ tg.he_trades.traded }} of {{ tg.he_trades.n }} deaths close by</span></div></div>
+  {% if tg.lines and mine %}<ul class="tm-l">{% for l in tg.lines %}<li>{{ vc.tip(l, p.id) }}</li>{% endfor %}</ul>{% endif %}
+  <div class="grid2">
+    {% if tg.agents %}<div><h3 class="fs14 mb1">Agents together</h3><table class="small w-full">{% for x in tg.agents %}<tr><td translate="no">{{ ai(x.key[0], 20) }} {{ x.key[0] }} + {{ ai(x.key[1], 20) }} {{ x.key[1] }}</td><td class="ta-r"><b>{{ x.won }}</b> <span class="muted">/ {{ x.n }}</span></td></tr>{% endfor %}</table></div>{% endif %}
+    {% if tg.maps %}<div><h3 class="fs14 mb1">Maps</h3><table class="small w-full">{% for x in tg.maps %}<tr><td translate="no">{{ x.key }}</td><td class="ta-r"><b>{{ x.won }}</b> <span class="muted">/ {{ x.n }}</span></td></tr>{% endfor %}</table></div>{% endif %}
+  </div>
+  <p class="small muted m-t2 m0">Close by: within 15 m when the other one died, traded within 5 seconds. Only matches on the same team, with round data ({{ tg.matches }}).</p>
+  {% else %}<p class="muted small">No match with round data together yet.</p>{% endif %}</section>{% endif %}
+<style>.tm-l{margin:0;padding:0;list-style:none;display:grid;gap:9px}.tm-a{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}.tm-a>span{display:inline-flex;gap:6px;align-items:center}
+.tm-own{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin-bottom:14px}.tm-own p{margin:4px 0 0;white-space:pre-line}.tm-n{display:flex;gap:38px;flex-wrap:wrap;margin:14px 0}.tm-n>div{display:grid}.tm-n b{font-size:28px;line-height:1.2}
+#two .grid2{margin-top:14px}#two table .ai{vertical-align:-5px}</style>
+{% endblock %}

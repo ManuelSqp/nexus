@@ -1493,26 +1493,77 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         return render_template("team_roles_days.html", t=t, tab="roles", days=days, overall=overall, swaps=switch, season=season,
                                limit=limit, rd=rd, page_title="Roles day by day")
 
-    @app.get("/teams/<int:tid>/overview")
-    def team_overview(tid: int):
-        """Player overview (4.11): agents, agent roles, team role, playstyle and maps per player.
-        ?view=all shows every agent and map instead of the top 5."""
+    def team_ov(t) -> dict | None:
+        """The player overview's numbers of everyone in the team (stats/overview.py)."""
         from ..stats.overview import team as overview_team
         from ..stats.style import load_pros
         from ..stats.teamroles import team_roles
-        t = get_team(tid)
         roles.load(cache_dir)
         c = team_context(t)
-        view = "all" if request.args.get("view") == "all" else "top"
         members = [{"label": c["byid"][m["pid"]].name, "pid": m["pid"], "kind": m["kind"],
                     "rows": c["rows_by"][m["pid"]], "assigned": m.get("roles", [])} for m in c["members"]]
         maps = t.map_list or [m["map"] for m in by_map([r for rs in c["rows_by"].values() for r in rs])][:7]
         try:
             pros = load_pros(store.get("pros_yaml"))
-        except Exception:
+        except Exception:                                    # noqa: BLE001
             pros = load_pros()
-        ov = overview_team(checkin_igl(t, team_roles(members, local_meta(filter_rows(owner_rows(t.owner_id), t.queue)), maps)),
-                           pros) if members else None
+        return overview_team(checkin_igl(t, team_roles(members, local_meta(filter_rows(owner_rows(t.owner_id), t.queue)), maps)),
+                             pros) if members else None
+
+    @app.route("/teams/<int:tid>/player/<int:pid>", methods=["GET", "POST"])
+    def team_mate(tid: int, pid: int):
+        """5.148.0: one teammate: strengths, how to play with him, what to practise, and you two (stats/teammate.py)."""
+        from .. import docstore
+        from ..pipeline import load_match_from_file
+        from ..stats import teammate as tm
+        from ..stats.habits import track
+        t = get_team(tid)
+        c = team_context(t)
+        m = next((m for m in c["members"] if m["pid"] == pid), None)
+        if m is None:
+            abort(404)
+        note_file = sr.team_dir(tid) / "howto.json"
+        notes = docstore.read(note_file, {}) or {}
+        may_write = m.get("user_id") == g.user.id or c["byid"][pid].owner_id == g.user.id and not m.get("user_id")
+        if request.method == "POST":
+            if not may_write:
+                abort(403)                                   # his own words: only he writes them
+            text = (request.form.get("text") or "").replace("\r\n", "\n").strip()[:600]
+            notes.pop(str(pid), None)
+            if text:
+                notes[str(pid)] = {"text": text, "at": time.time()}
+            docstore.write(note_file, notes)
+            flash("Saved: your teammates see it on your page.", "ok")
+            return redirect(url_for("team_mate", tid=tid, pid=pid) + "#own")
+        others = [x for x in c["members"] if x["pid"] != pid]
+        want = request.args.get("with", type=int)
+        other = next((x["pid"] for x in others if x["pid"] == want), None) or next((x["pid"] for x in others if x["pid"] == my_pid(t)), None) \
+            or next((x["pid"] for x in others if x["kind"] == "starter"), None)
+        him = sr.games(pid).load()
+        rows = c["rows_by"][pid]
+        tg = None
+        if other is not None:
+            you = sr.games(other).load()
+            both = sorted(((r.get("started_at") or "", k) for k, r in him["games"].items() if k in you["games"] and r.get("source") == "full"
+                           and r.get("queue") in ("competitive", "premier", "unrated", "custom")), reverse=True)
+            if him.get("puuid") and you.get("puuid"):
+                tg = tm.together([k for _, k in both], cache_dir, you["puuid"], him["puuid"], load_match_from_file)
+        ov = team_ov(t) or {}
+        o = next((x for x in (ov.get("starters") or []) + (ov.get("subs") or []) if x["pid"] == pid), None)
+        return render_template("team_mate.html", t=t, tab="overview", p=c["byid"][pid], m=m, o=o, how=tm.play_with(rows), tg=tg,
+                               other=c["byid"].get(other), others=[c["byid"][x["pid"]] for x in others], mine=other == my_pid(t),
+                               practise=tm.practise(sr.focus_view(pid)["now"], track(rows), tg), own=notes.get(str(pid)),
+                               may_write=may_write, names=[(x["pid"], c["byid"][x["pid"]].name) for x in c["members"]],
+                               page_title=c["byid"][pid].name)
+
+    @app.get("/teams/<int:tid>/overview")
+    def team_overview(tid: int):
+        """Player overview (4.11): agents, agent roles, team role, playstyle and maps per player.
+        ?view=all shows every agent and map instead of the top 5."""
+        t = get_team(tid)
+        c = team_context(t)
+        view = "all" if request.args.get("view") == "all" else "top"
+        ov = team_ov(t)
         from ..analysis import findings as fnd
         costs = fnd.team_costs({c["byid"][m["pid"]].name: store.profile_dir(m["pid"]) / "notes" / "findings_history.json"
                                 for m in c["members"]})

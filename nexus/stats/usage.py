@@ -18,7 +18,7 @@ FEATURES = {
     "team_checkin": "Check-in", "team_scrims": "Scrims", "scrim_board": "Find a scrim", "sub_pool": "Find a sub",
     "team_rounds": "Team rounds", "team_roles_page": "Roles", "team_comms": "Comms review", "team_comms_drill": "Comms drill",
     "team_goals": "Goal pool", "team_welcome": "Welcome tour", "team_clips": "Clip of the week", "team_month": "Month",
-    "team_scouted": "Opponent page", "team_division": "Opponents", "team_records": "Records", "team_overview": "Player overview",
+    "team_scouted": "Opponent page", "team_division": "Opponents", "team_records": "Records", "team_overview": "Player overview", "team_mate": "Teammate page",
     "stats": "Stats", "progress": "Progress", "habits": "Habits", "today": "Today", "trainer": "Aim trainer",
     "aim_insights": "Aim insights", "strafe_drill": "Counter-strafe", "callouts": "Callouts quiz", "maps3d": "3D maps",
     "replay_view": "3D replay", "ask_coach": "Ask the coach", "job": "Reports", "index": "Home",

@@ -46,7 +46,7 @@
   <div class="ogrid">
     {% for p in plist %}
     <div class="ocard">
-      <div class="ohead"><h3 title="{{ p.label }}">{{ p.label }}</h3>
+      <div class="ohead"><h3 title="{{ p.label }}"><a href="{{ url_for('team_mate', tid=t.id, pid=p.pid) }}">{{ p.label }}</a></h3>
         <div class="ostats">{% if p.games %}{{ p.games }} games · <span class="{{ wrc(p.wr) }}">{{ pct(p.wr) }}</span> won · ACS {{ p.acs|round|int }}{% else %}&nbsp;{% endif %}</div></div>
       {% if not p.games %}<p class="muted small nogames m0">No games yet: "Update everyone's stats" on the comps page.</p>{% else %}
       <div class="osect">

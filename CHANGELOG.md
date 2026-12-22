@@ -8,6 +8,12 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **A page for every teammate** (click a name on *Team › Roster › Player overview*):
+  - what he's good at and what he struggles with, his agents and best maps;
+  - **how to play with him**: "He goes in first in 38% of the attack rounds: be right behind him", each line with what it's based on. And in his own words: every player can write what he needs from the others;
+  - what he should practise next: his focus for the next match, his worst habit, and what you two should train together;
+  - **you two**: matches won together, how often you traded each other when you were close enough, the agent pairs and maps that worked, and the rounds where the trade didn't come. You can look at any other pair too.
+
 ## 5.147.0
 
 - **Listen to a report**: a button at the top of every report (old ones too) reads it to you in about two minutes: how it ended, what cost you the most and what to do instead, what went well, what to practise, and your focus for the next match. With pause and speed. A voice on your own device reads it, in the language of the report, so nothing is sent anywhere.
