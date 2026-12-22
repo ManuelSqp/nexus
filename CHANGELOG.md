@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.154.0
+
 - **The coach looks things up before it answers** (*Ask the coach*): instead of the same summary for every question, it now reads what your question is about, step by step: your games by map, agent or mode, your rounds, your deaths, and single rounds with the positions from the replay when there is one. It can also search the web more than once. You see what it's reading while you wait, the answer links to the rounds it rests on, and under it stands what it looked up. It can only read, sees only what you're allowed to see, and stops after six look-ups. Works with your local model and with Claude; a model that can't use tools answers like before. Admins can switch it off under *Settings › Coach model*.
 
 ## 5.153.1
