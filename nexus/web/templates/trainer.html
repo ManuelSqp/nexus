@@ -68,6 +68,28 @@
 <p class="small muted mt-n2 mb4 mx0">Your sens, crosshair and keys can come straight from VALORANT: the <a href="{{ url_for('this_pc') }}">Nexus app</a> reads them on your PC.</p>
 {% endif %}
 
+{# 5.136.0: one Start button (stats/smartsession.py) and the high-score mode; the other ways to train folded below #}
+<div class="tr-hero">
+  <section class="tr-start" id="tr-start">
+    <h2>Your training</h2>
+    <div class="tr-start-row">
+      <button type="button" class="btn primary tr-go" id="tr-smart-go">Start</button>
+      <label>Length <select id="tr-smart-min">{% for m in lengths %}<option value="{{ m }}" {{ 'selected' if m == length.minutes }}>{{ m }} min</option>{% endfor %}</select></label>
+      <label>How hard <select id="tr-goal" {{ 'disabled' if not can_save }}>{% for k, v in goals.items() %}<option value="{{ k }}" {{ 'selected' if k == (setup.goal or 'normal') }}>{{ v }}</option>{% endfor %}</select></label>
+    </div>
+    <p class="small muted m0">{% if length.why == 'fade' %}{{ length.minutes }} min fits you: about there your results usually start to drop.{% elif length.why == 'longer' %}{{ length.minutes }} min: you kept your level to the end last time, so a bit longer.{% else %}It starts at 20 minutes and learns after two sessions how long is right for you.{% endif %}</p>
+    <ul class="tr-mixbar">{% for x in smart.skills %}<li><span class="n">{{ x.name }}</span><span class="bar"><i style="width:{{ x.share }}%"></i></span><span class="w small muted">{{ x.why }}</span></li>{% endfor %}</ul>
+    <p class="small muted m0">Each scenario remembers your level and starts there next time.</p>
+  </section>
+  <section class="tr-start tr-push" id="tr-push">
+    <h2>High score</h2>
+    <p class="small muted m0">All out: normal size and speed, three tries each, against your best. The scenarios where a new best is closest.</p>
+    <ol>{% for it in push['items'] if it.try == 1 %}<li>{{ it.name }} <span>{% if it.best %}best {{ it.best|int }}{% else %}no score yet{% endif %}</span></li>{% endfor %}</ol>
+    <button type="button" class="btn" data-plan="push">Go for it · {{ push.minutes }} min</button>
+  </section>
+</div>
+<details class="card tr-more" id="tr-more" {{ 'open' if start }}>
+<summary>More ways to train <span class="small muted">Warm-ups, focus training, your own routine, one skill</span></summary>
 {# 5.87: short on time #}
 {% if quick %}<div class="row wrap gap2 ai-center m-b3" id="quick">
   <span class="small muted">Short on time? Warm-up:</span>
@@ -154,6 +176,11 @@
 })();
 </script>
 
+</details>
+<script>(function () {      // links to a part inside open it
+  const m = document.getElementById('tr-more'), h = () => { const e = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (e && m.contains(e)) { m.open = true; e.scrollIntoView(); } };
+  h(); window.addEventListener('hashchange', h);
+})();</script>
 <section class="tr-sens" id="sens">
   <div>
     <h2>Sens finder</h2>
@@ -262,6 +289,7 @@
       {{ spark(s.spark) }}
     </div>
     <button type="button" class="btn sm" data-play="{{ s.id }}">Play · {{ sc.seconds }} s</button>
+    {% if s.best %}<button type="button" class="btn sm ghost" data-push="{{ s.id }}" title="Three tries against your best">Beat {{ s.best|int }}</button>{% endif %}
   </section>
   {% endfor %}
 </div>
@@ -337,7 +365,7 @@
 
 <div id="tr-stage" aria-live="polite">
   <canvas id="tr-canvas"></canvas>
-  <div class="tr-hud" id="tr-hud" hidden><div><span>Time</span><b id="tr-time">0</b></div><div><span>Score</span><b id="tr-score">0</b></div><div><span id="tr-l3">Accuracy</span><b id="tr-acc">–</b></div></div>
+  <div class="tr-hud" id="tr-hud" hidden><div><span>Time</span><b id="tr-time">0</b></div><div><span>Score</span><b id="tr-score">0</b></div><div><span id="tr-l3">Accuracy</span><b id="tr-acc">–</b></div><div hidden><span>To your best</span><b id="tr-pace"></b></div></div>
   <canvas class="tr-xhair" id="tr-xhair" aria-hidden="true"></canvas>
   <div class="tr-cue" id="tr-cue" hidden></div>
   <div class="tr-count" id="tr-count" hidden></div>
@@ -405,13 +433,13 @@
 
 <script>
 window.NEXUS_TRAINER = {{ {
-  'scenarios': scenarios, 'plans': all_plans, 'start': start, 'play': play, 'can_save': can_save, 'scale': setup.scale or 1,
+  'scenarios': scenarios, 'plans': all_plans, 'start': start, 'play': play, 'can_save': can_save, 'scale': setup.scale or 1, 'goals': goal_values,
   'summary': summary, 'angles': angles, 'sandbox': sandbox,
   'sens_base': setup.sens or 0.4, 'dpi': setup.get('dpi'), 'crosshair': setup.get('crosshair'), 'sens_rec': rec.sens if rec and rec.edge else None,
   'game_crosshairs': (game.crosshairs or []) if game else [],
   'targets': setup.get('targets') or {}, 'target_defaults': target_defaults,
   'keys': keys, 'defaults': key_defaults, 'actions': key_actions, 'keys_api': url_for('aim_keys'),
-  'urls': {'sens': url_for('trainer_sens', pid=p.id), 'run': url_for('trainer_run', pid=p.id), 'setup': url_for('trainer_setup', pid=p.id), 'aim': url_for('aim', pid=p.id), 'callouts': url_for('callouts', pid=p.id)}
+  'urls': {'sens': url_for('trainer_sens', pid=p.id), 'run': url_for('trainer_run', pid=p.id), 'session': url_for('trainer_session', pid=p.id), 'setup': url_for('trainer_setup', pid=p.id), 'aim': url_for('aim', pid=p.id), 'callouts': url_for('callouts', pid=p.id)}
 }|tojson }};
 </script>
 <script src="{{ url_for('static', filename='keys.js') }}?v={{ app_version }}"></script>

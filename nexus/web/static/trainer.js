@@ -1319,9 +1319,60 @@
       const pos = C.angles[item.angle.map].find(x => x.id === item.angle.id);
       if (pos) C.angles.current = Object.assign({map: item.angle.map}, pos);
     }
-    if (plan && plan.adaptive) { st.k = Object.assign({}, plan.k); st.h = scaled(custom[id] || SC[id], st.k); }   // a skill session
+    if (plan && plan.smart) {                   // 5.136.0: this scenario's own level, kept from session to session
+      if (item.k) { st.k = Object.assign({}, plan.ks[id]); st.h = scaled(custom[id] || SC[id], st.k); } else if (custom[id]) st.h = custom[id];
+    } else if (plan && plan.adaptive) { st.k = Object.assign({}, plan.k); st.h = scaled(custom[id] || SC[id], st.k); }   // a skill session
     else if (custom[id]) st.h = custom[id];                                                       // a sandbox scenario
     (st.h || SC[id]).setup(st);
+  }
+  // ------------------------------------------------ 5.136.0: smart sessions (the same rules as stats/smartsession.py)
+  function rateOf(st) {                                   // how much worked, 0..1, clicking and tracking alike
+    if (st.kind === 'track') return Math.min(1, 1.5 * st.on / st.seconds);
+    if (st.hits < 3) return 0;
+    if (H().heads || H().oneshot) return st.hits / (st.hits + (st.escaped || 0) + (st.body || 0));
+    return st.shots ? st.hits / st.shots : 0;
+  }
+  function nextK(k, got, goal) {
+    const d = got - goal;
+    if (Math.abs(d) <= 0.05) return Object.assign({}, k);
+    const s = Math.sign(d) * Math.min(1, Math.abs(d) / 0.2);
+    return {size: clamp(k.size * (1 - 0.08 * s), 0.6, 1.4), speed: clamp(k.speed * (1 + 0.06 * s), 0.75, 1.35)};
+  }
+  const lvl = k => 100 * Math.sqrt(k.speed / k.size);     // 100: as in the library
+  function fadedAt(v) {                                   // the last four clearly under the rounds before
+    if (v.length < 10) return false;
+    const m = a => a.reduce((x, y) => x + y, 0) / a.length, base = m(v.slice(2, -4));
+    return base > 0 && m(v.slice(-4)) < 0.85 * base;
+  }
+  async function sendSmart() {                            // how it went: the next session gets the right length
+    if (!plan || !plan.smart || plan.sent || plan.values.length < 3 || !C.can_save) return null;
+    plan.sent = true;
+    const body = {planned: plan.minutes, of: plan.items.filter(i => i.k).length, values: plan.values.map(v => +v.toFixed(3)), score: plan.total};
+    C.dirty = true;
+    try {
+      const r = await fetch(C.urls.session, {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+      return r.ok ? (await r.json()).next : null;
+    } catch (e) { return null; }
+  }
+  function smartEnd(early) {
+    st.phase = 'done';
+    const rows = Object.keys(plan.k0).filter(id => plan.played.has(id)).map(id => ({name: (byId[id] || {}).name || id, d: Math.round(lvl(plan.ks[id]) - lvl(plan.k0[id])), l: Math.round(lvl(plan.ks[id]))}))
+      .sort((a, b) => b.d - a.d);
+    const up = rows.filter(r => r.d > 0);
+    setPanel(`<div class="tr-step">Your training</div><h2>${early ? 'Good call. Done for today.' : 'Done for today.'}</h2>
+      <p>${up.length ? `<span>Harder than when you started:</span> <b>${esc(up[0].name)}</b> <span>+${up[0].d}</span>` : rows.some(r => r.d < 0) ? 'It was hard today, so next time starts a bit easier.' : 'You held your levels today.'}</p>
+      <table class="tr-ends"><thead><tr><th>Scenario</th><th>Level now</th><th>Today</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.l}</td><td class="${r.d > 0 ? 'up' : ''}">${r.d > 0 ? '+' : ''}${r.d}</td></tr>`).join('')}</tbody></table>
+      <p class="small">100 is the scenario as it is in the library. Next time you start from here.</p>
+      <p id="tr-nextlen" class="small"></p>
+      <div class="tr-btns"><button type="button" class="btn primary" data-a="quit">Done</button></div>`);
+    sendSmart().then(n => { const e = $('tr-nextlen'); if (e && n) e.textContent = `Suggested length next time: ${n.minutes} min.`; });
+  }
+  function pushEnd() {
+    const rows = plan.res;
+    const won = rows.filter(r => r.was !== null && r.top > r.was).length;
+    setPanel(`<div class="tr-step">High score</div><h2>${won ? (won === 1 ? 'One new best.' : `${won} new bests.`) : 'No new best this time.'}</h2>
+      <table class="tr-ends"><thead><tr><th>Scenario</th><th>Today</th><th>Best before</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="${r.was !== null && r.top > r.was ? 'up' : ''}">${r.top}</td><td>${r.was === null ? '–' : Math.round(r.was)}</td></tr>`).join('')}</tbody></table>
+      <div class="tr-btns"><button type="button" class="btn primary" data-a="quit">Done</button></div>`);
   }
   // how the round went for a skill session: 1 harder next, -1 easier, 0 the same
   function adapt(st) {
@@ -1420,6 +1471,13 @@
   function updateHud() {
     $('tr-time').textContent = Math.max(0, Math.ceil(st.seconds - st.t));
     $('tr-score').textContent = score();
+    const pace = $('tr-pace');                           // 5.136.0: high score: ahead of or behind your best so far
+    if (pace) {
+      const it = plan && plan.push ? plan.items[plan.i] : null, r = it && plan.res.find(x => x.id === st.id);
+      const beat = it ? Math.max(it.best || 0, r ? r.top : 0) : 0;
+      pace.parentElement.hidden = !beat;
+      if (beat) { const d = Math.round(score() - beat * Math.min(1, st.t / st.seconds)); pace.textContent = (d > 0 ? '+' : '') + d; pace.className = d >= 0 ? 'up' : 'down'; }
+    }
     if (st.tracking) { $('tr-l3').textContent = 'On target'; $('tr-acc').textContent = st.trackT ? Math.round(100 * st.trackOn / st.trackT) + '%' : '–'; }
     else if (st.kind === 'track') { $('tr-l3').textContent = 'On target'; $('tr-acc').textContent = st.t ? Math.round(100 * st.on / Math.max(st.t, 0.01)) + '%' : '–'; }
     else { $('tr-l3').textContent = H().heads ? 'Headshots' : 'Accuracy'; $('tr-acc').textContent = st.shots ? Math.round(100 * st.hits / st.shots) + '%' : '–'; }
@@ -1564,8 +1622,27 @@
     else Object.assign(body, {hits: st.hits, shots: st.shots, ms: avg || 0});
     if (H().heads || H().oneshot) Object.assign(body, {body: st.body || 0, escaped: st.escaped || 0});
     if (st.where) body.where = st.where;
-    let adaptNote = '';
-    if (plan && plan.adaptive) {                // skill session: this round's size and speed, then the next one adapts
+    let adaptNote = '', faded = false;
+    const item = plan ? plan.items[plan.i] : null;
+    if (plan && plan.smart) {
+      if (item.k) {
+        body.k = [+st.k.size.toFixed(3), +st.k.speed.toFixed(3)]; body.smart = true;
+        const got = rateOf(st);
+        plan.values.push(got / plan.goal * lvl(st.k) / lvl(plan.k0[st.id])); plan.played.add(st.id);
+        plan.ks[st.id] = nextK(st.k, got, plan.goal);
+        const d = Math.round(lvl(plan.ks[st.id])) - Math.round(lvl(st.k));
+        adaptNote = `<div class="tr-adapt">${d > 0 ? 'Next time here: a bit harder.' : d < 0 ? 'Next time here: a bit easier.' : 'Right level for you.'}
+          <span>Level ${Math.round(lvl(plan.ks[st.id]))}</span></div>`;
+        if (!plan.fadeShown && fadedAt(plan.values) && plan.i < plan.items.length - 1) { faded = plan.fadeShown = true; }
+      }
+    } else if (plan && plan.push) {
+      let r = plan.res.find(x => x.id === st.id);
+      if (!r) plan.res.push(r = {id: st.id, name: byId[st.id].name, top: 0, was: item.best === undefined ? null : item.best});
+      const beat = Math.max(r.top, r.was || 0);
+      adaptNote = `<div class="tr-adapt">${beat ? (s > beat ? 'That beats it.' : `<span>${Math.round(100 * s / beat)}% of the score to beat</span>`) : 'Your first score to beat.'}
+        <span>Try ${item.try} of ${plan.tries}</span></div>`;
+      r.top = Math.max(r.top, s);
+    } else if (plan && plan.adaptive) {                // skill session: this round's size and speed, then the next one adapts
       if (st.k && (st.k.size !== 1 || st.k.speed !== 1)) body.k = [+st.k.size.toFixed(3), +st.k.speed.toFixed(3)];
       const step = adapt(st);
       plan.k = {size: clamp(plan.k.size * (step > 0 ? 0.92 : step < 0 ? 1.08 : 1), 0.6, 1.4),
@@ -1575,7 +1652,7 @@
         <span>Targets ${pct(plan.k.size)}% size, ${pct(plan.k.speed)}% speed.</span></div>`;
     }
     if (st.ix) body.detail = ixRound(st.ix);
-    if (plan) { plan.total += s; if (plan.i === plan.items.length - 1) Object.assign(body, {plan_done: plan.kind, plan_score: plan.total}); }
+    if (plan) { plan.total += s; if (!plan.smart && !plan.push && plan.i === plan.items.length - 1) Object.assign(body, {plan_done: plan.kind, plan_score: plan.total}); }
     const cells = H().oneshot && !H().heads
       ? `<div><dt>Hits</dt><dd>${st.hits}/${st.hits + (st.escaped || 0)}</dd></div><div><dt>Missed or gone</dt><dd>${st.escaped || 0}</dd></div><div><dt>Avg time</dt><dd>${avg !== null ? avg + ' ms' : '–'}</dd></div>`
       : H().heads
@@ -1586,9 +1663,12 @@
     const more = plan && plan.i < plan.items.length - 1;
     const nextName = more ? (plan.items[plan.i + 1].name || byId[plan.items[plan.i + 1].id].name) : '';
     setPanel(`${planStep()}<h2>${esc(sc.name)}</h2><div class="tr-big">${s}</div><div class="tr-best" id="tr-best"></div><dl>${cells}</dl>${adaptNote}${stallNote(st.stalls)}
-      <div class="tr-btns">${more ? `<button type="button" class="btn primary" data-a="next">Next: ${esc(nextName)}</button>`
+      ${faded ? '<p class="tr-fade"><b>Your last four rounds dropped clearly.</b> More now mostly trains being tired. Stopping here is the better training.</p>' : ''}
+      <div class="tr-btns">${faded ? `<button type="button" class="btn primary" data-a="smartstop">Stop here</button><button type="button" class="btn ghost" data-a="next">Keep going</button>`
+        : !more && plan && (plan.smart || plan.push) ? '<button type="button" class="btn primary" data-a="next">See how it went</button>'
+        : more ? `<button type="button" class="btn primary" data-a="next">Next: ${esc(nextName)}</button>`
         : (plan ? `<button type="button" class="btn primary" data-a="quit">Done · ${plan.total} points</button>${plan.map && C.urls.callouts ? ` <a class="btn" href="${C.urls.callouts}?map=${encodeURIComponent(plan.map)}">Callouts quiz: ${esc(plan.map)}</a>` : ''}` : `<button type="button" class="btn primary" data-a="restart">Again</button>`)}
-      ${plan ? '' : '<button type="button" class="btn ghost" data-a="quit">Back</button>'}${xhBtn()}</div>`);
+      ${plan && !plan.smart && !plan.push ? '' : `<button type="button" class="btn ghost" data-a="quit">${plan ? 'Quit' : 'Back'}</button>`}${xhBtn()}</div>`);
     if (!C.can_save) { $('tr-best').textContent = 'Not saved (only the player or their owner can).'; return; }
     try {
       const r = window.nxSend ? await window.nxSend(C.urls.run, body)            // 5.84: waits on the device when offline
@@ -1727,6 +1807,9 @@
     last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
   function close() {
+    if (plan && plan.smart && !plan.sent && plan.values.length >= 3) {      // left early: still tell Nexus how it went
+      const done = sendSmart(); plan = null; done.then(() => close()); return;
+    }
     cancelAnimationFrame(raf); st = null; plan = null;
     if (document.pointerLockElement) document.exitPointerLock();
     stage.classList.remove('on'); document.body.style.overflow = '';
@@ -1741,6 +1824,8 @@
     if (act === 'go') go(false);
     else if (act === 'resume') go(true);
     else if (act === 'restart') { if (finder) { finder.i = Math.max(0, finder.i); } newRun(st.id); go(false); }
+    else if (act === 'smartstop') smartEnd(true);
+    else if (act === 'next' && (plan.smart || plan.push) && plan.i === plan.items.length - 1) { if (plan.smart) smartEnd(false); else pushEnd(); }
     else if (act === 'next') { plan.i++; newRun(plan.items[plan.i].id); showReady(); }
     else if (act === 'quit') close();
     else if (act === 'xh') openXh();
@@ -1788,14 +1873,30 @@
       const b = $('tr-resume');
       if (b && !b.disabled) { e.preventDefault(); go(true); }
     } else if (isKey('next', e.code) && st.phase === 'ready') click('[data-a="go"]');
-    else if (isKey('next', e.code) && st.phase === 'done') click('[data-a="next"]') || click('[data-a="restart"]');
+    else if (isKey('next', e.code) && st.phase === 'done') click('[data-a="smartstop"]') || click('[data-a="next"]') || click('[data-a="restart"]');
     else if (isKey('restart', e.code) && st.phase === 'done') click('[data-a="restart"]');
   });
   document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => { plan = null; open(b.dataset.play); }));
-  document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => {
-    const p = C.plans[b.dataset.plan];
+  function startPlan(p) {
     plan = {kind: p.kind, name: p.name, items: p.items, i: 0, total: 0, adaptive: !!p.adaptive, k: {size: 1, speed: 1}, map: p.map || ''};
+    if (p.kind === 'smart') {
+      const ks = {}, k0 = {};
+      p.items.forEach(i => { if (i.k) { ks[i.id] = {size: i.k[0], speed: i.k[1]}; k0[i.id] = {size: i.k[0], speed: i.k[1]}; } });
+      const gs = $('tr-goal');
+      Object.assign(plan, {smart: true, ks, k0, goal: (C.goals && gs && C.goals[gs.value]) || p.goal, minutes: p.minutes, values: [], played: new Set()});
+    }
+    if (p.kind === 'push') Object.assign(plan, {push: true, tries: p.tries, res: []});
     open(p.items[0].id);
+  }
+  document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => startPlan(C.plans[b.dataset.plan])));
+  const smartGo = $('tr-smart-go'), smartMin = $('tr-smart-min');           // 5.136.0: Start, with the length next to it
+  if (smartGo) smartGo.addEventListener('click', () => startPlan(C.plans['smart_' + smartMin.value]));
+  const goalSel = $('tr-goal');
+  if (goalSel && C.can_save) goalSel.addEventListener('change', () => fetch(C.urls.setup, {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify({goal: goalSel.value})}).catch(() => {}));
+  document.querySelectorAll('[data-push]').forEach(b => b.addEventListener('click', () => {       // one scenario, three tries
+    const id = b.dataset.push, x = byId[id], best = ((C.summary || []).find(y => y.id === id) || {}).best;
+    startPlan({kind: 'push', name: 'High score', tries: 3, items: [1, 2, 3].map(t => ({id, name: x.name, seconds: x.seconds, best: best === undefined ? null : best, try: t}))});
   }));
   document.querySelectorAll('[data-finder]').forEach(b => b.addEventListener('click', () => startFinder(b.dataset.finder)));
   if (C.start && C.plans[C.start]) {

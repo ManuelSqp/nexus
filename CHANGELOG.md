@@ -8,6 +8,13 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Aim trainer: one Start button**: pick the length and press *Start*; Nexus builds the session. A short warm-up, about 60% on the skill that needs it most, 25% on the next one and 15% keeping up your best one, mixed so the same scenario never comes twice in a row where that's possible.
+  - **It remembers your level**: before, every session began at normal size and speed again. Now each scenario starts where you left off, and every round aims for hitting 3 of 4 (or 17 of 20, or 3 of 5: *How hard*).
+  - **It learns how long is right for you**: it starts at 20 minutes. When your last four rounds drop clearly it suggests stopping, and the next session is about as long as you kept your level.
+  - **It checks itself**: a skill you trained for weeks without its match number moving gets other scenarios.
+- **Aim trainer: high score mode**: all out, normal size and speed, three tries each against your best, with how far you're ahead or behind at the top. Nexus picks the three scenarios where a new best is closest; *Beat 1484* on any scenario in the library does the same for that one.
+- The other ways to train (warm-ups, focus training, your own routine, one skill) are under *More ways to train*.
+
 ## 5.135.0
 
 - **Sens finder: choose how many latest tests count**: under *Count my normal scenarios too* there's now *Latest sens tests that count: All · 10 · 5 · 3 · 1*, saved per player. With a limit, only those tests count, and only the scenario runs since the oldest of them, so older data doesn't come back in through the scenarios. It applies to the result, the chart, *Which sens each part likes*, *Unchanged since* and the result shown right after a test. The line above the result then says e.g. "Your sens by your latest 3 of 10 tests".

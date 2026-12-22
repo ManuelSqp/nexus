@@ -364,7 +364,8 @@ def clean_run(d: dict, extra: dict | None = None) -> dict | None:
             return None
         out["on"] = on
     k = d.get("k")                                   # a skill session made it harder or easier: [size, speed]
-    if isinstance(k, list) and len(k) == 2 and all(_num(v, 0.5, 1.6, 3) is not None for v in k) and k != [1, 1]:
+    if isinstance(k, list) and len(k) == 2 and all(_num(v, 0.5, 1.6, 3) is not None for v in k) and (
+            k != [1, 1] or d.get("smart") is True):        # 5.136.0: a smart session's round, also at normal size
         out["k"] = [_num(k[0], 0.5, 1.6, 3), _num(k[1], 0.5, 1.6, 3)]
     x = clean_detail(d.get("detail"))                   # what Aim insights needs (see trainer.js ixNew)
     if x:
@@ -421,6 +422,8 @@ def clean_setup(d: dict) -> dict:
         out["grip"] = d["grip"]
     if d.get("hand") in ("right", "left"):
         out["hand"] = d["hand"]
+    if d.get("goal") in ("easy", "normal", "hard"):      # 5.136.0: how hard the training should be (smartsession.GOALS)
+        out["goal"] = d["goal"]
     x = clean_crosshair(d.get("crosshair"))
     if x:
         out["crosshair"] = x

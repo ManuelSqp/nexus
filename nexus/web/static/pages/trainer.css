@@ -171,3 +171,23 @@
 
 .tr-slast{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px}
 .tr-slast .btn.on{background:var(--accent);color:var(--accent-ink,#141a22);border-color:var(--accent)}
+
+/* 5.136.0: the Start card and the high-score card */
+.tr-hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:14px;margin-bottom:14px}
+@media (max-width:820px){.tr-hero{grid-template-columns:1fr}}
+.tr-start{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.tr-start h2{margin:0;font-size:20px}
+.tr-start-row{display:flex;flex-wrap:wrap;align-items:end;gap:14px}
+.tr-start-row label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.tr-go{font-size:17px;padding:11px 34px}
+.tr-mixbar{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tr-mixbar li{display:grid;grid-template-columns:130px 120px minmax(0,1fr);gap:12px;align-items:center;font-size:13.5px}
+.tr-mixbar .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tr-mixbar .bar i{display:block;height:100%;background:var(--accent)}
+@media (max-width:560px){.tr-mixbar li{grid-template-columns:1fr 90px}.tr-mixbar .w{grid-column:1/-1;margin-top:-4px}}
+.tr-push ol{margin:0;padding-left:20px;font-size:13.5px}.tr-push li{margin:3px 0}.tr-push li span{color:var(--muted)}
+.tr-push .btn{align-self:flex-start;margin-top:auto}
+.tr-more{margin-bottom:22px}.tr-more>summary{cursor:pointer;font-weight:600}.tr-more>summary span{font-weight:400;margin-left:8px}
+.tr-more[open]>summary{margin-bottom:16px}
+.tr-ends{margin:10px auto;border-collapse:collapse;font-size:14px}.tr-ends th,.tr-ends td{padding:5px 14px;text-align:right}
+.tr-ends th:first-child,.tr-ends td:first-child{text-align:left}.tr-ends .up,#tr-pace.up{color:#5fd69a}#tr-pace.down{color:#ef7a72}
+.tr-fade{border:1px solid #6b5a2f;background:#2a2415;border-radius:10px;padding:10px 14px;margin:12px 0}
