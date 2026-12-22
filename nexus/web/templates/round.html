@@ -30,16 +30,41 @@
       {% else %}<p class="small muted">No kills in this round.</p>{% endif %}
       {% if plant %}<p class="small m-t2">Spike planted{% if plant.site %} on <b translate="no">{{ plant.site }}</b>{% endif %} after <b translate="no">{{ (plant.t_round_ms / 1000)|round|int }} s</b>.</p>{% endif %}
     </section>
-    {% if coach %}<section class="card mt3"><h2 class="fs15">What the coach said about this round</h2>
-      <p class="m0">{{ coach.summary }}</p>
+    {% if can_edit %}{% set st = talk_status.status if talk_status else '' %}<section class="card mt3" id="talk" {% if st in ('queued', 'running') %}data-wait="{{ talk_key }}"{% endif %}>{# 5.146.0: assist/roundtalk.py #}
+      <h2 class="fs15"><span>{{ 'You and the coach' if talk else 'The coach asks' }}</span></h2>
+      <p class="tk-q">{{ talk.asked if talk else asked.text }}</p>
+      {% if talk %}<p class="tk-a" translate="no">{{ talk.said }}</p>
+      <div class="tk-r"><span class="pill {{ {'good plan': 'done', 'another plan was better': 'error'}.get(talk.reply.verdict, 'queued') }}">{{ talk.reply.verdict }}</span>
+        {% if talk.reply.plan %}<p>{{ talk.reply.plan }}</p>{% endif %}{% if talk.reply.facts %}<p>{{ talk.reply.facts }}</p>{% endif %}
+        {% if talk.reply.next_time %}<p><b>Next time:</b> <span>{{ talk.reply.next_time }}</span></p>{% endif %}
+        <p class="small muted m0"><span translate="no">{{ talk.model }} · {{ talk.t|epoch }}</span></p></div>{% endif %}
+      {% if st in ('queued', 'running') %}<p class="small muted m0">The coach is thinking about your answer…</p>
+      {% else %}{% if st == 'error' %}<p class="err small">{{ talk_status.error }}</p>{% endif %}
+      {% if talk %}<details class="small"><summary>Answer again</summary>{% endif %}
+      <form method="post"><textarea name="said" rows="3" maxlength="{{ max_answer }}" required placeholder="What you wanted to do, what you heard, what the team called…" aria-label="Your answer"></textarea>
+        <div class="row gap2 mt2 flex-wrap">{% include "_llm_pick.html" %}<button class="btn sm primary">Tell the coach</button></div>
+        <p class="small muted m-t2 m0">The coach gives its opinion after your answer. What you write is also kept as your note for this round, so the next report knows it.</p></form>
+      {% if talk %}</details>{% endif %}{% endif %}</section>{% endif %}
+    {% if coach %}<section class="card mt3"><details {{ 'open' if talk or not can_edit }}><summary><b>What the coach said about this round</b> <span class="muted small">from the report</span></summary>
+      <p class="m-t2 m0">{{ coach.summary }}</p>
       {% if coach.mistakes %}<ul class="small">{% for x in coach.mistakes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
-      {% if coach.better %}<p class="small m0"><b>Better:</b> <span>{{ coach.better }}</span></p>{% endif %}</section>{% endif %}
+      {% if coach.better %}<p class="small m0"><b>Better:</b> <span>{{ coach.better }}</span></p>{% endif %}</details></section>{% endif %}
   </div>
 </div>
-<style>.rd-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.rd-k tr.kill td:first-child,.rd-k tr.death td:first-child{box-shadow:inset 3px 0 var(--win)}
+<style>.tk-q{font-size:16px;font-weight:650;margin:0 0 10px}.tk-a{border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:0 0 12px;color:var(--muted)}.tk-r p{margin:8px 0}#talk textarea{width:100%}
+.rd-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.rd-k tr.kill td:first-child,.rd-k tr.death td:first-child{box-shadow:inset 3px 0 var(--win)}
 .rd-k tr.death td:first-child{box-shadow:inset 3px 0 var(--red)}.rd-k td{padding:5px 6px}@media(max-width:900px){.rd-g{grid-template-columns:1fr}}</style>
 <script src="{{ url_for('replay_js') }}?v={{ app_version }}"></script>
 <script>
+(() => {
+  const w = document.querySelector('[data-wait]'); if (!w) return;
+  const tick = async () => {
+    try { const s = await (await fetch({{ url_for('stats_status')|tojson }} + '?key=' + encodeURIComponent(w.dataset.wait))).json();
+      if (!['queued', 'running'].includes(s.status)) { location.reload(); return; } } catch (e) {}
+    setTimeout(tick, 2000);
+  };
+  setTimeout(tick, 1500);
+})();
 (async () => {
   const box = document.getElementById('rp-box'), note = document.getElementById('rd-note'), T = s => window.vcT ? vcT(s) : s;
   let d = null;
