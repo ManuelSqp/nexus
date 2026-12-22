@@ -7,3 +7,10 @@
 </div>
 {%- endmacro %}
 {% macro player_crumbs(p) -%}{{ [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))] }}{%- endmacro %}
+{# 5.143.0: what a tip rests on: "Based on 14 rounds", early sign or solid, and links to rounds behind it. t is an
+   evidence.Tip (a plain string shows as it is); refs: [(match id, round, map)] #}
+{% macro basis(n, unit='rounds', solid=true, refs=(), pid=none) -%}
+<span class="basis"><span>Based on {{ n }} {{ unit if n != 1 else {'matches': 'match', 'clutches': 'clutch'}.get(unit, unit[:-1]) }}</span>{% if not solid %} <span class="early" title="Not many yet: this can still change">early sign</span>{% endif %}
+{%- if refs and pid %} <span class="basis-r"><span>Look at:</span>{% for m, r, where in refs %} <a href="{{ url_for('round_page', pid=pid, match_id=m, number=r) }}" title="Open this round" translate="no">{{ where ~ " " if where }}R{{ r }}</a>{% endfor %}</span>{% endif %}</span>
+{%- endmacro %}
+{% macro tip(t, pid=none) -%}{% if t.unit is defined %}<span>{{ t }}</span> {{ basis(t.n, t.unit, t.solid, t.refs, pid) }}{% else %}{{ t }}{% endif %}{%- endmacro %}

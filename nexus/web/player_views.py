@@ -172,23 +172,8 @@ def register(app, store, sr, helpers: dict) -> None:
             data = {"rounds": {}}
         if not data.get("map") or str(q["round"]) not in {str(k) for k in data["rounds"]}:
             return jsonify(error="no playback for this round"), 404
-        coach = None
-        if can_edit:
-            for j in store.jobs_for_match(pid, q["match_id"]):
-                if j.status != "done":
-                    continue
-                jp = store.resolve(j.json_path)
-                try:
-                    rep = json.loads(jp.read_text()) if jp else {}
-                except (OSError, ValueError):
-                    continue
-                r = next((x for x in rep.get("rounds") or [] if int(x.get("number", 0)) == int(q["round"])), None)
-                fb = (r or {}).get("feedback") or {}
-                if fb.get("summary") or (fb.get("player") or {}).get("mistakes"):
-                    pl = fb.get("player") or {}
-                    coach = {"summary": fb.get("summary") or "", "mistakes": (pl.get("mistakes") or [])[:3],
-                             "better": pl.get("better_option") or "", "url": url_for("job_report", jid=j.id)}
-                    break
+        from .roundpage import coach_said
+        coach = coach_said(store, pid, q["match_id"], int(q["round"])) if can_edit else None
         return jsonify(replay=data, round=str(q["round"]), t=int(q["t_ms"]), coach=coach)
 
     @app.post("/api/profiles/<int:pid>/quiz/result")

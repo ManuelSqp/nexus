@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from .evidence import Tip
 from .aggregate import smooth
 
 ECO, FULL = 2000, 3900
@@ -48,11 +49,19 @@ def economy(rows: list[dict]) -> dict:
     buy_alone = [0, 0]               # you bought (rifle money) while the team saved
     saved_alone = [0, 0]             # the team full bought, you didn't
     total = 0
+    refs = defaultdict(list)         # 5.143.0: the lost rounds behind each note, newest first
     for r in full:
         by_no = {e[0]: e for e in r["econ"]}
         for no, side, won, mine, team, them, *_ in r["econ"]:
             total += 1
             kk, ok = kind(no, team), kind(no, them)
+            at = (str(r.get("started_at") or ""), r.get("match_id"), no, r.get("map") or "")
+            if not won:
+                refs[kk if kk == "pistol" else (kk, ok)].append(at)
+                if no in (2, 14) and (no - 1) in by_no and by_no[no - 1][2]:
+                    refs["bonus"].append(at)
+                if kk == "eco" and mine >= FULL - 900:
+                    refs["buy_alone"].append(at)
             k[kk][0] += won
             k[kk][1] += 1
             side_k[(side, kk)][0] += won
@@ -83,37 +92,42 @@ def economy(rows: list[dict]) -> dict:
     rt = [sum(r.get("retake", [0, 0])[i] for r in full) for i in (0, 1)]
     out["postplant"] = _rate(pp[1], pp[0])
     out["retake"] = _rate(rt[1], rt[0])
-    out["notes"] = _notes(out)
+    out["notes"] = _notes(out, {k: [(m, no, mp) for _at, m, no, mp in sorted(v, reverse=True) if m] for k, v in refs.items()})
     return out
 
 
-def _notes(o: dict) -> list[dict]:
-    """Plain-language findings, only with enough rounds."""
+def _notes(o: dict, refs: dict | None = None) -> list[dict]:
+    """Plain-language findings, only with enough rounds; each text is an evidence.Tip (what it rests on)."""
+    refs = refs or {}
     notes = []
+
+    def add(bad: bool, text: str, n: int, key=None) -> None:
+        notes.append({"bad": bad, "text": Tip(text, n, "rounds", refs.get(key, []))})
+
     m = {x["title"]: x for x in o["matchups"]}
     ae = m["Anti-eco"]
     if ae["rounds"] >= 8 and ae["wr"] < 0.8:
-        notes.append({"bad": True, "text": f"You lose {1 - ae['wr']:.0%} of anti-eco rounds ({ae['rounds']}): against "
-                      "saving teams, don't peek alone into shotguns, keep distance and trade."})
+        add(True, f"You lose {1 - ae['wr']:.0%} of anti-eco rounds ({ae['rounds']}): against "
+            "saving teams, don't peek alone into shotguns, keep distance and trade.", ae["rounds"], ("full", "eco"))
     pi = next(x for x in o["kinds"] if x["kind"] == "pistol")
     if pi["rounds"] >= 8:
         good = pi["wr"] >= 0.55
-        notes.append({"bad": not good, "text": f"Pistol rounds: {pi['won']} of {pi['rounds']} won ({pi['wr']:.0%})."
-                      + ("" if good else " A fixed pistol plan per side helps: who buys what, where you go.")})
+        add(not good, f"Pistol rounds: {pi['won']} of {pi['rounds']} won ({pi['wr']:.0%})."
+            + ("" if good else " A fixed pistol plan per side helps: who buys what, where you go."), pi["rounds"], "pistol")
     if o["bonus"]["rounds"] >= 5 and o["bonus"]["wr"] < 0.6:
-        notes.append({"bad": True, "text": f"After a won pistol you win only {o['bonus']['wr']:.0%} of the next round "
-                      "(it should be an easy one): play it slow, trade, don't give them free guns."})
+        add(True, f"After a won pistol you win only {o['bonus']['wr']:.0%} of the next round "
+            "(it should be an easy one): play it slow, trade, don't give them free guns.", o["bonus"]["rounds"], "bonus")
     ba = o["buy_alone"]
     if ba["rounds"] >= 4:
-        notes.append({"bad": ba["wr"] < 0.35, "text": f"{ba['rounds']}× you bought while the team saved: "
-                      f"{ba['wr']:.0%} of those rounds won. Buying together with the team is usually worth more."})
+        add(ba["wr"] < 0.35, f"{ba['rounds']}× you bought while the team saved: "
+            f"{ba['wr']:.0%} of those rounds won. Buying together with the team is usually worth more.", ba["rounds"], "buy_alone")
     fe = m["Force against a full buy"]
     if fe["rounds"] >= 8:
-        notes.append({"bad": fe["wr"] < 0.25, "text": f"Forcing against full buys: {fe['wr']:.0%} won ({fe['rounds']} rounds)."})
+        add(fe["wr"] < 0.25, f"Forcing against full buys: {fe['wr']:.0%} won ({fe['rounds']} rounds).", fe["rounds"], ("force", "full"))
     if o["postplant"]["rounds"] >= 8:
-        notes.append({"bad": o["postplant"]["wr"] < 0.6, "text": f"Post-plant (you alive at the plant): {o['postplant']['wr']:.0%} won."})
+        add(o["postplant"]["wr"] < 0.6, f"Post-plant (you alive at the plant): {o['postplant']['wr']:.0%} won.", o["postplant"]["rounds"])
     if o["retake"]["rounds"] >= 8:
-        notes.append({"bad": False, "text": f"Retakes (they planted, you alive): {o['retake']['wr']:.0%} won."})
+        add(False, f"Retakes (they planted, you alive): {o['retake']['wr']:.0%} won.", o["retake"]["rounds"])
     return notes
 
 

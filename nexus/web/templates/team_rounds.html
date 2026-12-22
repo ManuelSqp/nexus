@@ -57,9 +57,9 @@
 </div>
 
 <div class="grid2 mt4">
-{% if r.turns %}{% import "_turns.html" as tu %}{# 5.140.0 #}
+{% if r.turns %}{% import "_turns.html" as tu %}{% import "_ui.html" as vc %}{# 5.140.0 #}
 <section class="card" id="tip"><h2 class="mt0">The score at which matches tip</h2>{{ tu.score_table(r.turns) }}
-  {% if r.turns.lines %}<ul class="small m-t2">{% for l in r.turns.lines %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}</section>
+  {% if r.turns.lines %}<ul class="small m-t2">{% for l in r.turns.lines %}<li>{{ vc.tip(l) }}</li>{% endfor %}</ul>{% endif %}</section>
 <section class="card" id="timeouts"><h2 class="mt0">When a timeout would have helped</h2>{{ tu.timeouts(r.turns, 3) }}</section>{% endif %}
 <section class="card" id="leads">
   <h2 class="mt0">Leads you threw</h2>

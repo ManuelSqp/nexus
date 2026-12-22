@@ -214,6 +214,7 @@
     {% endif %}
     {% if tips %}
     <p class="mt3 mb3 mx0">{{ tips.summary }}</p>
+    {% set tf = (tips._facts or {}).overall or {} %}{% if tf.games %}<p class="m-b3">{{ vc.basis(tf.games, 'games', tf.games >= 15) }}</p>{% endif %}
     {% if tips.agent_pool %}<div class="row gap4 mb3">{% for a in tips.agent_pool %}<span title="{{ a.why }}" class="agentcell">{{ ai(a.agent, 20) }}{{ a.agent }}<span class="verdict {{ a.verdict }}">{{ a.verdict }}</span></span>{% endfor %}</div>
     <ul class="small muted m-b3 pl4">{% for a in tips.agent_pool %}<li><b>{{ a.agent }}</b>: {{ a.why }}</li>{% endfor %}</ul>{% endif %}
     <div class="grid2">{% for side in ('attack', 'defense') %}<div class="sidebox"><h3>{{ side|capitalize }}</h3>

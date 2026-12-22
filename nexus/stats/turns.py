@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import permatch
+from .evidence import Tip
 
 GAP = 2                      # this many players more alive: an advantage
 LEADS = (3, 5, 7)            # rounds ahead (or behind) at some point in the match
@@ -118,14 +119,15 @@ def analyse(ms: list[dict]) -> dict | None:
     lines = []
     big = next((x for x in reversed(leads) if x["n"] >= MIN_MATCHES and x["share"] < 0.8), None)
     if big:
-        lines.append(f"With a lead of {big['lead']} or more you still lost {big['n'] - big['won']} of {big['n']} matches.")
+        lines.append(Tip(f"With a lead of {big['lead']} or more you still lost {big['n'] - big['won']} of {big['n']} matches.", big["n"], "matches"))
     back = next((x for x in reversed(behind) if x["n"] >= MIN_MATCHES and x["share"] >= 0.2), None)
     if back:
-        lines.append(f"You came back from {back['lead']} or more behind in {back['won']} of {back['n']} matches: don't give up early.")
+        lines.append(Tip(f"You came back from {back['lead']} or more behind in {back['won']} of {back['n']} matches: don't give up early.", back["n"], "matches"))
     if len(nxt) >= 10:
         lost, base = 1 - sum(nxt) / len(nxt), 1 - sum(every) / len(every)
         if lost - base >= 0.08:
-            lines.append(f"After {RUN} lost rounds in a row you lose the next one {lost:.0%} of the time (usually {base:.0%}): that's the moment to stop and talk.")
+            lines.append(Tip(f"After {RUN} lost rounds in a row you lose the next one {lost:.0%} of the time (usually {base:.0%}): that's the moment to stop and talk.",
+                             len(nxt), "rounds"))
     return {"n": len(ms), "lines": lines, "leads": leads, "behind": behind,
             "thrown": {"up": up, "n": len(th), "share": len(th) / up if up else None, "me_first": sum(t["me_first"] for t in th),
                        "why": sorted(whys.items(), key=lambda x: -x[1]), "last": sorted(th, key=lambda t: t["at"], reverse=True)[:12]},

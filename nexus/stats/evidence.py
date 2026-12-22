@@ -211,3 +211,27 @@ def facts(rows: list[dict], now: datetime | None = None) -> dict:
                                "acs": round(x["acs"]), "kd": None if x["kd"] is None else round(x["kd"], 2),
                                "confidence": x["confidence"]} for x in o]
     return out
+
+
+# ---------------------------------------------------------------------------
+# 5.143.0: what a tip rests on
+# ---------------------------------------------------------------------------
+SOLID_AT = {"rounds": 30, "deaths": 30, "games": 15, "matches": 15, "duels": 30, "hits": 200, "clutches": 15, "plants": 20}
+REFS = 5                   # rounds linked behind a tip
+
+
+class Tip(str):
+    """A tip that knows what it rests on: how many rounds (deaths, matches ...) and which rounds to look at (refs: [(match id, round, map)]).
+    It's a plain string everywhere else, so lists of lines keep working; pages show it with the macro tip()."""
+    n: int
+    unit: str
+    refs: list
+
+    def __new__(cls, text: str, n: int, unit: str = "rounds", refs=()):
+        t = super().__new__(cls, text)
+        t.n, t.unit, t.refs = int(n), unit, list(refs)[:REFS]
+        return t
+
+    @property
+    def solid(self) -> bool:
+        return self.n >= SOLID_AT.get(self.unit, 30)

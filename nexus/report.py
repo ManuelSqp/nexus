@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from jinja2 import Environment, select_autoescape
+from markupsafe import Markup, escape
 from . import atomic
 
 TEMPLATE = r"""<!doctype html>
@@ -109,9 +110,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 {% for i in (coaching.issues if coaching else []) %}<div class="issue" id="issue-{{ loop.index }}"><b>{{ i.title }}</b>
 <span class="chip {{ 'g' if i.confidence == 'solid' else 'a' }}">{{ i.confidence }}</span>
 {% for n in i.rounds %}<a class="rref" href="#r{{ n }}" onclick="openRound({{ n }});return false">R{{ n }}</a>{% endfor %}
+{% if i.rounds %}<span class="ev">Based on {{ i.rounds|length }} round{{ '' if i.rounds|length == 1 else 's' }} of this match</span>{% endif %}
 {% set w = namespace(t=none) %}{% for fid in i.findings %}{% if w.t is none and fid in fmap and fmap[fid].vod is defined and fmap[fid].vod is not none %}{% set w.t = fmap[fid].vod %}{% endif %}{% endfor %}
 {% if vod and w.t is not none %}<button class="jump" onclick="seek({{ w.t - 5 }})" title="5 seconds before the first moment it rests on">▶ Watch</button>{% endif %}
-<div>{{ i.what_happened }}</div>{% if i.do_instead %}<div>→ {{ i.do_instead }}</div>{% endif %}
+<div>{{ i.what_happened|roundrefs }}</div>{% if i.do_instead %}<div>→ {{ i.do_instead }}</div>{% endif %}
 {% if i.practice %}<div class="ev">Practise: {{ i.practice }}</div>{% endif %}
 <details class="ev"><summary>The data behind it ({{ i.findings|length }})</summary><ul>{% for fid in i.findings %}{% if fid in fmap %}<li>{% if vod and fmap[fid].vod is defined and fmap[fid].vod is not none %}<button class="jump" onclick="seek({{ fmap[fid].vod - 5 }})">▶</button> {% endif %}{{ fmap[fid].line }}</li>{% endif %}{% endfor %}</ul></details>
 </div>{% endfor %}
@@ -128,11 +130,11 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 {% set has_me = review.player_issues %}
 <div class="{{ 'cols' if has_team and has_me else '' }}">
 {% if has_team %}<div>
-{% if review.team_issues %}<h3>Team issues</h3>{% for i in review.team_issues %}<div class="issue"><b>{{ i.issue }}</b><div class="ev">{{ i.evidence }}</div><div>→ {{ i.fix }}</div></div>{% endfor %}{% endif %}
+{% if review.team_issues %}<h3>Team issues</h3>{% for i in review.team_issues %}<div class="issue"><b>{{ i.issue }}</b><div class="ev">{{ i.evidence|roundrefs }}</div><div>→ {{ i.fix }}</div></div>{% endfor %}{% endif %}
 {% if review.igl_notes %}<h3>IGL notes</h3><ul>{% for n in review.igl_notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
 </div>{% endif %}
 {% if has_me %}<div>
-<h3>Your issues</h3>{% for i in review.player_issues %}<div class="issue"><b>{{ i.issue }}</b><div class="ev">{{ i.evidence }}</div><div>→ {{ i.fix }}</div></div>{% endfor %}
+<h3>Your issues</h3>{% for i in review.player_issues %}<div class="issue"><b>{{ i.issue }}</b><div class="ev">{{ i.evidence|roundrefs }}</div><div>→ {{ i.fix }}</div></div>{% endfor %}
 </div>{% endif %}
 </div>
 <div class="cols">
@@ -462,10 +464,24 @@ def skills_html(skills: dict | None, title: str = "Skills", cls: str = "card") -
         skills=skills, radar=skill_radar(skills), title=title, cls=cls)
 
 
+_REF = re.compile(r"\b(R|[Rr]ounds? |[Rr]unden? )(\d{1,2}(?:(?:, | and | und |/)\d{1,2})*)\b(?! ?[%–-]\d)")
+
+
+def round_refs(text, known: set[int]) -> Markup:
+    """5.143.0: "in R7" or "rounds 3, 5 and 9" in the model's text: each number of a round of this match opens it."""
+    def link(m) -> str:
+        nums = re.sub(r"\d+", lambda d: f'<a class="rref" href="#r{d[0]}" onclick="openRound({d[0]});return false">{d[0]}</a>'
+                      if int(d[0]) in known else d[0], m[2])
+        return m[1] + nums
+    return Markup(_REF.sub(link, str(escape(text or ""))))
+
+
 def render_report(report: dict, out_path: Path, vod_path: str | None = None,
                   vod_url: str | None = None) -> Path:
     """vod_url (web app) wins over vod_path (CLI: file path made relative to the report)."""
     env = Environment(autoescape=select_autoescape(["html"]))
+    known = {int(r["number"]) for r in report["rounds"]}
+    env.filters["roundrefs"] = lambda s: round_refs(s, known)          # 5.143.0
     tpl = env.from_string(TEMPLATE)
     vod_rel = vod_url
     if vod_rel is None and vod_path:

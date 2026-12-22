@@ -17,6 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from . import permatch, winprob
+from .evidence import Tip
 
 TRADE_M = 15.0               # a teammate this close (metres) can usually trade you
 TRADE_S = 3.0
@@ -102,15 +103,18 @@ def review(rows: list[dict], cache_dir: Path, puuid: str, load, callouts=None, l
            "isolated": len(iso), "traded": sum(1 for d in items if d["traded"]),
            "untraded_iso_cost": round(sum(d["cost"] for d in iso if not d["traded"]), 1),
            "cost_iso": avg(iso), "cost_rest": avg(rest), "spots": spot_rows, "lines": []}
+    ref = lambda xs: [(d["match_id"], d["round"], d["map"]) for d in sorted(xs, key=lambda d: -d["cost"])]  # noqa: E731
     if items and len(iso) / len(items) >= 0.4:
-        out["lines"].append(f"{len(iso)} of your {len(items)} deaths ({100 * len(iso) / len(items):.0f} %) were alone: no "
+        out["lines"].append(Tip(f"{len(iso)} of your {len(items)} deaths ({100 * len(iso) / len(items):.0f} %) were alone: no "
                             f"teammate within {TRADE_M:.0f} m. Those cost your team {out['untraded_iso_cost']} rounds "
-                            "of win chance without a trade.")
+                            "of win chance without a trade.", len(items), "deaths",
+                                ref(d for d in iso if not d["traded"] and not d["won"])))
     if out["cost_iso"] and out["cost_rest"] and out["cost_iso"] > 1.3 * out["cost_rest"]:
-        out["lines"].append(f"A death alone cost {out['cost_iso']:.0%} win chance on average, one near a teammate "
-                            f"{out['cost_rest']:.0%}: play your fights where someone can trade.")
+        out["lines"].append(Tip(f"A death alone cost {out['cost_iso']:.0%} win chance on average, one near a teammate "
+                            f"{out['cost_rest']:.0%}: play your fights where someone can trade.", len(items), "deaths"))
     for s in spot_rows[:2]:
         if s["isolated"] >= max(2, s["n"] // 2):
-            out["lines"].append(f"{s['map']}, {s['where']} ({s['side']}): {s['n']} deaths, {s['isolated']} of them "
-                                "alone. Go there with someone, or not first.")
+            out["lines"].append(Tip(f"{s['map']}, {s['where']} ({s['side']}): {s['n']} deaths, {s['isolated']} of them "
+                                "alone. Go there with someone, or not first.", s["n"], "deaths",
+                                    ref(spots[(s["map"], s["where"], s["side"])])))
     return out
