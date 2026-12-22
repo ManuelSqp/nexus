@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.152.0
+
 - **Download your numbers as CSV** (*Stats & maps › CSV*): your matches (29 columns), your rank and RR, or your aim trainer runs. For the last 30 or 90 days, a year, your full history, or from any day to any other. One queue or all, just you or everyone in the team in one file. With semicolons if your Excel is German.
 
 ## 5.151.0
