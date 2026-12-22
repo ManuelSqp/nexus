@@ -501,3 +501,9 @@ body.hc :focus-visible{outline:3px solid #ffd400!important;outline-offset:2px}
   .ptabs::-webkit-scrollbar,.subtabs::-webkit-scrollbar{display:none}.ptabs a,.subtabs a{white-space:nowrap;flex:none}}
 .basis{display:inline-flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:12px;color:var(--muted);margin-left:2px}.basis .early{color:var(--amber);font-weight:650}
 .basis-r a{font-weight:650;margin-left:4px;text-decoration:none;color:var(--text);border-bottom:1px solid var(--line)}.basis-r a:hover{border-color:var(--accent)}
+.pins{display:flex;flex-direction:column;gap:1px;margin-top:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}.pins .sn span{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.pins svg,.pinb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pinf{float:right;margin:2px 0 0 12px}.pinf.solo{margin-bottom:-24px;position:relative;z-index:1}.pinb{display:inline-flex;gap:6px;align-items:center;background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;padding:5px 8px;border-radius:7px;cursor:pointer}
+.pinb:hover{background:var(--panel3);color:var(--text)}.pinb.on{color:var(--accent)}
+@media(min-width:901px){.nav-top .pins{flex-direction:row;margin:0 0 0 8px;padding:0 8px 0 0;border-bottom:0;border-right:1px solid var(--line)}}
+@media(max-width:600px){.pinb span{display:none}}@media print{.pinf{display:none}}

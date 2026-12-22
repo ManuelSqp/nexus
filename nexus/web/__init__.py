@@ -520,6 +520,29 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
 
+
+    @app.post("/account/pins")
+    def account_pin():
+        """5.153.0: pin a page of the menu to its top, or take it off again."""
+        from .ui import PINS_MAX, clean_pins
+        try:
+            prefs = json.loads(g.user.prefs or "{}")
+        except ValueError:
+            prefs = {}
+        ep, pins = request.form.get("page", ""), clean_pins(prefs.get("pins"))
+        rule = next((r for r in app.url_map.iter_rules(ep)), None) if ep in app.view_functions else None
+        if rule is None or not rule.arguments <= {"pid", "tid"} or "GET" not in (rule.methods or ()):
+            abort(400)
+        if ep in pins:
+            pins.remove(ep)
+        elif len(pins) >= PINS_MAX:
+            flash(f"At most {PINS_MAX} pinned pages: take one off first.", "error")
+        else:
+            pins.append(ep)
+        prefs["pins"] = pins
+        store.update_user(g.user.id, prefs=json.dumps(prefs))
+        return redirect(same_page())
+
     @app.get("/lang/<lang>")
     def set_lang(lang: str):
         """The language switch on the login page (a cookie; logged-in users pick it under Account)."""
@@ -657,7 +680,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 old_prefs = {}
             if f.get("lang") in i18n.LANGS:
                 prefs["lang"] = f.get("lang")
-            for k in ("home_seen", "home_prev", "notify", "lang", "avail", "login_mail", "hide_online", "quiet", "week_mail"):   # 4.91, 5.42, 5.53
+            for k in ("home_seen", "home_prev", "notify", "lang", "avail", "login_mail", "hide_online", "quiet", "week_mail", "pins"):   # 4.91, 5.42, 5.53, 5.153
                 if old_prefs.get(k) and k not in prefs:
                     prefs[k] = old_prefs[k]
             from .ui import NAVS, WIDTHS
