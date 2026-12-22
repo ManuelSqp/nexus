@@ -106,7 +106,7 @@ def _with_tools(llm, player: str, language: str, question: str, history: list[di
         text = "Here's a draft."
     if not text:
         raise NoAnswer("the model gave no answer")
-    return {"answer": text, "sources": sources, "searched": look.searched, "search_errors": look.errors[:2], "picked": "", "looked": out["used"], "drafts": look.drafts.items}
+    return {"answer": text, "sources": sources, "searched": look.searched, "search_errors": look.errors[:2], "picked": "", "looked": [u for u in out["used"] if not u["name"].startswith("draft_")], "drafts": look.drafts.items}
 
 
 def answer(llm, player: str, language: str, question: str, history: list[dict], data: dict,

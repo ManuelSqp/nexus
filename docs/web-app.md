@@ -239,7 +239,8 @@ one; under the answer, *Games: …* says which. 5.154.0: it looks up what the qu
 rounds, deaths, one round, the web), links the rounds its answer rests on, and *Looked up* says what it read. It can only
 read. Models without tool support answer the older way.
 5.155.0: the answer appears while it's being written. 5.156.0: one chat per topic, in folders if you like (*⋯* on a chat).
-5.158.0: it prepares strats as drafts (*Save*, *Change*, *Discard*); nothing is written down before you press *Save*.
+5.158.0: it prepares strats as drafts (*Save*, *Change*, *Discard*); nothing is written down before you press *Save*. 5.159.0:
+also team rules, open questions, polls, practice items, the focus for the next match and aim sessions.
 5.157.0: it also looks up the team (comp, strats, rules, open questions, practice plan, notes), a teammate, buys and training.
 
 **Nexus for Windows:** [desktop/](../desktop/README.md) is an app that shows Nexus in its own window and adds
