@@ -1251,17 +1251,38 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             whys = {f"{v['round']}|{v['text']}": v["why"] for v in mine if v.get("why")}       # 5.27
             boot = json.dumps({"vote_url": url_for("job_vote", jid=jid), "focus_url": url_for("own_focus", pid=j.profile_id),
                                "votes": votes, "whys": whys, "why_list": list(coachratings.WHY.items()),
-                               "match": j.map or "this match", **report_boot(j),
+                               "match": j.map or "this match", "audio": report_audio(j), **report_boot(j),
                                **quality_boot(store, j)}).replace("</", "<\\/")
             tag = (f'<script>window.VALCOACH_FB = {boot};</script>'
                    f'<script src="{url_for("static", filename="report_fb.js")}?v={__version__}"></script>'
                    f'<script src="{url_for("static", filename="report_tools.js")}?v={__version__}"></script>'
-                   f'<script src="{url_for("static", filename="report_labels.js")}?v={__version__}"></script>')
+                   f'<script src="{url_for("static", filename="report_labels.js")}?v={__version__}"></script>'
+                   f'<script src="{url_for("static", filename="report_audio.js")}?v={__version__}"></script>')
             i = html.rfind("</body>")
             html = html[:i] + report_buys(j) + tag + html[i:]
         r = app.response_class(html, mimetype="text/html")
         r.headers["Cache-Control"] = "no-cache"
         return r
+
+    def report_audio(j) -> dict | None:
+        """5.147.0: the report as a two-minute text for the browser's voice (assist/spoken.py)."""
+        from ..assist.spoken import script
+        from ..i18n import tr
+        try:
+            p, jp = store.profile(j.profile_id), store.resolve(j.json_path)
+            rep = json.loads(jp.read_text(encoding="utf-8")) if jp else {}
+            a = script(rep, p.language if p else "English", app.extensions["nexus"]["stats"].focus_view(j.profile_id)["now"])
+        except Exception:                                 # noqa: BLE001 (the report must open whatever happens)
+            app.logger.exception("report audio")
+            return None
+        if a is None:
+            return None
+        lang = getattr(g, "lang", None) or "en"
+        m = max(1, round(a["seconds"] / 60))
+        text = {"listen": f"▶ Listen ({m} min)", "pause": "Pause", "resume": "Go on", "stop": "Stop", "speed": "Speed", "label": "Listen to the report",
+                "hint": "The report in short, read by a voice on your device.",
+                "novoice": "This device has no voice for the report's language. You can add one in its settings."}
+        return {**a, "text": {k: tr(v, lang) if lang != "en" else v for k, v in text.items()}}
 
     def report_buys(j) -> str:
         """5.126: the team's buys in this match, marked against the numbers at the player's rank."""

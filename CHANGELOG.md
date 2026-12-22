@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Listen to a report**: a button at the top of every report (old ones too) reads it to you in about two minutes: how it ended, what cost you the most and what to do instead, what went well, what to practise, and your focus for the next match. With pause and speed. A voice on your own device reads it, in the language of the report, so nothing is sent anywhere.
+
 ## 5.146.0
 
 - **The coach asks before it gives its opinion**: on the page of any round of yours there's now a question about what happened ("It was 4 against 2 for you when you died at B Main. What were you going for?"). You say what your plan was, then the coach answers: what was right about it, what the round's facts show, and one thing for next time. What you heard or what was called isn't in the match data, so it takes your word for it.
