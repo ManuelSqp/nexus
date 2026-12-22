@@ -16,6 +16,7 @@
   </form>{% else %}<span class="muted small">A teammate's stats, view only</span>{% endif %}
   <a class="btn sm ghost" href="{{ url_for('stats_deeper', pid=p.id) }}">Deeper</a>{# 5.80 #}
   <a class="btn sm ghost" href="{{ url_for('wrapped', pid=p.id) }}">Wrapped</a>{# 5.91 #}
+  <a class="btn sm ghost" href="#csv">CSV</a>{# 5.152.0 #}
 {% endcall %}
 
 {% include "_player_tabs.html" %}
@@ -229,6 +230,22 @@
 <div class="empty card">No {{ dict(queues)[queue] }} games stored yet.</div>
 {% endif %}
 {% endif %}
+
+{% if data.games %}<section class="card" id="csv">{# 5.152.0: web/csvexport.py #}
+  <h2>Download as CSV</h2><p class="small muted">Every match in one row, for Excel, Google Sheets or your own scripts.</p>
+  <form method="get" action="{{ url_for('stats_csv', pid=p.id) }}" class="csvf">
+    <div><label for="cw">What</label><select id="cw" name="what">{% for k, l in csv.what.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="cr">Time</label><select id="cr" name="range">{% for k, l in csv.ranges.items() %}<option value="{{ k }}" {{ 'selected' if k == '90' }}>{{ l }}</option>{% endfor %}</select></div>
+    <div data-own hidden><label for="cf">First day</label><input type="date" id="cf" name="from"></div><div data-own hidden><label for="ct">Last day</label><input type="date" id="ct" name="to"></div>
+    <div data-m><label for="cq">Queue</label><select id="cq" name="queue"><option value="">Everything</option><option value="competitive">Competitive</option><option value="premier">Premier</option><option value="unrated">Unrated</option></select></div>
+    {% if csv.teams %}<div data-m><label for="cg">Who</label><select id="cg" name="team"><option value="">{{ p.name }}</option>{% for t in csv.teams %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>{% endif %}
+    <div><label for="cs">Columns split by</label><select id="cs" name="sep"><option value="comma">comma</option><option value="semicolon">semicolon (Excel in German)</option></select></div>
+    <div><button class="btn primary">Download</button></div></form>
+  <script>(function () { const f = document.querySelector('.csvf'), w = f.querySelector('#cw'), r = f.querySelector('#cr');
+    const set = () => { f.querySelectorAll('[data-own]').forEach(x => { x.hidden = r.value !== 'own'; }); f.querySelectorAll('[data-m]').forEach(x => { x.hidden = w.value !== 'matches'; }); };
+    w.onchange = r.onchange = set; set(); if (/^de/i.test(document.documentElement.lang || navigator.language)) f.querySelector('#cs').value = 'semicolon'; })();</script>
+  <style>.csvf{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.csvf>div[hidden]{display:none}.csvf select,.csvf input{width:auto}</style>
+</section>{% endif %}
 
 <section class="card" id="pick">
   <h2>Pick helper (solo queue)</h2>
