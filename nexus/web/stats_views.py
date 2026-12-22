@@ -545,9 +545,14 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         from .. import pipeline
         from ..stats import experiments as ex
         p, can_edit = view_profile(pid)
+        from ..stats import nextfocus as nf                      # 5.144.0: one focus for the next match
+        ms = sr.focus_matches(pid)
+        fd = sr.focus_update(pid)
         xs = ex.refresh(_experiments(pid), sr.games(pid).rows(), cache_dir, sr.games(pid).load().get("puuid") or "",
                         pipeline.load_match_from_file)
         return render_template("experiments.html", p=p, active_pid=pid, can_edit=can_edit,
+                               nf=nf.view(fd), focus=nf.FOCUS, costs={c["key"]: c for c in nf.costs(ms[:nf.GAMES])},
+                               focus_games=len(ms[:nf.GAMES]), focus_min=nf.MIN_ROUNDS,
                                xs=[ex.view(x) for x in reversed(xs)], metrics=ex.METRICS, games=ex.GAMES,
                                baseline=ex.BASELINE)
 
@@ -557,7 +562,13 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         p, can_edit = view_profile(pid)
         if not can_edit:
             abort(403)
-        if request.form.get("stop"):
+        if request.form.get("focus"):                            # 5.144.0: another focus for the next match
+            from ..stats import nextfocus as nf
+            if not nf.choose(sr.focus_store(pid), sr.focus_matches(pid), request.form["focus"]):
+                flash("That doesn't happen in your last matches: pick another one.", "error")
+            elif nf.measured(request.form["focus"]):
+                _experiments(pid).start(request.form["focus"], "your focus for the next match")
+        elif request.form.get("stop"):
             _experiments(pid).stop(request.form["stop"])
         elif request.form.get("metric") in ex.METRICS:
             if _experiments(pid).start(request.form["metric"], "started by you") is None:

@@ -8,6 +8,11 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **One focus for your next match** (Home, *Today*, and *Improve › Focus & experiments*): Nexus works out which habit costs you the most rounds (dying alone, dying untraded, dying first, dying while your team is ahead) and gives you exactly one, with what to do and a number to stay under.
+  - **It checks itself**: after every ranked or Premier match it says *kept* or *not kept*, with the rounds where it happened. There's a notification for it too (*Account › Notifications*, "Your focus").
+  - Kept twice in a row: the next focus. Missed four times in a row: another one. You can also pick one yourself.
+- **Every focus so far**: the record of the old ones. How often you kept each, the number before and during it, whether it helped, and every match with the way to the round.
+
 ## 5.143.0
 
 - **Every tip says what it rests on**: "Based on 34 rounds", with *early sign* while there aren't many yet. On *Rounds*, *Deaths*, *Clutches & post-plants*, *Habits*, the map tips, the team's rounds and in reports.
