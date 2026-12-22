@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.155.0
+
 - **The coach's answer appears while it's being written** (*Ask the coach*), word by word like in other chats, instead of all at once at the end. With the local model you now read the first sentence after a few seconds. Works with your local model and with Claude. Scroll up and the page stays where you are. If your device is set to reduce motion, whole pieces appear without the typing effect.
 
 ## 5.154.0
