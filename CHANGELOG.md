@@ -8,6 +8,11 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **How your matches turn** (*Round review › Rounds*, and *Team › Rounds* for your matches together):
+  - **The score at which matches tip**: how many matches you won after being 3, 5 or 7 rounds ahead, and how many you turned from behind.
+  - **When a timeout would have helped**: the lost matches where a run of lost rounds went on after the third one, with the score at that moment, and how often you lose the next round after three lost ones.
+  - **Rounds you threw**, now for you too (the team had it already): rounds lost with 2 or more players up, who died next, how often that was you, and how it slipped away.
+
 ## 5.139.0
 
 - **Your ultimate and the orbs, exactly**: replay files hold every player's ultimate points and every orb, and Nexus now reads them. *Round review › Rounds* shows how often your ultimate was ready at the start of a round and how often you used it, how many rounds it waits, how many were never used before the half or the match was over, the rounds you lost with it ready, the orbs you take and how often you died next to one. *Team › Rounds* shows who takes the orbs. The coach gets the same facts.

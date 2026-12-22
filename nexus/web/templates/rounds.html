@@ -36,6 +36,19 @@
   </section>
 </div>
 {% if e.notes %}<section class="card"><h2>What stands out</h2><ul class="notes">{% for n in e.notes %}<li class="{{ 'bad' if n.bad else 'good' }}">{{ n.text }}</li>{% endfor %}</ul></section>{% endif %}
+{% if tn %}{% import "_turns.html" as tu %}{# 5.140.0 #}
+{% if tn.lines %}<section class="card"><h2>How your matches turn</h2><ul class="notes">{% for l in tn.lines %}<li>{{ l }}</li>{% endfor %}</ul></section>{% endif %}
+<div class="grid2 ai-start">
+  <section class="card" id="tip"><h2>The score at which matches tip</h2>{{ tu.score_table(tn) }}
+    <p class="small muted m-t2">{{ tn.n }} matches with round data.</p></section>
+  <section class="card" id="timeouts"><h2>When a timeout would have helped</h2>{{ tu.timeouts(tn, tn_run) }}</section>
+</div>
+{% if tn.thrown.up %}<section class="card" id="thrown"><h2>Rounds you threw</h2>
+  <p>Your team was 2 or more players up in <b>{{ tn.thrown.up }}</b> rounds and lost <b>{{ tn.thrown.n }}</b> of them ({{ (100 * tn.thrown.share)|round|int }}%).{% if tn.thrown.me_first %} <span>In {{ tn.thrown.me_first }} of those you were the next one to die.</span>{% endif %}</p>
+  {% if tn.thrown.why %}<p class="small">{% for w, n in tn.thrown.why %}<span class="tag">{{ n }}× <span>{{ w }}</span></span> {% endfor %}</p>{% endif %}
+  {% if tn.thrown.last %}<div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Round</th><th>Side</th><th>Best</th><th class="ta-l">Died next</th><th class="ta-l">How it went</th></tr>
+  {% for x in tn.thrown.last %}<tr><td>{{ x.at }}</td><td translate="no">{{ x.map }}</td><td class="ta-c">{{ x.round }}</td><td class="ta-c">{{ x.side }}</td><td class="ta-c">{{ x.best }}</td><td>{% if x.me_first %}<b>you</b>{% else %}<span translate="no">{{ x.first or '–' }}</span>{% endif %}</td><td>{{ x.why }}</td></tr>{% endfor %}</table></div>{% endif %}
+  <p class="small muted m-t2">Up in numbers: play together, trade, don't chase.</p></section>{% endif %}{% endif %}
 {% if ult %}<section class="card" id="ults">{# 5.139.0: stats/ultpoints.py #}
   <h2>Your ultimate and the orbs</h2>
   <p class="small muted mt-n2 mb3 mx0">From {{ ult.games }} game{{ 's' if ult.games != 1 }} with a replay file, {{ ult.rounds }} rounds.</p>
