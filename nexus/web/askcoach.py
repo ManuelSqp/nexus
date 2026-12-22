@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from markupsafe import Markup, escape
-from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from ..assist import askcoach as ac
 from ..coach.llm import ClaudeError, NoAnswer, user_error
@@ -19,6 +19,7 @@ from ..coach.ollama import OllamaError
 from ..assist.chats import Chats, groups
 from ..assist.coachtools import LINK, Look
 from ..coach import websearch as ws
+from .coachteam import player_tools, team_look, team_of
 
 log = logging.getLogger(__name__)
 _ex = ThreadPoolExecutor(max_workers=2, thread_name_prefix="askcoach")
@@ -64,7 +65,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                                search_on=bool(ws.provider(store)), search_name=" → ".join(ws.PROVIDERS[x].split(" (")[0] for x in (ws.provider(store), ws.backup(store)) if x),
                                games=len(sr.games(pid).rows()), prefill=request.args.get("q", "")[:600])   # 4.99
 
-    def look_for(p, rows: list[dict], search, own: bool) -> Look:
+    def look_for(p, rows: list[dict], search, own: bool, team=None) -> Look:
         """5.154.0: what the coach can look up for this player. own: also the report's words and the player's notes."""
         from .. import pipeline
         from ..maps import MapRegistry
@@ -84,7 +85,11 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
             note = pipeline.read_notes(store.build_config(p), match_id).get(number, "")
             return {k: v for k, v in {"the_report_said": s and {"summary": s["summary"], "mistakes": s["mistakes"], "better": s["better"]},
                                       "the_players_own_note": note[:600]}.items() if v}
-        return Look(rows, cache, sr.games(p.id).load().get("puuid") or "", pipeline.load_match_from_file, info, search, extra if own else None)
+        look = Look(rows, cache, sr.games(p.id).load().get("puuid") or "", pipeline.load_match_from_file, info, search, extra if own else None)
+        look.more = player_tools(app, store, sr, look, p, app.extensions["nexus"]["buy_marks"])
+        if team is not None:
+            look.more = team_look(app, store, sr, look, team, p, info).tools() + look.more
+        return look
 
     @app.post("/api/profiles/<int:pid>/ask")
     def ask_coach_post(pid: int):
@@ -105,6 +110,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
             _state[key] = {"step": "Waiting for the model", "q": q, "t": time.time(), "chat": cid}
         choice = picked(store)
         search = ws.searcher(store)
+        team = team_of(store, uid, pid, session.get("nav_tid"))                    # 5.157.0
 
         def step(text: str) -> None:
             with _lock:
@@ -131,7 +137,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 from ..coach.engine import playbook_for
                 out = ac.answer(llm, p.name, p.language or "English", q, hist, data, search=search, step=step,
                                 rows=rows, playbook=playbook_for(_cfg, hint=q),
-                                look=look_for(p, rows, search, own) if store.get("coach_tools") != "0" else None, typing=typing)
+                                look=look_for(p, rows, search, own, team) if store.get("coach_tools") != "0" else None, typing=typing)
                 with _lock:
                     cs.add(cid, {"q": q, "a": out["answer"], "sources": out["sources"], "searched": out["searched"],
                                  "search_errors": out["search_errors"], "picked": out.get("picked", ""), "looked": out.get("looked", []),

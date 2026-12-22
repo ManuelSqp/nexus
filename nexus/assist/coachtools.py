@@ -26,6 +26,8 @@ You can look things up with tools before you answer.
 - The data below is an overview. Look things up when the question is about particular games, rounds, deaths, a map, a
   side or a teammate, or when a claim needs an example. If the overview is enough, answer right away.
 - Narrow it down (map, side, agent) instead of asking for everything. When a pattern shows, open one or two of its rounds.
+- Questions about the team, a strat, a teammate, buys or training: look those up too. Advice about how to play a map
+  should fit the team's own comp and strats, so check them before you suggest something new.
 - Don't call the same tool twice with the same arguments. When a look-up finds nothing, say so.
 - Name the rounds your answer rests on, written exactly like "M3 R7" as in the results (at most 5). Never write a round
   you haven't seen in a result.
@@ -87,6 +89,7 @@ class Look:
         (the report's words, the player's note)."""
         self.rows, self.cache, self.puuid, self.load = rows, Path(cache_dir), puuid, load
         self.map_info, self.search, self.extra_round = map_info, search, extra_round
+        self.more: list[Tool] = []                        # 5.157.0: the team, teammates, buys, training
         self.marks: list[dict] = []                       # M1 is marks[0]
         self.sources: list[dict] = []
         self.searched: list[str] = []
@@ -307,7 +310,7 @@ class Look:
         if self.search is not None:
             out.append(Tool("search_web", "Search the web: patches, agents, abilities, maps, pros, settings, aim trainers. One question per search, in English.",
                             self.search_web, {"query": s("the search")}, ("query",), doing="Searching the web", label="Web", detail=lambda a: a["query"]))
-        return out
+        return out + self.more
 
     # ------------------------------------------------------------------------------------------------ the answer
     def _rounds_in(self, mark: int) -> int:

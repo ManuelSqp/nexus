@@ -70,6 +70,7 @@ def register(app, store, sr, get_team) -> None:
         return q_view(t, m)["open"] if m else 0
     ext["strat_questions"] = open_for
     ext["strat_questions_view"] = q_view
+    ext["team_comp"] = comp_of                               # 5.157.0: for the coach's look-ups, like team_rules_of below
 
     @app.route("/teams/<int:tid>/questions", methods=["GET", "POST"])
     def team_questions(tid: int):
@@ -198,6 +199,7 @@ def register(app, store, sr, get_team) -> None:
         """Rules this user hasn't agreed to yet (Home)."""
         return tr.view(r_read(t.id), uid, people(t))["todo"]
     ext["rules_todo"] = rules_todo
+    ext["team_rules_of"] = r_read
 
     @app.route("/teams/<int:tid>/rules", methods=["GET", "POST"])
     def team_rules(tid: int):

@@ -459,17 +459,27 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     @app.get("/profiles/<int:pid>/buys")
     def buys_page(pid: int):
         """5.126: what saving, forcing and full buying does at your rank, and your team's buys marked."""
-        from .. import pipeline
         from ..stats import buydecide as bd
         p, can_edit = view_profile(pid)
         tier, ranks = _buy_ranks(pid)
         t = bd.table(cache_dir)
-        puuid = sr.games(pid).load().get("puuid") or ""
         jobs = {}
         if p.owner_id == g.user.id:
             for j in store.jobs(pid, 300):
                 if j.status == "done":
                     jobs.setdefault(j.match_id, j)
+        marks, games = buy_marks(pid, jobs)
+        return render_template("buys.html", p=p, active_pid=pid, can_edit=can_edit, tier=tier, grid=bd.grid(t, ranks),
+                               marks=marks, sm=bd.summary(marks), games=games, choices=bd.CHOICES, text=bd.CHOICE_TEXT,
+                               min_n=bd.MIN_N, learned=len((t or {}).get("ids") or []))
+
+    def buy_marks(pid: int, jobs: dict | None = None) -> tuple[list[dict], int]:
+        """Your team's buys in your newest 20 games, the worst decisions first. -> (marks, games)"""
+        from .. import pipeline
+        from ..stats import buydecide as bd
+        _, ranks = _buy_ranks(pid)
+        t, jobs = bd.table(cache_dir), jobs or {}
+        puuid = sr.games(pid).load().get("puuid") or ""
         marks, games = [], 0
         for r in sorted(sr.games(pid).rows(), key=lambda r: r.get("started_at") or "", reverse=True):
             if games >= 20:
@@ -484,13 +494,11 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             games += 1
             j = jobs.get(r.get("match_id"))
             for x in bd.match_marks(m, puuid, t, ranks):
-                marks.append({**x, "map": m.map_name, "date": (r.get("started_at") or "")[:10], "line": bd.line(x),
+                marks.append({**x, "match_id": r["match_id"], "map": m.map_name, "date": (r.get("started_at") or "")[:10], "line": bd.line(x),
                               "url": url_for("job_report", jid=j.id) if j else ""})
         order = {"bad": 0, "risky": 1, "good": 2}
-        marks.sort(key=lambda x: (order[x["verdict"]], -x["gap"]))
-        return render_template("buys.html", p=p, active_pid=pid, can_edit=can_edit, tier=tier, grid=bd.grid(t, ranks),
-                               marks=marks, sm=bd.summary(marks), games=games, choices=bd.CHOICES, text=bd.CHOICE_TEXT,
-                               min_n=bd.MIN_N, learned=len((t or {}).get("ids") or []))
+        return sorted(marks, key=lambda x: (order[x["verdict"]], -x["gap"])), games
+    app.extensions["nexus"]["buy_marks"] = buy_marks
 
     @app.get("/profiles/<int:pid>/ghost")
     def ghost_page(pid: int):
@@ -1618,6 +1626,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             team_cache[key] = team_matches(cache_dir, rows_by_pu)
         return {**c, "matches": team_cache[key], "names": names}
     app.extensions["nexus"]["team_data"] = team_data                 # 5.88: for the season goals
+    app.extensions["nexus"]["team_context"] = team_context           # 5.157.0: for the coach's look-ups
 
     # ------------------------------------------------------------------ post-match check-in (4.15)
     def checkin_igl(t, res: dict | None) -> dict | None:
