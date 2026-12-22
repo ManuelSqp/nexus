@@ -225,6 +225,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                                skills_meta=[(k, v["name"]) for k, v in tr.SKILLS.items()],
                                sandbox=sandbox,
                                groups=tr.GROUPS, part_names=tr.PARTS, rec=rec, sens_normal=bool(d.get("sens_normal")),
+                               retest=tr.retest(rec["part_info"]) if rec else [],
                                sens_last=last, sens_last_choices=tr.SENS_LAST,
                                sens_total=sum(1 for x in all_ss if time.time() - x.get("t", 0) <= tr.SENS_KEEP_DAYS * 86400),
                                sens_runs=sum(1 for r in runs if "sens" in r), step=tr.sens_step(setup.get("sens"), rec["sens"], rec["low"], rec["high"]) if rec else None,
@@ -438,7 +439,8 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         rec = tr.recommend(*tr.pick_last(ss, d.get("runs", []) if d.get("sens_normal") else None, last))
         this = tr.recommend([session])
         return jsonify(ok=True, this=this["sens"] if this else None, sens=rec["sens"], low=rec["low"], high=rec["high"],
-                       edge=rec["edge"], sessions=rec["sessions"], sure=rec["sure"], parts=this["parts"] if this else {})
+                       edge=rec["edge"], sessions=rec["sessions"], sure=rec["sure"], parts=this["parts"] if this else {},
+                       range=tr.sens_range(session), unclear=tr._unclear(session))          # 5.137.0
 
     @app.post("/profiles/<int:pid>/trainer/sens-normal")
     def trainer_sens_normal(pid: int):

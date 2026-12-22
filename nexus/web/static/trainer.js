@@ -1700,12 +1700,19 @@
     full: {name: '30 min', minutes: 30, secs: 45, segs: FIVE.map(([k, s]) => [k, Math.round(s * 45 / 35)]), warm: 2, control: 3, rep: 3, pause: 60,
            r1: [0.6, 0.7, 0.8, 0.9, 1, 1.12, 1.25, 1.4, 1.6], r2: [0.86, 0.91, 0.96, 1, 1.04, 1.09, 1.14]},
   };
+  // 5.137.0: up to three parts again, each about twice as long per round as in the 15-minute test
+  MODES.parts = {name: 'some parts again', minutes: 10, secs: 24, segs: FIVE, warm: 1, control: 2, rep: 2,
+                 r1: MODES.standard.r1, r2: [0.9, 0.95, 1, 1.05, 1.1]};
+  function partSegs(keys, secs) {
+    const each = Math.floor(secs / keys.length);
+    return keys.map((k, i) => [k, i === keys.length - 1 ? secs - each * (keys.length - 1) : each]);
+  }
   MODES.full.segs[MODES.full.segs.length - 1][1] += 45 - MODES.full.segs.reduce((a, s) => a + s[1], 0);
   function finderRounds(m) { return m.warm + m.control + m.r1.length + m.r2.length * m.rep; }
-  function startFinder(kind) {
+  function startFinder(kind, only) {
     const m = MODES[kind] || MODES.quick, base = clamp(+C.sens_rec || sens(), 0.02, 15);
     const list = [...Array(m.warm).fill(r4(base)), ...(m.control ? [r4(base)] : []), ...shuffle(m.r1.map(f => r4(base * f)))];
-    finder = {kind, mode: m, base, list, i: 0, done: [], round2: false, stalls: [], paused: false, segs: freshSegs(m)};
+    finder = {kind, mode: m, base, list, i: 0, done: [], round2: false, stalls: [], paused: false, segs: only && only.length ? partSegs(only, m.secs) : freshSegs(m)};
     plan = null;
     open('mix');
   }
@@ -1788,7 +1795,8 @@
     let body;
     if (d && !d.error) {
       const parts = d.parts && Object.keys(d.parts).length ? `<p class="tr-parts">${Object.entries(d.parts).map(([k, v]) => `${esc(PART_LABEL[k] || k)} <b>${fmt(v)}</b>`).join(' · ')}</p>` : '';
-      body = `<div class="tr-step">Sens finder · ${esc(finder.mode.name)}</div><h2>This test says</h2><div class="tr-big">${fmt(d.this || best.sens)}</div>${parts}
+      body = `<div class="tr-step">Sens finder · ${esc(finder.mode.name)}</div><h2>This test says</h2><div class="tr-big">${fmt(d.this || best.sens)}</div>
+        ${d.range ? `<p>${d.unclear ? `<b>This test wasn't clear:</b> <span>alone it can only say ${fmt(d.range[0])} to ${fmt(d.range[1])}, so it counts half.</span>` : `<span>Most likely between ${fmt(d.range[0])} and ${fmt(d.range[1])}.</span>`}</p>` : ''}${parts}
         <p>${d.sessions > 1 ? `With your ${d.sessions} tests together: <b>${fmt(d.sens)}</b> (${fmt(d.low)}–${fmt(d.high)}).` : 'One test is a first hint: test again on another day and Nexus combines them.'}
         ${d.edge ? ` The best was at the ${d.edge === 'higher' ? 'top' : 'bottom'} of what was tested: test again, it starts from there.` : ''}</p>`;
     } else {
@@ -1898,7 +1906,7 @@
     const id = b.dataset.push, x = byId[id], best = ((C.summary || []).find(y => y.id === id) || {}).best;
     startPlan({kind: 'push', name: 'High score', tries: 3, items: [1, 2, 3].map(t => ({id, name: x.name, seconds: x.seconds, best: best === undefined ? null : best, try: t}))});
   }));
-  document.querySelectorAll('[data-finder]').forEach(b => b.addEventListener('click', () => startFinder(b.dataset.finder)));
+  document.querySelectorAll('[data-finder]').forEach(b => b.addEventListener('click', () => startFinder(b.dataset.finder, (b.dataset.parts || '').split(',').filter(k => PART[k]).slice(0, 3))));
   if (C.start && C.plans[C.start]) {
     const b = document.querySelector(`[data-plan="${C.start}"]`);
     if (b) b.scrollIntoView({block: 'center'});

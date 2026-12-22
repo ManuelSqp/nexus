@@ -208,10 +208,13 @@
     <span class="tr-sure {{ rec.sure }}">{{ {'low': 'One test: a first hint', 'medium': 'Getting there: test again on another day', 'high': 'Steady over several days'}[rec.sure] }}</span>
     {% if rec.edge %}<p class="mt3">The best was at the {{ 'top' if rec.edge == 'higher' else 'bottom' }} of what was tested: the next test starts from {{ '%.3f'|format(rec.sens) }} and goes {{ rec.edge }}.</p>{% endif %}
     {% if rec.parts %}<table class="tr-ptable"><caption class="small muted">Which sens each part likes</caption>
-      {% for k, v in rec.parts.items() %}<tr><th scope="row">{{ part_names[k] }}</th><td>{{ '%.3f'|format(v) }}</td>
-        <td><span class="tr-pbar" style="--p:{{ ((v / rec.sens - 0.7) / 0.6 * 100)|round|int }}%"></span></td></tr>{% endfor %}
+      {% for k, v in rec.parts.items() %}<tr><th scope="row">{{ part_names[k] }}</th>{% set i = rec.part_info[k] %}{% macro at(x) %}{{ [[((x / rec.sens - 0.4) / 1.2 * 100)|round|int, 0]|max, 100]|min }}%{% endmacro %}<td>{{ '%.3f'|format(v) }}</td>
+        <td><span class="tr-pbar {{ i.sure }}" style="--p:{{ at(v) }};--a:{{ at(i.low) }};--b:{{ at(i.high) }}"><i></i></span></td>
+        <td class="small muted">{% if i.sure == 'unclear' %}<span>not clear yet</span>{% else %}<span translate="no">{{ '%.3f'|format(i.low) }}–{{ '%.3f'|format(i.high) }}</span>{% endif %}{% if i.edge == 'higher' %} · <span>or higher</span>{% elif i.edge == 'lower' %} · <span>or lower</span>{% endif %}</td></tr>{% endfor %}
     </table>
-    <p class="small muted m-t1">Flicks often like a little less sens than tracking. The line in each bar is the overall result.</p>{% endif %}
+    <p class="small muted m-t1">The line in each bar is the overall result, the band is where this part's best sens most likely is. "Not clear yet": your rounds of this part varied too much to say.</p>
+    {% if retest and can_save %}<p class="m-t2"><button type="button" class="btn sm" data-finder="parts" data-parts="{{ retest|join(',') }}">Test only the unclear ones again · about 10 min</button> <span class="small muted">{% for k in retest %}{{ part_names[k] }}{{ ', ' if not loop.last }}{% endfor %}</span></p>{% endif %}{% endif %}
+    {% if rec.unclear %}<p class="small muted">{{ rec.unclear }} of {{ rec.sessions }} tests couldn't tell the sens values apart clearly: they count half.</p>{% endif %}
     {% if rec.tiring >= 0.004 %}<p class="mt3">In your last long test you got about {{ (rec.tiring * 100)|round(1) }}% worse each round towards the end: the result is corrected for that.</p>{% endif %}
     {% if rec.over_trend == 'up' %}<p class="mt3">The faster the sens, the more you flew past targets.</p>{% endif %}
     {% if step and step.in_range %}{# 5.134.1 #}
