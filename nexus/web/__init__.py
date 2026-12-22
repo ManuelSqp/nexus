@@ -477,7 +477,9 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         if g.user is None and request.endpoint not in PUBLIC_ENDPOINTS:
             if request.path.startswith("/api/"):
                 return jsonify(error="login required"), 401
-            return redirect(url_for("login", next=request.path))
+            # 5.153.1: a button pressed after the login ran out: its address may not open as a page, so Home then
+            opens = request.url_rule is None or "GET" in (request.url_rule.methods or ())
+            return redirect(url_for("login", next=request.path if opens else None))
         return None
 
     _site: dict = {}
@@ -541,7 +543,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             pins.append(ep)
         prefs["pins"] = pins
         store.update_user(g.user.id, prefs=json.dumps(prefs))
-        return redirect(same_page())
+        return redirect(safe_next(request.form.get("next"), url_for("index")))     # 5.153.1: the page it was pressed on
 
     @app.get("/lang/<lang>")
     def set_lang(lang: str):
@@ -1930,6 +1932,14 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     @app.errorhandler(403)
     def forbidden(_):
         return render_template("error.html", error_page=True, code=403, msg="You can't do this here: it's for admins or the team owner."), 403
+
+    @app.errorhandler(405)
+    def wrong_method(e):
+        """5.153.1: the address of a button, opened as a page (typed in, or reloaded)."""
+        allow = {"Allow": ", ".join(sorted(e.valid_methods or ()))}
+        if request.path.startswith("/api/"):
+            return jsonify(error="Method not allowed."), 405, allow
+        return render_template("error.html", error_page=True, code=405, msg="This address belongs to a button and can't be opened as a page."), 405, allow
 
     @app.errorhandler(413)
     def too_large(_):

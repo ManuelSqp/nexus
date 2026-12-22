@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Pinning a page keeps you on that page**: the pin was saved, but the browser then showed "Method Not Allowed". The address of a button, opened as a page, now shows a normal Nexus page with a way back. And if you press a button after your login ran out, you come back to Nexus after logging in instead of that same error.
+
 ## 5.153.0
 
 - **Pin your favourite pages**: a *Pin* button at the top right of every page in the menu puts it at the very top of the menu, up to eight of them. They open for the team and the player you've picked. Saved with your account, so it's the same on your phone.
