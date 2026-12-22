@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.148.0
+
 - **A page for every teammate** (click a name on *Team › Roster › Player overview*):
   - what he's good at and what he struggles with, his agents and best maps;
   - **how to play with him**: "He goes in first in 38% of the attack rounds: be right behind him", each line with what it's based on. And in his own words: every player can write what he needs from the others;
