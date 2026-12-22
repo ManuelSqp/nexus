@@ -241,7 +241,10 @@
 
 
   // ------------------------------------------------------------------ WebGL
-  const gl = canvas.getContext('webgl', {antialias: true, alpha: false, desynchronized: true, powerPreference: 'high-performance'});
+  // 5.159.1: no "desynchronized" any more. It hands the picture to the screen past Windows' compositor (an overlay plane), which
+  // some AMD drivers answer with a freeze and a black screen; what it saved is about one frame
+  const gl = canvas.getContext('webgl', {antialias: true, alpha: false, powerPreference: 'high-performance'});
+  let lost = false;                    // the graphics driver restarted: nothing can be drawn until the browser gives the canvas back
   const VS = `attribute vec3 p;attribute vec3 n;uniform mat4 vp;uniform mat4 m;varying vec3 wp;varying vec3 wn;
     void main(){vec4 w=m*vec4(p,1.0);wp=w.xyz;wn=mat3(m)*n;gl_Position=vp*w;}`;
   const FS = `precision mediump float;varying vec3 wp;varying vec3 wn;uniform vec3 col;uniform float grid;uniform vec3 eye;uniform float glow;
@@ -1415,6 +1418,8 @@
   }
   function frame(now) {
     raf = requestAnimationFrame(frame);
+    if (lost) { last = 0; return; }
+    if (last && now - last < 12 && !(st && (st.phase === 'run' || st.phase === 'count'))) return;      // a panel is open: about 80 pictures a second will do
     const gap = now - (last || now), dt = Math.min(0.05, gap / 1000); last = now;
     if (st && st.phase === 'run' && gap > 120) st.stalls.push(Math.round(gap));     // the browser stood still
     const [w, h] = devicePixels(canvas);
@@ -1518,6 +1523,26 @@
     w.hidden = raw;
     w.textContent = raw ? '' : 'This browser can\'t read the mouse raw: Windows\' "Enhance pointer precision" and pointer speed apply. Chrome, Edge or the Nexus app can.';
   }
+  // 5.159.1: the graphics driver crashed and Windows restarted it. Out of fullscreen, so you see what's going on; this round starts over
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();                                   // the browser may give it back
+    lost = true; firing = false;
+    canvas.style.visibility = 'hidden';                   // a dead canvas can turn white
+    if (st && st.phase !== 'done') showLost();            // results stay on screen: they don't need the picture
+  });
+  function showLost() {
+    st.phase = 'paused'; $('tr-count').hidden = true; hud.hidden = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    exitFs();
+    setPanel(`<h2>Your graphics driver restarted</h2><p>The picture was gone for a moment. This round doesn't count, you can start it again.</p>
+      <p class="small">If the button stays grey, reload the page. If this happens more than once, update your graphics driver.</p>
+      <div class="tr-btns"><button type="button" class="btn primary" data-a="redo" id="tr-redo"${lost ? ' disabled' : ''}>Start this round again</button><button type="button" class="btn ghost" data-a="quit">Back</button></div>`);
+  }
+  canvas.addEventListener('webglcontextrestored', () => {
+    prog = null; loc = {}; meshes = {};
+    initGL(); lost = false; canvas.style.visibility = '';
+    const b = $('tr-redo'); if (b) b.disabled = false;
+  });
   let unlockedAt = 0;
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas || !st) return;
@@ -1584,11 +1609,13 @@
   function toggleFs() { if (isFs()) exitFs(); else enterFs(); }
 
   async function go(resume) {
+    if (lost) { showLost(); return; }
     if (xPanel) xPanel.hidden = true;
     setPanel('');
     initAudio();
     if (wantFs()) enterFs();           // in the same click as the mouse lock
     await lock();
+    if (lost) return;                  // the picture went while the browser locked the mouse: its panel is up
     if (document.pointerLockElement !== canvas) { resume ? showPaused(true) : showReady(); return; }   // the browser said no: try again
     hud.hidden = false;
     // back in: a short countdown, then on where it stopped (a round that hadn't started yet gets the full one)
@@ -1836,6 +1863,7 @@
     else if (act === 'next' && (plan.smart || plan.push) && plan.i === plan.items.length - 1) { if (plan.smart) smartEnd(false); else pushEnd(); }
     else if (act === 'next') { plan.i++; newRun(plan.items[plan.i].id); showReady(); }
     else if (act === 'quit') close();
+    else if (act === 'redo') { newRun(st.id); showReady(); }       // after the graphics driver restarted
     else if (act === 'xh') openXh();
     else if (act === 'keys') openKeys();
   });
