@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.141.0
+
 - **Two of your own rounds side by side**: on *Improve › Ghost run* you can now pick another round of yours on the same map and side instead of the ghost, for example the one you won next to the one you lost. Both paths play at once, with where you went different ways.
 - **How your rounds start**: the same page shows your usual openings per map and side: where you are after 10 and 20 seconds, how often you play it, how many of those rounds you won, and how often you were dead by 30 seconds. A route that does clearly better or worse than your others there is marked.
 
