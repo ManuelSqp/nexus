@@ -202,6 +202,40 @@ def my_rounds(pool: list[dict], puuid: str, limit: int = 60) -> list[dict]:
     return sorted(mine, key=lambda g: (g.get("date") or "", g["m"], -g["r"]), reverse=True)[:limit]
 
 
+# ---------------------------------------------------------------- 5.141.0: your opening routes
+MIN_ROUTE = 6                # rounds before a route gets a verdict
+
+
+def openings(pool: list[dict], puuid: str) -> list[dict]:
+    """How your rounds start: where you were after 10 and after 20 seconds, per map and side, with how those rounds
+    went. -> [{map, side, rounds, wr, routes: [{a, b, n, won, wr, early, verdict}]}], the most played first. early: you
+    were dead within 30 seconds. verdict: "good"/"bad" against your other routes there (MIN_ROUTE rounds each)."""
+    groups: dict[tuple, dict] = {}
+    for g in pool:
+        if g["p"] != puuid or not g["at"].get("10"):
+            continue
+        a, b = g["at"]["10"], g["at"].get("20")
+        early = g.get("died") is not None and g["died"] <= 30
+        if not b and not early:
+            continue                                     # no position then, and not because you were dead
+        r = groups.setdefault((g["map"], g["side"]), {}).setdefault((a, b or ""), [0, 0, 0])
+        r[0] += 1
+        r[1] += g["won"]
+        r[2] += early
+    out = []
+    for (mp, side), rs in groups.items():
+        n, w = sum(r[0] for r in rs.values()), sum(r[1] for r in rs.values())
+        routes = []
+        for (a, b), (k, won, early) in sorted(rs.items(), key=lambda x: -x[1][0]):
+            rest = (w - won) / (n - k) if n > k else None
+            v = ""
+            if k >= MIN_ROUTE and n - k >= MIN_ROUTE:
+                v = "good" if won / k - rest >= 0.2 else "bad" if rest - won / k >= 0.2 else ""
+            routes.append({"a": a, "b": b, "n": k, "won": won, "wr": won / k, "early": early, "verdict": v})
+        out.append({"map": mp, "side": side, "rounds": n, "wr": w / n, "routes": routes[:6]})
+    return sorted(out, key=lambda x: -x["rounds"])
+
+
 def stale(cache_dir: Path, replays_dir: Path) -> bool:
     """Some replay has no index yet."""
     return any(not index_file(cache_dir, m).exists() for m in rf.stored(Path(replays_dir)))

@@ -66,3 +66,38 @@ def test_page(app):
     page = c.get(f"/profiles/{pid}/ghost").data.decode()
     assert "Ghost: a Diamond Jett who won this round" in page and "A Long" in page and 'id="gh-you"' in page
     assert 'aria-label="Improve"' in page and "Ghost run" in page
+
+
+def test_openings_and_what_works():
+    """5.141.0: where your rounds start, per map and side; a verdict only from 6 rounds on both sides."""
+    a = {"10": "A Short", "20": "A Bath"}
+    b = {"10": "B Long", "20": "B Hall"}
+    pool = [_g("me", r=i, at=a, won=int(i < 5)) for i in range(6)] + [_g("me", r=9 + i, at=b, won=int(i < 1)) for i in range(6)]
+    pool += [_g("me", r=30, at={"10": "Mid"}, died=15.0, won=0), _g("x", at=a), _g("me", r=31, at={"10": "Mid"})]     # no 20 s and alive: skipped
+    o = ghost.openings(pool, "me")
+    assert len(o) == 1 and o[0]["rounds"] == 13 and o[0]["map"] == "Bind"
+    by = {(x["a"], x["b"]): x for x in o[0]["routes"]}
+    assert by[("A Short", "A Bath")]["verdict"] == "good" and by[("B Long", "B Hall")]["verdict"] == "bad"
+    assert by[("Mid", "")]["early"] == 1 and by[("Mid", "")]["verdict"] == ""
+    assert ghost.openings(pool, "nobody") == []
+
+
+def test_two_of_your_own_rounds(app):
+    """5.141.0: ?with= another round of yours on the same map and side instead of the ghost."""
+    from helpers import add_profile, setup_admin
+    c = setup_admin(app)
+    pid = add_profile(c)
+    sr = app.extensions["nexus"]["stats"]
+    g = sr.games(pid)
+    d = g.load()
+    d["puuid"] = "me"
+    g.path.parent.mkdir(parents=True, exist_ok=True)
+    g.save(d)
+    f = ghost.index_file(app.extensions["nexus"]["store"].data_dir / "cache", "m1")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    rounds = [_g("me", r=0, won=0, at={"10": "A Short"}), _g("me", r=1, won=1, at={"10": "Mid"}), _g("me", r=2, side="defense")]
+    f.write_text(json.dumps({"v": ghost.VERSION, "rounds": rounds}))
+    page = c.get(f"/profiles/{pid}/ghost?k=m1:0&with=m1:1").get_data(as_text=True)
+    assert "Your other round (Jett, won" in page and "The other" in page and "My round:" in page
+    assert 'value="m1:2" ' not in page.split('id="ghw"')[1].split("</select>")[0]          # another side: not offered
+    assert "Your other round" not in c.get(f"/profiles/{pid}/ghost?k=m1:0&with=m1:2").get_data(as_text=True)
