@@ -19,6 +19,7 @@ from ..coach.ollama import OllamaError
 from ..assist.chats import Chats, groups
 from ..assist.coachtools import LINK, Look
 from ..coach import websearch as ws
+from . import coachdrafts
 from .coachteam import player_tools, team_look, team_of
 
 log = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                                search_on=bool(ws.provider(store)), search_name=" → ".join(ws.PROVIDERS[x].split(" (")[0] for x in (ws.provider(store), ws.backup(store)) if x),
                                games=len(sr.games(pid).rows()), prefill=request.args.get("q", "")[:600])   # 4.99
 
-    def look_for(p, rows: list[dict], search, own: bool, team=None) -> Look:
+    def look_for(p, rows: list[dict], search, own: bool, team=None, uid: int = 0) -> Look:
         """5.154.0: what the coach can look up for this player. own: also the report's words and the player's notes."""
         from .. import pipeline
         from ..maps import MapRegistry
@@ -88,7 +89,8 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
         look = Look(rows, cache, sr.games(p.id).load().get("puuid") or "", pipeline.load_match_from_file, info, search, extra if own else None)
         look.more = player_tools(app, store, sr, look, p, app.extensions["nexus"]["buy_marks"])
         if team is not None:
-            look.more = team_look(app, store, sr, look, team, p, info).tools() + look.more
+            tl = team_look(app, store, sr, look, team, p, info)
+            look.more = tl.tools() + look.more + coachdrafts.tools(app, store, team, uid, look.drafts, tl, info)
         return look
 
     @app.post("/api/profiles/<int:pid>/ask")
@@ -137,9 +139,10 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 from ..coach.engine import playbook_for
                 out = ac.answer(llm, p.name, p.language or "English", q, hist, data, search=search, step=step,
                                 rows=rows, playbook=playbook_for(_cfg, hint=q),
-                                look=look_for(p, rows, search, own, team) if store.get("coach_tools") != "0" else None, typing=typing)
+                                look=look_for(p, rows, search, own, team, uid) if store.get("coach_tools") != "0" else None, typing=typing)
+                ds = [{**d, "data": {**d["data"], "tid": team.id}} if team else d for d in out.get("drafts") or []]
                 with _lock:
-                    cs.add(cid, {"q": q, "a": out["answer"], "sources": out["sources"], "searched": out["searched"],
+                    cs.add(cid, {**({"drafts": ds} if ds else {}), "q": q, "a": out["answer"], "sources": out["sources"], "searched": out["searched"],
                                  "search_errors": out["search_errors"], "picked": out.get("picked", ""), "looked": out.get("looked", []),
                                  "model": getattr(llm, "model", ""), "t": time.time()})
                     _state.pop(key, None)
@@ -162,6 +165,9 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
             if "error" in st:
                 _state.pop(key, None)
             items = (cs.get(cid) or {}).get("items", []) if not st.get("text") else None      # still writing: only the text so far
+        for it in items or []:
+            if it.get("drafts"):                             # as the page shows them
+                it["drafts"] = "".join(card(pid, cid, d) for d in it["drafts"])
         return jsonify(chat=cid, items=items, pending="step" in st, step=st.get("step", ""), text=st.get("text", ""),
                        error=st.get("error", ""), q=st.get("q", ""))
 
@@ -246,6 +252,30 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
         return done
 
     app.extensions["nexus"].setdefault("ticks", []).append(tick_letters)
+
+    def card(pid: int, cid: str, d: dict, error: str = "") -> str:
+        return render_template("_draft.html", d=d, p=store.profile(pid), cid=cid, error=error)
+
+    @app.post("/profiles/<int:pid>/ask/draft/<cid>/<did>")
+    def ask_coach_draft(pid: int, cid: str, did: str):
+        """5.158.0: save a draft of the coach, or discard it."""
+        view_profile(pid)
+        cs, act, error = chats(pid, g.user.id), request.form.get("act"), ""
+        with _lock:
+            d = cs.draft(cid, did)
+            if d is None or act not in ("save", "drop"):
+                abort(404)
+            if d["status"] == "open":                        # pressed twice: saved once
+                url = ""
+                if act == "save":
+                    url, error = coachdrafts.save(app, store, g.user.id, d)
+                if not error:
+                    d = cs.mark_draft(cid, did, "saved" if act == "save" else "dropped", url)
+        if request.headers.get("X-Requested-With") == "fetch":
+            return jsonify(html=card(pid, cid, d, error)), 409 if error else 200
+        if error:
+            flash(error, "error")
+        return redirect(url_for("ask_coach", pid=pid, c=cid))
 
     @app.post("/profiles/<int:pid>/ask/chat/<cid>")
     def ask_coach_chat(pid: int, cid: str):

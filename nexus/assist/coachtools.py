@@ -17,6 +17,7 @@ from ..coach.tooluse import Tool, ToolError
 from ..stats import deathreview, evidence, ghost, permatch, winprob
 from ..stats import rounds as rd
 from . import roundtalk as rt
+from .drafts import Drafts
 
 LINES = 14                     # rounds or deaths listed one by one
 WHEN = (5, 10, 20, 30, 45, 60)  # seconds at which a replay round's positions are given
@@ -89,7 +90,8 @@ class Look:
         (the report's words, the player's note)."""
         self.rows, self.cache, self.puuid, self.load = rows, Path(cache_dir), puuid, load
         self.map_info, self.search, self.extra_round = map_info, search, extra_round
-        self.more: list[Tool] = []                        # 5.157.0: the team, teammates, buys, training
+        self.more: list[Tool] = []                        # 5.157.0: the team, teammates, buys, training; 5.158.0: drafts
+        self.drafts = Drafts()
         self.marks: list[dict] = []                       # M1 is marks[0]
         self.sources: list[dict] = []
         self.searched: list[str] = []

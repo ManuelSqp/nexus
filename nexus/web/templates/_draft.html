@@ -1,0 +1,26 @@
+{# 5.158.0: a draft the coach made (assist/drafts.py), with Save and Discard. Needs: d, p, cid #}
+{% macro board(st, map) %}<svg class="d-map" viewBox="0 0 1000 1000" role="img" aria-label="{{ map }}">
+  <image href="{{ url_for('map_image', name=map) }}" width="1000" height="1000" opacity=".85"/>
+  {% for a, s, x, y in st.abilities %}<g transform="translate({{ x }} {{ y }})"><circle r="26" class="d-ab"/><image href="{{ url_for('ability_icon', agent=a, slot=s) }}" x="-18" y="-18" width="36" height="36"/></g>{% endfor %}
+  {% for a, x, y in st.agents %}<g transform="translate({{ x }} {{ y }})"><title>{{ a }}</title><circle r="34" class="d-ag"/><image href="{{ url_for('agent_icon', name=a) }}" x="-30" y="-30" width="60" height="60" clip-path="circle(30px)"/></g>{% endfor %}
+</svg>{% endmacro %}
+<section class="draft d-{{ d.status }}" data-id="{{ d.id }}" aria-label="Draft">
+  <header><span class="chip">{{ {'strat': 'Strat'}.get(d.kind, 'Draft') }}</span><b translate="no">{{ d.title }}</b>{% if d.show.map %}<span class="muted small"><span translate="no">{{ d.show.map }}</span> · <span>{{ d.show.side }}</span></span>{% endif %}</header>
+  {% if d.kind == 'strat' %}
+    {% if d.show.changes is defined %}<div class="d-changes"><b class="small">What changes</b>{% if d.show.changes %}<ul translate="no">{% for x in d.show.changes %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="small muted m0">Only where everyone stands.</p>{% endif %}</div>{% endif %}
+    {% for st in d.show.steps %}<details class="d-step" {{ 'open' if loop.first }}><summary><span class="muted">{{ loop.index }}</span> <b translate="no">{{ st.name }}</b>{% if st.call %} <span translate="no">“{{ st.call }}”</span>{% endif %}</summary>
+      <div class="d-cols">{% if d.show.old is defined and d.show.old|length > loop.index0 %}<figure><figcaption class="small muted">Now</figcaption>{{ board(d.show.old[loop.index0], d.show.map) }}</figure><figure><figcaption class="small muted">New</figcaption>{{ board(st, d.show.map) }}</figure>{% else %}{{ board(st, d.show.map) }}{% endif %}
+        <ul class="small" translate="no">{% for x in st.who %}<li>{{ x }}</li>{% endfor %}{% for x in st.util %}<li class="muted">{{ x }}</li>{% endfor %}</ul></div></details>{% endfor %}
+    {% if d.show.jobs %}<details class="d-step"><summary><b>Jobs</b></summary><ul class="small" translate="no">{% for a, j in d.show.jobs.items() %}<li><b>{{ a }}</b>: {{ j }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if d.show.notes %}<p class="small d-notes" translate="no">{{ d.show.notes }}</p>{% endif %}
+    {% if d.status == 'open' %}<p class="small muted m0">Everyone stands at the middle of their callout. Move the icons in the strat book once it's saved.</p>{% endif %}
+  {% endif %}
+  <footer>{% if d.status == 'open' %}<form method="post" action="{{ url_for('ask_coach_draft', pid=p.id, cid=cid, did=d.id) }}">
+      <button class="btn sm primary" name="act" value="save">{{ 'Save the changes' if d.data.sid is defined else 'Save' }}</button>
+      <button type="button" class="btn sm" data-change="{{ d.title }}">Change</button>
+      <button class="btn sm ghost" name="act" value="drop">Discard</button></form>
+    {% elif d.status == 'saved' %}<span class="c-win small">✓ Saved</span>{% if d.url %} <a class="btn sm" href="{{ d.url }}">Open</a>{% endif %}
+    {% elif d.status == 'dropped' %}<span class="small muted">Discarded</span>
+    {% else %}<span class="small muted">There's a newer version below</span>{% endif %}
+    {% if error %}<p class="askerr m0">{{ error }}</p>{% endif %}</footer>
+</section>

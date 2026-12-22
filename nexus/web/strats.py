@@ -202,6 +202,7 @@ def register(app, store, sr, get_team, known_maps: list[str]) -> None:
     def maps_for(t) -> list[str]:
         return sorted(set(t.map_list) | set(known_maps))
     app.extensions["nexus"]["team_rates"] = team_rates            # 4.97: for the season review
+    app.extensions["nexus"]["strat_maps"] = maps_for              # 5.158.0: for the coach's drafts
 
     # ------------------------------------------------------------------ pages
     @app.route("/teams/<int:tid>/strats", methods=["GET", "POST"])

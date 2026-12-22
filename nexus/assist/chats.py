@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from .. import atomic
+from .drafts import retire
 
 MAX_ITEMS = 60                 # questions kept per chat
 MAX_CHATS = 100                # then the oldest without a folder goes
@@ -67,10 +68,26 @@ class Chats:
         c = next((c for c in chats if c["id"] == cid), None)
         if c is None:
             return False
+        retire(c["items"], item.get("drafts") or [])
         c["items"] = [*c["items"], item][-MAX_ITEMS:]
         c["t"] = item["t"]
         self.save(chats)
         return True
+
+    def draft(self, cid: str, did: str) -> dict | None:
+        """5.158.0: one draft of this chat."""
+        return next((d for it in (self.get(cid) or {}).get("items", []) for d in it.get("drafts") or [] if d["id"] == did), None)
+
+    def mark_draft(self, cid: str, did: str, status: str, url: str = "") -> dict | None:
+        chats = self.load()
+        for c in chats:
+            for it in c["items"] if c["id"] == cid else []:
+                for d in it.get("drafts") or []:
+                    if d["id"] == did:
+                        d.update(status=status, url=url)
+                        self.save(chats)
+                        return d
+        return None
 
     def change(self, cid: str, title: str | None = None, folder: str | None = None) -> bool:
         chats = self.load()

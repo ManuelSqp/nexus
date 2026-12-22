@@ -21,6 +21,7 @@ from ..coach.llm import NoAnswer
 from ..coach.prompts import field_guide
 from ..coach.tooluse import ToolsUnsupported, converse
 from . import coachtools as ct
+from . import drafts
 
 SYSTEM = """You are {player}'s Valorant coach, talking with them in a chat. Answer in {language}, like a coach who
 knows this player: usually 3-8 sentences, a short list when there are steps.
@@ -91,18 +92,21 @@ def facts(name: str, rows: list[dict], kovaaks_runs: list[dict] | None = None, t
 def _with_tools(llm, player: str, language: str, question: str, history: list[dict], data: dict, look: ct.Look, step,
                 rows: list[dict], playbook: str, typing=None) -> dict:
     data = {**data, "stored_games": {k: v for k, v in gp.index(rows).items() if k != "newest"}, "last_games": gp.last_games(rows)} if rows else data
-    talk = "".join(f"\nPlayer: {h['q']}\nCoach: {look.unlink(h['a'])}" for h in history[-HISTORY:])
+    talk = "".join(f"\nPlayer: {h['q']}\nCoach: {look.unlink(h['a'])}{drafts.for_model(h)}" for h in history[-HISTORY:])
     user = (f"The player's data (YAML):\n{yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120)}"
             + (f"\nThe conversation so far:{talk}\n" if talk else "") + f"\n\nQuestion: {question}")
     step("Thinking")
-    out = converse(llm, SYSTEM.format(player=player, language=language) + playbook + "\n" + ct.RULES, user, look.tools(),
+    tools = look.tools()
+    out = converse(llm, SYSTEM.format(player=player, language=language) + playbook + "\n" + ct.RULES + (drafts.RULES if any(x.name.startswith("draft_") for x in tools) else ""), user, tools,
                    lambda doing, detail="": step(doing + (f"|{detail}" if detail else "")),
                    typing=typing and (lambda t: typing(look.partial(t[:6000]))))
     text, sources = look.cite(out["text"][:6000])
     text = look.link(text).strip()
+    if not text and look.drafts.items:
+        text = "Here's a draft."
     if not text:
         raise NoAnswer("the model gave no answer")
-    return {"answer": text, "sources": sources, "searched": look.searched, "search_errors": look.errors[:2], "picked": "", "looked": out["used"]}
+    return {"answer": text, "sources": sources, "searched": look.searched, "search_errors": look.errors[:2], "picked": "", "looked": out["used"], "drafts": look.drafts.items}
 
 
 def answer(llm, player: str, language: str, question: str, history: list[dict], data: dict,
