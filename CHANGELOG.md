@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.143.0
+
 - **Every tip says what it rests on**: "Based on 34 rounds", with *early sign* while there aren't many yet. On *Rounds*, *Deaths*, *Clutches & post-plants*, *Habits*, the map tips, the team's rounds and in reports.
 - **From a tip straight to the round**: next to a tip are up to five rounds behind it (R7, R12 …). Each opens a new page with just that round: played back on the minimap from a few seconds before your death, its kills in order (click one to jump there), what the coach said about it, and the way to the 3D replay and the report. It works for every match with round data, also without a report. In reports, round numbers in the coach's text open that round too.
 
