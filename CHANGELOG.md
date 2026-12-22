@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.151.0
+
 - **Practice from your last losses** (*Team › Practice › Practice plan*): Nexus goes through your last five lost matches with three or more of you (ranked counts like a scrim) and says what the rounds were lost on: leads thrown, post-plants, retakes, full buys lost against cheap ones, first fights nobody traded, deaths on your own. With the rounds behind each to look at. The two most common ones go into every new week's plan with a drill for them, or into this week's with one click.
 
 ## 5.150.0
