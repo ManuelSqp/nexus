@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.149.0
+
 - **Open questions about your strats** (*Team › Plans & strats › Open questions*), so they're answered before match day:
   - what your strat book doesn't say yet, found by Nexus per map: a strat without a call, agents without a job, a board that stops at the plant, an agent your comp doesn't play, no default or retake;
   - what you ask each other ("who smokes mid when Omen is dead?"), with the answer next to it. Home shows how many are open for this week's map, and the match-day brief lists them.
