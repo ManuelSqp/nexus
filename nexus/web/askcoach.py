@@ -1,9 +1,8 @@
 """Practice › Ask the coach (per player): a chat with the coach about this player, with web search when it's
-set up. Each user has their own conversation per player: data/profiles/<pid>/stats/ask-u<uid>.json.
+set up. Each user has their own chats per player (assist/chats.py): data/profiles/<pid>/stats/ask-u<uid>.json.
 Answers are written in the background (a local model can take a minute); the page polls for them."""
 from __future__ import annotations
 
-import json
 import logging
 import re
 import threading
@@ -17,22 +16,14 @@ from flask import abort, flash, g, jsonify, redirect, render_template, request, 
 from ..assist import askcoach as ac
 from ..coach.llm import ClaudeError, NoAnswer, user_error
 from ..coach.ollama import OllamaError
+from ..assist.chats import Chats, groups
 from ..assist.coachtools import LINK, Look
 from ..coach import websearch as ws
 
-MAX_ITEMS = 60
 log = logging.getLogger(__name__)
 _ex = ThreadPoolExecutor(max_workers=2, thread_name_prefix="askcoach")
 _state: dict[tuple[int, int], dict] = {}            # (uid, pid) -> {"step": ..., "error": ..., "q": ...}
 _lock = threading.Lock()
-
-
-def _read(path: Path) -> dict:
-    try:
-        d = json.loads(path.read_text())
-        return d if isinstance(d, dict) else {"items": []}
-    except (OSError, ValueError):
-        return {"items": []}
 
 
 def register(app, store, sr, view_profile, filter_rows) -> None:
@@ -52,16 +43,23 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
             out.append(f"<p>{h}</p>")
         return Markup("".join(out))
 
-    def path(pid: int, uid: int) -> Path:
-        return store.profile_dir(pid) / "stats" / f"ask-u{int(uid)}.json"
+    def chats(pid: int, uid: int) -> Chats:
+        return Chats(store.profile_dir(pid) / "stats" / f"ask-u{int(uid)}.json")
 
     @app.get("/profiles/<int:pid>/ask")
     def ask_coach(pid: int):
         p, _ = view_profile(pid)
-        items = _read(path(pid, g.user.id)).get("items", [])
         with _lock:
             st = dict(_state.get((g.user.id, pid)) or {})
-        return render_template("ask_coach.html", p=p, active_pid=pid, items=items, pending=st if "step" in st else None,
+        busy = st.get("chat") if "step" in st else None
+        mine = chats(pid, g.user.id).load()
+        cid = request.args.get("c") or (busy if not request.args.get("q") else None)            # 5.156.0: a new chat, unless one is asked for
+        chat = next((c for c in mine if c["id"] == cid), None)
+        if request.args.get("c") and chat is None:
+            return redirect(url_for("ask_coach", pid=pid))                                       # deleted
+        items = chat["items"] if chat else []
+        return render_template("ask_coach.html", p=p, active_pid=pid, items=items, pending=st if chat and busy == cid else None,
+                               chat=chat, groups=groups(mine), busy=busy, folders=sorted({c["folder"] for c in mine if c.get("folder")}),
                                letter=letter_state(pid), can_edit=_,
                                search_on=bool(ws.provider(store)), search_name=" → ".join(ws.PROVIDERS[x].split(" (")[0] for x in (ws.provider(store), ws.backup(store)) if x),
                                games=len(sr.games(pid).rows()), prefill=request.args.get("q", "")[:600])   # 4.99
@@ -97,11 +95,14 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
         q = " ".join(str(b.get("question") or "").split())[:ac.MAX_Q]
         if not q:
             return jsonify(error="Ask a question first."), 400
-        key = (uid, pid)
+        key, cs = (uid, pid), chats(pid, uid)
         with _lock:
             if "step" in (_state.get(key) or {}):
                 return jsonify(error="The coach is still answering your last question."), 409
-            _state[key] = {"step": "Waiting for the model", "q": q, "t": time.time()}
+            cid = str(b.get("chat") or "")
+            if cs.get(cid) is None:
+                cid = cs.start(q)
+            _state[key] = {"step": "Waiting for the model", "q": q, "t": time.time(), "chat": cid}
         choice = picked(store)
         search = ws.searcher(store)
 
@@ -126,41 +127,36 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 ut = utilweek.coach_facts(rows, report_utilities(store, pid), p.name)  # 5.52: utility by week
                 if ut:
                     data["utility"] = ut
-                f = path(pid, uid)
-                hist = _read(f).get("items", [])
+                hist = (cs.get(cid) or {}).get("items", [])
                 from ..coach.engine import playbook_for
                 out = ac.answer(llm, p.name, p.language or "English", q, hist, data, search=search, step=step,
                                 rows=rows, playbook=playbook_for(_cfg, hint=q),
                                 look=look_for(p, rows, search, own) if store.get("coach_tools") != "0" else None, typing=typing)
                 with _lock:
-                    d = _read(f)
-                    d.setdefault("items", []).append({"q": q, "a": out["answer"], "sources": out["sources"],
-                                                      "searched": out["searched"], "search_errors": out["search_errors"],
-                                                      "picked": out.get("picked", ""), "looked": out.get("looked", []),
-                                                      "model": getattr(llm, "model", ""), "t": time.time()})
-                    del d["items"][:-MAX_ITEMS]
-                    f.parent.mkdir(parents=True, exist_ok=True)
-                    tmp = f.with_suffix(".tmp")
-                    tmp.write_text(json.dumps(d, ensure_ascii=False))
-                    tmp.replace(f)
+                    cs.add(cid, {"q": q, "a": out["answer"], "sources": out["sources"], "searched": out["searched"],
+                                 "search_errors": out["search_errors"], "picked": out.get("picked", ""), "looked": out.get("looked", []),
+                                 "model": getattr(llm, "model", ""), "t": time.time()})
                     _state.pop(key, None)
             except Exception as e:                       # shown once under the question box
                 log.warning("ask the coach: %s", e, exc_info=not isinstance(e, (OllamaError, ClaudeError, NoAnswer)))
                 with _lock:
-                    _state[key] = {"error": user_error(e), "q": q}
+                    _state[key] = {"error": user_error(e), "q": q, "chat": cid}
         _ex.submit(work)
-        return jsonify(ok=True, pending=True)
+        return jsonify(ok=True, pending=True, chat=cid)
 
     @app.get("/api/profiles/<int:pid>/ask")
     def ask_coach_state(pid: int):
         view_profile(pid)
-        key = (g.user.id, pid)
+        key, cs = (g.user.id, pid), chats(pid, g.user.id)
         with _lock:
             st = dict(_state.get(key) or {})
+            cid = request.args.get("chat") or st.get("chat") or next((c["id"] for c in cs.load()), "")          # none named: the newest
+            if st.get("chat") != cid:
+                st = {}
             if "error" in st:
                 _state.pop(key, None)
-        items = _read(path(pid, g.user.id)).get("items", [])
-        return jsonify(items=items[-MAX_ITEMS:], pending="step" in st, step=st.get("step", ""), text=st.get("text", ""),
+            items = (cs.get(cid) or {}).get("items", []) if not st.get("text") else None      # still writing: only the text so far
+        return jsonify(chat=cid, items=items, pending="step" in st, step=st.get("step", ""), text=st.get("text", ""),
                        error=st.get("error", ""), q=st.get("q", ""))
 
     # ---------------------------------------------------------------- 4.69: the weekly letter from the coach
@@ -245,9 +241,17 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
 
     app.extensions["nexus"].setdefault("ticks", []).append(tick_letters)
 
-    @app.post("/profiles/<int:pid>/ask/clear")
-    def ask_coach_clear(pid: int):
+    @app.post("/profiles/<int:pid>/ask/chat/<cid>")
+    def ask_coach_chat(pid: int, cid: str):
+        """5.156.0: rename a chat, put it into a folder, or delete it."""
         view_profile(pid)
-        path(pid, g.user.id).unlink(missing_ok=True)
-        flash("New conversation.", "ok")
-        return redirect(url_for("ask_coach", pid=pid))
+        f, cs = request.form, chats(pid, g.user.id)
+        with _lock:
+            if f.get("act") == "delete":
+                ok = cs.delete(cid)
+            else:
+                ok = cs.change(cid, title=f.get("title"), folder=f.get("folder"))
+        if not ok:
+            abort(404)
+        here = f.get("open", "")
+        return redirect(url_for("ask_coach", pid=pid, c=here if here and (here != cid or f.get("act") != "delete") else None))

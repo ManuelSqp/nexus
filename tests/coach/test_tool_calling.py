@@ -355,7 +355,7 @@ def test_the_page(app, monkeypatch):
     assert not s["error"], s
     it = s["items"][0]
     assert it["looked"][0] == {"name": "find_rounds", "label": "Rounds", "detail": "lost"}
-    page = c.get(f"/profiles/{pid}/ask").get_data(as_text=True)
+    page = c.get(f"/profiles/{pid}/ask?c={s['chat']}").get_data(as_text=True)
     assert f'href="/profiles/{pid}/round/{mid}/2"' in page and "&lt;b&gt;now&lt;/b&gt;" in page and "Looked up: 2" in page
     assert c.get(f"/profiles/{pid}/round/{mid}/2").status_code == 200
     # switched off under Settings: the older way

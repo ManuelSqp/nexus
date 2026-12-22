@@ -2441,13 +2441,13 @@ def test_ask_the_coach_chat_with_web_search(app, monkeypatch):
     it = s["items"][0]
     assert it["sources"] == [{"title": "Jett changes", "url": "https://example.org/jett"}]     # made-up [7] dropped
     assert it["searched"] == ["Jett dash cost patch"] and searched == ["Jett dash cost patch"]
-    page = c.get(f"/profiles/{pid}/ask").data.decode()
+    page = c.get(f"/profiles/{pid}/ask?c={s['chat']}").data.decode()
     assert "<b>shorter</b>" in page and "&lt;entries&gt;" in page and 'href="https://example.org/jett"' in page
-    # someone else's player: 404; a new conversation clears it
+    # someone else's player: 404; a deleted chat is gone
     c2 = make_user(app, c, "burn")
     assert c2.get(f"/profiles/{pid}/ask").status_code == 404
     assert c2.post(f"/api/profiles/{pid}/ask", json={"question": "x"}).status_code == 404
-    c.post(f"/profiles/{pid}/ask/clear")
+    c.post(f"/profiles/{pid}/ask/chat/{s['chat']}", data={"act": "delete"})
     assert c.get(f"/api/profiles/{pid}/ask").get_json()["items"] == []
 
 

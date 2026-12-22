@@ -7,11 +7,35 @@
 {% block content %}
 {% call vc.pagehead('Ask the coach', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
    'A conversation about ' ~ p.name ~ ': the coach knows the stats, habits and aim from ' ~ games ~ ' games' ~ (', and searches the web' if search_on else '')) %}
-  {% if items %}<form method="post" action="{{ url_for('ask_coach_clear', pid=p.id) }}" data-q="Start a new conversation? This one is deleted." onsubmit="return confirm(this.dataset.q)"><button class="btn sm ghost">New conversation</button></form>{% endif %}
+  <button type="button" class="btn sm ghost chats-btn" id="chats-btn" aria-controls="chats" aria-expanded="false">Chats</button>
 {% endcall %}
 
+<div class="askcols">
+{# 5.156.0: every topic its own chat, in folders if you like #}
+<aside class="chats" id="chats" aria-label="Chats">
+  <a class="btn sm {{ 'primary' if chat else 'ghost' }} newchat" href="{{ url_for('ask_coach', pid=p.id) }}">New chat</a>
+  {% if groups|sum(attribute='chats', start=[])|length > 7 %}<input type="text" id="chat-find" autocomplete="off" placeholder="Search your chats" aria-label="Search your chats">{% endif %}
+  <datalist id="chat-folders">{% for f in folders %}<option value="{{ f }}">{% endfor %}</datalist>
+  {% for gr in groups %}
+  <details class="cgroup" open><summary>{% if gr.folder %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6h6l2 2.5h9V19h-17z"/></svg><span translate="no">{{ gr.name }}</span>{% else %}<span>{{ gr.name }}</span>{% endif %}</summary>
+    {% for c in gr.chats %}<div class="crow {{ 'on' if chat and c.id == chat.id }}" data-k="{{ (c.title ~ ' ' ~ c['items']|map(attribute='q')|join(' '))[:600]|lower }}">
+      <a href="{{ url_for('ask_coach', pid=p.id, c=c.id) }}" title="{{ c.title }}" translate="no" {% if chat and c.id == chat.id %}aria-current="page"{% endif %}>{{ c.title }}</a>{% if busy == c.id %}<span class="cbusy" title="The coach is answering"></span>{% endif %}
+      <details class="cmenu"><summary title="Rename, folder, delete"><span aria-hidden="true">⋯</span><span class="sr-only">Rename, folder, delete</span></summary>
+        <div class="cpop">
+          <form method="post" action="{{ url_for('ask_coach_chat', pid=p.id, cid=c.id) }}"><input type="hidden" name="open" value="{{ chat.id if chat }}">
+            <label>Name<input type="text" name="title" maxlength="60" value="{{ c.title }}" required></label>
+            <label>Folder<input type="text" name="folder" maxlength="30" value="{{ c.folder or '' }}" list="chat-folders" placeholder="None. Type a new one or pick one"></label>
+            <button class="btn sm primary">Save</button></form>
+          <form method="post" action="{{ url_for('ask_coach_chat', pid=p.id, cid=c.id) }}" data-q="Delete this chat?" onsubmit="return confirm(this.dataset.q)"><input type="hidden" name="act" value="delete"><input type="hidden" name="open" value="{{ chat.id if chat }}">
+            <button class="btn sm ghost c-red">Delete</button></form>
+        </div></details></div>{% endfor %}
+  </details>
+  {% else %}<p class="small muted">Your chats show up here, each about its own topic.</p>{% endfor %}
+</aside>
+<div class="askmain">
+
 {# 4.69: the weekly letter from the coach #}
-<section class="card letter" id="letter">
+{% if not chat %}<section class="card letter" id="letter">
   <div class="row between gap3 flex-wrap"><h2 class="m0">Your week from the coach</h2>
     {% if letter.letter %}<span class="muted small">{{ 'this week' if letter.week == letter.this_week else 'week ' ~ letter.week[-2:]|int }} · <span translate="no">{{ letter.letter.at|epoch }}</span></span>{% endif %}</div>
   {% if letter.pending %}<p class="thinking m-t3"><span class="dots"><i></i><i></i><i></i></span> <span>The coach is writing your letter…</span></p>
@@ -31,7 +55,7 @@
       <span class="muted small">{{ 'On: every Monday morning, with a notification on your devices.' if letter.auto else 'Off: written when you click.' }}</span></form>
   </div>
   {% endif %}
-</section>
+</section>{% endif %}
 
 <div class="chat" id="chat" aria-live="polite">
   {% for it in items %}
@@ -49,7 +73,7 @@
 </div>
 
 {% if not items %}
-<p class="empty-ask">Ask anything about {{ p.name }}'s game: why something keeps going wrong, what to practise, how to play a map or an agent.
+<div id="empty"><p class="empty-ask">Ask anything about {{ p.name }}'s game: why something keeps going wrong, what to practise, how to play a map or an agent.
   {% if search_on %}When the answer depends on the current patch, pros or aim trainers, the coach looks it up and shows the pages it used.
   {% else %}Without web search the coach only knows what it learned in training, so details that change with patches can be out of date.{% if user.is_admin %} <a href="{{ url_for('settings', page='coach') }}#search">Set up web search</a>{% endif %}{% endif %}</p>
 <div class="starters" id="starters">
@@ -57,7 +81,7 @@
   {% if kovaaks_on %}<button type="button">Which KovaaK's playlist fits what my aim needs?</button>{% else %}<button type="button">Which aim trainer scenarios fit what my aim needs?</button>{% endif %}
   <button type="button">What changed for my main agent in the latest patch?</button>
   <button type="button">How should I play defence on my worst map?</button>
-</div>
+</div></div>
 {% endif %}
 
 <p class="askerr" id="askerr" hidden></p>
@@ -69,13 +93,14 @@
     <button class="btn primary sm" id="askbtn">Ask</button>
   </div>
 </form>
+</div></div>
 
 <script>
 (() => {
   const api = {{ url_for('ask_coach_post', pid=p.id)|tojson }};
   const chat = document.getElementById('chat'), form = document.getElementById('askform'), ta = document.getElementById('askq');
   const btn = document.getElementById('askbtn'), err = document.getElementById('askerr');
-  let shown = {{ items|length }}, timer = null;
+  let shown = {{ items|length }}, timer = null, chatId = {{ (chat.id if chat else '')|tojson }};
   const T = s => window.vcT ? vcT(s) : s, rounds = {{ url_for('round_page', pid=p.id, match_id='M', number=1)[:-3]|tojson }};
   const looked = u => `<li><b>${T(u.label)}</b>${u.detail ? ' ' + u.detail.split(', ').map(d => `<span>${esc(T(d))}</span>`).join(', ') : ''}</li>`;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -143,11 +168,12 @@
   }
   async function poll() {
     let j;
-    try { j = await (await fetch(api, {credentials: 'same-origin'})).json(); } catch (e) { timer = setTimeout(poll, 3000); return; }
-    if (j.items.length > shown) {
+    if (!chatId) return;
+    try { j = await (await fetch(api + '?chat=' + encodeURIComponent(chatId), {credentials: 'same-origin'})).json(); } catch (e) { timer = setTimeout(poll, 3000); return; }
+    if (j.items && j.items.length > shown) {
       const it = j.items[j.items.length - 1], done = () => {
         if (waiting) { waiting.replaceWith(turn(it)); waiting = null; } else j.items.slice(shown).forEach(x => chat.appendChild(turn(x)));
-        shown = j.items.length; target = ''; at = 0; btn.disabled = false;
+        shown = j.items.length; target = ''; at = 0; btn.disabled = false; refresh();
       };
       if (waiting && j.items.length === shown + 1) { type(it.a, done); return; }             // type the rest, then the finished answer with its sources
       done();
@@ -168,15 +194,37 @@
     err.hidden = true; btn.disabled = true;
     const sel = form.querySelector('select[name=llm]');
     const r = await fetch(api, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({question: q, llm: sel ? sel.value : undefined})});
+      body: JSON.stringify({question: q, chat: chatId, llm: sel ? sel.value : undefined})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { err.textContent = j.error || ('HTTP ' + r.status); err.hidden = false; btn.disabled = false; return; }
     ta.value = '';
-    const st = document.getElementById('starters'); if (st) st.remove();
+    ['empty', 'letter'].forEach(id => { const x = document.getElementById(id); if (x) x.remove(); });
+    if (j.chat !== chatId) {                          // a new chat: its own address, and its line in the list
+      chatId = j.chat;
+      history.replaceState(null, '', location.pathname + '?c=' + encodeURIComponent(chatId));
+      refresh();
+    }
     showWaiting(q, '');
     waiting.scrollIntoView({block: 'start', behavior: 'smooth'});
     clearTimeout(timer); poll();
   });
+  // the list of chats: filter, one menu open at a time, behind a button on a phone
+  const list = () => document.getElementById('chats');
+  async function refresh() {
+    try {
+      const d = new DOMParser().parseFromString(await (await fetch(location.href, {credentials: 'same-origin'})).text(), 'text/html'), n = d.getElementById('chats');
+      if (n) { n.classList.toggle('open', list().classList.contains('open')); list().replaceWith(n); }
+    } catch (e) {}
+  }
+  document.getElementById('chats-btn').onclick = e => { const o = list().classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); };
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'chat-find') return;
+    const w = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+    list().querySelectorAll('.crow').forEach(r => { r.hidden = !w.every(x => r.dataset.k.includes(x)); });
+    list().querySelectorAll('.cgroup').forEach(x => { x.hidden = !x.querySelector('.crow:not([hidden])'); });
+  });
+  document.addEventListener('click', e => list().querySelectorAll('.cmenu[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') list().querySelectorAll('.cmenu[open]').forEach(m => { m.open = false; }); });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   document.querySelectorAll('#starters button').forEach(b => b.onclick = () => { ta.value = b.textContent; ta.focus(); });
   {% if pending %}btn.disabled = true; showWaiting({{ pending.q|tojson }}, {{ pending.step|tojson }});{% endif %}
