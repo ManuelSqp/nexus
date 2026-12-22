@@ -63,6 +63,11 @@ def today(app, store, sr, user, since: float) -> dict:
                 x["my_answer"] = a["state"].get(mine["pid"])
         if mine:
             x["own"] = sr.read_own_focus(mine["pid"])
+        try:                                         # 5.149.0: polls you haven't voted in, open questions for this week's map
+            x["polls"] = ext["open_polls"](t, user.id) if "open_polls" in ext else []
+            x["questions"] = ext["strat_questions"](t, x["map"]) if "strat_questions" in ext and x["map"] else 0
+        except Exception:                            # noqa: BLE001 (never break Home)
+            x["polls"], x["questions"] = [], 0
         x["focus"] = sr.my_focus(t, user.id)
         x["warm"] = None
         if x["live"] and "aim" in ext:          # match day: your warm-up, until it's ticked off

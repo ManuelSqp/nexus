@@ -68,6 +68,8 @@
 </div>
 {% if pf and (td.teams or td.me) %}{% endif %}
 {% for x in td.teams %}{% set a = x.avail %}{% set f = x.own or x.focus %}
+{% for p in x.polls %}<section class="card hpoll" aria-label="Poll">{# 5.149.0 #}<div><span class="small muted"><span translate="no">{{ p.by }}</span> <span>asks the team</span></span><b translate="no">{{ p.q }}</b></div>
+  <div class="row gap2 flex-wrap">{% for r in p.rows %}<form method="post" action="{{ url_for('team_polls', tid=x.t.id) }}"><input type="hidden" name="act" value="vote"><input type="hidden" name="next" value="home"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm" name="i" value="{{ r.i }}" translate="no">{{ r.text }}</button></form>{% endfor %}<a class="small" href="{{ url_for('team_polls', tid=x.t.id) }}">All polls</a></div></section>{% endfor %}
 <section class="wk" aria-label="{{ x.t.name }} this week">
   <div class="wk-grid"></div>
   {% if x.map %}<div class="wk-map"><img loading="lazy" src="{{ url_for('map_image', name=x.map) }}" alt="" onerror="this.parentNode.remove()"></div>{% endif %}
@@ -78,6 +80,7 @@
       <div class="wk-meta">
         {% if a %}<span>Next match <b>{{ 'today' if a.today else a.label }}</b></span>{% endif %}
         {% if f %}<span>Your focus <b>{{ f.focus }}</b></span>{% endif %}
+        {% if x.questions %}<span><a href="{{ url_for('team_questions', tid=x.t.id, map=x.map) }}"><b>{{ x.questions }} open question{{ 's' if x.questions != 1 }}</b></a> <span>about your strats</span></span>{% endif %}{# 5.149.0 #}
         {% if x.warm %}<span>Warm up first: <a href="{{ url_for('aim', pid=x.warm.pid) }}#warmup"><b>{{ x.warm.routine.name }}</b></a> ({{ x.warm.routine.minutes }} min)</span>{% endif %}
         {% if not x.map and not a %}<span>Set match days under Premier to see who can play.</span>{% endif %}
       </div>

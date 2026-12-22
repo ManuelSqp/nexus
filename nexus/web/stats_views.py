@@ -1803,6 +1803,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_usage(app, store)
     from .teamtogether import register as register_together      # 5.68: welcome tour, goal pool, notes per opponent
     register_together(app, store, sr, get_team)
+    from .teamtalk import register as register_talk              # 5.149.0: open strat questions, polls
+    register_talk(app, store, sr, get_team)
     from .player_views import register as register_player
     register_player(app, store, sr, {"view_profile": view_profile, "team_context": team_context, "owner_rows": owner_rows,
                                      "queue_arg": queue_arg, "queues": QUEUE_TABS})

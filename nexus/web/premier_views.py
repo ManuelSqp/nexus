@@ -775,7 +775,8 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
         m = request.args.get("map") or week_map(t)[0]
         if m and m not in pool(t) and m not in known_maps:
             abort(404)
-        return render_template("premier_brief.html", **ctx(t, "overview", b=brief(t, m) if m else {"map": None},
+        qv = app.extensions["nexus"].get("strat_questions_view")            # 5.149.0
+        return render_template("premier_brief.html", **ctx(t, "overview", b=brief(t, m) if m else {"map": None}, qs=qv(t, m) if qv and m else None,
                                                            pool=pool(t), discord=t.discord_info))
 
     # ------------------------------------------------------------------ match screen (second screen)
