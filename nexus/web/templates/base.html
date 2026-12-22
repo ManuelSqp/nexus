@@ -142,6 +142,9 @@
   <nav class="side-nav">
     {% set pitch = ui.style == 'pitch' %}{# 5.95: Pitch shows Me before Team, with every group open #}
     <a class="si home {{ 'on' if ep == 'index' }}" href="{{ url_for('index') }}">{{ nav_ico('home') }}{{ 'Today' if pitch else 'Home' }}</a>
+    {# 5.153.0: pinned pages, on the team and player picked below #}
+    {% set pinned = [] %}{% for pe in ui.pins %}{% for g in nav_groups %}{% for tl, pages in g[3] %}{% for x in pages if x[0] == pe and nav_ok(x[3]) %}{% set _ = pinned.append(x) %}{% endfor %}{% endfor %}{% endfor %}{% endfor %}
+    {% if pinned %}<div class="pins" aria-label="Pinned">{% for x in pinned %}<a class="sn {{ 'on' if ep in x[2] }}" href="{{ nav_url(x[0], x[3]) }}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>{{ x[1] }}</span>{% if x[4] %}<span class="badge">{{ x[4] }}</span>{% endif %}</a>{% endfor %}</div>{% endif %}
     {% for sid, slabel, groups in (nav_sections|reverse|list if pitch else nav_sections) %}
     <div class="nsec" data-s="{{ sid }}">
       {# what this half works on: one team, or one player #}
@@ -230,6 +233,8 @@
   {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
   {% if user and not embed and nav_groups is defined %}{% for gid, glabel, gico, topics in nav_groups %}{% for tl, pages in topics %}
     {% set ps = [] %}{% set here = [] %}{% for x in pages if nav_ok(x[3]) %}{% set _ = ps.append(x) %}{% if ep in x[2] %}{% set _ = here.append(1) %}{% endif %}{% endfor %}
+    {% if here %}{% set cur = (ps|selectattr(0, 'equalto', ep)|list + [none])|first %}
+    {% if cur %}<form method="post" action="{{ url_for('account_pin') }}" class="pinf{{ ' solo' if ps|length < 2 }}"><input type="hidden" name="page" value="{{ ep }}"><button type="submit" class="pinb {{ 'on' if ep in ui.pins }}" title="{{ 'Take this page off the top of the menu' if ep in ui.pins else 'Pin this page to the top of the menu' }}" aria-pressed="{{ 'true' if ep in ui.pins else 'false' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg><span>{{ 'Pinned' if ep in ui.pins else 'Pin' }}</span></button></form>{% endif %}{% endif %}
     {% if ps|length > 1 and here %}
     <nav class="ptabs" aria-label="{{ tl }}">{% for e, l, eps, need, b in ps %}<a href="{{ nav_url(e, need) }}" class="{{ 'on' if ep in eps }}" {% if ep in eps %}aria-current="page"{% endif %}>{{ l }}{% if b %}<span class="badge">{{ b }}</span>{% endif %}</a>{% endfor %}</nav>
     {% endif %}{% endfor %}{% endfor %}{% endif %}

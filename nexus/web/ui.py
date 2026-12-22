@@ -38,6 +38,13 @@ ANIMATIONS = {
 }
 
 
+PINS_MAX = 8                        # 5.153.0: pages pinned to the top of the menu (their endpoints, in order)
+
+
+def clean_pins(raw) -> list[str]:
+    return list(dict.fromkeys(x for x in raw if isinstance(x, str) and x.isidentifier() and len(x) < 60))[:PINS_MAX] if isinstance(raw, list) else []
+
+
 def ui_prefs(raw: dict | None) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     style = raw.get("style") if raw.get("style") in STYLES else "pitch"
@@ -47,7 +54,7 @@ def ui_prefs(raw: dict | None) -> dict:
     from ..i18n import DEFAULT, LANGS
     lang = raw.get("lang") if raw.get("lang") in LANGS else DEFAULT
     contrast = raw.get("contrast") if raw.get("contrast") in ("high", "auto") else ""        # 5.55: high contrast
-    return {"style": style, "nav": nav, "width": width, "lang": lang, "explicit_lang": raw.get("lang") in LANGS, "contrast": contrast,
+    return {"style": style, "nav": nav, "width": width, "lang": lang, "explicit_lang": raw.get("lang") in LANGS, "contrast": contrast, "pins": clean_pins(raw.get("pins")),
             "anim": {k: bool(anim.get(k, True)) for k in ANIMATIONS}}
 
 
