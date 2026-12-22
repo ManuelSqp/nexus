@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.136.0
+
 - **Aim trainer: one Start button**: pick the length and press *Start*; Nexus builds the session. A short warm-up, about 60% on the skill that needs it most, 25% on the next one and 15% keeping up your best one, mixed so the same scenario never comes twice in a row where that's possible.
   - **It remembers your level**: before, every session began at normal size and speed again. Now each scenario starts where you left off, and every round aims for hitting 3 of 4 (or 17 of 20, or 3 of 5: *How hard*).
   - **It learns how long is right for you**: it starts at 20 minutes. When your last four rounds drop clearly it suggests stopping, and the next session is about as long as you kept your level.
