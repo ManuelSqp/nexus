@@ -8,6 +8,9 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Rotations** (*Team › Rounds*, and your own on *Round review › Rounds*, from the replay files): in the defense rounds they planted in, how long each of you takes to be on the way once the hit is clear, how long until you're there, how often before the plant, and how often you had just left the site that got hit.
+- **Who goes in first** (*Team › Rounds*): on attack, the order in which your players reach the site, how often each is first, next to their role. Someone who plays Entry but is rarely first is pointed out.
+
 ## 5.141.0
 
 - **Two of your own rounds side by side**: on *Improve › Ghost run* you can now pick another round of yours on the same map and side instead of the ghost, for example the one you won next to the one you lost. Both paths play at once, with where you went different ways.

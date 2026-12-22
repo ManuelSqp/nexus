@@ -49,6 +49,15 @@
   {% if tn.thrown.last %}<div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Round</th><th>Side</th><th>Best</th><th class="ta-l">Died next</th><th class="ta-l">How it went</th></tr>
   {% for x in tn.thrown.last %}<tr><td>{{ x.at }}</td><td translate="no">{{ x.map }}</td><td class="ta-c">{{ x.round }}</td><td class="ta-c">{{ x.side }}</td><td class="ta-c">{{ x.best }}</td><td>{% if x.me_first %}<b>you</b>{% else %}<span translate="no">{{ x.first or '–' }}</span>{% endif %}</td><td>{{ x.why }}</td></tr>{% endfor %}</table></div>{% endif %}
   <p class="small muted m-t2">Up in numbers: play together, trade, don't chase.</p></section>{% endif %}{% endif %}
+{% if moves %}<section class="card" id="moves">{# 5.142.0: stats/teammoves.py #}
+  <h2>How you rotate</h2>
+  <p class="small muted mt-n2 mb3 mx0">From {{ mv_games }} game{{ 's' if mv_games != 1 }} with a replay file: defense rounds they planted in, when you were more than 30 m away as the hit got clear.</p>
+  {% if moves.rotations %}{% set x = moves.rotations[0] %}<div class="rk">
+    <div><span class="t">On the way after</span><b>{{ x.go ~ ' s' if x.go is not none else '–' }}</b><span class="s">usual value, {{ x.n }} rounds</span></div>
+    <div><span class="t">There after</span><b>{{ x.there ~ ' s' if x.there is not none else '–' }}</b><span class="s">before the plant: {{ x.before }}×</span></div>
+    <div><span class="t">Left the site that got hit</span><b>{{ x.left }}×</b><span class="s">on it after 20 s, far away when it was hit</span></div>
+    {% if moves.entry %}{% set e = moves.entry[0] %}<div><span class="t">On attack: first on the site</span><b>{{ (100 * e.first / e.n)|round|int }}%</b><span class="s">usual place: {{ e.avg }}</span></div>{% endif %}
+  </div>{% endif %}</section>{% endif %}
 {% if ult %}<section class="card" id="ults">{# 5.139.0: stats/ultpoints.py #}
   <h2>Your ultimate and the orbs</h2>
   <p class="small muted mt-n2 mb3 mx0">From {{ ult.games }} game{{ 's' if ult.games != 1 }} with a replay file, {{ ult.rounds }} rounds.</p>

@@ -323,7 +323,18 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         from ..pipeline import load_match_from_file                  # 5.140.0: thrown rounds, tipping scores, timeouts
         from ..stats import turns
         tn = turns.analyse(turns.for_player(rows, cache_dir, sr.games(pid).load().get("puuid") or "", load_match_from_file))
-        return render_template("rounds.html", tn=tn, tn_run=turns.RUN, ult=ult, ult_lines=ultpoints.lines(ult), p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="rounds",
+        from ..maps import MapRegistry                               # 5.142.0: your rotations (replays)
+        from ..stats import teammoves
+        reg, me = MapRegistry(cache_dir), sr.games(pid).load().get("puuid") or ""
+
+        def info_of(map_id, name):
+            try:
+                return reg.get(map_id, name)
+            except Exception:                                # noqa: BLE001
+                return None
+        mv, mv_games = teammoves.for_player(rows, cache_dir, me, load_match_from_file, info_of)
+        moves = teammoves.analyse(mv, {me: p.name})
+        return render_template("rounds.html", moves=moves, mv_games=mv_games, tn=tn, tn_run=turns.RUN, ult=ult, ult_lines=ultpoints.lines(ult), p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="rounds",
                                can_edit=can_edit, e=economy(rows), old_rows=old)
 
     @app.get("/profiles/<int:pid>/late-rounds")
@@ -1368,6 +1379,16 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             from ..stats import roundsplus as rp                     # 5.86: thrown advantages, utility timing, weapons
             out.update(thrown=rp.thrown(items), util_timing=rp.utility_timing(items), weapons=rp.weapons(items))
             from ..stats import replaystats, ultpoints                 # 5.139.0: who takes the ult orbs
+            from ..stats import teammoves                              # 5.142.0: rotations and entry order (replays)
+
+            def info_of(map_id, name):
+                try:
+                    return reg.get(map_id, name)
+                except Exception:                            # noqa: BLE001
+                    return None
+            mv, out["move_games"] = teammoves.gather(items, cache_dir, info_of)
+            roles = {(sr.games(x["pid"]).load().get("puuid") or x.get("puuid")): x.get("roles") or [] for x in d["members"]}
+            out["moves"] = teammoves.analyse(mv, names, roles)
             from ..stats import turns                                  # 5.140.0: tipping scores and timeouts
             out["turns"] = turns.analyse([x for m, side in items if (x := turns.one(m, side))])
             ug = []
@@ -1392,7 +1413,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                 except Exception:                            # noqa: BLE001 (no replays: no utility part)
                     app.logger.exception("utility value")
             return out
-        r = team_cached("rounds", t, None, compute)
+        from ..stats import ghost
+        r = team_cached("rounds", t, ghost.signature(cache_dir), compute)          # 5.142.0: a new replay counts at once
         return render_template("team_rounds.html", t=t, tab="records", r=r, lead=trd.LEAD, page_title="Rounds")
 
     @app.get("/teams/<int:tid>/records")

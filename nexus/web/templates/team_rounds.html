@@ -81,14 +81,33 @@
   {% else %}<p class="muted small">No overtime yet.</p>{% endif %}
 </section>
 </div>
-{# 5.71: the spike #}
-{% set sp = r.spike %}{% if sp and sp.rounds %}
-{% if r.orbs %}<section class="card" id="orbs">{# 5.139.0: stats/ultpoints.py #}
+{# 5.142.0: stats/teammoves.py; 5.139.0: stats/ultpoints.py #}
+{% set mo = r.moves or {} %}
+{% if mo.rotations %}<section class="card mt4" id="rotations">
+  <h2 class="mt0">Rotations <span class="muted small">{{ r.move_games }} matches with a replay</span></h2>
+  <p class="small muted">Defense rounds they planted in, for everyone more than 30 m away when the hit was clear (the first kill near the spot, or the plant). Usual values (median).</p>
+  <div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Player</th><th>Rounds</th><th>On the way after</th><th>There after</th><th>Before the plant</th><th>Stayed away</th><th>Left the hit site</th></tr>
+    {% for x in mo.rotations %}<tr><td><b translate="no">{{ x.name }}</b></td><td class="ta-c">{{ x.n }}</td><td class="ta-c">{{ x.go ~ ' s' if x.go is not none else '–' }}</td><td class="ta-c">{{ x.there ~ ' s' if x.there is not none else '–' }}</td><td class="ta-c">{{ x.before }}</td><td class="ta-c">{{ x.stayed or '–' }}</td><td class="ta-c">{{ x.left or '–' }}</td></tr>{% endfor %}</table></div>
+  <p class="small muted m-t2">Staying away can be right (saving, or the last one with a bad chance). Left the hit site: on it after 20 s, more than 40 m away when it was hit.</p>
+  {% if mo.lines %}<ul class="small m-t2">{% for l in mo.lines %}<li>{% for x in l %}{% if loop.index0 is even %}<b translate="no">{{ x }}</b> {% else %}<span>{{ x }}</span> {% endif %}{% endfor %}</li>{% endfor %}</ul>{% endif %}
+</section>{% endif %}
+{% if mo.entry or r.orbs %}<div class="grid2 mt4">
+{% if mo.entry %}<section class="card" id="entry">
+  <h2 class="mt0">Who goes in first</h2>
+  <p class="small muted">Attack rounds you planted in: the order your players came within 20 m of the spike's spot.</p>
+  <table class="small w-full"><tr class="muted"><th class="ta-l">Player</th><th>Rounds</th><th>First in</th><th>Usual place</th></tr>
+    {% for x in mo.entry %}<tr><td><b translate="no">{{ x.name }}</b>{% if x.roles %} <span class="muted">{{ x.roles|join(', ') }}</span>{% endif %}</td><td class="ta-c">{{ x.n }}</td><td class="ta-c">{{ (100 * x.first / x.n)|round|int }}%</td><td class="ta-c">{{ x.avg }}</td></tr>{% endfor %}</table>
+  {% if mo.lines and not mo.rotations %}<ul class="small m-t2">{% for l in mo.lines %}<li>{% for x in l %}{% if loop.index0 is even %}<b translate="no">{{ x }}</b> {% else %}<span>{{ x }}</span> {% endif %}{% endfor %}</li>{% endfor %}</ul>{% endif %}
+</section>{% endif %}
+{% if r.orbs %}<section class="card" id="orbs">
   <h2 class="mt0">Who takes the ult orbs <span class="muted small">{{ r.orb_games }} matches with a replay</span></h2>
   <table class="small w-full"><tr class="muted"><th class="ta-l">Player</th><th>Per match</th><th>Total</th><th>Died near one</th></tr>
     {% for o in r.orbs %}<tr><td><b translate="no">{{ o.name }}</b></td><td class="ta-c">{{ o.per_game }}</td><td class="ta-c">{{ o.orbs }}</td><td class="ta-c">{{ o.deaths }}</td></tr>{% endfor %}</table>
   <p class="small muted m-t2">Died near one: within 6 m of an orb that was still there. Give the orbs to the player whose ultimate wins you the most.</p>
 </section>{% endif %}
+</div>{% endif %}
+{# 5.71: the spike #}
+{% set sp = r.spike %}{% if sp and sp.rounds %}
 <section class="card mt4" id="spike">
   <h2 class="mt0">The spike <span class="muted small">{{ sp.rounds }} attack rounds</span></h2>
   <p class="small m0">Planted in <b>{{ sp.planted }}</b> ({{ (100 * sp.planted / sp.rounds)|round|int }}%){% if sp.median_s %}, usually at {{ sp.median_s }} s{% endif %}.
