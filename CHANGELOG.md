@@ -8,6 +8,9 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **A warm-up from your last matches**: Nexus goes through every gun duel of the last day you played and picks what cost you most: close duels, long duels, the first duel of a round, the next enemy right after a kill, or headshots under your usual rate. The 10-minute warm-up trains up to three of them at your level, and it says why (*You lost 6 of 8 duels under 10 m.*). In the aim trainer and on *Today*.
+- **Does your training show in matches?** One chart in the aim trainer: your aim in the trainer and in your matches week by week, on the same scale (100 is your own average), with the rounds you trained. It says yes, not yet or not so far once there are 3 weeks with training and 2 without.
+
 ## 5.137.0
 
 - **Sens finder: it says how sure it is**: *Which sens each part likes* now shows a range per part instead of one exact-looking number, *not clear yet* where your rounds varied too much, and *or higher* / *or lower* when the best was at the end of what was tested. Nexus gets the range by working the result out 40 times from randomly redrawn tests and rounds and keeping what most answers agree on.

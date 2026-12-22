@@ -200,3 +200,79 @@ def chart(series: list[dict], key: str, w: int = 240, h: int = 64) -> dict:
     vals = [s["value"] if s["value"] is None or higher else -s["value"] for s in series]
     return {"bars": bars, "rating": line([s["rating"] for s in series]), "value": line(vals), "w": w, "h": h,
             "first": series[0]["label"] if series else "", "last": series[-1]["label"] if series else ""}
+
+
+# ---------------------------------------------------------------- 5.138.0: one chart for "does training show in matches?"
+MIN_GAMES_WEEK = 3           # a week with fewer games says too little for a point
+TRAINED_WEEK = 15            # rounds: a week counts as trained from about 10 minutes on
+
+
+def overview(runs: list[dict], rows: list[dict], today: date | None = None) -> dict:
+    """Aim in the trainer and aim in your matches as two lines on the same scale: 100 is your own average of the last
+    WEEKS weeks. Trainer: the skill ratings; matches: headshots, first duels won, kills per round and K/D, each
+    against your average. -> {"weeks": [{label, rounds, games, train, match}], "trained", "rest", "diff", "missing",
+    "verdict": "up" | "same" | "down" | None}"""
+    ws = weeks(runs, rows, today=today)
+    keys = sorted({k for k, _ in PAIRS.values()})
+    played = [w for w in ws if len(w["games"]) >= MIN_GAMES_WEEK]
+    every = [g for w in ws for g in w["games"]]
+    base = {k: pg.value(every, k) for k in keys} if every else {}
+    skill_vals: dict[str, list] = defaultdict(list)
+    for w in ws:
+        for sk, v in w["runs"].items():
+            skill_vals[sk] += v
+    skill_avg = {sk: sum(v) / len(v) for sk, v in skill_vals.items() if v}
+
+    def match_index(games: list[dict]) -> float | None:
+        xs = [v / base[k] for k in keys if base.get(k) and (v := pg.value(games, k)) is not None]
+        return round(100 * sum(xs) / len(xs), 1) if len(xs) >= 2 else None
+    out = []
+    counts: dict[str, int] = defaultdict(int)            # rounds per week, each once (a scenario can be in two skills)
+    for r in runs:
+        try:
+            counts[_week_key(date.fromisoformat(r.get("d", "")))] += 1
+        except ValueError:
+            continue
+    for w in ws:
+        xs = [sum(v) / len(v) / skill_avg[sk] for sk, v in w["runs"].items() if v and skill_avg.get(sk)]
+        out.append({"label": w["label"], "rounds": counts.get(w["week"], 0), "games": len(w["games"]),
+                    "train": round(100 * sum(xs) / len(xs), 1) if xs else None,
+                    "match": match_index(w["games"]) if w in played else None})
+    pick = lambda yes: [g for w, o in zip(ws, out) if o["match"] is not None and (o["rounds"] >= TRAINED_WEEK) == yes for g in w["games"]]  # noqa: E731
+    n_yes = sum(1 for o in out if o["match"] is not None and o["rounds"] >= TRAINED_WEEK)
+    n_no = sum(1 for o in out if o["match"] is not None and o["rounds"] < TRAINED_WEEK)
+    res = {"weeks": out, "trained": n_yes, "rest": n_no, "diff": None, "verdict": None,
+           "missing": max(0, MIN_TRAINED - n_yes) + max(0, MIN_UNTRAINED - n_no)}
+    if not res["missing"]:
+        a, b = match_index(pick(True)), match_index(pick(False))
+        if a is not None and b is not None:
+            res["diff"] = round(a - b)
+            res["verdict"] = "up" if a - b >= 3 else "down" if a - b <= -3 else "same"
+    return res
+
+
+def overview_chart(o: dict, w: int = 720, h: int = 190) -> dict | None:
+    """The SVG numbers: one scale for both lines, the rounds per week as bars at the bottom."""
+    vals = [v for x in o["weeks"] for v in (x["train"], x["match"]) if v is not None]
+    if len([x for x in o["weeks"] if x["match"] is not None]) < 2:
+        return None
+    lo, hi = min(*vals, 95), max(*vals, 105)
+    pad = (hi - lo) * 0.08
+    lo, hi = lo - pad, hi + pad
+    left, top, base = 34, 8, h - 46
+    step = (w - left) / len(o["weeks"])
+    y = lambda v: round(top + (hi - v) * (base - top) / (hi - lo), 1)  # noqa: E731
+    most = max([x["rounds"] for x in o["weeks"]] + [1])
+    pts = {"train": [], "match": []}
+    bars, labels = [], []
+    for i, x in enumerate(o["weeks"]):
+        cx = round(left + step * (i + 0.5), 1)
+        for k in pts:
+            if x[k] is not None:
+                pts[k].append((cx, y(x[k]), x))
+        if x["rounds"]:
+            bh = round(22 * x["rounds"] / most, 1)
+            bars.append((round(cx - step * 0.28, 1), round(h - 18 - bh, 1), round(step * 0.56, 1), bh))
+        labels.append((cx, x["label"]))
+    return {"w": w, "h": h, "avg": y(100), "left": left, "bars": bars, "labels": labels, "points": pts,
+            "lines": {k: " ".join(f"{a},{b}" for a, b, _ in v) for k, v in pts.items()}}

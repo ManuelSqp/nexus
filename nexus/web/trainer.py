@@ -15,6 +15,7 @@ from flask import abort, flash, g, jsonify, redirect, render_template, request, 
 
 from ..stats import aim as am
 from ..stats import aim_insights as ai
+from ..stats import lastday as ld
 from ..stats import smartsession as sm
 from ..stats import trainingeffect as te
 from ..stats import sandbox as sbx
@@ -191,6 +192,13 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         for m in lengths:
             skill_plans[f"smart_{m}"] = sm.plan(runs, m, setup.get("goal", "normal"), need, extra, not_helping)
         skill_plans["push"] = sm.push(runs)
+        from ..pipeline import load_match_from_file            # 5.138.0: a warm-up from the last day's mistakes
+        puuid = sr.games(pid).load().get("puuid") or ""
+        lastday = ld.analyse(rows, store.data_dir / "cache", puuid, load_match_from_file) if puuid else None
+        lp = ld.plan(lastday, runs, setup.get("goal", "normal"))
+        if lp:
+            skill_plans["yesterday"] = lp
+        show = te.overview(runs, rows)
         csum = {x["id"]: x for x in tr.summary(runs, extra) if x["id"] in extra}
         sandbox = {"types": {k: {"label": v["label"], "kind": v["kind"], "about": v["about"],      # lists: the page keeps the order
                                  "params": [[pk, *pv] for pk, pv in v["params"].items()]} for k, v in sbx.TYPES.items()},
@@ -219,6 +227,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None, movable=movable,
                                rec_since=since_txt,
                                smart=skill_plans[f"smart_{length['minutes']}"], length=length, lengths=lengths,
+                               lastday=lastday if lp else None, show=show, show_chart=te.overview_chart(show), te=te,
                                goals=sm.GOAL_NAMES, goal_values=sm.GOALS, push=skill_plans["push"],
                                all_plans={**pl, **skill_plans}, quick=quick,
                                skills=tr.skill_ratings(runs, extra), skill_plans=skill_plans, minutes=tr.SESSION_MINUTES,

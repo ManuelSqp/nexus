@@ -1345,7 +1345,7 @@
     return base > 0 && m(v.slice(-4)) < 0.85 * base;
   }
   async function sendSmart() {                            // how it went: the next session gets the right length
-    if (!plan || !plan.smart || plan.sent || plan.values.length < 3 || !C.can_save) return null;
+    if (!plan || plan.kind !== 'smart' || plan.sent || plan.values.length < 3 || !C.can_save) return null;
     plan.sent = true;
     const body = {planned: plan.minutes, of: plan.items.filter(i => i.k).length, values: plan.values.map(v => +v.toFixed(3)), score: plan.total};
     C.dirty = true;
@@ -1359,7 +1359,7 @@
     const rows = Object.keys(plan.k0).filter(id => plan.played.has(id)).map(id => ({name: (byId[id] || {}).name || id, d: Math.round(lvl(plan.ks[id]) - lvl(plan.k0[id])), l: Math.round(lvl(plan.ks[id]))}))
       .sort((a, b) => b.d - a.d);
     const up = rows.filter(r => r.d > 0);
-    setPanel(`<div class="tr-step">Your training</div><h2>${early ? 'Good call. Done for today.' : 'Done for today.'}</h2>
+    setPanel(`<div class="tr-step">${esc(plan.name)}</div><h2>${plan.kind !== 'smart' ? 'Warmed up.' : early ? 'Good call. Done for today.' : 'Done for today.'}</h2>
       <p>${up.length ? `<span>Harder than when you started:</span> <b>${esc(up[0].name)}</b> <span>+${up[0].d}</span>` : rows.some(r => r.d < 0) ? 'It was hard today, so next time starts a bit easier.' : 'You held your levels today.'}</p>
       <table class="tr-ends"><thead><tr><th>Scenario</th><th>Level now</th><th>Today</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.l}</td><td class="${r.d > 0 ? 'up' : ''}">${r.d > 0 ? '+' : ''}${r.d}</td></tr>`).join('')}</tbody></table>
       <p class="small">100 is the scenario as it is in the library. Next time you start from here.</p>
@@ -1652,7 +1652,7 @@
         <span>Targets ${pct(plan.k.size)}% size, ${pct(plan.k.speed)}% speed.</span></div>`;
     }
     if (st.ix) body.detail = ixRound(st.ix);
-    if (plan) { plan.total += s; if (!plan.smart && !plan.push && plan.i === plan.items.length - 1) Object.assign(body, {plan_done: plan.kind, plan_score: plan.total}); }
+    if (plan) { plan.total += s; if (plan.kind !== 'smart' && !plan.push && plan.i === plan.items.length - 1) Object.assign(body, {plan_done: plan.kind, plan_score: plan.total}); }
     const cells = H().oneshot && !H().heads
       ? `<div><dt>Hits</dt><dd>${st.hits}/${st.hits + (st.escaped || 0)}</dd></div><div><dt>Missed or gone</dt><dd>${st.escaped || 0}</dd></div><div><dt>Avg time</dt><dd>${avg !== null ? avg + ' ms' : '–'}</dd></div>`
       : H().heads
@@ -1815,7 +1815,7 @@
     last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
   function close() {
-    if (plan && plan.smart && !plan.sent && plan.values.length >= 3) {      // left early: still tell Nexus how it went
+    if (plan && plan.kind === 'smart' && !plan.sent && plan.values.length >= 3) {      // left early: still tell Nexus how it went
       const done = sendSmart(); plan = null; done.then(() => close()); return;
     }
     cancelAnimationFrame(raf); st = null; plan = null;
@@ -1887,11 +1887,11 @@
   document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => { plan = null; open(b.dataset.play); }));
   function startPlan(p) {
     plan = {kind: p.kind, name: p.name, items: p.items, i: 0, total: 0, adaptive: !!p.adaptive, k: {size: 1, speed: 1}, map: p.map || ''};
-    if (p.kind === 'smart') {
+    if (p.kind === 'smart' || p.leveled) {             // leveled: 5.138.0, the warm-up from your last matches
       const ks = {}, k0 = {};
       p.items.forEach(i => { if (i.k) { ks[i.id] = {size: i.k[0], speed: i.k[1]}; k0[i.id] = {size: i.k[0], speed: i.k[1]}; } });
       const gs = $('tr-goal');
-      Object.assign(plan, {smart: true, ks, k0, goal: (C.goals && gs && C.goals[gs.value]) || p.goal, minutes: p.minutes, values: [], played: new Set()});
+      Object.assign(plan, {smart: true, ks, k0, goal: (C.goals && gs && C.goals[gs.value]) || p.goal, minutes: p.minutes, values: [], played: new Set(), fadeShown: p.kind !== 'smart'});
     }
     if (p.kind === 'push') Object.assign(plan, {push: true, tries: p.tries, res: []});
     open(p.items[0].id);

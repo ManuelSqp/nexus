@@ -915,6 +915,9 @@ def _weight(session: dict) -> float:
 def _part_info(sessions: list[dict]) -> dict[str, dict]:
     """Per part: {low, high (the range most redraws agree on), edge ("higher"/"lower": the best was at the end of what
     was tested), sure ("clear"/"rough"/"unclear")}."""
+    key = ("parts", *((x.get("t"), x.get("mode"), len(x["tests"]), x["tests"][0]["click"], x["tests"][-1]["click"]) for x in sessions))
+    if key in _RANGE_CACHE and None not in [x.get("t") for x in sessions]:       # the same tests: the same answer
+        return _RANGE_CACHE[key]
     out = {}
     rnd = random.Random(1)
     by_test: dict[str, list] = {}                        # redraw whole tests first, then their rounds: days differ too
@@ -938,6 +941,7 @@ def _part_info(sessions: list[dict]) -> dict[str, dict]:
         out[k] = {"low": round(math.exp(lo), 3), "high": round(math.exp(hi), 3),
                   "edge": "higher" if x >= b - 1e-6 else "lower" if x <= a + 1e-6 else "",
                   "sure": "clear" if ratio <= CLEAR else "rough" if ratio <= UNCLEAR else "unclear"}
+    _RANGE_CACHE[key] = out
     return out
 
 
