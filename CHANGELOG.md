@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Aim trainer: no more risky drawing mode.** The trainer used a low-latency mode that sends its picture to the screen past Windows' own compositor. On some AMD drivers that can end in a freeze and a black screen while the sound goes on, so it's gone. It saved about one frame, 2 ms at 500 Hz. The trainer also draws less while a menu is open, and if the graphics driver restarts anyway, it leaves fullscreen, tells you what happened and lets you start the round again.
+
 ## 5.159.0
 
 - **More things the coach prepares for you** (*Ask the coach*), each as a draft with *Save*, *Change* and *Discard*: a team rule, an open question about a map or strat, a poll, an item on a day of this week's practice plan, your focus for the next match, and an aim session you can start right from the chat. Saving does exactly what the page itself would do: a rule from a member is a suggestion, one from the owner or a manager counts at once, and a poll tells your teammates. The coach can't delete anything, can't change settings, and posts nothing to Discord.
