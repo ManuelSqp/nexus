@@ -320,7 +320,10 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         old = sum(1 for r in rows if r.get("source") == "full" and r.get("v", 1) < 5)
         from ..stats import replaystats, ultpoints                   # 5.139.0: ultimates and orbs (replays)
         ult = replaystats.ults(store.data_dir / "replays", cache_dir, rows, sr.games(pid).load().get("puuid") or "")
-        return render_template("rounds.html", ult=ult, ult_lines=ultpoints.lines(ult), p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="rounds",
+        from ..pipeline import load_match_from_file                  # 5.140.0: thrown rounds, tipping scores, timeouts
+        from ..stats import turns
+        tn = turns.analyse(turns.for_player(rows, cache_dir, sr.games(pid).load().get("puuid") or "", load_match_from_file))
+        return render_template("rounds.html", tn=tn, tn_run=turns.RUN, ult=ult, ult_lines=ultpoints.lines(ult), p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, tab="rounds",
                                can_edit=can_edit, e=economy(rows), old_rows=old)
 
     @app.get("/profiles/<int:pid>/late-rounds")
@@ -1362,6 +1365,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             from ..stats import roundsplus as rp                     # 5.86: thrown advantages, utility timing, weapons
             out.update(thrown=rp.thrown(items), util_timing=rp.utility_timing(items), weapons=rp.weapons(items))
             from ..stats import replaystats, ultpoints                 # 5.139.0: who takes the ult orbs
+            from ..stats import turns                                  # 5.140.0: tipping scores and timeouts
+            out["turns"] = turns.analyse([x for m, side in items if (x := turns.one(m, side))])
             ug = []
             for m, side in items:
                 rm = replaystats.for_match(store.data_dir / "replays", cache_dir, m.match_id.lower(), reg)
