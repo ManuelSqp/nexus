@@ -110,6 +110,11 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 if key in _state:
                     _state[key]["step"] = text
 
+        def typing(text: str) -> None:                   # 5.155.0: the answer so far
+            with _lock:
+                if key in _state:
+                    _state[key]["text"] = text
+
         def work():
             try:
                 llm, _cfg = sr._llm(p, choice)
@@ -126,7 +131,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 from ..coach.engine import playbook_for
                 out = ac.answer(llm, p.name, p.language or "English", q, hist, data, search=search, step=step,
                                 rows=rows, playbook=playbook_for(_cfg, hint=q),
-                                look=look_for(p, rows, search, own) if store.get("coach_tools") != "0" else None)
+                                look=look_for(p, rows, search, own) if store.get("coach_tools") != "0" else None, typing=typing)
                 with _lock:
                     d = _read(f)
                     d.setdefault("items", []).append({"q": q, "a": out["answer"], "sources": out["sources"],
@@ -155,7 +160,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
             if "error" in st:
                 _state.pop(key, None)
         items = _read(path(pid, g.user.id)).get("items", [])
-        return jsonify(items=items[-MAX_ITEMS:], pending="step" in st, step=st.get("step", ""),
+        return jsonify(items=items[-MAX_ITEMS:], pending="step" in st, step=st.get("step", ""), text=st.get("text", ""),
                        error=st.get("error", ""), q=st.get("q", ""))
 
     # ---------------------------------------------------------------- 4.69: the weekly letter from the coach

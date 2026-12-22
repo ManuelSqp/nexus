@@ -348,6 +348,13 @@ class Look:
         text = re.sub(r"\(\s*(\0\d+\0(?:\s*,\s*\0\d+\0)*)\s*\)", r"(\1)", text)
         return re.sub(r"\0(\d+)\0", lambda x: done[int(x[1])], text)
 
+    def partial(self, text: str) -> str:
+        """5.155.0: an answer that's still being written, ready to show: up to its last whole word, and without a
+        reference that has only begun ("M3" before its "R7")."""
+        whole = text[:max(text.rfind(" "), text.rfind("\n")) + 1]
+        whole = re.sub(r"[(\[]?\s*\bM\d{1,3}[ ,:·-]*$|[(\[]\s*$", "", whole)
+        return self.link(self.cite(whole)[0]).rstrip()
+
     def unlink(self, text: str) -> str:
         """An earlier answer for the model: its links as M-names again, so it can go on looking at those rounds."""
         return LINK.sub(lambda x: f"{self.mark(x[2])} R{x[3]}", str(text))

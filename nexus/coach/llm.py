@@ -143,8 +143,8 @@ class ClaudeLLM:
 
     context_tokens = 150_000
 
-    def tool_turn(self, system: str, messages: list[dict], tools: list, allow: bool = True, retries: int = 3) -> dict:
-        """5.154.0: one turn with tools (coach/tooluse.py) -> {"text", "calls"}."""
+    def tool_turn(self, system: str, messages: list[dict], tools: list, allow: bool = True, retries: int = 3, typing=None) -> dict:
+        """5.154.0: one turn with tools (coach/tooluse.py) -> {"text", "calls"}. 5.155.0: typing(text so far) while it writes."""
         ms: list[dict] = []
         for m in messages:
             if m["role"] == "assistant":
@@ -164,18 +164,52 @@ class ClaudeLLM:
             return {"text": "\n\n".join(c.get("text") or "" for c in blocks if c.get("type") == "text").strip(),
                     "calls": [{"id": c["id"], "name": c["name"], "args": c.get("input") or {}} for c in blocks if c.get("type") == "tool_use"]}
         return self._ask({"system": system, "messages": ms, "tools": [{"name": t.name, "description": t.about, "input_schema": t.schema} for t in tools],
-                          "tool_choice": {"type": "auto" if allow else "none"}}, read, retries)
+                          "tool_choice": {"type": "auto" if allow else "none"}}, read, retries, typing)
 
-    def _ask(self, body: dict, read, retries: int) -> dict:
+    @staticmethod
+    def _stream(r, typing) -> dict:
+        """A streamed answer (server-sent events) put together as if it had come at once."""
+        blocks: dict[int, dict] = {}
+        out: dict = {"usage": {}}
+        for line in r.iter_lines():
+            line = line.decode("utf-8", "replace") if isinstance(line, bytes) else line
+            if not line.startswith("data:"):
+                continue
+            e = json.loads(line[5:])
+            kind = e.get("type")
+            if kind == "error":
+                raise ValueError(str((e.get("error") or {}).get("message") or "the answer broke off")[:300])
+            if kind == "message_start":
+                out["usage"].update((e.get("message") or {}).get("usage") or {})
+            elif kind == "content_block_start":
+                blocks[e["index"]] = {**e["content_block"], "json": ""}
+            elif kind == "content_block_delta":
+                b, d = blocks[e["index"]], e["delta"]
+                if d.get("type") == "text_delta":
+                    b["text"] = b.get("text", "") + d["text"]
+                    typing("\n\n".join(x["text"] for x in blocks.values() if x["type"] == "text").strip())
+                elif d.get("type") == "input_json_delta":
+                    b["json"] += d.get("partial_json") or ""
+            elif kind == "message_delta":
+                out["stop_reason"] = (e.get("delta") or {}).get("stop_reason")
+                out["usage"].update(e.get("usage") or {})
+            elif kind == "message_stop":
+                for b in blocks.values():
+                    if b["type"] == "tool_use":
+                        b["input"] = json.loads(b["json"] or "{}")
+                return {**out, "content": list(blocks.values())}
+        raise ValueError("the answer broke off")
+
+    def _ask(self, body: dict, read, retries: int, typing=None) -> dict:
         """Ask the API; read(response) -> the result, or ValueError to ask again."""
         self.check()
         max_tokens = self.max_tokens
         last = None
         for attempt in range(retries + 1):
-            send = {"model": self.model, "max_tokens": max_tokens, "temperature": self.temperature, **body}
+            send = {"model": self.model, "max_tokens": max_tokens, "temperature": self.temperature, **body, **({"stream": True} if typing else {})}
             t0 = time.monotonic()
             try:
-                r = self.s.post(API_URL, json=send, timeout=self.timeout_s,
+                r = self.s.post(API_URL, json=send, timeout=self.timeout_s, **({"stream": True} if typing else {}),
                                 headers={"x-api-key": self.api_key, "anthropic-version": API_VERSION, "content-type": "application/json"})
             except requests.RequestException as e:
                 last = f"no answer from the API ({e.__class__.__name__})"
@@ -196,7 +230,14 @@ class ClaudeLLM:
                 if "credit" in msg.lower() or "billing" in msg.lower():
                     raise ClaudeError(f"Anthropic API: {msg}")
                 raise ClaudeError(f"Anthropic API rejected the request (HTTP {r.status_code}): {msg}")
-            data = r.json()
+            try:
+                data = self._stream(r, typing) if typing else r.json()
+            except (ValueError, KeyError, requests.RequestException) as e:
+                if not typing:
+                    raise
+                typing("")                               # broke off half way: from the start again
+                last = str(e)[:200] or "the answer broke off"
+                continue
             u = data.get("usage") or {}
             tin, tout = int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0)
             usd = price(self.model, tin, tout)

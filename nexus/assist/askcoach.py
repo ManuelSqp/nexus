@@ -89,14 +89,15 @@ def facts(name: str, rows: list[dict], kovaaks_runs: list[dict] | None = None, t
 
 
 def _with_tools(llm, player: str, language: str, question: str, history: list[dict], data: dict, look: ct.Look, step,
-                rows: list[dict], playbook: str) -> dict:
+                rows: list[dict], playbook: str, typing=None) -> dict:
     data = {**data, "stored_games": {k: v for k, v in gp.index(rows).items() if k != "newest"}, "last_games": gp.last_games(rows)} if rows else data
     talk = "".join(f"\nPlayer: {h['q']}\nCoach: {look.unlink(h['a'])}" for h in history[-HISTORY:])
     user = (f"The player's data (YAML):\n{yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120)}"
             + (f"\nThe conversation so far:{talk}\n" if talk else "") + f"\n\nQuestion: {question}")
     step("Thinking")
     out = converse(llm, SYSTEM.format(player=player, language=language) + playbook + "\n" + ct.RULES, user, look.tools(),
-                   lambda doing, detail="": step(doing + (f"|{detail}" if detail else "")))
+                   lambda doing, detail="": step(doing + (f"|{detail}" if detail else "")),
+                   typing=typing and (lambda t: typing(look.partial(t[:6000]))))
     text, sources = look.cite(out["text"][:6000])
     text = look.link(text).strip()
     if not text:
@@ -105,13 +106,15 @@ def _with_tools(llm, player: str, language: str, question: str, history: list[di
 
 
 def answer(llm, player: str, language: str, question: str, history: list[dict], data: dict,
-           search=None, step=lambda s: None, rows: list[dict] | None = None, playbook: str = "", look: ct.Look | None = None) -> dict:
+           search=None, step=lambda s: None, rows: list[dict] | None = None, playbook: str = "", look: ct.Look | None = None,
+           typing=None) -> dict:
     """-> {answer, sources: [{title, url}], searched: [queries], search_errors: [...], picked: why | ""}
     rows (4.57): all the player's stored games: the coach picks the ones the question is about.
-    look (5.154.0): what it can look up; then also {looked: [{name, label, detail}]}."""
+    look (5.154.0): what it can look up; then also {looked: [{name, label, detail}]}.
+    typing (5.155.0): called with the answer so far while it's being written."""
     if look is not None and hasattr(llm, "tool_turn"):
         try:
-            return _with_tools(llm, player, language, question, history, data, look, step, rows or [], playbook)
+            return _with_tools(llm, player, language, question, history, data, look, step, rows or [], playbook, typing)
         except ToolsUnsupported:
             pass                                             # this model can't: as before 5.154
     history = [{**h, "a": ct.LINK.sub(lambda x: x[1], h["a"])} for h in history]

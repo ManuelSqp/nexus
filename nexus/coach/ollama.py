@@ -74,8 +74,8 @@ class Ollama:
     def context_tokens(self) -> int:
         return self.num_ctx
 
-    def tool_turn(self, system: str, messages: list[dict], tools: list, allow: bool = True, retries: int = 2) -> dict:
-        """5.154.0: one turn with tools (coach/tooluse.py) -> {"text", "calls"}."""
+    def tool_turn(self, system: str, messages: list[dict], tools: list, allow: bool = True, retries: int = 2, typing=None) -> dict:
+        """5.154.0: one turn with tools (coach/tooluse.py) -> {"text", "calls"}. 5.155.0: typing(text so far) while it writes."""
         ms = [{"role": "system", "content": system}]
         for m in messages:
             if m["role"] == "assistant":
@@ -94,15 +94,34 @@ class Ollama:
                       "args": (c.get("function") or {}).get("arguments") or {}} for i, c in enumerate(msg.get("tool_calls") or [])]
             return {"text": THINKING.sub("", str(msg.get("content") or "")).strip(), "calls": calls if allow else []}
         try:
-            return self._chat(payload, read, retries)
+            return self._chat(payload, read, retries, typing and (lambda t: typing(THINKING.sub("", t).strip())))
         except OllamaError as e:
             if "does not support tools" in str(e):
                 raise ToolsUnsupported(str(e)) from e
             raise
 
-    def _chat(self, payload: dict, read, retries: int):
+    @staticmethod
+    def _stream(r, typing) -> dict:
+        """A streamed answer (one JSON object per line) put together as if it had come at once."""
+        text, calls, body = "", [], {}
+        for line in r.iter_lines():
+            if not line:
+                continue
+            body = json.loads(line)
+            if body.get("error"):
+                raise ValueError(str(body["error"])[:300])
+            msg = body.get("message") or {}
+            calls += msg.get("tool_calls") or []
+            if msg.get("content"):
+                text += msg["content"]
+                typing(text)
+        if not body.get("done"):
+            raise ValueError("the answer broke off")
+        return {**body, "message": {**(body.get("message") or {}), "content": text, "tool_calls": calls}}
+
+    def _chat(self, payload: dict, read, retries: int, typing=None):
         """Ask the model; read(message) -> the result, or ValueError to ask again."""
-        payload = {**payload, "stream": False, "options": {"temperature": self.temperature, "num_ctx": self.num_ctx}}
+        payload = {**payload, "stream": typing is not None, "options": {"temperature": self.temperature, "num_ctx": self.num_ctx}}
         if self.think:
             payload["think"] = self.think == "on"
         last_err = None
@@ -113,7 +132,7 @@ class Ollama:
                 time.sleep(min(self.retry_wait_s * 2 ** (attempt - 1), 8.0))
             t0 = time.monotonic()
             try:
-                r = requests.post(f"{self.url}/api/chat", json=payload, timeout=self.timeout_s)
+                r = requests.post(f"{self.url}/api/chat", json=payload, timeout=self.timeout_s, **({"stream": True} if typing else {}))
             except requests.RequestException as e:
                 last_err = e
                 continue
@@ -123,7 +142,14 @@ class Ollama:
             if r.status_code != 200:
                 last_err = f"HTTP {r.status_code}: {_error_text(r)}"
                 continue
-            body = r.json()
+            try:
+                body = self._stream(r, typing) if typing else r.json()
+            except (ValueError, requests.RequestException) as e:
+                if not typing:
+                    raise
+                typing("")                               # broke off half way: from the start again
+                last_err = e
+                continue
             self._record(body, time.monotonic() - t0)
             try:
                 return read(body.get("message") or {})

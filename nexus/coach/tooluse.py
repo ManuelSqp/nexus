@@ -121,9 +121,10 @@ def _cut(text: str, room: int) -> str:
 
 
 def converse(llm, system: str, user: str, tools: list[Tool], step=lambda doing, detail="": None,
-             max_calls: int = MAX_CALLS) -> dict:
+             max_calls: int = MAX_CALLS, typing=None) -> dict:
     """-> {"text": the answer, "used": [{"name", "label", "detail"}]}. Raises ToolsUnsupported before anything was looked up
-    when the model can't use tools."""
+    when the model can't use tools. typing(text so far): called while the answer is being written ("" = not the answer after all)."""
+    show = typing and (lambda t: typing("" if t.lstrip().startswith(("{", "[{", "```", "<tool")) else t))        # a call written as text isn't shown
     by = {t.name: t for t in tools}
     msgs: list[dict] = [{"role": "user", "content": user}]
     used: list[dict] = []
@@ -142,7 +143,7 @@ def converse(llm, system: str, user: str, tools: list[Tool], step=lambda doing, 
             if m["role"] == "tool":
                 m["content"] = _cut(m["content"], 400)
         may = calls_left > 0 and room() > 1200
-        out = llm.tool_turn(system, msgs, tools, allow=may)
+        out = llm.tool_turn(system, msgs, tools, allow=may, **({"typing": show} if show else {}))
         text, calls = out["text"], out["calls"]
         if may and not calls:
             calls = calls_in_text(text, set(by))
@@ -152,6 +153,8 @@ def converse(llm, system: str, user: str, tools: list[Tool], step=lambda doing, 
                 return {"text": text, "used": used}
             calls_left = 0                                # neither a call nor an answer: ask once more, without tools
             continue
+        if show:
+            show("")                                      # "Let me look at …": the look-ups come first
         calls = calls[:4]
         msgs.append({"role": "assistant", "content": text, "calls": calls})
         for c in calls:
