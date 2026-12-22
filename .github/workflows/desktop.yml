@@ -80,7 +80,10 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" desktop/dist/nexus-setup.exe desktop/dist/valcoach-companion-setup.exe --clobber
           else
-            gh release create "$TAG" desktop/dist/nexus-setup.exe desktop/dist/valcoach-companion-setup.exe \
+            # several releases can be built at once: only the highest version is "Latest" (the app's download link goes there)
+            top=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            latest=false; if [ "$TAG" = "$top" ]; then latest=true; fi
+            gh release create "$TAG" desktop/dist/nexus-setup.exe desktop/dist/valcoach-companion-setup.exe --latest="$latest" \
               --title "Nexus ${TAG#v}" \
               --notes "What changed: see CHANGELOG.md. The Nexus app for Windows: nexus-setup.exe below (valcoach-companion-setup.exe is the same file, for updates from the companion app up to 4.4)."
           fi
