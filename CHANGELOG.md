@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.153.0
+
 - **Pin your favourite pages**: a *Pin* button at the top right of every page in the menu puts it at the very top of the menu, up to eight of them. They open for the team and the player you've picked. Saved with your account, so it's the same on your phone.
 
 ## 5.152.0
