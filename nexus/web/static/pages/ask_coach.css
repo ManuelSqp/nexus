@@ -29,3 +29,7 @@
 .empty-ask{max-width:62ch;color:var(--muted);font-size:14.5px;margin:0 0 14px}
 .rref{font-weight:650;color:var(--text);text-decoration:none;border-bottom:1.5px solid var(--accent);white-space:nowrap}.rref:hover{color:var(--accent)}
 .looked summary{cursor:pointer}.looked ul{margin:4px 0 0;padding-left:16px;line-height:1.7}.looked[open]{flex-basis:100%}
+/* 5.155.0: while the answer is being written */
+.typing p:last-child::after{content:"";display:inline-block;width:.5em;height:1.05em;margin-left:2px;vertical-align:-.15em;border-radius:2px;background:var(--accent);animation:caret 1s steps(2) infinite}
+@keyframes caret{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.typing p:last-child::after{animation:none}}

@@ -96,22 +96,67 @@
     d.innerHTML = h;
     return d;
   }
+  // 5.155.0: the answer appears as it's written. The page asks for the text every moment and types it out evenly; an
+  // answer that comes in one piece (a model without tools) is typed out too
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let target = '', at = 0, raf = 0, last = 0, onTyped = null;
+  const cut = n => {                                  // never in the middle of a link, and bold text is bold from its first letter
+    let s = target.slice(0, n);
+    const open = s.lastIndexOf('['), m = open >= 0 && /^\[[^\]\[]{1,60}\]\(round:[\w-]{1,60}:\d{1,2}\)/.exec(target.slice(open));
+    if (m && open + m[0].length > n) s = target.slice(0, open + m[0].length);
+    s = s.replace(/\*$/, '');
+    return (s.match(/\*\*/g) || []).length % 2 ? s + '**' : s;
+  };
+  function frame(t) {
+    const el = waiting && waiting.querySelector('.a');
+    if (!el) { raf = 0; return; }
+    const dt = Math.min(100, t - (last || t - 16)); last = t;
+    const left = target.length - at;
+    at = Math.min(target.length, at + Math.max(dt * .05, left * dt / 700));        // about 50 letters a second, faster when it lags behind
+    if (still) at = target.length;
+    if (target) {
+      el.classList.remove('thinking'); el.classList.add('typing');
+      const low = innerHeight + scrollY >= document.documentElement.scrollHeight - 140;
+      el.innerHTML = fmt(cut(Math.floor(at)));
+      if (low) scrollTo(0, document.documentElement.scrollHeight);                 // follow it, unless you scrolled up
+    }
+    if (at < target.length) { raf = requestAnimationFrame(frame); return; }
+    raf = 0; last = 0;
+    if (onTyped) { const f = onTyped; onTyped = null; f(); }
+  }
+  function type(text, then) {
+    if (!text.startsWith(target.slice(0, Math.floor(at)))) at = Math.min(at, text.length);        // a link changed, or it starts over
+    target = text; onTyped = then || null;
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function thinkAgain() {                             // the text so far wasn't the answer: back to the dots
+    target = ''; at = 0;
+    const el = waiting && waiting.querySelector('.a');
+    if (el && el.classList.contains('typing')) { el.className = 'a thinking'; el.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="step"></span>'; }
+  }
   let waiting = null;
   function showWaiting(q, step) {
     if (!waiting) { waiting = turn({q}); chat.appendChild(waiting); }
     const [doing, detail] = (step || 'Thinking').split('|');         // "Reading your deaths|Ascent, defense"
-    waiting.querySelector('.step').textContent = T(doing) + (detail ? ': ' + detail.split(', ').map(T).join(', ') : '');
+    const s = waiting.querySelector('.step');
+    if (s) s.textContent = T(doing) + (detail ? ': ' + detail.split(', ').map(T).join(', ') : '');
   }
   async function poll() {
     let j;
     try { j = await (await fetch(api, {credentials: 'same-origin'})).json(); } catch (e) { timer = setTimeout(poll, 3000); return; }
     if (j.items.length > shown) {
-      if (waiting) { waiting.remove(); waiting = null; }
-      j.items.slice(shown).forEach(it => chat.appendChild(turn(it)));
-      shown = j.items.length;
-      chat.lastElementChild.scrollIntoView({block: 'start', behavior: 'smooth'});
+      const it = j.items[j.items.length - 1], done = () => {
+        if (waiting) { waiting.replaceWith(turn(it)); waiting = null; } else j.items.slice(shown).forEach(x => chat.appendChild(turn(x)));
+        shown = j.items.length; target = ''; at = 0; btn.disabled = false;
+      };
+      if (waiting && j.items.length === shown + 1) { type(it.a, done); return; }             // type the rest, then the finished answer with its sources
+      done();
     }
-    if (j.pending) { showWaiting(j.q, j.step); timer = setTimeout(poll, 1500); return; }
+    if (j.pending) {
+      showWaiting(j.q, j.step);
+      if (j.text) type(j.text); else thinkAgain();
+      timer = setTimeout(poll, j.text ? 350 : 900); return;
+    }
     if (waiting) { waiting.remove(); waiting = null; }
     if (j.error) { err.textContent = j.error; err.hidden = false; ta.value = ta.value || j.q; }
     btn.disabled = false;

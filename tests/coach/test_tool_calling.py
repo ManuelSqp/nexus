@@ -27,13 +27,15 @@ class Model:
     def __init__(self, *turns):
         self.turns, self.seen, self.allowed = list(turns), [], []
 
-    def tool_turn(self, system, messages, tools, allow=True):
+    def tool_turn(self, system, messages, tools, allow=True, typing=None):
         self.system, self.seen = system, [dict(m) for m in messages]
         self.allowed.append(allow)
         t = self.turns.pop(0) if self.turns else "done"
         if isinstance(t, Exception):
             raise t
         if isinstance(t, str):
+            if typing:
+                typing(t)
             return {"text": t, "calls": []}
         return {"text": "", "calls": [{"id": f"i{len(messages)}-{i}", "name": n, "args": a} for i, (n, a) in enumerate(t)]}
 
@@ -153,6 +155,71 @@ def test_claude_and_the_local_model_taking_over(tmp_path, monkeypatch):
     local.check = lambda: None
     fb = L.WithFallback(L.ClaudeLLM("k", "m", session=Session(two, R(400, {"error": {"message": "Your credit balance is too low"}}))), lambda: local)
     assert tu.converse(fb, "s", "q", [_tool()])["text"] == "Local says B." and len(local.results()) == 2 and fb.context_tokens == 32000
+
+
+# ---------------------------------------------------------------------------------------------------- 5.155.0: written live
+class Lines(R):
+    def __init__(self, *lines):
+        super().__init__(200, {})
+        self.lines = lines
+
+    def iter_lines(self):
+        yield from self.lines
+
+
+def test_ollama_writes_live(monkeypatch):
+    import requests
+    j = lambda **m: json.dumps(m).encode()      # noqa: E731
+    msg = lambda t, **k: j(message={"content": t}, done=False, **k)      # noqa: E731
+    answers = [Lines(j(message={"content": "Let me look.", "tool_calls": [{"function": {"name": "look", "arguments": {}}}]}, done=False), j(message={"content": ""}, done=True, eval_count=3)),
+               Lines(msg("Half an ans")),                                  # breaks off: asked again
+               Lines(msg("<think>hm"), msg("m</think>Hold"), b"", msg(" B."), j(message={"content": ""}, done=True, eval_count=9))]
+    sent, typed = [], []
+    monkeypatch.setattr(requests, "post", lambda url, json=None, timeout=None, stream=False: sent.append((json["stream"], stream)) or answers.pop(0))
+    out = tu.converse(Ollama("http://x", "m"), "s", "q", [_tool()], typing=typed.append)
+    assert out["text"] == "Hold B." and len(out["used"]) == 1 and sent == [(True, True)] * 3
+    assert typed == ["Let me look.", "", "Half an ans", "", "", "Hold", "Hold B."]
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Lines(j(error="out of memory")))
+    with pytest.raises(OllamaError, match="out of memory"):
+        Ollama("http://x", "m").tool_turn("s", [], [], typing=typed.append)
+
+
+def test_claude_writes_live(tmp_path, monkeypatch):
+    L.set_usage_file(tmp_path / "u.json")
+    ev = lambda **e: ("data: " + json.dumps(e)).encode()      # noqa: E731
+    start = ev(type="message_start", message={"usage": {"input_tokens": 1000}})
+    call = Lines(b"event: message_start", start, ev(type="content_block_start", index=0, content_block={"type": "text", "text": ""}),
+                 ev(type="content_block_delta", index=0, delta={"type": "text_delta", "text": "Let me look."}),
+                 ev(type="content_block_start", index=1, content_block={"type": "tool_use", "id": "a", "name": "look", "input": {}}),
+                 ev(type="content_block_delta", index=1, delta={"type": "input_json_delta", "partial_json": '{"n"'}), ev(type="content_block_delta", index=1, delta={"type": "input_json_delta", "partial_json": ": 4}"}),
+                 ev(type="message_delta", delta={"stop_reason": "tool_use"}, usage={"output_tokens": 50}), ev(type="message_stop"))
+    text = [start, ev(type="content_block_start", index=0, content_block={"type": "text", "text": ""}), ev(type="content_block_delta", index=0, delta={"type": "text_delta", "text": "Hold "}),
+            ev(type="content_block_delta", index=0, delta={"type": "text_delta", "text": "B."})]
+    s, typed = Session(call, Lines(*text[:3], ev(type="error", error={"message": "overloaded"})), Lines(*text, ev(type="message_delta", delta={"stop_reason": "end_turn"}, usage={"output_tokens": 9}), ev(type="message_stop"))), []
+    s.post = lambda url, json=None, headers=None, timeout=None, stream=False: s.sent.append(json) or s.answers.pop(0)
+    m = L.ClaudeLLM("k", "claude-sonnet-5-5", session=s)
+    assert tu.converse(m, "s", "q", [_tool()], typing=typed.append)["text"] == "Hold B."
+    assert typed == ["Let me look.", "", "Hold", "", "Hold", "Hold B."] and s.sent[0]["stream"] is True
+    assert s.sent[1]["messages"][1]["content"][1]["input"] == {"n": 4} and m.cost > 0
+
+
+def test_a_call_written_as_text_is_never_shown():
+    class T(Model):
+        def tool_turn(self, system, messages, tools, allow=True, typing=None):
+            out = super().tool_turn(system, messages, tools, allow)
+            typing(out["text"])
+            return out
+    typed = []
+    tu.converse(T('{"name": "look", "arguments": {}}', "ok"), "s", "q", [_tool()], typing=typed.append)
+    assert typed == ["", "", "ok"]
+
+
+def test_a_half_written_answer(played):
+    k = look(played)
+    k.find_rounds({"last_games": 1})
+    mp, mid = k.marks[0]["map"], k.marks[0]["id"]
+    assert k.partial("You died (M1") == "You died" and k.partial("You died (M1 ") == "You died" and k.partial("You died (M1 R2") == "You died"
+    assert k.partial("You died (M1 R2) ag") == f"You died ([{mp} R2](round:{mid}:2))"
 
 
 # ---------------------------------------------------------------------------------------------------- the tools
