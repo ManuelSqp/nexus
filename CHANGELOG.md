@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Download your numbers as CSV** (*Stats & maps › CSV*): your matches (29 columns), your rank and RR, or your aim trainer runs. For the last 30 or 90 days, a year, your full history, or from any day to any other. One queue or all, just you or everyone in the team in one file. With semicolons if your Excel is German.
+
 ## 5.151.0
 
 - **Practice from your last losses** (*Team › Practice › Practice plan*): Nexus goes through your last five lost matches with three or more of you (ranked counts like a scrim) and says what the rounds were lost on: leads thrown, post-plants, retakes, full buys lost against cheap ones, first fights nobody traded, deaths on your own. With the rounds behind each to look at. The two most common ones go into every new week's plan with a drill for them, or into this week's with one click.

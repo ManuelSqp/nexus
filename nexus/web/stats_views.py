@@ -233,7 +233,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         if pick_map:
             pick = pick_helper(Pool.from_rows(p.name, rows), pick_map, locked, meta_all.get(pick_map))
         return render_template(
-            "stats.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, rows=rows, data=data,
+            "stats.html", csv=app.extensions["nexus"]["csv_form"](pid), p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, rows=rows, data=data,
             total=summary(rows), maps=maps, agents=by_agent(rows), weapons=by_weapon(rows), parties=by_party(rows), party_name=party_name, roles_t=by_role(rows), sel=sel,
             detail=map_detail(rows, sel) if sel else None, meta=meta_all.get(sel) if sel else None,
             heat=heat_map(rows, sel) if sel else None,
@@ -1803,6 +1803,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
     register_usage(app, store)
     from .teamtogether import register as register_together      # 5.68: welcome tour, goal pool, notes per opponent
     register_together(app, store, sr, get_team)
+    from .csvexport import register as register_csv              # 5.152.0
+    register_csv(app, store, sr, view_profile, get_team)
     from .teamtalk import register as register_talk              # 5.149.0: open strat questions, polls
     register_talk(app, store, sr, get_team)
     from .player_views import register as register_player
