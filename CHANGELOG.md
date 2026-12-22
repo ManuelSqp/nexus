@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.159.1
+
 - **Aim trainer: no more risky drawing mode.** The trainer used a low-latency mode that sends its picture to the screen past Windows' own compositor. On some AMD drivers that can end in a freeze and a black screen while the sound goes on, so it's gone. It saved about one frame, 2 ms at 500 Hz. The trainer also draws less while a menu is open, and if the graphics driver restarts anyway, it leaves fullscreen, tells you what happened and lets you start the round again.
 
 ## 5.159.0
