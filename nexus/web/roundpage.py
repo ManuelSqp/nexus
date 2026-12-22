@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from flask import abort, g, jsonify, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .. import pipeline, replayfile
 
@@ -73,7 +73,11 @@ def register(app, store, sr, view_profile) -> None:
         if t is None:                                    # start a little before your death, else before the first kill
             at = next((k["t"] for k in ks if k["you"] == "death"), ks[0]["t"] if ks else 0)
             t = max(0, at - 8)
-        return render_template("round.html", p=p, active_pid=pid, m=m, me=me, n=number, rounds=len(m.rounds), kills=ks,
+        from ..assist import roundtalk as rt                     # 5.146.0: the coach asks first
+        talk = sr.talks(pid).get(match_id, number) if can_edit else None
+        key = f"talk:{pid}:{match_id}:{number}"
+        return render_template("round.html", talk=talk, talk_key=key, talk_status=sr.status(key) if can_edit else None,
+                               can_edit=can_edit, asked=rt.question(m, rnd, me.puuid, sr.callouts(m)), max_answer=rt.MAX_ANSWER, p=p, active_pid=pid, m=m, me=me, n=number, rounds=len(m.rounds), kills=ks,
                                won=won(rnd), side=rnd.side_of(me.team), result=rnd.result or "", start_t=t,
                                score=(sum(map(won, before)), len(before) - sum(map(won, before))),
                                plant=rnd.plant, coach=coach_said(store, pid, match_id, number) if can_edit else None,
@@ -81,6 +85,21 @@ def register(app, store, sr, view_profile) -> None:
                                report=url_for("job_report", jid=job.id) + f"#r{number}" if job else "",
                                replay=url_for("replay_view", pid=pid, match_id=match_id, round=rnd.index)
                                if can_edit and g.user and replayfile.has_replay(store.data_dir / "replays", match_id.lower()) else "")
+
+    @app.post("/profiles/<int:pid>/round/<match_id>/<int:number>")
+    def round_talk(pid: int, match_id: str, number: int):
+        """5.146.0: your answer to the coach's question; its opinion is written in the background."""
+        from ..assist import roundtalk as rt
+        from .models import picked
+        _p, can_edit, m, _r, me = find(pid, match_id, number)
+        if not can_edit:
+            abort(403)
+        said = " ".join(str(request.form.get("said") or "").split())[:rt.MAX_ANSWER]
+        if said:
+            sr.submit_talk(pid, m, number, me.puuid, said, picked(store))
+        else:
+            flash("Write a sentence about your plan first.", "error")
+        return redirect(url_for("round_page", pid=pid, match_id=match_id, number=number) + "#talk")
 
     @app.get("/api/profiles/<int:pid>/round/<match_id>/<int:number>")
     def round_playback(pid: int, match_id: str, number: int):

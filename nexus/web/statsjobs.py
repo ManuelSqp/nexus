@@ -142,6 +142,10 @@ class StatsRunner:
                 except Exception as e:                       # noqa: BLE001
                     self._log(key, f"  ! focus check: {e}")
                 try:
+                    self.ask_last(pid)                       # 5.146.0: the coach's question about the last match
+                except Exception as e:                       # noqa: BLE001
+                    self._log(key, f"  ! the coach's question: {e}")
+                try:
                     self.break_check(pid)                    # 5.57: "take a break?" after losses tonight
                 except Exception as e:                       # noqa: BLE001
                     self._log(key, f"  ! break check: {e}")
@@ -214,6 +218,72 @@ class StatsRunner:
             if first:
                 self.ex.submit(self._focus_quiet, pid)
         return nf.view(st.load())
+
+    # ---- 5.146.0: the coach asks about a round before giving its opinion (assist/roundtalk.py)
+    def talks(self, pid: int):
+        from ..assist.roundtalk import Talks
+        return Talks(self.store.profile_dir(pid) / "stats" / "roundtalk.json")
+
+    def callouts(self, match):
+        """(x, y) -> callout of this match's map, or None without map data."""
+        from ..maps import MapRegistry
+        try:
+            mi = MapRegistry(self.store.data_dir / "cache").get(match.map_id, match.map_name)
+        except Exception:                                    # noqa: BLE001 (no map data: no callouts)
+            return None
+        return mi.area if mi and mi.callouts else None
+
+    def ask_last(self, pid: int, now: float | None = None) -> dict | None:
+        from datetime import datetime
+
+        from ..stats import winprob
+        from ..stats.aggregate import filter_rows
+        cache = self.store.data_dir / "cache"
+        r = max((r for r in filter_rows(self.games(pid).rows()) if r.get("source") == "full" and r.get("match_id")),
+                key=lambda r: str(r.get("started_at") or ""), default=None)
+        puuid = self.games(pid).load().get("puuid") or ""
+        if r is None or not puuid:
+            return None
+        try:
+            if (now or time.time()) - datetime.fromisoformat(r["started_at"].replace("Z", "+00:00")).timestamp() > 86400:
+                return None                                  # an older match of a first import: nothing to ask about
+            m = pipeline.load_match_from_file(cache / "matches" / f"{r['match_id']}.json")
+        except (OSError, ValueError, KeyError, AttributeError):
+            return None
+        return self.talks(pid).ask_about(m, puuid, winprob.table(cache), self.callouts(m), now) if puuid in m.players else None
+
+    def submit_talk(self, pid: int, match, number: int, puuid: str, said: str, llm_choice: str = "") -> str:
+        key = f"talk:{pid}:{match.match_id}:{number}"
+        if not self.busy(key):
+            with self._lock:
+                self._state[key] = {"status": "queued", "log": [], "error": "", "t": time.time()}
+            self.ex.submit(self._talk, key, pid, match, number, puuid, said, llm_choice)
+        return key
+
+    def _talk(self, key: str, pid: int, match, number: int, puuid: str, said: str, llm_choice: str = "") -> None:
+        from ..assist import roundtalk as rt
+        from ..coach.engine import playbook_for
+        from ..coach.llm import user_error
+        self._set(key, status="running")
+        try:
+            p = self.store.profile(pid)
+            if p is None:
+                raise RuntimeError("Player was deleted")
+            rnd = next(r for r in match.rounds if r.number == number)
+            area = self.callouts(match)
+            asked = rt.question(match, rnd, puuid, area)["text"]
+            llm, cfg = self._llm(p, llm_choice)
+            notes = pipeline.read_notes(cfg, match.match_id)       # what you said is a round note too: the next report knows it
+            if said not in notes.get(number, ""):
+                pipeline.write_notes(cfg, match, puuid, {**notes, number: (notes.get(number, "") + "\n" + said).strip()})
+            out = rt.reply(llm, p.name, p.language or "English", rt.facts(match, rnd, puuid, area), asked, said,
+                           playbook_for(cfg, match.map_name))
+            self.talks(pid).put({"match_id": match.match_id, "round": number, "map": match.map_name, "asked": asked, "said": said,
+                                 "reply": out, "model": getattr(llm, "model", ""), "t": time.time()})
+            self._set(key, status="done")
+        except Exception as e:                                   # noqa: BLE001 (shown under the question)
+            log.warning("round talk: %s", e)
+            self._set(key, status="error", error=user_error(e))
 
     def _focus_quiet(self, pid: int) -> None:
         try:
