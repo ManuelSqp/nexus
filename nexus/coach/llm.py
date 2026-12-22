@@ -132,17 +132,50 @@ class ClaudeLLM:
             raise ClaudeError(f"This month's Claude budget (US$ {self.budget_usd:.2f}) is used up.")
 
     def chat_json(self, system: str, user: str, schema: dict, retries: int = 3) -> dict:
+        def read(data: dict) -> dict:
+            block = next((c for c in data.get("content") or [] if c.get("type") == "tool_use"), None)
+            if block and isinstance(block.get("input"), dict):
+                return block["input"]
+            raise ValueError("the answer had no data")
+        return self._ask({"system": system, "messages": [{"role": "user", "content": user}],
+                          "tools": [{"name": "answer", "description": "Give your answer in exactly this format.", "input_schema": schema}],
+                          "tool_choice": {"type": "tool", "name": "answer"}}, read, retries)
+
+    context_tokens = 150_000
+
+    def tool_turn(self, system: str, messages: list[dict], tools: list, allow: bool = True, retries: int = 3) -> dict:
+        """5.154.0: one turn with tools (coach/tooluse.py) -> {"text", "calls"}."""
+        ms: list[dict] = []
+        for m in messages:
+            if m["role"] == "assistant":
+                ms.append({"role": "assistant", "content": ([{"type": "text", "text": m["content"]}] if m["content"] else []) + [
+                    {"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["args"] if isinstance(c["args"], dict) else {}} for c in m["calls"]]})
+            elif m["role"] == "tool":                       # all results of one turn go back in one message
+                block = {"type": "tool_result", "tool_use_id": m["id"], "content": m["content"]}
+                if ms[-1]["role"] == "user" and isinstance(ms[-1]["content"], list):
+                    ms[-1]["content"].append(block)
+                else:
+                    ms.append({"role": "user", "content": [block]})
+            else:
+                ms.append(m)
+
+        def read(data: dict) -> dict:
+            blocks = data.get("content") or []
+            return {"text": "\n\n".join(c.get("text") or "" for c in blocks if c.get("type") == "text").strip(),
+                    "calls": [{"id": c["id"], "name": c["name"], "args": c.get("input") or {}} for c in blocks if c.get("type") == "tool_use"]}
+        return self._ask({"system": system, "messages": ms, "tools": [{"name": t.name, "description": t.about, "input_schema": t.schema} for t in tools],
+                          "tool_choice": {"type": "auto" if allow else "none"}}, read, retries)
+
+    def _ask(self, body: dict, read, retries: int) -> dict:
+        """Ask the API; read(response) -> the result, or ValueError to ask again."""
         self.check()
         max_tokens = self.max_tokens
         last = None
         for attempt in range(retries + 1):
-            body = {"model": self.model, "max_tokens": max_tokens, "temperature": self.temperature, "system": system,
-                    "messages": [{"role": "user", "content": user}],
-                    "tools": [{"name": "answer", "description": "Give your answer in exactly this format.", "input_schema": schema}],
-                    "tool_choice": {"type": "tool", "name": "answer"}}
+            send = {"model": self.model, "max_tokens": max_tokens, "temperature": self.temperature, **body}
             t0 = time.monotonic()
             try:
-                r = self.s.post(API_URL, json=body, timeout=self.timeout_s,
+                r = self.s.post(API_URL, json=send, timeout=self.timeout_s,
                                 headers={"x-api-key": self.api_key, "anthropic-version": API_VERSION, "content-type": "application/json"})
             except requests.RequestException as e:
                 last = f"no answer from the API ({e.__class__.__name__})"
@@ -173,14 +206,14 @@ class ClaudeLLM:
             RECENT.append((time.time(), wall, tout, self.model, usd))
             with self._lock:
                 self._stats.append({"wall_s": wall, "in": tin, "out": tout})
-            block = next((c for c in data.get("content") or [] if c.get("type") == "tool_use"), None)
-            if block and isinstance(block.get("input"), dict) and data.get("stop_reason") != "max_tokens":
-                return block["input"]
             if data.get("stop_reason") == "max_tokens":
                 max_tokens = min(16000, max_tokens * 2)       # cut off: try again with more room
                 last = "the answer was cut off"
                 continue
-            last = "the answer had no data"
+            try:
+                return read(data)
+            except ValueError as e:
+                last = str(e)
         raise ClaudeError(f"Anthropic API request failed: {last}")
 
     def summary(self) -> dict:
@@ -229,6 +262,18 @@ class WithFallback:
             except ClaudeError as e:
                 self._switch(e)
         return self.fallback.chat_json(system, user, schema, **kw)
+
+    @property
+    def context_tokens(self) -> int:
+        return getattr(self.fallback or self.primary, "context_tokens", 16384)
+
+    def tool_turn(self, *a, **kw) -> dict:
+        if self.fallback is None:
+            try:
+                return self.primary.tool_turn(*a, **kw)
+            except ClaudeError as e:
+                self._switch(e)
+        return self.fallback.tool_turn(*a, **kw)
 
     def summary(self) -> dict:
         out = self.primary.summary()

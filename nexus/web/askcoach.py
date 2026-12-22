@@ -17,6 +17,7 @@ from flask import abort, flash, g, jsonify, redirect, render_template, request, 
 from ..assist import askcoach as ac
 from ..coach.llm import ClaudeError, NoAnswer, user_error
 from ..coach.ollama import OllamaError
+from ..assist.coachtools import LINK, Look
 from ..coach import websearch as ws
 
 MAX_ITEMS = 60
@@ -40,12 +41,14 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
     from .trainer import trainer_data
 
     @app.template_filter("askfmt")
-    def askfmt(text) -> Markup:
-        """The coach's answer as HTML: paragraphs, line breaks and **bold**; everything else escaped."""
+    def askfmt(text, pid: int = 0) -> Markup:
+        """The coach's answer as HTML: paragraphs, line breaks, **bold** and links to rounds; everything else escaped."""
         out = []
         for para in re.split(r"\n{2,}", str(text or "").strip()):
             h = str(escape(para))
             h = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", h).replace("\n", "<br>")
+            h = LINK.sub((lambda x: f'<a class="rref" translate="no" href="{url_for("round_page", pid=pid, match_id=x[2], number=int(x[3]))}">{x[1]}</a>') if pid
+                         else (lambda x: x[1]), h)
             out.append(f"<p>{h}</p>")
         return Markup("".join(out))
 
@@ -63,10 +66,32 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                                search_on=bool(ws.provider(store)), search_name=" → ".join(ws.PROVIDERS[x].split(" (")[0] for x in (ws.provider(store), ws.backup(store)) if x),
                                games=len(sr.games(pid).rows()), prefill=request.args.get("q", "")[:600])   # 4.99
 
+    def look_for(p, rows: list[dict], search, own: bool) -> Look:
+        """5.154.0: what the coach can look up for this player. own: also the report's words and the player's notes."""
+        from .. import pipeline
+        from ..maps import MapRegistry
+        cache = store.data_dir / "cache"
+        reg = MapRegistry(cache)
+
+        def info(map_id: str, name: str):
+            try:
+                return reg.get(map_id, name)
+            except Exception:                                # noqa: BLE001 (no map data: no callouts)
+                return None
+
+        def extra(match_id: str, number: int) -> dict:
+            from .roundpage import coach_said
+            with app.test_request_context():                 # it builds a link; this runs in the background
+                s = coach_said(store, p.id, match_id, number)
+            note = pipeline.read_notes(store.build_config(p), match_id).get(number, "")
+            return {k: v for k, v in {"the_report_said": s and {"summary": s["summary"], "mistakes": s["mistakes"], "better": s["better"]},
+                                      "the_players_own_note": note[:600]}.items() if v}
+        return Look(rows, cache, sr.games(p.id).load().get("puuid") or "", pipeline.load_match_from_file, info, search, extra if own else None)
+
     @app.post("/api/profiles/<int:pid>/ask")
     def ask_coach_post(pid: int):
         from .models import picked
-        p, _ = view_profile(pid)
+        p, own = view_profile(pid)
         uid = g.user.id
         b = request.get_json(silent=True) or {}
         q = " ".join(str(b.get("question") or "").split())[:ac.MAX_Q]
@@ -100,12 +125,13 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                 hist = _read(f).get("items", [])
                 from ..coach.engine import playbook_for
                 out = ac.answer(llm, p.name, p.language or "English", q, hist, data, search=search, step=step,
-                                rows=rows, playbook=playbook_for(_cfg, hint=q))
+                                rows=rows, playbook=playbook_for(_cfg, hint=q),
+                                look=look_for(p, rows, search, own) if store.get("coach_tools") != "0" else None)
                 with _lock:
                     d = _read(f)
                     d.setdefault("items", []).append({"q": q, "a": out["answer"], "sources": out["sources"],
                                                       "searched": out["searched"], "search_errors": out["search_errors"],
-                                                      "picked": out.get("picked", ""),
+                                                      "picked": out.get("picked", ""), "looked": out.get("looked", []),
                                                       "model": getattr(llm, "model", ""), "t": time.time()})
                     del d["items"][:-MAX_ITEMS]
                     f.parent.mkdir(parents=True, exist_ok=True)

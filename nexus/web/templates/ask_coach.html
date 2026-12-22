@@ -37,11 +37,12 @@
   {% for it in items %}
   <div class="turn">
     <div class="q">{{ it.q }}</div>
-    <div class="a">{{ it.a|askfmt }}</div>
+    <div class="a">{{ it.a|askfmt(p.id) }}</div>
     {% if it.sources %}<ul class="srcs">{% for s in it.sources %}<li><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer nofollow" title="{{ s.url }}" translate="no"><span>{{ loop.index }}</span>{{ s.title }}</a></li>{% endfor %}</ul>{% endif %}
     <div class="meta"><span>{{ it.t|epoch }}</span>{% if it.model %}<span translate="no">{{ it.model }}</span>{% endif %}
       {% if it.picked %}<span>Games: {{ it.picked }}</span>{% endif %}
-      {% if it.searched %}<span>Searched: <span translate="no">{{ it.searched|join(' · ') }}</span></span>{% endif %}
+      {% if it.looked %}<details class="looked"><summary>Looked up: {{ it.looked|length }}</summary><ul>{% for u in it.looked %}<li><b>{{ u.label }}</b>{% if u.detail %} {% for d in u.detail.split(', ') %}<span>{{ d }}</span>{{ ', ' if not loop.last }}{% endfor %}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+      {% if it.searched and not it.looked %}<span>Searched: <span translate="no">{{ it.searched|join(' · ') }}</span></span>{% endif %}
       {% if it.search_errors %}<span class="c-amber">Web search failed: {{ it.search_errors[0] }}</span>{% endif %}</div>
   </div>
   {% endfor %}
@@ -75,10 +76,12 @@
   const chat = document.getElementById('chat'), form = document.getElementById('askform'), ta = document.getElementById('askq');
   const btn = document.getElementById('askbtn'), err = document.getElementById('askerr');
   let shown = {{ items|length }}, timer = null;
-  const T = s => window.vcT ? vcT(s) : s;
+  const T = s => window.vcT ? vcT(s) : s, rounds = {{ url_for('round_page', pid=p.id, match_id='M', number=1)[:-3]|tojson }};
+  const looked = u => `<li><b>${T(u.label)}</b>${u.detail ? ' ' + u.detail.split(', ').map(d => `<span>${esc(T(d))}</span>`).join(', ') : ''}</li>`;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   // same as the server's askfmt filter: paragraphs, line breaks, **bold**
-  const fmt = s => esc(s).split(/\n{2,}/).map(p => '<p>' + p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>').join('');
+  const fmt = s => esc(s).split(/\n{2,}/).map(p => '<p>' + p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')
+    .replace(/\[([^\]\[]{1,60})\]\(round:([\w-]{1,60}):(\d{1,2})\)/g, (_, l, m, n) => `<a class="rref" translate="no" href="${rounds}${m}/${n}">${l}</a>`) + '</p>').join('');
   const when = t => new Date(t * 1000).toLocaleString([], {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
   function turn(it) {
     const d = document.createElement('div'); d.className = 'turn';
@@ -86,7 +89,7 @@
     if (it.a !== undefined) {
       h += `<div class="a">${fmt(it.a)}</div>`;
       if (it.sources && it.sources.length) h += '<ul class="srcs">' + it.sources.map((s, i) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer nofollow" title="${esc(s.url)}" translate="no"><span>${i + 1}</span>${esc(s.title)}</a></li>`).join('') + '</ul>';
-      h += `<div class="meta"><span>${when(it.t)}</span>${it.model ? `<span translate="no">${esc(it.model)}</span>` : ''}${it.picked ? `<span>${T('Games:')} ${esc(it.picked)}</span>` : ''}${it.searched && it.searched.length ? `<span>${T('Searched:')} <span translate="no">${esc(it.searched.join(' · '))}</span></span>` : ''}${it.search_errors && it.search_errors.length ? `<span style="color:var(--amber)">${T('Web search failed:')} ${esc(it.search_errors[0])}</span>` : ''}</div>`;
+      h += `<div class="meta"><span>${when(it.t)}</span>${it.model ? `<span translate="no">${esc(it.model)}</span>` : ''}${it.picked ? `<span>${T('Games:')} ${esc(it.picked)}</span>` : ''}${it.looked && it.looked.length ? `<details class="looked"><summary>${T('Looked up: ' + it.looked.length)}</summary><ul>${it.looked.map(looked).join('')}</ul></details>` : ''}${it.searched && it.searched.length && !(it.looked && it.looked.length) ? `<span>${T('Searched:')} <span translate="no">${esc(it.searched.join(' · '))}</span></span>` : ''}${it.search_errors && it.search_errors.length ? `<span style="color:var(--amber)">${T('Web search failed:')} ${esc(it.search_errors[0])}</span>` : ''}</div>`;
     } else {
       h += '<div class="a thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="step"></span></div>';
     }
@@ -96,7 +99,8 @@
   let waiting = null;
   function showWaiting(q, step) {
     if (!waiting) { waiting = turn({q}); chat.appendChild(waiting); }
-    waiting.querySelector('.step').textContent = T(step || 'Thinking');
+    const [doing, detail] = (step || 'Thinking').split('|');         // "Reading your deaths|Ascent, defense"
+    waiting.querySelector('.step').textContent = T(doing) + (detail ? ': ' + detail.split(', ').map(T).join(', ') : '');
   }
   async function poll() {
     let j;

@@ -2403,6 +2403,7 @@ def test_kovaaks_playlists_scores_and_scenarios(app, monkeypatch):
 
 def test_ask_the_coach_chat_with_web_search(app, monkeypatch):
     from nexus.coach import websearch as ws
+    from nexus.coach.tooluse import ToolsUnsupported
     from nexus.coach.ollama import Ollama
     c = setup_admin(app)
     pid = add_profile(c)
@@ -2420,6 +2421,10 @@ def test_ask_the_coach_chat_with_web_search(app, monkeypatch):
         return {"answer": "Her dash got **shorter**.\n\nPractise <entries> again.", "sources": [1, 7]}
     monkeypatch.setattr(Ollama, "check", lambda self: None)
     monkeypatch.setattr(Ollama, "chat_json", chat_json)
+
+    def no_tools(self, *a, **k):                       # 5.154.0: a model that can't call tools answers this older way
+        raise ToolsUnsupported("m does not support tools")
+    monkeypatch.setattr(Ollama, "tool_turn", no_tools)
     searched = []
     monkeypatch.setattr(ws, "searcher", lambda store: (lambda q, n=6: searched.append(q) or
                                                         [{"title": "Jett changes", "url": "https://example.org/jett", "snippet": "dash"}]))
