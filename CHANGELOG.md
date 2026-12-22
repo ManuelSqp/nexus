@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.145.0
+
 - **Quiz: questions you got wrong come back**, after 2 days, then 5, then 14. Right every time: learned. Wrong again: it starts over. The answers are in a new order each time. Home says when some are back.
 
 ## 5.144.0
