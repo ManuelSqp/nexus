@@ -1680,6 +1680,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
                 store.set("ollama_think", f.get("ollama_think", ""))
             if f.get("coach_engine") in ("rounds", "findings"):                 # 5.11
                 store.set("coach_engine", f["coach_engine"])
+                store.set("coach_tools", "1" if f.get("coach_tools") else "0")          # 5.154.0: on the same page
             for key in ("ollama_url", "ollama_model", "henrik_base_url"):
                 if f.get(key, "").strip():
                     store.set(key, f[key].strip())

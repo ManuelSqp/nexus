@@ -9,8 +9,13 @@ from collections import deque
 
 import requests
 
+from .tooluse import ToolsUnsupported
+
 # "" = leave it to the model's default, "off" / "on" = send Ollama's `think` flag
 THINK_CHOICES = ("", "off", "on")
+
+
+THINKING = re.compile(r"<think>.*?(?:</think>|$)", re.S)       # a reasoning model without a thinking field
 
 
 class OllamaError(RuntimeError):
@@ -62,9 +67,42 @@ class Ollama:
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "format": schema,
-            "stream": False,
-            "options": {"temperature": self.temperature, "num_ctx": self.num_ctx},
         }
+        return self._chat(payload, lambda msg: parse_json(msg.get("content", "")), retries)
+
+    @property
+    def context_tokens(self) -> int:
+        return self.num_ctx
+
+    def tool_turn(self, system: str, messages: list[dict], tools: list, allow: bool = True, retries: int = 2) -> dict:
+        """5.154.0: one turn with tools (coach/tooluse.py) -> {"text", "calls"}."""
+        ms = [{"role": "system", "content": system}]
+        for m in messages:
+            if m["role"] == "assistant":
+                ms.append({"role": "assistant", "content": m["content"], "tool_calls": [
+                    {"type": "function", "function": {"name": c["name"], "arguments": c["args"] if isinstance(c["args"], dict) else {}}} for c in m["calls"]]})
+            elif m["role"] == "tool":
+                ms.append({"role": "tool", "tool_name": m["name"], "content": m["content"]})
+            else:
+                ms.append(m)
+        payload = {"model": self.model, "messages": ms}
+        if allow:
+            payload["tools"] = [{"type": "function", "function": {"name": t.name, "description": t.about, "parameters": t.schema}} for t in tools]
+
+        def read(msg: dict) -> dict:
+            calls = [{"id": str(c.get("id") or f"c{i}"), "name": str((c.get("function") or {}).get("name") or ""),
+                      "args": (c.get("function") or {}).get("arguments") or {}} for i, c in enumerate(msg.get("tool_calls") or [])]
+            return {"text": THINKING.sub("", str(msg.get("content") or "")).strip(), "calls": calls if allow else []}
+        try:
+            return self._chat(payload, read, retries)
+        except OllamaError as e:
+            if "does not support tools" in str(e):
+                raise ToolsUnsupported(str(e)) from e
+            raise
+
+    def _chat(self, payload: dict, read, retries: int):
+        """Ask the model; read(message) -> the result, or ValueError to ask again."""
+        payload = {**payload, "stream": False, "options": {"temperature": self.temperature, "num_ctx": self.num_ctx}}
         if self.think:
             payload["think"] = self.think == "on"
         last_err = None
@@ -87,9 +125,8 @@ class Ollama:
                 continue
             body = r.json()
             self._record(body, time.monotonic() - t0)
-            content = body.get("message", {}).get("content", "")
             try:
-                return parse_json(content)
+                return read(body.get("message") or {})
             except ValueError as e:
                 last_err = e
         raise OllamaError(f"Ollama request failed: {last_err}")

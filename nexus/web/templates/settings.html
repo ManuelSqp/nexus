@@ -78,6 +78,9 @@
         <option value="findings" {{ 'selected' if s.coach_engine == 'findings' }}>Quick: only the most important issues (about a minute)</option>
       </select>
       <div class="hint">Both start with "What cost rounds": 2 to 5 issues the model picked from what the code found in the match, each checked (an issue that cites nothing real is dropped). "Complete" also explains every round and adds the match review. Compare them on your own matches: <a href="{{ url_for('quality') }}">Coach › Quality</a>, or "Run again" on a report.</div></div>
+    <div class="field"><label>Ask the coach</label>{# 5.154.0 #}
+      <label class="choice"><input type="checkbox" name="coach_tools" value="1" {{ 'checked' if s.coach_tools != '0' }}><span>Let the coach look things up while it answers</span></label>
+      <div class="hint">It then reads the games, rounds and deaths a question is about, up to six look-ups per question, each one more request to the model. Turn it off if your local model picks odd look-ups. A model that can't use tools answers the older way by itself.</div></div>
   </div>
 </section>{% endif %}
 

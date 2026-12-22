@@ -27,3 +27,5 @@
 .letter{max-width:860px;margin:0 0 18px}.lt-body{margin-top:10px;font-size:15px;line-height:1.65;max-width:72ch}.lt-body p{margin:0 0 .6em}
 .lt-list{margin:0;padding-left:18px;font-size:14px;line-height:1.7}
 .empty-ask{max-width:62ch;color:var(--muted);font-size:14.5px;margin:0 0 14px}
+.rref{font-weight:650;color:var(--text);text-decoration:none;border-bottom:1.5px solid var(--accent);white-space:nowrap}.rref:hover{color:var(--accent)}
+.looked summary{cursor:pointer}.looked ul{margin:4px 0 0;padding-left:16px;line-height:1.7}.looked[open]{flex-basis:100%}

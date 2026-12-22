@@ -248,6 +248,7 @@ DEFAULTS: dict[str, str] = {
     # positions (4.9): "replay" = the game's replay file when there is one (else the VOD minimap),
     # "vod" = only the VOD minimap, as before 4.9
     "replay_source": "replay",
+    "coach_tools": "1",                # 5.154.0: Ask the coach looks things up with tools
     "coach_engine": "rounds",
     "discord_client_secret": "",   # 5.14: log in with Discord (OAuth2)      # 5.11: "rounds" (a call per round) or "findings" (one call, claims checked)
     "vrfkit_path": "",             # empty = $NEXUS_VRFKIT, PATH or ~/.cargo/bin/vrfkit
