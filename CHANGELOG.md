@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.146.0
+
 - **The coach asks before it gives its opinion**: on the page of any round of yours there's now a question about what happened ("It was 4 against 2 for you when you died at B Main. What were you going for?"). You say what your plan was, then the coach answers: what was right about it, what the round's facts show, and one thing for next time. What you heard or what was called isn't in the match data, so it takes your word for it.
   - After a match, Home asks you about one round: your costliest death in a lost round.
   - Your answer is also kept as your note for that round, so the next report knows what you wanted to do. What an earlier report said about the round stays folded until you've answered.
