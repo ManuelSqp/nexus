@@ -48,6 +48,8 @@
       <span class="li-t"><span>Next match: <b>{{ nf.title }}</b></span><span class="li-s">{{ nf.what[:1]|upper ~ nf.what[1:] }}: at most {{ nf.target }} (usually {{ nf.per }}){% if me.focus.last %} · <span class="{{ 'up' if me.focus.last.kept else 'down' }}">last match {{ 'kept' if me.focus.last.kept else 'not kept' }}</span>{% endif %}</span></span><span class="go">Focus</span></a>{% endif %}
     <a class="li" href="{{ url_for('training', pid=me.p.id) }}#routine"><span class="li-i {{ 'ok' if me.warmup_done else 'warn' }}">{{ ic('fire') }}</span>
       <span class="li-t">{{ 'Warm-up done today' if me.warmup_done else 'Warm-up not done yet' }}<span class="li-s">{{ me.streak }}-day streak</span></span><span class="go">Training</span></a>
+    {% if me.again %}<a class="li" href="{{ url_for('quiz', pid=me.p.id, again=1) }}"><span class="li-i warn">{{ ic('quiz') }}</span>{# 5.145.0 #}
+      <span class="li-t">{{ me.again }} quiz question{{ 's' if me.again != 1 }} back<span class="li-s">You got {{ 'them' if me.again != 1 else 'it' }} wrong before</span></span><span class="btn sm">Answer</span></a>{% endif %}
     <a class="li" href="{{ url_for('quiz', pid=me.p.id) }}"><span class="li-i {{ 'warn' if me.quiz }}">{{ ic('quiz') }}</span>
       <span class="li-t">{% if me.quiz %}{{ me.quiz }} quiz questions waiting{% elif me.has_quiz %}Quiz done{% else %}No quiz yet{% endif %}<span class="li-s">{% if me.quiz %}Decisions from your own rounds{% elif me.has_quiz %}A new one is made after a few more games{% else %}Questions from your own rounds{% endif %}</span></span>
       {% if me.quiz %}<span class="btn sm primary">Play</span>{% else %}<span class="go">Quiz</span>{% endif %}</a>

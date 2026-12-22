@@ -150,7 +150,13 @@ def register(app, store, sr, helpers: dict) -> None:
         res = q.get("results") or []
         kinds = [{"kind": k, "label": KINDS.get(k, k), "right": v[0], "total": v[1]} for k, v in by_kind(res).items()]
         kinds.sort(key=lambda x: x["right"] / max(1, x["total"]))
-        return render_template("quiz.html", p=p, active_pid=pid, tab="quiz", can_edit=can_edit, q=q,
+        from ..stats import quizagain as qa                      # 5.145.0: the ones you got wrong come back
+        again = qa.due(q)
+        repeat = bool(again) and request.args.get("again") == "1"
+        shown = {**q, "questions": again} if repeat else q
+        return render_template("quiz.html", p=p, active_pid=pid, tab="quiz", can_edit=can_edit, q=shown, repeat=repeat,
+                               again_n=len(again), again_all=len(q.get("again") or []), again_next=qa.next_day(q),
+                               learned=int(q.get("learned") or 0), again_url=url_for("quiz_again", pid=pid),
                                status=sr.status(f"quiz:{pid}"), results=res[-10:], kinds=kinds,
                                best=max((r["score"] / r["of"] for r in res if r.get("of")), default=None),
                                result_url=url_for("quiz_result", pid=pid), rate_url=url_for("quiz_rate", pid=pid),
@@ -161,7 +167,9 @@ def register(app, store, sr, helpers: dict) -> None:
         """4.22: the question's round on the playback (locked at the moment until answered), and what the coach
         said about that round in your report of the match."""
         p, can_edit = view_profile(pid)
-        q = next((x for x in sr.read_quiz(pid).get("questions") or [] if x.get("id") == qid), None)
+        from ..stats import quizagain as qa
+        stored = sr.read_quiz(pid)
+        q = next((x for x in stored.get("questions") or [] if x.get("id") == qid), None) or qa.find(stored, qid)
         if q is None or "t_ms" not in q:
             return jsonify(error="no playback for this question"), 404
         fn = app.extensions["nexus"].get("playback")
@@ -194,8 +202,27 @@ def register(app, store, sr, helpers: dict) -> None:
         q.setdefault("results", []).append({"t": time.time(), "created": q.get("created"), "score": score,
                                             "of": len(q["questions"]), "answers": per})
         q["results"] = q["results"][-60:]
+        from ..stats import quizagain as qa
+        back = qa.note(q, [x["ok"] for x in per])                # 5.145.0
         sr.save_quiz(pid, q)
-        return jsonify(ok=True, score=score, of=len(q["questions"]))
+        return jsonify(ok=True, score=score, of=len(q["questions"]), back=back)
+
+    @app.post("/api/profiles/<int:pid>/quiz/again")
+    def quiz_again(pid: int):
+        """5.145.0: repeated questions answered: [{"id", "text"}] (text: the option picked, their order changes)."""
+        from ..stats import quizagain as qa
+        p, can_edit = view_profile(pid)
+        if not can_edit:
+            abort(403)
+        body = request.get_json(silent=True)
+        items = body.get("answers") if isinstance(body, dict) else None
+        if not isinstance(items, list) or not all(isinstance(x, dict) for x in items):
+            return jsonify(error="no answers"), 400
+        q = sr.read_quiz(pid)
+        due = {x["id"] for x in qa.due(q)}
+        got = [r for x in items[:qa.PER_ROUND] if x.get("id") in due and (r := qa.answer(q, str(x["id"]), str(x.get("text") or "")))]
+        sr.save_quiz(pid, q)
+        return jsonify(ok=True, right=sum(r["ok"] for r in got), learned=sum(r["learned"] for r in got), of=len(got))
 
     @app.post("/api/profiles/<int:pid>/quiz/rate")
     def quiz_rate(pid: int):

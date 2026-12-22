@@ -107,7 +107,9 @@ def today(app, store, sr, user, since: float) -> dict:
             done, streak = done or ps["today"], max(streak, ps["now"])
         q = sr.read_quiz(me.id)
         played = {r.get("created") for r in q.get("results") or []}
-        out["me"] = {"p": me, "warmup_done": done, "streak": streak,
+        from ..stats import quizagain
+        out["me"] = {"p": me, "again": len(quizagain.due(q)),                  # 5.145.0: wrong ones that are back
+                     "warmup_done": done, "streak": streak,
                      "quiz": len(q.get("questions") or []) if q.get("questions") and q.get("created") not in played else 0,
                      "has_quiz": bool(q.get("questions")), "focus": sr.focus_view(me.id)}       # 5.144.0
     # ---- jobs: running now, or failed in the last day

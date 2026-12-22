@@ -700,7 +700,8 @@ class StatsRunner:
                 raise RuntimeError("The model's answer had no usable questions; try again.")
             old = self.read_quiz(pid)
             self.save_quiz(pid, {"created": time.time(), "model": llm.model, "questions": qs,
-                                 "results": (old.get("results") or [])[-60:], "bank": (old.get("bank") or [])[-40:]})
+                                 "results": (old.get("results") or [])[-60:], "bank": (old.get("bank") or [])[-40:],
+                                 "again": old.get("again") or [], "learned": old.get("learned") or 0})
             self._log(key, f"✓ {len(qs)} questions")
             self._set(key, status="done")
         except Exception as e:

@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Quiz: questions you got wrong come back**, after 2 days, then 5, then 14. Right every time: learned. Wrong again: it starts over. The answers are in a new order each time. Home says when some are back.
+
 ## 5.144.0
 
 - **One focus for your next match** (Home, *Today*, and *Improve › Focus & experiments*): Nexus works out which habit costs you the most rounds (dying alone, dying untraded, dying first, dying while your team is ahead) and gives you exactly one, with what to do and a number to stay under.

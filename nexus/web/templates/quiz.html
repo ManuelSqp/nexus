@@ -15,6 +15,11 @@
   <pre class="log mt2">{{ status.log|join('\n') }}</pre></div>
 {% endif %}
 
+{% if again_all and not repeat %}{# 5.145.0: stats/quizagain.py #}<section class="card qz mb4 row between gap3 flex-wrap" id="again"><div>
+  {% if again_n %}<b>{{ again_n }} question{{ 's' if again_n != 1 }} you got wrong {{ 'are' if again_n != 1 else 'is' }} back</b>{% else %}<b>{{ again_all }} question{{ 's' if again_all != 1 }} will come back</b>{% endif %}
+  <div class="small muted">{% if again_n %}The answers are in a new order.{% else %}<span>The next one on</span> <span translate="no">{{ again_next }}</span>.{% endif %} Right after 2, 5 and 14 days: learned.{% if learned %} <span>{{ learned }} learned so far.</span>{% endif %}</div></div>
+  {% if again_n %}<a class="btn sm primary" href="{{ url_for('quiz', pid=p.id, again=1) }}">Answer them</a>{% endif %}</section>{% endif %}
+{% if repeat %}<p class="small muted qz">Questions you got wrong before. <a href="{{ url_for('quiz', pid=p.id) }}">Back to the quiz</a></p>{% endif %}
 {% if not q.questions %}
 <section class="card qz"><p class="m0">The quiz takes moments from your last games with round data: when you were left alone at the end, a first death far from your team that nobody traded, and rounds you lost with more players alive. For each one you pick the call you'd make; then you see the best call, why, and what really happened.</p>
   <p class="small muted m-t2">Needs games with round data (Stats &amp; maps › Import) and the model (written by Ollama, takes a minute).</p></section>
@@ -26,7 +31,7 @@
     <p class="rpnote" id="qrpnote">The round up to this moment. After you answer it plays on.</p></div>
   <div class="qopts" id="qopts"></div>
   <div class="qx" id="qx"><div class="why" id="qwhy"></div><div class="hap" id="qhap"></div><div class="qcoach" id="qcoach" hidden></div>
-    <div class="qact">{% if can_edit %}<span class="lbl">This question was</span>
+    <div class="qact">{% if can_edit and not repeat %}<span class="lbl">This question was</span>
       <button class="btn sm ghost qrate" data-r="good">good</button><button class="btn sm ghost qrate" data-r="unrealistic">unrealistic</button><button class="btn sm ghost qrate" data-r="obvious">too obvious</button>
       <button class="btn sm ghost" id="qfocus" title="Your own focus for this week (Training tab, team focus, brief)">🎯 Make this my focus</button>{% endif %}
       <span class="grow"></span><button class="btn primary" id="qnext">Next</button></div></div>
@@ -119,8 +124,16 @@
     const score = answers.filter((a, n) => a === Q[n].best).length;
     ['qq', 'qopts', 'qx', 'qrp'].forEach(id => $(id).style.display = 'none'); $('qtag').textContent = 'Done'; i = Q.length; dots();
     if (rbox._destroy) rbox._destroy();
+    {% if repeat %}
+    $('qend').hidden = false;
+    $('qend').innerHTML = `<div class="big">${score}/${Q.length}</div><p>${score === Q.length ? 'All right this time.' : 'The ones you missed come back in 2 days.'}</p><a class="btn ghost" href="{{ url_for('quiz', pid=p.id) }}">Back to the quiz</a>`;
+    {% if can_edit %}post({{ again_url|tojson }}, {answers: Q.map((q, n) => ({id: q.id, text: q.options[answers[n]]}))}).catch(() => {});{% endif %}
+    return;
+    {% endif %}
+    const missed = Q.length - score;
     $('qend').hidden = false;
     $('qend').innerHTML = `<div class="big">${score}/${Q.length}</div><p>${score === Q.length ? 'Every call right.' : score >= Q.length / 2 ? 'Good: look at the ones you missed with your team.' : 'Worth talking through with your team.'}</p>
+      ${missed ? `<p class="small muted">${missed === 1 ? 'The one you missed comes back in 2 days.' : 'The ones you missed come back in 2 days.'}</p>` : ''}
       <button class="btn ghost" onclick="location.reload()">Again</button>`;
     {% if can_edit %}try { await fetch({{ result_url|tojson }}, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({answers})}); } catch (e) {}{% endif %}
   };
