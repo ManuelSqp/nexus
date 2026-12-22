@@ -5,7 +5,7 @@
   {% for a, x, y in st.agents %}<g transform="translate({{ x }} {{ y }})"><title>{{ a }}</title><circle r="34" class="d-ag"/><image href="{{ url_for('agent_icon', name=a) }}" x="-30" y="-30" width="60" height="60" clip-path="circle(30px)"/></g>{% endfor %}
 </svg>{% endmacro %}
 <section class="draft d-{{ d.status }}" data-id="{{ d.id }}" aria-label="Draft">
-  <header><span class="chip">{{ {'strat': 'Strat'}.get(d.kind, 'Draft') }}</span><b translate="no">{{ d.title }}</b>{% if d.show.map %}<span class="muted small"><span translate="no">{{ d.show.map }}</span> · <span>{{ d.show.side }}</span></span>{% endif %}</header>
+  <header><span class="chip">{{ {'strat': 'Strat', 'rule': 'Team rule', 'question': 'Open question', 'poll': 'Poll', 'practice': 'Practice plan', 'focus': 'Focus for the next match', 'aim': 'Aim session'}.get(d.kind, 'Draft') }}</span><b translate="no">{{ d.title }}</b>{% if d.show.map %}<span class="muted small"><span translate="no">{{ d.show.map }}</span> · <span>{{ d.show.side }}</span></span>{% endif %}</header>
   {% if d.kind == 'strat' %}
     {% if d.show.changes is defined %}<div class="d-changes"><b class="small">What changes</b>{% if d.show.changes %}<ul translate="no">{% for x in d.show.changes %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="small muted m0">Only where everyone stands.</p>{% endif %}</div>{% endif %}
     {% for st in d.show.steps %}<details class="d-step" {{ 'open' if loop.first }}><summary><span class="muted">{{ loop.index }}</span> <b translate="no">{{ st.name }}</b>{% if st.call %} <span translate="no">“{{ st.call }}”</span>{% endif %}</summary>
@@ -15,11 +15,13 @@
     {% if d.show.notes %}<p class="small d-notes" translate="no">{{ d.show.notes }}</p>{% endif %}
     {% if d.status == 'open' %}<p class="small muted m0">Everyone stands at the middle of their callout. Move the icons in the strat book once it's saved.</p>{% endif %}
   {% endif %}
+  {% if d.show.rows %}<dl class="d-rows">{% for k, v in d.show.rows %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}
+  {% if d.show.note and d.status == 'open' %}<p class="small muted m0">{{ d.show.note }}</p>{% endif %}
   <footer>{% if d.status == 'open' %}<form method="post" action="{{ url_for('ask_coach_draft', pid=p.id, cid=cid, did=d.id) }}">
-      <button class="btn sm primary" name="act" value="save">{{ 'Save the changes' if d.data.sid is defined else 'Save' }}</button>
+      <button class="btn sm primary" name="act" value="save">{{ 'Save the changes' if d.kind == 'strat' and d.data.sid is defined else 'Use this session' if d.kind == 'aim' else 'Save' }}</button>
       <button type="button" class="btn sm" data-change="{{ d.title }}">Change</button>
       <button class="btn sm ghost" name="act" value="drop">Discard</button></form>
-    {% elif d.status == 'saved' %}<span class="c-win small">✓ Saved</span>{% if d.url %} <a class="btn sm" href="{{ d.url }}">Open</a>{% endif %}
+    {% elif d.status == 'saved' %}<span class="c-win small">{{ '✓ Ready' if d.kind == 'aim' else '✓ Saved' }}</span>{% if d.url %} <a class="btn sm {{ 'primary' if d.kind == 'aim' }}" href="{{ d.url }}">{{ 'Start the session' if d.kind == 'aim' else 'Open' }}</a>{% endif %}
     {% elif d.status == 'dropped' %}<span class="small muted">Discarded</span>
     {% else %}<span class="small muted">There's a newer version below</span>{% endif %}
     {% if error %}<p class="askerr m0">{{ error }}</p>{% endif %}</footer>

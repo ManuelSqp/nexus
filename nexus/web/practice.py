@@ -333,6 +333,27 @@ def register(app, store, sr, get_team) -> None:
         store.update_team(tid, sync=info)
         return redirect(url_for("team_practice", tid=tid) + "#playlists")
 
+    def add_item(t, day: str, title: str, detail: str = "", minutes=15) -> str:
+        """Your own item on a day of this week's plan. -> "" or what's wrong"""
+        week = week_id()
+        plan = read(t.id, week) or make(t, week)
+        d = next((d for d in plan["days"] if d["date"] == day), None)
+        if d is None:
+            return "unknown day"
+        title = str(title or "").strip()[:100]
+        if not title:
+            return "the item needs a name"
+        try:
+            minutes = max(0, min(240, int(minutes or 15)))
+        except (TypeError, ValueError):
+            minutes = 15
+        d["items"].append({"id": pr._id(), "kind": "own", "title": title, "detail": str(detail or "").strip()[:300], "minutes": minutes, "who": "team",
+                           "link": "", "done": False, "added_by": g.user.id, "by": g.user.display_name or g.user.username})
+        write(t.id, plan)
+        return ""
+    app.extensions["nexus"]["plan_item_add"] = add_item          # 5.159.0: for the coach's drafts
+    app.extensions["nexus"]["plan_days"] = lambda t: [(d["date"], d["label"]) for d in (read(t.id, week_id()) or {}).get("days") or []]
+
     @app.post("/api/teams/<int:tid>/practice")
     def team_practice_api(tid: int):
         """Tick an item, add one, remove one (removing: the owner or whoever added it)."""
@@ -351,16 +372,9 @@ def register(app, store, sr, get_team) -> None:
             it["done"] = bool(b.get("done"))
             it["by"] = g.user.display_name or g.user.username
         elif act == "add":
-            title = str(b.get("title") or "").strip()[:100]
-            if not title:
-                return jsonify(error="the item needs a name"), 400
-            try:
-                minutes = max(0, min(240, int(b.get("minutes") or 15)))
-            except ValueError:
-                minutes = 15
-            day["items"].append({"id": pr._id(), "kind": "own", "title": title, "detail": str(b.get("detail") or "").strip()[:300],
-                                 "minutes": minutes, "who": "team", "link": "", "done": False,
-                                 "added_by": g.user.id, "by": g.user.display_name or g.user.username})
+            if err := add_item(t, day["date"], b.get("title"), b.get("detail"), b.get("minutes")):
+                return jsonify(error=err), 400
+            plan = read(tid, week)
         elif act == "remove":
             it = next((x for x in day["items"] if x["id"] == b.get("id")), None)
             if it is None:

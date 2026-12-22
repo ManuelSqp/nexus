@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **More things the coach prepares for you** (*Ask the coach*), each as a draft with *Save*, *Change* and *Discard*: a team rule, an open question about a map or strat, a poll, an item on a day of this week's practice plan, your focus for the next match, and an aim session you can start right from the chat. Saving does exactly what the page itself would do: a rule from a member is a suggestion, one from the owner or a manager counts at once, and a poll tells your teammates. The coach can't delete anything, can't change settings, and posts nothing to Discord.
+
 ## 5.158.0
 
 - **The coach makes strats** (*Ask the coach*): ask for one, for example "Make us a B execute on Ascent", and it looks at your comp, your strats and your rules, then draws it on the map: the steps with their calls, where everyone stands, the utility and a job for each of you. You get it as a draft in the chat with *Save*, *Change* and *Discard*. Only *Save* puts it into the strat book. It can also change a strat you have: you see now and new next to each other, the version before stays under *History*, and if someone edited the strat in the meantime, nothing is overwritten. Everyone stands at the middle of a callout, so you'll want to move a few icons afterwards. Spectators don't get drafts.

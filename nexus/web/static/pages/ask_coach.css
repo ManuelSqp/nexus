@@ -54,3 +54,4 @@
 .d-step{border-top:1px solid var(--line);padding-top:8px}.d-step summary{cursor:pointer;font-size:14px}.d-cols{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}.d-cols figure{margin:0}
 .d-map{width:min(280px,100%);aspect-ratio:1;background:var(--bg);border-radius:10px}.d-ag{fill:var(--panel3);stroke:#2dd4bf;stroke-width:6}.d-ab{fill:rgba(10,14,20,.75);stroke:#c8d0dc;stroke-width:3}
 .d-changes ul{font-size:13px}.d-notes{white-space:pre-wrap;margin:0}.d-dropped .d-step,.d-dropped .d-notes,.d-replaced .d-step,.d-replaced .d-notes,.d-replaced .d-changes,.d-dropped .d-changes{display:none}
+.d-rows{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0;font-size:14px}.d-rows dt{color:var(--muted)}.d-rows dd{margin:0}

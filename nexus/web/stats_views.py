@@ -564,6 +564,16 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
                                xs=[ex.view(x) for x in reversed(xs)], metrics=ex.METRICS, games=ex.GAMES,
                                baseline=ex.BASELINE)
 
+    def set_focus(pid: int, key: str) -> bool:
+        """5.144.0: the focus for the next match, picked by hand. False: it doesn't happen in the last matches."""
+        from ..stats import nextfocus as nf
+        if not nf.choose(sr.focus_store(pid), sr.focus_matches(pid), key):
+            return False
+        if nf.measured(key):
+            _experiments(pid).start(key, "your focus for the next match")
+        return True
+    app.extensions["nexus"]["set_focus"] = set_focus             # 5.159.0: for the coach's drafts
+
     @app.post("/profiles/<int:pid>/experiments")
     def experiments_post(pid: int):
         from ..stats import experiments as ex
@@ -571,11 +581,8 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         if not can_edit:
             abort(403)
         if request.form.get("focus"):                            # 5.144.0: another focus for the next match
-            from ..stats import nextfocus as nf
-            if not nf.choose(sr.focus_store(pid), sr.focus_matches(pid), request.form["focus"]):
+            if not set_focus(pid, request.form["focus"]):
                 flash("That doesn't happen in your last matches: pick another one.", "error")
-            elif nf.measured(request.form["focus"]):
-                _experiments(pid).start(request.form["focus"], "your focus for the next match")
         elif request.form.get("stop"):
             _experiments(pid).stop(request.form["stop"])
         elif request.form.get("metric") in ex.METRICS:

@@ -16,7 +16,7 @@ from ..stats import stratdiff
 from ..stats.stratprep import _spread
 
 MAX_STEPS, MAX_TEAM = 6, 5
-SHOWN = "The player sees the draft in the chat with Save and Discard. Nothing is saved yet. In your answer say in 2 to 4 sentences why it fits and what to try first; don't list the draft again."
+SHOWN = "The player sees the draft in the chat with a button to save it and one to discard it. Nothing is saved yet. In your answer say in 2 to 4 sentences why it fits and what to try first; don't list the draft again."
 
 RULES = """
 - When the player asks you to make, write, plan or change something (a strat, a practice item, a rule, a poll …), prepare it
@@ -201,3 +201,67 @@ def strat_tool(drafts: Drafts, maps: list[str], places, agents: dict[str, dict[s
                       "jobs": {**obj({"agent": s(""), "job": s("one line: what and when")}, ["agent", "job"]), "description": "one per agent"},
                       "notes": s("when to use it, and what to do if it goes wrong"), "changes": s("only to change an existing strat: its name")},
                 ("name", "map", "side", "steps"), doing="Drawing a strat", label="Strat draft", detail=lambda a: ", ".join(x for x in (a.get("name"), a.get("map")) if x))
+
+
+# ---------------------------------------------------------------------------------------------------- 5.159.0: the rest
+def team_tool(drafts: Drafts, maps: list[str], strats, days, cats: dict[str, str]) -> Tool:
+    """A rule, an open question, a poll or a practice item. days() -> [(date, label)] of this week's practice plan."""
+    def rule(a: dict) -> str:
+        cat = a.get("category") or "rounds"
+        return drafts.add("rule", a["text"][:200], a, {"rows": [["Topic", cats[cat]]]}, {"cat": cat, "text": a["text"][:200]})
+
+    def question(a: dict) -> str:
+        m = next((x for x in maps if _norm(x) == _norm(a.get("map") or "")), None)
+        if m is None:
+            raise ToolError("An open question belongs to a map: give \"map\". Maps: " + ", ".join(maps))
+        s = next((s for s in strats() if s["map"] == m and _norm(s["name"]) == _norm(a.get("strat") or "")), None)
+        return drafts.add("question", a["text"][:200], a, {"rows": [["Map", m], *([["Strat", s["name"]]] if s else [])]}, {"map": m, "text": a["text"], "sid": s["id"] if s else None})
+
+    def poll(a: dict) -> str:
+        opts = list(dict.fromkeys(str(o).strip()[:60] for o in a.get("options") or [] if str(o).strip()))[:8]
+        if len(opts) < 2:
+            raise ToolError("A poll needs at least two answers in \"options\".")
+        n = min((1, 3, 7), key=lambda d: abs(d - (a.get("open_days") or 3)))
+        return drafts.add("poll", a["text"][:140], a, {"rows": [["Answers", " · ".join(opts)], ["Open for", f"{n} days"]], "note": "Everyone in the team gets a notification once you save it."},
+                          {"q": a["text"][:140], "options": opts, "days": n})
+
+    def practice(a: dict) -> str:
+        ds = days()
+        if not ds:
+            raise ToolError("There is no practice plan for this week yet. Tell the player to open Practice plan once, that makes it.")
+        w = str(a.get("day") or "").lower()
+        d = next((x for x in ds if w and (x[0] == w or x[1].lower().startswith(w[:3]))), None)
+        if d is None:
+            raise ToolError("Which practice day? They practise on: " + ", ".join(f"{label} ({date})" for date, label in ds))
+        n = max(5, min(120, a.get("minutes") or 15))
+        return drafts.add("practice", a["text"][:100], a, {"rows": [["Day", d[1]], ["Length", f"{n} min"], *([["How", a["detail"][:300]]] if a.get("detail") else [])]},
+                          {"day": d[0], "title": a["text"][:100], "detail": (a.get("detail") or "")[:300], "minutes": n})
+    do = {"rule": rule, "open_question": question, "poll": poll, "practice_item": practice}
+    s = lambda d: {"type": "string", "description": d}         # noqa: E731
+    return Tool("draft_for_team", "Prepare something for the team: a team rule, an open question about a map, a poll, or an item on a day of this week's practice plan.",
+                lambda a: do[a["kind"]](a), {
+                    "kind": {"type": "string", "enum": list(do)}, "text": s("the rule, the question, or the practice item's name; one line"),
+                    "category": {"type": "string", "enum": list(cats), "description": "rule: " + ", ".join(f"{k} = {v}" for k, v in cats.items())}, "map": s("open_question: the map"),
+                    "strat": s("open_question: the strat it is about"), "options": {"type": "array", "items": {"type": "string"}, "description": "poll: the answers, 2 to 8"},
+                    "open_days": {"type": "integer", "description": "poll: 1, 3 or 7"}, "day": s("practice_item: the day, e.g. Thu or a date"), "minutes": {"type": "integer", "description": "practice_item"},
+                    "detail": s("practice_item: how to do it")}, ("kind", "text"), doing="Preparing it", label="Draft", detail=lambda a: a.get("kind", "").replace("_", " "))
+
+
+def training_tool(drafts: Drafts, focus: dict[str, tuple], skills: dict[str, dict]) -> Tool:
+    """The focus for the next match, or an aim session."""
+    def run(a: dict) -> str:
+        if a["kind"] == "focus":
+            if a.get("focus") not in focus:
+                raise ToolError("Which focus? " + "; ".join(f"{k} = {v[0]}" for k, v in focus.items()))
+            title, what, how = focus[a["focus"]]
+            return drafts.add("focus", title, a, {"rows": [["Counted", what], ["In the match", how]]}, {"key": a["focus"]})
+        ks = [k for k in a.get("skills") or [] if k in skills]
+        if not ks:
+            raise ToolError("Which skills? " + "; ".join(f"{k} = {v['name']}" for k, v in skills.items()))
+        n = max(10, min(45, a.get("minutes") or 20))
+        return drafts.add("aim", " + ".join(skills[k]["name"] for k in ks[:4]), a, {"rows": [["Length", f"{n} min"], ["Trains", " ".join(skills[k]["about"] for k in ks[:4])]]}, {"skills": ks[:4], "minutes": n})
+    return Tool("draft_training", "Prepare the player's focus for the next match, or an aim training session in Nexus's own aim trainer.", run, {
+        "kind": {"type": "string", "enum": ["focus", "aim_session"]},
+        "focus": {"type": "string", "enum": list(focus), "description": "; ".join(f"{k}: {v[0]}" for k, v in focus.items())},
+        "skills": {"type": "array", "items": {"type": "string", "enum": list(skills)}, "description": "; ".join(f"{k}: {v['name']}" for k, v in skills.items())},
+        "minutes": {"type": "integer", "description": "aim_session: 10 to 45"}}, ("kind",), doing="Preparing it", label="Draft", detail=lambda a: a.get("kind", "").replace("_", " "))

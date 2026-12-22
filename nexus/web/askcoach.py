@@ -88,6 +88,8 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
                                       "the_players_own_note": note[:600]}.items() if v}
         look = Look(rows, cache, sr.games(p.id).load().get("puuid") or "", pipeline.load_match_from_file, info, search, extra if own else None)
         look.more = player_tools(app, store, sr, look, p, app.extensions["nexus"]["buy_marks"])
+        if own:
+            look.more += coachdrafts.player_drafts(look.drafts)
         if team is not None:
             tl = team_look(app, store, sr, look, team, p, info)
             look.more = tl.tools() + look.more + coachdrafts.tools(app, store, team, uid, look.drafts, tl, info)
@@ -268,7 +270,7 @@ def register(app, store, sr, view_profile, filter_rows) -> None:
             if d["status"] == "open":                        # pressed twice: saved once
                 url = ""
                 if act == "save":
-                    url, error = coachdrafts.save(app, store, g.user.id, d)
+                    url, error = coachdrafts.save(app, store, g.user.id, d, pid)
                 if not error:
                     d = cs.mark_draft(cid, did, "saved" if act == "save" else "dropped", url)
         if request.headers.get("X-Requested-With") == "fetch":
