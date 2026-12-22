@@ -15,6 +15,7 @@ from flask import abort, flash, g, jsonify, redirect, render_template, request, 
 
 from ..stats import aim as am
 from ..stats import aim_insights as ai
+from ..stats import smartsession as sm
 from ..stats import trainingeffect as te
 from ..stats import sandbox as sbx
 from ..stats import trainer as tr
@@ -181,6 +182,15 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             if mx:
                 skill_plans["mix"] = mx
                 start = "mix"
+        # 5.136.0: one Start button (stats/smartsession.py) and the high-score mode
+        length = sm.suggest_minutes(d.get("smart", []))
+        rows = filter_rows(sr.games(pid).rows(), "everything")
+        not_helping = {x["id"] for x in te.check(runs, rows)["skills"] if x["verdict"] in ("no_link", "worse")}
+        need = am.needs(rows)
+        lengths = sorted({length["minutes"], *sm.MINUTES})
+        for m in lengths:
+            skill_plans[f"smart_{m}"] = sm.plan(runs, m, setup.get("goal", "normal"), need, extra, not_helping)
+        skill_plans["push"] = sm.push(runs)
         csum = {x["id"]: x for x in tr.summary(runs, extra) if x["id"] in extra}
         sandbox = {"types": {k: {"label": v["label"], "kind": v["kind"], "about": v["about"],      # lists: the page keeps the order
                                  "params": [[pk, *pv] for pk, pv in v["params"].items()]} for k, v in sbx.TYPES.items()},
@@ -208,6 +218,8 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                          "last_test": _day(rec_since["last_test"]) if rec_since["last_test"] else None}
         return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None, movable=movable,
                                rec_since=since_txt,
+                               smart=skill_plans[f"smart_{length['minutes']}"], length=length, lengths=lengths,
+                               goals=sm.GOAL_NAMES, goal_values=sm.GOALS, push=skill_plans["push"],
                                all_plans={**pl, **skill_plans}, quick=quick,
                                skills=tr.skill_ratings(runs, extra), skill_plans=skill_plans, minutes=tr.SESSION_MINUTES,
                                skills_meta=[(k, v["name"]) for k, v in tr.SKILLS.items()],
@@ -349,6 +361,39 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         return render_template("gear.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), setup=setup,
                                numbers=tr.numbers(setup), yaw=tr.VALORANT_YAW)
 
+    def tick_off(pid: int, kind: str, total) -> None:
+        """Today's warm-up, training or focus is done: on the Aim page (hold _lock)."""
+        rid = f"t-{kind}"
+        a = _read(aim_path(pid), {})
+        log = a.setdefault("log", [])
+        today = date.today().isoformat()
+        log[:] = [x for x in log if not (x.get("date") == today and x.get("routine") == rid)]
+        log.append({"date": today, "routine": rid, "name": f"Nexus trainer {tr.PLANS.get(kind, 'Focus').lower()}",
+                    "score": total, "t": time.time()})
+        del log[:-MAX_LOG]
+        _write(aim_path(pid), a)
+
+    @app.post("/profiles/<int:pid>/trainer/session")
+    def trainer_session(pid: int):
+        """5.136.0: a smart session ended (all of it, stopped when fading, or stopped early): how it went, so the next
+        one gets the right length. At least half of it ticks off today's training on the Aim page."""
+        p, can_edit = view_profile(pid)
+        if not can_save(p, can_edit):
+            abort(403)
+        b = request.get_json(silent=True) or {}
+        x = sm.clean_session(b)
+        if x is None:
+            return jsonify(error="That session doesn't add up."), 400
+        with _lock:
+            d = _read(path(pid), {})
+            log = d.setdefault("smart", [])
+            log.append(x)
+            del log[:-sm.KEEP_SESSIONS]
+            _write(path(pid), d)
+            if x["n"] * 2 >= x["of"]:
+                tick_off(pid, "training", tr._num(b.get("score"), 0, 10**6, 0))
+        return jsonify(ok=True, next=sm.suggest_minutes(log))
+
     @app.post("/profiles/<int:pid>/trainer/runs")
     def trainer_run(pid: int):
         p, can_edit = view_profile(pid)
@@ -371,16 +416,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
                 pb_post(pid, run, res)
             kind = b.get("plan_done")
             if kind in tr.PLANS or kind == "focus":                 # a whole warm-up or training: ticked off on the Aim page
-                total = tr._num(b.get("plan_score"), 0, 10**6, 0)
-                rid = f"t-{kind}"
-                a = _read(aim_path(pid), {})
-                log = a.setdefault("log", [])
-                today = date.today().isoformat()
-                log[:] = [x for x in log if not (x.get("date") == today and x.get("routine") == rid)]
-                log.append({"date": today, "routine": rid, "name": f"Nexus trainer {tr.PLANS.get(kind, 'Focus').lower()}",
-                            "score": total, "t": time.time()})
-                del log[:-MAX_LOG]
-                _write(aim_path(pid), a)
+                tick_off(pid, kind, tr._num(b.get("plan_score"), 0, 10**6, 0))
         row = next((x for x in tr.summary(d["runs"], extra) if x["id"] == run["s"]), {"best": None, "runs": 0})
         return jsonify(ok=True, **res, best=row["best"], runs=row["runs"])
 
