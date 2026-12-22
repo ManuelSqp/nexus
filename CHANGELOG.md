@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.137.0
+
 - **Sens finder: it says how sure it is**: *Which sens each part likes* now shows a range per part instead of one exact-looking number, *not clear yet* where your rounds varied too much, and *or higher* / *or lower* when the best was at the end of what was tested. Nexus gets the range by working the result out 40 times from randomly redrawn tests and rounds and keeping what most answers agree on.
 - **Unclear tests count half**: a test whose rounds couldn't tell the sens values apart says so right after it, with what it can say on its own, and counts half. Your result can move a little because of that.
 - **Test only the unclear parts again**: a button under the parts runs a test of about 10 minutes with up to three of them, so each gets about twice the time per round. It adds to your other tests and doesn't use up one of your *latest* ones.
