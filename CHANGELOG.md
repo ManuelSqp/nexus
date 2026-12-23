@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Swipe test: a sens to start from** (Practice › Mouse & monitor). Swipe a few times as if you turn around in a match, and Nexus works out the sens where that swipe is a half turn, with cm per 360° and eDPI. One button starts the PSA test from it, another puts it into your Valorant numbers. It's meant for a new mouse, a new mousepad or anyone without a sens yet: if you already hit well with yours, the sens finder is the better guide.
+
 ## 5.163.1
 
 - **Aim insights: two sens changes close together are no longer mixed.** *Your sens and crosshair changes* compared your 15 games before and after each change even when you changed your sens again in between, so games on different sens values landed in one number. Each side now stops at the next sens change. A sens you only tried out without playing a game no longer gets its own row.

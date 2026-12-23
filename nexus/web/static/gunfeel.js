@@ -252,6 +252,9 @@
   const cm360 = (sens, dpi, game = 'valorant') => (sens > 0 && dpi > 0 && YAW[game]
     ? Math.round(360 / (YAW[game] * sens) / dpi * 25.4) / 10 : null);
 
+  // 5.164.0: the VALORANT sens at which this many mouse counts turn you by deg (the swipe test in gearcheck.js)
+  const sensFor = (counts, deg = 180) => (counts > 0 ? Math.round(deg / (YAW.valorant * counts) * 1000) / 1000 : null);
+
   // ---------------------------------------------------------------- 5.19: enemies who shoot back
   // Per rank: react (s from seeing you to starting to aim; the same as stats/drills.py SKILLS), aim (s to put the
   // crosshair on you after that), hit (how often a shot hits you at 10 m, both standing), head (of the hits: to the
@@ -328,7 +331,7 @@
   }
 
   const api = {KIND, MOVE, PATTERNS, RUN, worldBoxes, boxRay, kindOf, patternOf, settle, spray, moveError, cone, shot, rides, sprayStats, aimed, kick,
-               shape, posed, ON_HEAD, why, whyShare, fpsStats, vfov, hfov, YAW, GAMES, convert, cm360,
+               shape, posed, ON_HEAD, why, whyShare, fpsStats, vfov, hfov, YAW, GAMES, convert, cm360, sensFor,
                SKILLS, botHitChance, botShot, botNext};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NexusGunFeel = api;

@@ -139,7 +139,8 @@ side and where the crosshair waited. What stands out comes with tips for your ha
 scenarios to play, next to charts (skill profile, a flick wheel, a miss map) and a *Focus training* that also appears
 on the trainer page. Only rounds played since 4.8 are measured this way.
 *Aim insights › Does training help?* puts each trainer skill next to the match number it should move (one taps → headshots, flicks → first duels, …), week by week, and says how many weeks are still missing before it can tell. *Training › Mouse & monitor* measures the real DPI of your mouse (move it a known distance along a ruler), its polling
-rate, your screen's refresh rate and worn buttons that double-click, and works out eDPI and cm per 360°. A browser
+rate, your screen's refresh rate and worn buttons that double-click, and works out eDPI and cm per 360°. Its *swipe test* gives a sens to start from: the one where your comfortable
+swipe turns you by 180°, with a button that starts the PSA test there. A browser
 can't fully measure 2000–8000 Hz mice, and the page says so.
 
 **Train one skill:** on the trainer page, pick a skill (tracking, snappy flicks, one taps, micro-adjusting, target

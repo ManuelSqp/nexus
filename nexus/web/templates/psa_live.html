@@ -44,7 +44,7 @@
 <section class="panel"><header><h2>How it works</h2></header>
   <p>Seven times you get two sens values: one below and one above. You type each into VALORANT, play about a minute in the Range with it, and pick the one that feels better. Each step is closer together. It takes about 20 minutes.</p>
   <p class="small muted">Nexus never changes anything in the game, so you type the values yourself. Easiest with this page on your phone or a second monitor. The first ones feel extreme, that's on purpose.</p>
-  <form class="pl-start" method="post" action="{{ url_for('psa_live_act', pid=p.id) }}"><div><label for="pl-b">Your sens in VALORANT now</label><input id="pl-b" type="number" name="base" step="0.001" min="0.05" max="10" required value="{{ base }}"></div>
+  <form class="pl-start" method="post" action="{{ url_for('psa_live_act', pid=p.id) }}"><div><label for="pl-b">{% if start %}Your sens from the swipe test{% else %}Your sens in VALORANT now{% endif %}</label><input id="pl-b" type="number" name="base" step="0.001" min="0.05" max="10" required value="{{ base }}"></div>
     <button class="btn primary" name="do" value="start">Start</button></form>
 </section>
 {% endif %}
