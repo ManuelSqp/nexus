@@ -22,3 +22,9 @@
 .mchip{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
 .mchip.good{border-color:var(--win);color:var(--win)}.mchip.bad{border-color:var(--red);color:var(--red)}.mchip.wk{outline:2px solid var(--accent);outline-offset:1px}
 .statusbox{margin-bottom:14px}
+
+/* _ui.html pagehead, _team_head.html: the picture of the player or team next to the title (5.161.0) */
+.pagehead.ph-who{align-items:center;justify-content:flex-start;gap:16px}.pagehead.ph-who>div:not(.acts){flex:1 1 300px;min-width:0}.pagehead.ph-who h1{font-size:34px;margin:0 0 4px}
+.ph-av{width:64px;height:64px;border-radius:16px;font-size:28px;text-decoration:none;background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.ph-av.sq{border-radius:16px}
+.pagehead .ph-name{color:var(--text);font-weight:600;text-decoration:none}.pagehead .ph-name:hover{text-decoration:underline}
+@media(max-width:700px){.ph-av{width:48px;height:48px;border-radius:12px;font-size:21px}.pagehead.ph-who h1{font-size:28px}.pagehead.ph-who>div:not(.acts){flex-basis:calc(100% - 64px)}}

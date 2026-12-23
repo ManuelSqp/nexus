@@ -18,6 +18,7 @@ from ..stats.compmodes import METHODS as COMP_METHODS, method_of, plan as comp_p
 from .models import picked
 from .statsjobs import StatsRunner, slug
 from .urls import safe_next
+from . import tiles
 
 def week_map_of(app, t) -> str | None:
     """This Premier week's map for a team (None if not a Premier team or not known)."""
@@ -234,7 +235,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
             pick = pick_helper(Pool.from_rows(p.name, rows), pick_map, locked, meta_all.get(pick_map))
         return render_template(
             "stats.html", csv=app.extensions["nexus"]["csv_form"](pid), p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, rows=rows, data=data,
-            total=summary(rows), maps=maps, agents=by_agent(rows), weapons=by_weapon(rows), parties=by_party(rows), party_name=party_name, roles_t=by_role(rows), sel=sel,
+            total=(total := summary(rows)), nums=tiles.stats(rows, total) if rows else None, maps=maps, agents=by_agent(rows), weapons=by_weapon(rows), parties=by_party(rows), party_name=party_name, roles_t=by_role(rows), sel=sel,
             detail=map_detail(rows, sel) if sel else None, meta=meta_all.get(sel) if sel else None,
             heat=heat_map(rows, sel) if sel else None,
             heat_month=heat_month(rows, sel) if sel else None,
@@ -392,7 +393,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         from ..stats import replaystats                    # 5.124: caught looking away, from the replay files
         rp = replaystats.player(store.data_dir / "replays", cache_dir, rows, puuid)
         return render_template("deaths.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, can_edit=can_edit,
-                               d=d, trade_m=TRADE_M, lk=(rp or {}).get("looks"), rp_games=(rp or {}).get("games", 0),
+                               d=d, nums=tiles.deaths(d, rows, (rp or {}).get("looks")) if d["n"] else None, trade_m=TRADE_M, lk=(rp or {}).get("looks"), rp_games=(rp or {}).get("games", 0),
                                look_away=int(replaystats.LOOK_AWAY))
 
     @app.get("/profiles/<int:pid>/reel")

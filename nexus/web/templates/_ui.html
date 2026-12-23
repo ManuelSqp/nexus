@@ -1,10 +1,18 @@
 {# Shared page pieces. Import with: {% import "_ui.html" as vc %} #}
 {% macro pagehead(title, crumbs=(), ctx='') -%}
-<div class="pagehead">
-  <div>{% if crumbs %}<div class="crumbs">{% for lbl, url in crumbs %}{% if url %}<a href="{{ url }}">{{ lbl }}</a>{% else %}{{ lbl }}{% endif %}{{ " / " if not loop.last }}{% endfor %}</div>{% endif %}
-    <h1>{{ title }}</h1>{% if ctx %}<div class="ctx">{{ ctx }}</div>{% endif %}</div>
+{# 5.161.0: a player's or team's page starts like Home: the picture, the title, and who it's about under it #}
+{%- set who = crumbs[1] if crumbs|length > 1 and crumbs[0][0] in ('Players', 'Teams') else none %}{% set more = crumbs[2:] if who else () %}
+<div class="pagehead{{ ' ph-who' if who }}">
+  {% if who %}{{ who_pic(who[0], who[1], crumbs[0][0] == 'Teams') }}{% endif %}
+  <div>{% if crumbs and not who %}<div class="crumbs">{% for lbl, url in crumbs %}{% if url %}<a href="{{ url }}">{{ lbl }}</a>{% else %}{{ lbl }}{% endif %}{{ " / " if not loop.last }}{% endfor %}</div>{% endif %}
+    <h1>{{ title }}</h1>{% if who %}<div class="ctx"><a class="ph-name" href="{{ who[1] }}" translate="no">{{ who[0] }}</a>{% for lbl, url in more %} / {% if url %}<a href="{{ url }}">{{ lbl }}</a>{% else %}{{ lbl }}{% endif %}{% endfor %}{% if ctx %} · <span>{{ ctx }}</span>{% endif %}</div>{% elif ctx %}<div class="ctx">{{ ctx }}</div>{% endif %}</div>
   {% if caller is defined %}<div class="acts">{{ caller() }}</div>{% endif %}
 </div>
+{%- endmacro %}
+{% macro who_pic(name, url, team=false) -%}{% set card = '' if team else card_of_url(url) %}<a class="avatar ph-av{{ ' sq' if team }}" href="{{ url }}" aria-hidden="true" tabindex="-1">{% if card %}<img class="av-img" src="{{ url_for('card_art', cid=card, kind='small') }}" alt="" onerror="this.remove()">{% endif %}{{ name[:1]|upper }}</a>{%- endmacro %}
+{# 5.161.0: Home's big number boxes: [{label, value, sub, change, up (arrow), good}] #}
+{% macro numbers(tiles) -%}
+<div class="pf-head5 n{{ tiles|length }}">{% for t in tiles %}<div class="pf-tile big"{% if t.tip %} tabindex="0" data-tip="{{ t.tip }}"{% endif %}><span class="li-s">{{ t.label }}</span><b>{{ t.value }}</b>{% if t.change %}<span class="{{ 'up' if t.good else ('down' if t.good == false else 'li-s') }}">{{ '▲' if t.up else '▼' }} {{ t.change }}</span>{% elif t.sub %}<span class="li-s">{{ t.sub }}</span>{% endif %}</div>{% endfor %}</div>
 {%- endmacro %}
 {% macro player_crumbs(p) -%}{{ [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))] }}{%- endmacro %}
 {# 5.143.0: what a tip rests on: "Based on 14 rounds", early sign or solid, and links to rounds behind it. t is an

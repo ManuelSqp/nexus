@@ -8,6 +8,9 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **The other pages look like Today.** Every player and team page starts with your player card or the team's letter next to the title now.
+- **Stats & maps and Deaths** use the same boxes as Today: big numbers with an arrow for your last games against the ones before (green is good, red isn't), and rows with map and agent pictures and a coloured edge. Deaths shows the eight costliest first, the rest is behind *Show more*.
+
 ## 5.160.2
 
 - **The coach always finishes its answer.** When its look-ups were used up, it could end with "I'll open the patch notes…" and nothing after it. It's told now that it has to answer, and an announcement is never shown as the answer.
