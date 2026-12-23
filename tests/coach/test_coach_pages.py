@@ -93,7 +93,7 @@ def test_when_was_astra_changed(tmp_path, web):
     m = Model(("open_page", {"page": WIKI, "find": "Update History"}), "Her numbers last changed in 11.08 [1].")
     steps = []
     out = ac.answer(m, "Me", "English", "When was Astra last changed?", [], {}, look=look(tmp_path), step=steps.append)
-    assert "45s to 60s" in m.seen[-1]["content"] and "Gravity_Well" in m.seen[-1]["content"] and "Update\n  History" in m.system
+    assert "45s to 60s" in m.seen[-1]["content"] and "Gravity_Well" in m.seen[-1]["content"]
     assert out["sources"] == [{"title": "Astra - Wiki", "url": WIKI}] and out["looked"] == [{"name": "open_page", "label": "Page", "detail": "wiki.playvalorant.com, Update History"}]
     assert "Opening a page|wiki.playvalorant.com, Update History" in steps
     k = ct.Look([], tmp_path, "", None)                                                                # web search off: no pages, no rules about them
