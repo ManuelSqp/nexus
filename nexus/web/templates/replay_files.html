@@ -46,7 +46,7 @@
     <p class="small muted mt0">Your last {{ recent }} matches that have no replay file yet: if Valorant still has them, upload them.</p>
     <table>{% for r in missing %}
       <tr><td class="small muted">{{ r.started_at|localtime }}</td><td translate="no">{{ r.map }}</td><td translate="no">{{ r.agent }}</td>
-        <td class="{{ 'res-w' if r.won == 1 else 'res-l' if r.won == 0 else '' }}" translate="no">{{ r.score }}</td><td class="small muted">{{ r.queue|capitalize }}</td></tr>
+        <td class="{{ 'res-w' if r.won == 1 else 'res-l' if r.won == 0 else '' }}" translate="no">{{ r.score }}</td><td class="small muted">{{ r.queue|mode_name }}</td></tr>
     {% endfor %}</table>
     {% else %}<p class="muted small m0">{% if with_replay %}Every recent match has one.{% else %}No matches loaded yet.{% endif %}</p>{% endif %}
   </section>
@@ -58,7 +58,7 @@
   <table>{% for o in other_replays %}
     <tr><td class="small muted">{% if o.started_at %}{{ o.started_at|localtime }}{% endif %}</td>
       {% if o.loading %}<td colspan="4" class="small muted">Match details are still loading</td>
-      {% else %}<td translate="no">{{ o.map }}</td><td class="small muted" translate="no">{{ o.mode }}</td>
+      {% else %}<td translate="no">{{ o.map }}</td><td class="small muted" translate="no">{{ o.mode|mode_name }}</td>
       <td translate="no">{{ o.agent if o.played else '' }}</td>
       <td class="{{ 'res-w' if o.won == 1 else 'res-l' if o.won == 0 else '' }}" translate="no">{{ o.score }}</td>{% endif %}
       <td class="r"><a class="btn sm" href="{{ url_for('replay_view', pid=p.id, match_id=o.match_id) }}">Watch in 3D</a>{% if can_edit and o.played %} <a class="btn sm ghost" href="{{ url_for('coach', pid=p.id, match_id=o.match_id) }}">Coach this match</a>{% endif %}</td></tr>

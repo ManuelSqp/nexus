@@ -17,6 +17,7 @@ from .config import Config
 from .henrik import HenrikClient, HenrikError, load_match_file
 from .maps import MapInfo, MapRegistry
 from .models import Match
+from .modes import mode_name
 from .parse import parse_match
 from .safepath import MATCH_ID_RE, safe_join, valid_match_id  # noqa: F401  (MATCH_ID_RE: kept for importers)
 from . import atomic
@@ -41,7 +42,7 @@ def coachable(match: Match) -> str | None:
     """None if the match can be coached, else the reason why not."""
     mt = (match.mode_type or "").lower()
     if (mt and mt not in COACHABLE_MODE_TYPES) or match.queue.lower() in NON_ROUND_QUEUES or len(match.rounds) < 2:
-        return (f"{match.mode_type or match.queue or 'This mode'} can't be coached: "
+        return (f"{mode_name(match.queue) or match.mode_type or 'This mode'} can't be coached: "
                 "the coach needs a round-based mode (Competitive, Premier, Unrated, Swiftplay, Custom).")
     return None
 

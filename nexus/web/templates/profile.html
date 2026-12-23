@@ -31,7 +31,7 @@
     {% for r in rows %}
     <tr>
       <td>{{ r.started_at|localtime }}</td>
-      <td class="muted hide-sm">{{ r.queue }}</td>
+      <td class="muted hide-sm">{{ r.queue|mode_name }}</td>
       <td>{{ r.map }}</td>
       <td class="hide-sm">{{ r.agent }}</td>
       <td class="nowrap"><span class="res {{ r.result }}">{{ r.result }}</span> {{ r.score }}</td>

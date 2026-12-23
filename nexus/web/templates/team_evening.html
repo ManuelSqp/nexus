@@ -26,7 +26,7 @@
       <input type="hidden" name="match_id" value="{{ m.match_id }}">
       <span class="wl {{ 'w' if m.won else 'l' }}">{{ 'Won' if m.won else 'Lost' }}</span>
       <span><span class="mp">{{ m.map }}</span> {{ m.score }}
-        <span class="meta d-block">{{ (m.started_at or '')[:10] }} · {{ m.queue|capitalize if m.queue else 'match' }}{% if m.opponent %} vs {{ m.opponent }}{% endif %}{% if m.who %} · {{ m.who|join(', ') }}{% endif %}{% if m.review %} · has a Premier review{% endif %}</span></span>
+        <span class="meta d-block">{{ (m.started_at or '')[:10] }} · {{ m.queue|mode_name if m.queue else 'match' }}{% if m.opponent %} vs {{ m.opponent }}{% endif %}{% if m.who %} · {{ m.who|join(', ') }}{% endif %}{% if m.review %} · has a Premier review{% endif %}</span></span>
       <button class="btn sm {{ 'primary' if m.match_id == pre or (not pre and loop.first) else 'ghost' }}">Start</button>
     </form>
     {% else %}

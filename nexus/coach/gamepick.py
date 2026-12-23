@@ -11,10 +11,9 @@ from datetime import datetime, timedelta, timezone
 
 import yaml
 
+from ..modes import mode_name
 from .prompts import field_guide
 
-QUEUE_NAMES = {"competitive": "Competitive", "premier": "Premier", "unrated": "Unrated", "swiftplay": "Swiftplay",
-               "deathmatch": "Deathmatch", "teamdeathmatch": "Team Deathmatch", "spikerush": "Spike Rush"}
 MAX_GAMES = 15                   # one by one in the answer's data (more are only added up)
 INDEX_LAST = 12                  # the last games one by one for the picker
 
@@ -64,7 +63,7 @@ def _result(r: dict) -> str:
 
 def line(r: dict) -> str:
     """One game in a line: 2026-11-22 Premier Summit Clove win 13-9, 18/12/5, ACS 252."""
-    q = QUEUE_NAMES.get(r.get("queue") or "", (r.get("queue") or "?").title())
+    q = mode_name(r.get("queue")) or "?"
     return (f"{_date(r)} {q} {r.get('map', '?')} {r.get('agent', '?')} {_result(r)} {r.get('score', '')}, "
             f"{r.get('kills', 0)}/{r.get('deaths', 0)}/{r.get('assists', 0)}, ACS {round(r.get('acs') or 0)}")
 
@@ -111,7 +110,7 @@ def select(rows: list[dict], f: dict, now: datetime | None = None) -> list[dict]
         since = (now or datetime.now(timezone.utc)) - timedelta(days=int(f["days"]))
     out = []
     for r in newest_first(rows):
-        if qs and _norm(r.get("queue") or "") not in qs and _norm(QUEUE_NAMES.get(r.get("queue") or "", "")) not in qs:
+        if qs and _norm(r.get("queue") or "") not in qs and _norm(mode_name(r.get("queue"))) not in qs:
             continue
         if ags and _norm(r.get("agent") or "") not in ags:
             continue
@@ -129,7 +128,7 @@ def _game(r: dict) -> dict:
     n = max(1, int(r.get("rounds") or 0))
     shots = r.get("shots") or [0, 0, 0]
     hs = shots[0] / sum(shots) if sum(shots) else None
-    g = {"date": _date(r), "mode": QUEUE_NAMES.get(r.get("queue") or "", r.get("queue") or "?"), "map": r.get("map"),
+    g = {"date": _date(r), "mode": mode_name(r.get("queue")) or "?", "map": r.get("map"),
          "agent": r.get("agent"), "result": _result(r), "score": r.get("score"),
          "k/d/a": f"{r.get('kills', 0)}/{r.get('deaths', 0)}/{r.get('assists', 0)}", "acs": round(r.get("acs") or 0)}
     if r.get("source") == "full":
