@@ -7,6 +7,7 @@ stats/gamesettings.py): kept in trainer.json "game"; while "follow_game" is on (
 is taken over into the trainer's setup and the user's keys."""
 from __future__ import annotations
 
+import random
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -16,6 +17,7 @@ from flask import abort, flash, g, jsonify, redirect, render_template, request, 
 from ..stats import aim as am
 from ..stats import aim_insights as ai
 from ..stats import lastday as ld
+from ..stats import psa
 from ..stats import smartsession as sm
 from ..stats import trainingeffect as te
 from ..stats import sandbox as sbx
@@ -225,7 +227,7 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             since_txt = {"date": _day(rec_since["since"]), "days": days, "before": rec_since["before"],
                          "last_test": _day(rec_since["last_test"]) if rec_since["last_test"] else None}
         return render_template("trainer.html", p=p, active_pid=pid, can_save=can_save(p, can_edit), angles=None, movable=movable,
-                               rec_since=since_txt,
+                               rec_since=since_txt, psa=(felt := psa.summary(d.get("psa", []))), psa_vs=psa.compare(felt, rec), psa_steps=psa.STEPS, psa_now=psa.live_view(d.get("psa_live")),
                                smart=skill_plans[f"smart_{length['minutes']}"], length=length, lengths=lengths,
                                lastday=lastday if lp else None, show=show, show_chart=te.overview_chart(show), te=te,
                                goals=sm.GOAL_NAMES, goal_values=sm.GOALS, push=skill_plans["push"],
@@ -285,7 +287,8 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
             return jsonify(error="No VALORANT settings in that."), 400
         gm = gs.read(raw)
         gm["source"] = raw["source"]
-        if gm.get("sens") is not None or gm.get("crosshair"):         # 5.56: sens and crosshair over time
+        trying = psa.live_view(_read(path(pid), {}).get("psa_live"))   # 5.162.0: a sens you only try out isn't a change
+        if (gm.get("sens") is not None or gm.get("crosshair")) and not trying:      # 5.56: sens and crosshair over time
             from ..stats import setupchanges as sc
             sc.note(sr.games(pid).path.parent, gm.get("sens"), gm.get("crosshair"), gm.get("crosshair_name", ""))
         return jsonify(**take_game(pid, g.user.id, gm))
@@ -450,6 +453,69 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         return jsonify(ok=True, this=this["sens"] if this else None, sens=rec["sens"], low=rec["low"], high=rec["high"],
                        edge=rec["edge"], sessions=rec["sessions"], sure=rec["sure"], parts=this["parts"] if this else {},
                        range=tr.sens_range(session), unclear=tr._unclear(session))          # 5.137.0
+
+    def measured(d: dict) -> dict | None:
+        last = d.get("sens_last", 0) if d.get("sens_last", 0) in tr.SENS_LAST else 0
+        return tr.recommend(*tr.pick_last(d.get("sensfind", []), d.get("runs", []) if d.get("sens_normal") else None, last))
+
+    def keep_psa(d: dict, res: dict) -> None:
+        xs = d.setdefault("psa", [])
+        xs.append(res)
+        del xs[:-psa.MAX_RESULTS]
+
+    @app.get("/profiles/<int:pid>/trainer/psa")
+    def psa_live(pid: int):
+        """5.162.0: the PSA method in VALORANT itself: Nexus gives the two values, you type them in and pick."""
+        p, can_edit = view_profile(pid)
+        if not can_save(p, can_edit):
+            abort(403)
+        d = _read(path(pid), {})
+        done = d["psa"][-1] if request.args.get("done") and d.get("psa") else None
+        rec = measured(d) if done else None
+        return render_template("psa_live.html", p=p, active_pid=pid, v=psa.live_view(d.get("psa_live")), done=done, rec=rec,
+                               vs=psa.compare(done, rec), base=d.get("setup", {}).get("sens") or 0.4, dpi=d.get("setup", {}).get("dpi"))
+
+    @app.post("/profiles/<int:pid>/trainer/psa/live")
+    def psa_live_act(pid: int):
+        p, can_edit = view_profile(pid)
+        if not can_save(p, can_edit):
+            abort(403)
+        do, first, res = request.form.get("do", ""), random.choice(("low", "high")), None
+        with _lock:
+            d = _read(path(pid), {})
+            if do == "start":
+                live = psa.live_start(request.form.get("base", type=float), first)
+                if live is None:
+                    abort(400)
+                d["psa_live"] = live
+            elif do == "stop":
+                d.pop("psa_live", None)
+            elif psa.live_view(d.get("psa_live")):
+                res = psa.live_pick(d["psa_live"], do, request.form.get("step", 0, type=int), first)
+                if res:
+                    keep_psa(d, res)
+                    del d["psa_live"]
+            _write(path(pid), d)
+        if do == "stop":
+            return redirect(url_for("trainer", pid=pid) + "#psa")
+        return redirect(url_for("psa_live", pid=pid, done=1 if res else None))
+
+    @app.post("/profiles/<int:pid>/trainer/psa")
+    def trainer_psa(pid: int):
+        """5.162.0: a finished PSA test (stats/psa.py), the sens finder by feel."""
+        p, can_edit = view_profile(pid)
+        if not can_save(p, can_edit):
+            abort(403)
+        res = psa.clean(request.get_json(silent=True))
+        if res is None:
+            return jsonify(error="That sens test doesn't add up."), 400
+        with _lock:
+            d = _read(path(pid), {})
+            keep_psa(d, res)
+            _write(path(pid), d)
+        felt, rec = psa.summary(d["psa"]), measured(d)
+        return jsonify(ok=True, this=res["sens"], aim=res.get("aim"), sens=felt["sens"], n=felt["n"],
+                       measured=rec["sens"] if rec else None, compare=psa.compare({"sens": res["sens"]}, rec))
 
     @app.post("/profiles/<int:pid>/trainer/sens-normal")
     def trainer_sens_normal(pid: int):

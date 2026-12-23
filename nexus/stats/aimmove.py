@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 
-TRAINER_LISTS = ("runs", "sensfind", "smart")
+TRAINER_LISTS = ("runs", "sensfind", "smart", "psa")
 AIM_LISTS = ("kovaaks", "log")
 
 
