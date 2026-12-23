@@ -45,7 +45,7 @@ def test_everyones_matches(app, monkeypatch):  # noqa: F811
     ts = int(datetime.fromisoformat("2026-12-04T19:17:00+00:00").timestamp())
     assert page.index(f'value="{C}"') < page.index(f'value="{A}"') < page.index(f'value="{B}"')      # newest first
     assert f'value="{A}" data-start="{ts}"' in page and f"{names[0]}, {names[1]} · team</option>" in page
-    assert f"Bind · 9-13 · competitive · {names[0]}</option>" in page and "<optgroup label=" in page
+    assert f"Bind · 9-13 · Competitive · {names[0]}</option>" in page and "<optgroup label=" in page
     day = datetime.fromisoformat("2026-12-04T19:17:00+00:00").astimezone().strftime("%d.%m.%Y")
     assert f'<optgroup label="{day}">' in page and 'id="cm-rec"' in page and 'id="cm-when"' in page
     assert page.count(f'value="{A}"') == 1                                     # once, though both played it

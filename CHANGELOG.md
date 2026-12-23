@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **"Hurm" is called Team Deathmatch now**, everywhere a mode is shown: Today, Matches & reports, replay files, reports and the coach. The other modes with an internal name too (Escalation, Replication, Spike Rush).
+
 ## 5.162.0
 
 - **A second sens finder, by feel: the PSA method** (Aim trainer › Sens finder). Seven times you play one sens below and one above and pick the one that feels better, each step closer together.

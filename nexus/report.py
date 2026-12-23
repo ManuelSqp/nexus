@@ -10,6 +10,7 @@ from pathlib import Path
 from jinja2 import Environment, select_autoescape
 from markupsafe import Markup, escape
 from . import atomic
+from .modes import mode_name
 
 TEMPLATE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -90,7 +91,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;b
 </style></head><body>
 {% set _sc = (meta.score or '').split('-') if '-' in (meta.score or '') else (meta.score or '').split('–') %}{% set _won = _sc|length == 2 and (_sc[0]|trim|int(0)) > (_sc[1]|trim|int(0)) %}
 <header><h1>{{ meta.map }} <b class="{{ 'w' if _won else 'l' }}">{{ meta.score }}</b></h1>
-<span class="who">{{ meta.player }}, {{ meta.agent }}</span><span class="muted meta">{{ meta.queue }} · {{ meta.started_at }} · model {{ meta.model or 'none (facts only)' }}{% if meta.llm_stats %} · {{ meta.llm_stats.avg_s_per_request }} s/request · {{ meta.llm_stats.gen_tok_per_s }} tok/s{% if meta.llm_stats.cost_usd %} · US$ {{ '%.3f'|format(meta.llm_stats.cost_usd) }}{% endif %}{% endif %}{% if meta.positions == 'replay' %} · positions from the replay file{% elif meta.positions == 'vod' %} · positions from the VOD minimap{% endif %}{% if meta.valcoach_version %} · Nexus {{ meta.valcoach_version }}{% endif %}</span></header>
+<span class="who">{{ meta.player }}, {{ meta.agent }}</span><span class="muted meta">{{ meta.queue|mode_name }} · {{ meta.started_at }} · model {{ meta.model or 'none (facts only)' }}{% if meta.llm_stats %} · {{ meta.llm_stats.avg_s_per_request }} s/request · {{ meta.llm_stats.gen_tok_per_s }} tok/s{% if meta.llm_stats.cost_usd %} · US$ {{ '%.3f'|format(meta.llm_stats.cost_usd) }}{% endif %}{% endif %}{% if meta.positions == 'replay' %} · positions from the replay file{% elif meta.positions == 'vod' %} · positions from the VOD minimap{% endif %}{% if meta.valcoach_version %} · Nexus {{ meta.valcoach_version }}{% endif %}</span></header>
 <div class="wrap"><main>
 {% if meta.llm_failed_rounds %}<section class="card err">The model failed on {{ meta.llm_failed_rounds|length }} of {{ rounds|length }} rounds (R{{ meta.llm_failed_rounds|join(', R') }}). They show facts only. Use <i>Run again</i> on the job page to retry.</section>{% endif %}
 
@@ -481,6 +482,7 @@ def render_report(report: dict, out_path: Path, vod_path: str | None = None,
     """vod_url (web app) wins over vod_path (CLI: file path made relative to the report)."""
     env = Environment(autoescape=select_autoescape(["html"]))
     known = {int(r["number"]) for r in report["rounds"]}
+    env.filters["mode_name"] = mode_name
     env.filters["roundrefs"] = lambda s: round_refs(s, known)          # 5.143.0
     tpl = env.from_string(TEMPLATE)
     vod_rel = vod_url

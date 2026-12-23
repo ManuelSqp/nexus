@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
+from ..modes import mode_name
 from ..stats import roles
 from ..stats import season
 from ..stats.scouting import general_lines, map_lines, map_record, side_rates, veto
@@ -1004,7 +1005,7 @@ def register(app, store, sr, helpers: dict) -> PremierJobs:
                 avg = {k: (round(sum(p[k] for p in prev if p[k] is not None) / max(1, sum(1 for p in prev if p[k] is not None)))
                            if any(p[k] is not None for p in prev) else None) for k in ("first_death", "traded", "postplant")}
                 try:
-                    dpost(url, "", embeds=[postmatch.card(m, tm, avg, (m.queue or "").replace("_", " "))])
+                    dpost(url, "", embeds=[postmatch.card(m, tm, avg, mode_name(m.queue))])
                     sent += 1
                 except Exception:                         # noqa: BLE001
                     app.logger.exception("result card")

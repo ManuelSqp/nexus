@@ -29,6 +29,7 @@ from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, r
 
 from .. import __version__, pipeline
 from ..henrik import HenrikError
+from ..modes import mode_name
 from .jobs import JobRunner
 from .statsjobs import StatsRunner
 from .urls import safe_next, same_page
@@ -302,6 +303,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     @app.template_filter("epoch")
     def epoch(ts: float) -> str:
         return datetime.fromtimestamp(ts).strftime("%d.%m.%Y %H:%M")
+
+    app.jinja_env.filters["mode_name"] = mode_name             # "hurm" is Team Deathmatch
 
     @app.template_filter("mode_label")
     def mode_label(m: str) -> str:

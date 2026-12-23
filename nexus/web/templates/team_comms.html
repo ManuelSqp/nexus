@@ -12,7 +12,7 @@
       <div class="hint" id="cm-rec" aria-live="polite">A whole session works too: pick it, then the match.</div>
       <div class="hint">A recorder with a track per person (Craig's multi-track zip) shows who said what: talk share, first calls, who goes quiet when it's tight.</div></div>
     <div class="field"><label>Match</label><select name="match_id">{% for day, rs in days.items() %}<optgroup label="{{ day }}">{% for r in rs %}
-      <option value="{{ r.match_id }}" data-start="{{ r.ts }}">{{ r.time }} · {{ r.map }} · {{ r.score }}{% if r.queue %} · {{ r.queue }}{% endif %} · {{ r.who|join(', ') }}{% if r.team %} · team{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
+      <option value="{{ r.match_id }}" data-start="{{ r.ts }}">{{ r.time }} · {{ r.map }} · {{ r.score }}{% if r.queue %} · {{ r.queue|mode_name }}{% endif %} · {{ r.who|join(', ') }}{% if r.team %} · team{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
       <div class="hint">Everyone's matches in the team, the newest first. Or paste a match ID: <input type="text" name="match_id_other" placeholder="optional" class="w-full"></div></div>
     <div class="field"><label>Round 1 starts at (in the recording)</label><input type="text" name="offset" placeholder="2:15" required>
       <div class="hint" id="cm-when">When the barriers drop in round 1, as minutes:seconds into the recording (62:10 for an hour in).</div></div>
