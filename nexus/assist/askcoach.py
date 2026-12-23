@@ -96,8 +96,9 @@ def _with_tools(llm, player: str, language: str, question: str, history: list[di
     user = (f"The player's data (YAML):\n{yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120)}"
             + (f"\nThe conversation so far:{talk}\n" if talk else "") + f"\n\nQuestion: {question}")
     step("Thinking")
+    look.allow(question, *(h["q"] for h in history), *(s["url"] for h in history for s in h.get("sources") or []))       # links the player gave
     tools = look.tools()
-    out = converse(llm, SYSTEM.format(player=player, language=language) + playbook + "\n" + ct.RULES + (drafts.RULES if any(x.name.startswith("draft_") for x in tools) else ""), user, tools,
+    out = converse(llm, SYSTEM.format(player=player, language=language) + playbook + "\n" + ct.RULES + (ct.WEB_RULES if look.search is not None else "") + (drafts.RULES if any(x.name.startswith("draft_") for x in tools) else ""), user, tools,
                    lambda doing, detail="": step(doing + (f"|{detail}" if detail else "")),
                    typing=typing and (lambda t: typing(look.partial(t[:6000]))))
     text, sources = look.cite(out["text"][:6000])
@@ -141,7 +142,7 @@ def answer(llm, player: str, language: str, question: str, history: list[dict], 
         queries = ws.queries_for(llm, question, (convo + "\n\n" if convo else "") + context)
         if queries:
             step("Searching the web: " + " · ".join(queries))
-            sources, errors = ws.research(search, queries)
+            sources, errors = ws.research(search, queries, per_query=8, read=5, page_chars=1800)
     step("Writing the answer")
     talk = "".join(f"\nPlayer: {h['q']}\nCoach: {h['a']}" for h in history[-HISTORY:])
     user = (f"The player's data (YAML):\n{context}" + (f"\nThe conversation so far:{talk}\n" if talk else "") +

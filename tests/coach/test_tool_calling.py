@@ -77,10 +77,10 @@ def test_nothing_breaks_the_answer():
 
 
 def test_it_stops_looking():
-    m = Model(*[[("look", {"n": i})] for i in range(6)], "enough")
+    m = Model(*[[("look", {"n": i})] for i in range(tu.MAX_CALLS)], "enough")
     out = tu.converse(m, "s", "q", [_tool()])
     assert out["text"] == "enough" and len(out["used"]) == tu.MAX_CALLS and m.allowed[-1] is False
-    m = Model([("look", {"n": i}) for i in range(9)], [("look", {"n": i}) for i in range(20, 29)], "x")     # many at once: also six
+    m = Model([("look", {"n": i}) for i in range(9)], [("look", {"n": i}) for i in range(20, 29)], [("look", {"n": i}) for i in range(30, 39)], [("look", {"n": i}) for i in range(40, 49)], "x")     # many at once: the same limit
     assert len(tu.converse(m, "s", "q", [_tool()])["used"]) == tu.MAX_CALLS
 
 
@@ -286,7 +286,7 @@ def test_one_round_and_links(played):
 
 def test_the_web(played, monkeypatch):
     from nexus.coach import websearch as ws
-    monkeypatch.setattr(ws, "page_text", lambda url, limit=4000, session=None: "text of " + url)
+    monkeypatch.setattr(ws, "page_text", None)                    # 5.160.0: a search opens nothing
     hits = {"a": [{"title": "One", "url": "https://x/1", "snippet": ""}], "b": [{"title": "One", "url": "https://x/1", "snippet": ""}, {"title": "Two", "url": "https://x/2", "snippet": ""}], "c": []}
     k = look(played, search=lambda q, n=4: hits[q])
     assert k.search_web({"query": "a"}).startswith("[1] One") and "[2] Two" in k.search_web({"query": "b"})        # the same page keeps its number
