@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.162.0
+
 - **A second sens finder, by feel: the PSA method** (Aim trainer › Sens finder). Seven times you play one sens below and one above and pick the one that feels better, each step closer together.
   - **In the trainer** (about 7 minutes) you don't see which one you're playing. Nexus counts in the background whether you also aimed better with the one you picked.
   - **In VALORANT itself** (about 20 minutes): Nexus gives you the two values, you type them into the game, play in the Range and pick. It works on your phone next to the PC, and you can stop and go on later that day. Values you only try out don't count as a sens change in *Aim insights*.
