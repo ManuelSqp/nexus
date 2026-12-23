@@ -8,6 +8,11 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **The coach reads web pages properly.** *Ask the coach* used to get the start of the top two search results. Now it sees 8 results, picks the ones that fit and opens up to 5 per question. It can go on reading a long page, look for a word on it and follow its links. Empty or broken pages don't count.
+- **Give the coach a link**: paste one into your question and it reads that page.
+- **"When was Astra last changed?"**: the coach knows where Riot's wiki lists every change by patch, and says whether it was a balance change or a bug fix. Riot's pages and Liquipedia come first in every search.
+- Up to twelve look-ups per question instead of six, so there's room for pages next to your games and rounds. Pages in your own network stay blocked, and a page's text can't make the coach open an address of its own.
+
 ## 5.159.1
 
 - **Aim trainer: no more risky drawing mode.** The trainer used a low-latency mode that sends its picture to the screen past Windows' own compositor. On some AMD drivers that can end in a freeze and a black screen while the sound goes on, so it's gone. It saved about one frame, 2 ms at 500 Hz. The trainer also draws less while a menu is open, and if the graphics driver restarts anyway, it leaves fullscreen, tells you what happened and lets you start the round again.

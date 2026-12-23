@@ -20,8 +20,9 @@ from typing import Callable
 import yaml
 
 log = logging.getLogger(__name__)
-MAX_CALLS = 6                  # look-ups per question
+MAX_CALLS = 12                 # look-ups per question (5.160.0: 12 instead of 6, so there's room to open pages)
 RESULT_CHARS = 6000            # one result; longer ones are cut
+PAGE_CHARS = 10000             # a tool that gives its result in parts (a web page)
 CHARS_PER_TOKEN = 3.2          # YAML and German: a careful guess
 ANSWER_TOKENS = 1500           # kept free for the answer
 
@@ -44,6 +45,7 @@ class Tool:
     doing: str = "Looking something up"                   # shown while it runs
     label: str = ""                                       # and under the answer
     detail: Callable[[dict], str] = lambda a: ""
+    sized: bool = False                                   # run(args, size): it's told how many characters it may return
 
     @property
     def schema(self) -> dict:
@@ -173,11 +175,11 @@ def converse(llm, system: str, user: str, tools: list[Tool], step=lambda doing, 
                     res = "No look-ups left: answer with what you have."
                 else:
                     seen.add(key)
-                    detail = ""
+                    detail, size = "", max(1200, min(PAGE_CHARS, room() // 3))      # a third of what's left: the next pages fit too
                     try:
                         detail = t.detail(args)[:120]
                         step(t.doing, detail)
-                        res = as_text(t.run(args))
+                        res = as_text(t.run(args, size) if t.sized else t.run(args))
                         used.append({"name": t.name, "label": t.label or t.name, "detail": detail})
                     except ToolError as e:
                         res = str(e)
@@ -185,5 +187,5 @@ def converse(llm, system: str, user: str, tools: list[Tool], step=lambda doing, 
                         log.exception("coach tool %s", t.name)
                         res = "This look-up failed. Go on without it and don't guess its result."
             calls_left -= 1
-            res = _cut(res, max(300, min(RESULT_CHARS, room() - 100)))
+            res = _cut(res, max(300, min(PAGE_CHARS + 2000 if t and t.sized else RESULT_CHARS, room() - 100)))
             msgs.append({"role": "tool", "id": c["id"], "name": c["name"], "content": res})
