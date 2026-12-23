@@ -359,7 +359,7 @@ def register(app, store, sr: StatsRunner, get_profile) -> None:
         d = review(rows, cache_dir, sr.games(pid).load().get("puuid") or "", pipeline.load_match_from_file, link)
         kind = request.args.get("kind") if request.args.get("kind") in ("clutch", "postplant", "retake") else ""
         return render_template("late_rounds.html", p=p, active_pid=pid, queue=queue, queues=QUEUE_TABS, can_edit=can_edit,
-                               d=d, kind=kind, items=[x for x in d["items"] if not kind or x["kind"] == kind][:200])
+                               d=d, nums=tiles.late(d), kind=kind, items=[x for x in d["items"] if not kind or x["kind"] == kind][:200])
 
     @app.get("/profiles/<int:pid>/deaths")
     def deaths_page(pid: int):

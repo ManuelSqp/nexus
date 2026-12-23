@@ -75,3 +75,38 @@ def test_home_keeps_its_own_boxes():
     css = (ROOT / "nexus/web/static/blocks.css").read_text()
     page = (ROOT / "nexus/web/templates/index.html").read_text()
     assert page.index("blocks.css") < page.index("pages/index.css") and ".pf-head5{" in css and ".li{" in css
+
+
+def _late(kind, won, i):
+    return {"kind": kind, "won": won, "vs": 1, "diff": 0, "round": 3, "side": "attack", "label": "1v1", "kills": 1, "survived": False,
+            "match_id": f"m{i}", "map": "Bind", "agent": "Jett", "date": "2026-12-20", "url": ""}
+
+
+def test_late_rounds_arrows_need_enough_rounds():
+    items = [_late("clutch", i < 10, i) for i in range(40)] + [_late("retake", True, i) for i in range(39)]
+    out = tiles.late({"items": items})
+    t = {x["label"]: x for x in out["tiles"]}
+    assert out["n"] == 20 and t["Clutches won"]["change"] == "50 %" and t["Clutches won"]["good"] and t["Clutches won"]["more"] == "10 of 40"
+    assert "change" not in t["Retakes won"] and t["Retakes won"]["sub"] == "39 of 39" and t["Post-plants won"]["value"] == "–"
+    assert tiles.late({"items": items[:5]})["n"] == 0
+
+
+def test_rounds_clutches_and_progress_use_the_same_boxes(app, monkeypatch):
+    from nexus.stats import latereview as lr
+    c = setup_admin(app)
+    pid = add_profile(c)
+    sr = app.extensions["nexus"]["stats"]
+    g = sr.games(pid).load()
+    g["games"] = {f"m{i}": _row(i) for i in range(30)}
+    sr.games(pid).save(g)
+    b = lr._bucket
+    items = [_late("clutch", i % 2 == 0, i) for i in range(30)]
+    empty = {k: b([]) for k in ("ahead", "even", "behind")}
+    d = {"items": items, "matches": 30, "clutch": {v: b(items if v == 1 else []) for v in range(1, 6)}, "clutch_all": b(items), "postplant": empty,
+         "postplant_all": b([]), "retake": empty, "retake_all": b([]), "lines": ["Practise the 1v1."]}
+    monkeypatch.setattr(lr, "review", lambda *a, **k: d)
+    page = c.get(f"/profiles/{pid}/late-rounds").get_data(as_text=True)
+    assert page.count(">Watch</a>") == 30 and "Show more" in page and "Practise the 1v1." in page and page.count("None yet") == 2 and "15/30" in page
+    page = c.get(f"/profiles/{pid}/progress").get_data(as_text=True)
+    assert "blocks.css" in page and page.index('class="mgrid"') < page.index('id="records"') and "Your goal" in page
+    assert c.get(f"/profiles/{pid}/rounds").status_code == 200

@@ -31,3 +31,10 @@ a.li:hover .li-t{text-decoration:underline;text-decoration-color:var(--accent)}
 .rw{display:flex;align-items:center;gap:10px;min-width:0}.rw .ai{border-radius:7px;flex:none}.rw b{font-weight:700}
 .rw-map{width:54px;height:32px;border-radius:6px;object-fit:cover;flex:none;background:var(--panel3)}
 @media(max-width:600px){.rowt td,.rowt th{padding:7px 6px}.rw-map{display:none}}
+/* three boxes next to each other; a win rate as a bar; a table's rest behind "Show more" (5.163.0) */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;margin-bottom:18px}.trio>.panel{margin:0}
+@media(max-width:1000px){.trio{grid-template-columns:minmax(0,1fr)}}
+.rb{display:block;height:8px;min-width:60px;border-radius:99px;background:var(--panel3);overflow:hidden}.rb i{display:block;height:100%;border-radius:99px;background:var(--faint)}.rb i.g{background:var(--win)}.rb i.b{background:var(--red)}
+.rowt td.n.up,.rowt td.n.down{font-weight:700}.more>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0 8px}
+.rowt td.n{white-space:nowrap}.rowt.fit th{white-space:normal}.rowt.fit td,.rowt.fit th{padding-left:8px;padding-right:8px}.rowt.fit td.nowrap{white-space:normal}
+.rowt.fit td:last-child{white-space:nowrap}

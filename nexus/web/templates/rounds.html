@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Rounds · {{ p.riot_id }} · Nexus{% endblock %}
 {% macro wr(v, n=None) %}{% if v is none %}<span class="muted">–</span>{% else %}<span class="{{ 'up' if v >= 0.55 else ('down' if v < 0.45 else '') }}">{{ (v * 100)|round|int }}%</span>{% endif %}{% endmacro %}
+{% macro pc(v) %}{{ '–' if v is none else (v * 100)|round|int ~ '%' }}{% endmacro %}{% macro cl(v) %}{{ '' if v is none else ('up' if v >= 0.55 else ('down' if v < 0.45 else '')) }}{% endmacro %}
 {% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='blocks.css') }}?v={{ app_version }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='pages/rounds.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
@@ -13,63 +15,59 @@
 {% if not e.rounds %}
 <section class="card"><p class="muted m0">Buys come from games with round data loaded with Nexus 3.6 or newer.{% if can_edit %} Import on <a href="{{ url_for('stats', pid=p.id) }}">Stats &amp; maps</a>.{% endif %}</p></section>
 {% else %}
-<div class="rk">{% for k in e.kinds %}<div><span class="t">{{ k.text }}</span><b>{{ wr(k.wr) }}</b>
-  <span class="s">{{ k.won }} of {{ k.rounds }} won, {{ (k.share * 100)|round|int }}% of rounds<br>Attack {{ wr(k.attack.wr) }} · Defense {{ wr(k.defense.wr) }}</span></div>{% endfor %}</div>
+<section class="panel" aria-label="Your numbers"><header><h2>Your rounds by buy</h2><span class="li-s">Rounds won</span></header>
+  {% set ns = namespace(t=[]) %}{% for k in e.kinds %}{% set ns.t = ns.t + [{'label': k.text, 'value': pc(k.wr), 'cls': cl(k.wr), 'sub': k.won ~ ' of ' ~ k.rounds ~ ' won, ' ~ (k.share * 100)|round|int ~ '% of rounds', 'more': 'Attack ' ~ pc(k.attack.wr) ~ ' · Defense ' ~ pc(k.defense.wr)}] %}{% endfor %}
+  {{ vc.numbers(ns.t) }}</section>
+{% if e.notes %}{{ vc.standout(e.notes, p.id) }}{% endif %}
 
-<div class="grid2 ai-start">
-  <section class="card"><h2>When the buys are uneven</h2>
-    <p class="small muted mt-n2 mb2 mx0">Your team's buy against theirs (average loadout at the start of the round).</p>
+<div class="duo">
+  <section class="panel"><header><h2>When the buys are uneven</h2></header>
+    <p class="small muted m0">Your team's buy against theirs (average loadout at the start of the round).</p>
     {% for m in e.matchups %}<div class="mu"><span><span class="tt">{{ m.title }}</span><br><span class="d">{{ m.text }} · {{ m.rounds }} rounds</span></span>
       <span class="bar">{% if m.wr is not none %}<i style="width:{{ (m.wr * 100)|round|int }}%;background:{{ 'var(--win)' if m.wr >= 0.55 else ('var(--red)' if m.wr < 0.45 else 'var(--accent)') }}"></i>{% endif %}</span>
       <span class="v">{{ wr(m.wr) }}</span></div>{% endfor %}
   </section>
-  <section class="card"><h2>Key rounds</h2>
-    <div class="kv2">
-      <span>Round after a won pistol (bonus)</span><b>{{ wr(e.bonus.wr) }} <span class="small muted fw4">({{ e.bonus.rounds }})</span></b>
-      <span>Round after a lost pistol</span><b>{{ wr(e.after_pistol_loss.wr) }} <span class="small muted fw4">({{ e.after_pistol_loss.rounds }})</span></b>
-      <span>Post-plant (you alive at the plant)</span><b>{{ wr(e.postplant.wr) }} <span class="small muted fw4">({{ e.postplant.rounds }})</span></b>
-      <span>Retake (they planted, you alive)</span><b>{{ wr(e.retake.wr) }} <span class="small muted fw4">({{ e.retake.rounds }})</span></b>
-      <span>You bought while the team saved</span><b>{{ wr(e.buy_alone.wr) }} <span class="small muted fw4">({{ e.buy_alone.rounds }})</span></b>
-      <span>The team full bought, you didn't</span><b>{{ wr(e.saved_alone.wr) }} <span class="small muted fw4">({{ e.saved_alone.rounds }})</span></b>
-    </div>
-    <p class="small muted m-t3">In brackets: how many rounds.</p>
+  <section class="panel"><header><h2>Key rounds</h2></header>
+    <table class="rowt fit"><tr><th>What</th><th class="n">Rounds</th><th class="n">Won</th></tr>
+    {% for label, b in (('Round after a won pistol (bonus)', e.bonus), ('Round after a lost pistol', e.after_pistol_loss), ('Post-plant (you alive at the plant)', e.postplant),
+                        ('Retake (they planted, you alive)', e.retake), ('You bought while the team saved', e.buy_alone), ("The team full bought, you didn't", e.saved_alone)) %}
+    <tr class="{{ {'up': 'w', 'down': 'l'}[cl(b.wr)|string] }}"><td>{{ label }}</td><td class="n">{{ b.rounds }}</td><td class="n"><b>{{ wr(b.wr) }}</b></td></tr>{% endfor %}</table>
   </section>
 </div>
-{% if e.notes %}<section class="card"><h2>What stands out</h2><ul class="notes">{% for n in e.notes %}<li class="{{ 'bad' if n.bad else 'good' }}">{{ vc.tip(n.text, p.id) }}</li>{% endfor %}</ul></section>{% endif %}
 {% if tn %}{% import "_turns.html" as tu %}{# 5.140.0 #}
-{% if tn.lines %}<section class="card"><h2>How your matches turn</h2><ul class="notes">{% for l in tn.lines %}<li>{{ vc.tip(l, p.id) }}</li>{% endfor %}</ul></section>{% endif %}
-<div class="grid2 ai-start">
-  <section class="card" id="tip"><h2>The score at which matches tip</h2>{{ tu.score_table(tn) }}
+{% if tn.lines %}{{ vc.standout(tn.lines, p.id, 'How your matches turn') }}{% endif %}
+<div class="duo">
+  <section class="panel" id="tip"><header><h2>The score at which matches tip</h2></header>{{ tu.score_table(tn, 'rowt fit') }}
     <p class="small muted m-t2">{{ tn.n }} matches with round data.</p></section>
-  <section class="card" id="timeouts"><h2>When a timeout would have helped</h2>{{ tu.timeouts(tn, tn_run) }}</section>
+  <section class="panel" id="timeouts"><header><h2>When a timeout would have helped</h2></header>{{ tu.timeouts(tn, tn_run, 'rowt fit') }}</section>
 </div>
-{% if tn.thrown.up %}<section class="card" id="thrown"><h2>Rounds you threw</h2>
+{% if tn.thrown.up %}<section class="panel" id="thrown"><header><h2>Rounds you threw</h2></header>
   <p>Your team was 2 or more players up in <b>{{ tn.thrown.up }}</b> rounds and lost <b>{{ tn.thrown.n }}</b> of them ({{ (100 * tn.thrown.share)|round|int }}%).{% if tn.thrown.me_first %} <span>In {{ tn.thrown.me_first }} of those you were the next one to die.</span>{% endif %}</p>
   {% if tn.thrown.why %}<p class="small">{% for w, n in tn.thrown.why %}<span class="tag">{{ n }}× <span>{{ w }}</span></span> {% endfor %}</p>{% endif %}
-  {% if tn.thrown.last %}<div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Round</th><th>Side</th><th>Best</th><th class="ta-l">Died next</th><th class="ta-l">How it went</th></tr>
+  {% if tn.thrown.last %}<div class="tablewrap"><table class="rowt"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Round</th><th>Side</th><th>Best</th><th class="ta-l">Died next</th><th class="ta-l">How it went</th></tr>
   {% for x in tn.thrown.last %}<tr><td>{{ x.at }}</td><td translate="no">{{ x.map }}</td><td class="ta-c">{{ x.round }}</td><td class="ta-c">{{ x.side }}</td><td class="ta-c">{{ x.best }}</td><td>{% if x.me_first %}<b>you</b>{% else %}<span translate="no">{{ x.first or '–' }}</span>{% endif %}</td><td>{{ x.why }}</td></tr>{% endfor %}</table></div>{% endif %}
   <p class="small muted m-t2">Up in numbers: play together, trade, don't chase.</p></section>{% endif %}{% endif %}
-{% if moves %}<section class="card" id="moves">{# 5.142.0: stats/teammoves.py #}
-  <h2>How you rotate</h2>
-  <p class="small muted mt-n2 mb3 mx0">From {{ mv_games }} game{{ 's' if mv_games != 1 }} with a replay file: defense rounds they planted in, when you were more than 30 m away as the hit got clear.</p>
-  {% if moves.rotations %}{% set x = moves.rotations[0] %}<div class="rk">
-    <div><span class="t">On the way after</span><b>{{ x.go ~ ' s' if x.go is not none else '–' }}</b><span class="s">usual value, {{ x.n }} rounds</span></div>
-    <div><span class="t">There after</span><b>{{ x.there ~ ' s' if x.there is not none else '–' }}</b><span class="s">before the plant: {{ x.before }}×</span></div>
-    <div><span class="t">Left the site that got hit</span><b>{{ x.left }}×</b><span class="s">on it after 20 s, far away when it was hit</span></div>
-    {% if moves.entry %}{% set e = moves.entry[0] %}<div><span class="t">On attack: first on the site</span><b>{{ (100 * e.first / e.n)|round|int }}%</b><span class="s">usual place: {{ e.avg }}</span></div>{% endif %}
+{% if moves %}<section class="panel" id="moves">{# 5.142.0: stats/teammoves.py #}
+  <header><h2>How you rotate</h2></header>
+  <p class="small muted m-b2">From {{ mv_games }} game{{ 's' if mv_games != 1 }} with a replay file: defense rounds they planted in, when you were more than 30 m away as the hit got clear.</p>
+  {% if moves.rotations %}{% set x = moves.rotations[0] %}<div class="pf-head5 n4">
+    <div class="pf-tile big"><span class="li-s">On the way after</span><b>{{ x.go ~ ' s' if x.go is not none else '–' }}</b><span class="li-s">usual value, {{ x.n }} rounds</span></div>
+    <div class="pf-tile big"><span class="li-s">There after</span><b>{{ x.there ~ ' s' if x.there is not none else '–' }}</b><span class="li-s">before the plant: {{ x.before }}×</span></div>
+    <div class="pf-tile big"><span class="li-s">Left the site that got hit</span><b>{{ x.left }}×</b><span class="li-s">on it after 20 s, far away when it was hit</span></div>
+    {% if moves.entry %}{% set e = moves.entry[0] %}<div class="pf-tile big"><span class="li-s">On attack: first on the site</span><b>{{ (100 * e.first / e.n)|round|int }}%</b><span class="li-s">usual place: {{ e.avg }}</span></div>{% endif %}
   </div>{% endif %}</section>{% endif %}
-{% if ult %}<section class="card" id="ults">{# 5.139.0: stats/ultpoints.py #}
-  <h2>Your ultimate and the orbs</h2>
-  <p class="small muted mt-n2 mb3 mx0">From {{ ult.games }} game{{ 's' if ult.games != 1 }} with a replay file, {{ ult.rounds }} rounds.</p>
-  <div class="rk">
-    <div><span class="t">Ready at the start of a round</span><b>{{ ult.ready }}×</b><span class="s">used in {{ ult.used }} of them</span></div>
-    <div><span class="t">Rounds it waits once ready</span><b>{{ ult.wait if ult.wait is not none else '–' }}</b><span class="s">longest: {{ ult.sat }} rounds</span></div>
-    <div><span class="t">Won with it used</span><b>{{ wr(ult.used_wr) }}</b><span class="s">kept it: {{ wr(ult.kept_wr) }} of {{ ult.kept }} rounds</span></div>
-    <div><span class="t">Orbs you take per game</span><b>{{ ult.orbs_game }}</b><span class="s">died near one: {{ ult.orb_deaths }}×</span></div>
+{% if ult %}<section class="panel" id="ults">{# 5.139.0: stats/ultpoints.py #}
+  <header><h2>Your ultimate and the orbs</h2></header>
+  <p class="small muted m-b2">From {{ ult.games }} game{{ 's' if ult.games != 1 }} with a replay file, {{ ult.rounds }} rounds.</p>
+  <div class="pf-head5 n4">
+    <div class="pf-tile big"><span class="li-s">Ready at the start of a round</span><b>{{ ult.ready }}×</b><span class="li-s">used in {{ ult.used }} of them</span></div>
+    <div class="pf-tile big"><span class="li-s">Rounds it waits once ready</span><b>{{ ult.wait if ult.wait is not none else '–' }}</b><span class="li-s">longest: {{ ult.sat }} rounds</span></div>
+    <div class="pf-tile big"><span class="li-s">Won with it used</span><b>{{ wr(ult.used_wr) }}</b><span class="li-s">kept it: {{ wr(ult.kept_wr) }} of {{ ult.kept }} rounds</span></div>
+    <div class="pf-tile big"><span class="li-s">Orbs you take per game</span><b>{{ ult.orbs_game }}</b><span class="li-s">died near one: {{ ult.orb_deaths }}×</span></div>
   </div>
-  {% if ult_lines %}<ul class="notes mt3">{% for l in ult_lines %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+  {% if ult_lines %}<div class="mt2">{{ vc.signs(ult_lines) }}</div>{% endif %}
   {% if ult.lost_ready %}<details class="mt3"><summary>Rounds you lost with it ready and unused <span class="muted">{{ ult.lost_ready|length }}</span></summary>
-  <div class="tablewrap"><table class="small w-full mt2"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Round</th><th>Side</th><th>Rounds ready</th></tr>
+  <div class="tablewrap"><table class="rowt mt2"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Round</th><th>Side</th><th>Rounds ready</th></tr>
     {% for x in ult.lost_ready[:20] %}<tr><td>{{ x.date }}</td><td>{{ x.map }} <span class="muted">{{ x.agent }}</span></td><td class="ta-c">{{ x.round }}</td><td class="ta-c">{{ x.side }}</td><td class="ta-c">{{ x.waited }}</td></tr>{% endfor %}</table></div></details>{% endif %}
   <p class="small muted m-t3">Keeping it can be right (an eco, a round that's already lost), so look at the waiting time first. What an ultimate costs is read from the replays, not from a list.</p>
 </section>{% endif %}

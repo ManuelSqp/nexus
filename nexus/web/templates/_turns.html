@@ -1,12 +1,12 @@
 {# 5.140.0: how matches turn (stats/turns.py), for a player (rounds.html) and the team (team_rounds.html) #}
-{% macro score_table(tn) %}
-<table class="small w-full"><tr class="muted"><th class="ta-l">At some point</th><th>Matches</th><th>Won</th></tr>
+{% macro score_table(tn, cls='small w-full') %}
+<table class="{{ cls }}"><tr class="muted"><th class="ta-l">At some point</th><th>Matches</th><th>Won</th></tr>
   {% for x in tn.leads|reverse %}<tr><td>{{ x.lead }} or more ahead</td><td class="ta-c">{{ x.n }}</td><td class="ta-c"><b>{{ (100 * x.share)|round|int }}%</b></td></tr>{% endfor %}
   {% for x in tn.behind %}<tr><td>{{ x.lead }} or more behind</td><td class="ta-c">{{ x.n }}</td><td class="ta-c"><b>{{ (100 * x.share)|round|int }}%</b></td></tr>{% endfor %}</table>
 {% endmacro %}
-{% macro timeouts(tn, run) %}
+{% macro timeouts(tn, run, cls='small w-full') %}
 {% if tn.runs.lost is not none %}<p class="small m-b2">After {{ run }} lost rounds in a row, the next one was lost {{ (100 * tn.runs.lost)|round|int }}% of the time (all rounds: {{ (100 * tn.runs.base)|round|int }}%).</p>{% endif %}
-{% if tn.timeouts %}<div class="tablewrap"><table class="small w-full"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Before</th><th>Timeout at</th><th>Lost in a row</th><th>Final</th></tr>
+{% if tn.timeouts %}<div class="tablewrap"><table class="{{ cls }}"><tr class="muted"><th class="ta-l">Date</th><th class="ta-l">Map</th><th>Before</th><th>Timeout at</th><th>Lost in a row</th><th>Final</th></tr>
   {% for x in tn.timeouts %}<tr><td class="nowrap">{{ x.at }}</td><td translate="no">{{ x.map }}</td><td class="ta-c">{{ x.before }}</td><td class="ta-c nowrap"><b>{{ x.score }}</b> <span class="muted">after round {{ x.round }}</span></td><td class="ta-c">{{ x.run }}</td><td class="ta-c">{{ x.final }}</td></tr>{% endfor %}</table></div>
 <p class="small muted m-t2">Lost matches where a run of lost rounds went on after the third: a timeout there would have been in time. In Premier you have two, plus one in overtime. If your mode has none, take the buy phase to agree on one simple plan.</p>
 {% else %}<p class="small muted">No lost match with more than {{ run }} lost rounds in a row.</p>{% endif %}
