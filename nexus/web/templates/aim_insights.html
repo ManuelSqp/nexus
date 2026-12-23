@@ -190,7 +190,7 @@
 {% if changes %}{# 5.56: sens and crosshair changes, and your games around them #}
 <h2 id="setup-changes">Your sens and crosshair changes</h2>
 <section class="card mb4">
-  <p class="small muted m-b2">The Nexus app tells Nexus when your VALORANT sens or crosshair changes. Your {{ 15 }} games before each change against the {{ 15 }} after (fewer when there aren't that many yet).</p>
+  <p class="small muted m-b2">The Nexus app tells Nexus when your VALORANT sens or crosshair changes. Your {{ 15 }} games before each change against the {{ 15 }} after (fewer when there aren't that many yet, or when you changed your sens again in between).</p>
   <div class="tablewrap"><table class="small"><thead><tr><th>When</th><th>What</th><th>Games</th><th>ACS</th><th>K/D</th><th>KAST</th><th>Headshots</th></tr></thead><tbody>
   {% for c in changes %}<tr><td>{{ c.at|epoch }}</td><td>{% for w in c.what %}<div translate="no">{{ w }}</div>{% endfor %}</td>
     <td>{{ c.before.games }} → {{ c.after.games }}</td>

@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Aim insights: two sens changes close together are no longer mixed.** *Your sens and crosshair changes* compared your 15 games before and after each change even when you changed your sens again in between, so games on different sens values landed in one number. Each side now stops at the next sens change. A sens you only tried out without playing a game no longer gets its own row.
+
 ## 5.163.0
 
 - **Rounds, Clutches & post-plants and Rank & progress look like Today too**: the same big numbers, rows with agent pictures and a coloured edge, and *What stands out* with a sign for good and bad. Rounds shows what stands out right under the numbers, Rank & progress shows your weekly numbers right under your rank, and Clutches has arrows for your last 20 of each.
