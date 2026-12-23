@@ -991,6 +991,9 @@ def test_web_pages_are_read_from_the_checked_address(monkeypatch):
             "b": [{"title": f"b{i}", "url": f"https://b.org/{i}"} for i in range(4)]}
     read = []
     src, _ = ws.research(lambda q, n: hits[q], ["a", "b"], read=2, reader=lambda u, n: read.append(u) or "")
+    assert read[:2] == ["https://a.org/0", "https://b.org/0"] and len(read) == 5          # 5.160.0: empty pages don't count, up to 3 more are tried
+    read.clear()
+    src, _ = ws.research(lambda q, n: hits[q], ["a", "b"], read=2, reader=lambda u, n: read.append(u) or "text")
     assert read == ["https://a.org/0", "https://b.org/0"] and [s["title"] for s in src[:3]] == ["a0", "b0", "a1"]
 
 

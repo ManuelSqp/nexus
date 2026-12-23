@@ -15,7 +15,8 @@ finds nothing:
 the caller gives them to the model as numbered sources. Answers name the sources they used.
 
 Reading pages: only http(s) pages on public addresses (no localhost, LAN or cloud metadata addresses, also
-after redirects), at most 600 KB, text and HTML only, a few seconds each.
+after redirects), at most 600 KB, text and HTML only, a few seconds each. 5.160.0: webpage.py reads one page in full for
+Ask the coach, where the model picks what to open; research() is for everything that searches once.
 """
 from __future__ import annotations
 
@@ -372,17 +373,17 @@ def _get_pinned(scheme: str, host: str, port: int, ip: str, path: str):
     return pool.urlopen("GET", path, headers=headers, redirect=False, preload_content=False, decode_content=True)
 
 
-def page_text(url: str, limit: int = 4000, session=None) -> str:
-    """The readable text of a public web page ('' when it can't be read)."""
-    r = None
-    for _ in range(4):                                  # follow redirects ourselves, checking each address
+def download(url: str, max_bytes: int = MAX_PAGE_BYTES, seconds: float = 30) -> tuple[str, str, bytes] | str:
+    """A public page: (its address after redirects, content type, bytes), or why not, in words."""
+    until, r = time.time() + seconds, None
+    for _ in range(5):                                  # follow redirects ourselves, checking each address
         t = _target(url)
         if t is None:
-            return ""
+            return "this address can't be opened"
         try:
             r = _get_pinned(*t)
         except (urllib3.exceptions.HTTPError, OSError, ValueError):
-            return ""
+            return "the site didn't answer"
         if r.status in (301, 302, 303, 307, 308) and r.headers.get("location"):
             url = urljoin(url, r.headers["location"])
             r.release_conn()
@@ -390,34 +391,64 @@ def page_text(url: str, limit: int = 4000, session=None) -> str:
             continue
         break
     if r is None:
-        return ""
+        return "too many redirects"
     try:
         if r.status != 200:
-            return ""
+            return f"the site answered with an error ({r.status})"
         ctype = (r.headers.get("content-type") or "").lower()
         if ctype and not ctype.startswith(("text/html", "text/plain", "application/xhtml")):
-            return ""
+            return "not a web page"
         raw = b""
         for chunk in r.stream(65536):
             raw += chunk
-            if len(raw) > MAX_PAGE_BYTES:
+            if len(raw) > max_bytes or time.time() > until:
                 break
     except (urllib3.exceptions.HTTPError, OSError):
-        return ""
+        return "the page broke off"
     finally:
         r.release_conn()
+    return url, ctype, raw
+
+
+def decoded(raw: bytes, ctype: str) -> str:
     m = re.search(r"charset=([\w-]+)", ctype)
     try:
-        text = raw.decode(m.group(1) if m else "utf-8", errors="replace")
+        return raw.decode(m.group(1) if m else "utf-8", errors="replace")
     except LookupError:
-        text = raw.decode("utf-8", errors="replace")
-    return html_text(text)[:limit]
+        return raw.decode("utf-8", errors="replace")
+
+
+def page_text(url: str, limit: int = 4000, session=None) -> str:
+    """The readable text of a public web page ('' when it can't be read)."""
+    got = download(url)
+    return "" if isinstance(got, str) else html_text(decoded(got[2], got[1]))[:limit]
+
+
+_DROP = re.compile(r"(?i)<(script|style|noscript|svg|nav|header|footer|form|iframe)\b")
+
+
+def _without_menus(text: str) -> str:
+    """Scripts, menus and the like, cut out with what's in them. 5.160.0: one pass; a page full of menus that never end
+    kept the old search busy for minutes."""
+    low, out, at, never = text.lower(), [], 0, set()
+    for m in _DROP.finditer(text):
+        tag = m[1].lower()
+        if m.start() < at or tag in never:
+            continue
+        end = low.find("</" + tag, m.end())
+        stop = low.find(">", end) if end >= 0 else -1
+        if stop < 0:
+            never.add(tag)
+            continue
+        out += [text[at:m.start()], " "]
+        at = stop + 1
+    return "".join(out) + text[at:]
 
 
 def html_text(text: str) -> str:
-    text = re.sub(r"(?is)<(script|style|noscript|svg|nav|header|footer|form|iframe)\b.*?</\1\s*>", " ", text)
+    text = _without_menus(text)
     text = re.sub(r"(?i)<br\s*/?>|</(p|div|li|h[1-6]|tr|pre)>", "\n", text)
-    text = _html.unescape(re.sub(r"<[^>]+>", " ", text))
+    text = _html.unescape(re.sub(r"<[^<>]+>", " ", text))
     lines = (re.sub(r"[ \t\r\f\v]+", " ", x).strip() for x in text.split("\n"))
     return "\n".join(x for x in lines if x)
 
@@ -479,9 +510,14 @@ def research(search, queries: list[str], per_query: int = 4, read: int = 3, page
             if rank < len(hits) and hits[rank]["url"] not in seen:
                 seen.add(hits[rank]["url"])
                 sources.append(dict(hits[rank], text=""))
-    reader = reader or page_text
-    for s in sources[:read]:
+    from .webpage import trusted
+    sources.sort(key=lambda s: not trusted(s["url"]))    # 5.160.0: Riot's pages and Liquipedia first
+    reader, got = reader or page_text, 0
+    for s in sources[:read + 3]:                         # an empty page doesn't count: the next one takes its place
+        if got >= read:
+            break
         s["text"] = reader(s["url"], page_chars) or ""
+        got += bool(s["text"])
     for i, s in enumerate(sources, 1):
         s["n"] = i
     return sources[:10], errors
