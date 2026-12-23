@@ -8,6 +8,7 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **Rounds, Clutches & post-plants and Rank & progress look like Today too**: the same big numbers, rows with agent pictures and a coloured edge, and *What stands out* with a sign for good and bad. Rounds shows what stands out right under the numbers, Rank & progress shows your weekly numbers right under your rank, and Clutches has arrows for your last 20 of each.
 - **"Hurm" is called Team Deathmatch now**, everywhere a mode is shown: Today, Matches & reports, replay files, reports and the coach. The other modes with an internal name too (Escalation, Replication, Spike Rush).
 
 ## 5.162.0

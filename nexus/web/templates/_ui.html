@@ -12,8 +12,18 @@
 {% macro who_pic(name, url, team=false) -%}{% set card = '' if team else card_of_url(url) %}<a class="avatar ph-av{{ ' sq' if team }}" href="{{ url }}" aria-hidden="true" tabindex="-1">{% if card %}<img class="av-img" src="{{ url_for('card_art', cid=card, kind='small') }}" alt="" onerror="this.remove()">{% endif %}{{ name[:1]|upper }}</a>{%- endmacro %}
 {# 5.161.0: Home's big number boxes: [{label, value, sub, change, up (arrow), good}] #}
 {% macro numbers(tiles) -%}
-<div class="pf-head5 n{{ tiles|length }}">{% for t in tiles %}<div class="pf-tile big"{% if t.tip %} tabindex="0" data-tip="{{ t.tip }}"{% endif %}><span class="li-s">{{ t.label }}</span><b>{{ t.value }}</b>{% if t.change %}<span class="{{ 'up' if t.good else ('down' if t.good == false else 'li-s') }}">{{ '▲' if t.up else '▼' }} {{ t.change }}</span>{% elif t.sub %}<span class="li-s">{{ t.sub }}</span>{% endif %}</div>{% endfor %}</div>
+<div class="pf-head5 n{{ tiles|length }}">{% for t in tiles %}<div class="pf-tile big"{% if t.tip %} tabindex="0" data-tip="{{ t.tip }}"{% endif %}><span class="li-s">{{ t.label }}</span><b{% if t.cls %} class="{{ t.cls }}"{% endif %}>{{ t.value }}</b>{% if t.change %}<span class="{{ 'up' if t.good else ('down' if t.good == false else 'li-s') }}">{{ '▲' if t.up else '▼' }} {{ t.change }}</span>{% elif t.sub %}<span class="li-s">{{ t.sub }}</span>{% endif %}{% if t.more %}<span class="li-s">{{ t.more }}</span>{% endif %}</div>{% endfor %}</div>
 {%- endmacro %}
+{% macro signs(lines, pid=none) -%}
+{% for l in lines %}{% set bad = l.bad if l is mapping else none %}<div class="li"><span class="li-i {{ 'ok' if bad == false else ('bad' if bad else 'warn') }}"><svg viewBox="0 0 24 24" aria-hidden="true">{% if bad == false %}<path d="M5 12.5l4.5 4.5L19 7.5"/>{% elif bad %}<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>{% else %}<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>{% endif %}</svg></span><span class="li-t">{{ tip(l.text if l is mapping else l, pid) }}</span><span></span></div>{% endfor %}
+{%- endmacro %}
+{# 5.163.0: "What stands out" as rows with a sign: lines are tips, or {text, bad} #}
+{% macro standout(lines, pid=none, title='What stands out', link=none) -%}
+<section class="panel"><header><h2>{{ title }}</h2>{% if link %}<a href="{{ link[1] }}">{{ link[0] }}</a>{% endif %}</header>
+  {{ signs(lines, pid) }}</section>
+{%- endmacro %}
+{# a win rate with a bar, for a table's cell or a row: green from good, red under low #}
+{% macro ratebar(rate, good=0.55, low=0.45) -%}<span class="rb"><i style="width:{{ (rate * 100)|round|int }}%" class="{{ 'g' if rate >= good else ('b' if rate < low) }}"></i></span>{%- endmacro %}
 {% macro player_crumbs(p) -%}{{ [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))] }}{%- endmacro %}
 {# 5.143.0: what a tip rests on: "Based on 14 rounds", early sign or solid, and links to rounds behind it. t is an
    evidence.Tip (a plain string shows as it is); refs: [(match id, round, map)] #}

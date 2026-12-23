@@ -27,8 +27,7 @@
   {{ vc.numbers(nums.tiles) }}
   <p class="small muted m-b2">Alone: no teammate within {{ trade_m|int }} m, so nobody could trade you. Traded: a teammate killed your killer within 3 seconds. Cost: the win chance your team lost.</p>
 </section>
-{% if d.lines %}<section class="panel"><header><h2>What stands out</h2><a href="{{ url_for('experiments_page', pid=p.id) }}">Focus & experiments</a></header>
-  {% for l in d.lines %}<div class="li"><span class="li-i warn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></span><span class="li-t">{{ vc.tip(l, p.id) }}</span><span></span></div>{% endfor %}</section>{% endif %}
+{% if d.lines %}{{ vc.standout(d.lines, p.id, link=('Focus & experiments', url_for('experiments_page', pid=p.id))) }}{% endif %}
 {{ lkcard }}
 {% if d.spots %}<section class="panel"><header><h2>Where you die most</h2><span class="li-s">Cost: the win chance these deaths took from your team, added up, in rounds</span></header>
   <div class="tablewrap"><table class="rowt"><tr><th>Where</th><th>Side</th><th class="n">Deaths</th><th class="n">Alone</th><th class="n">Cost</th></tr>
@@ -42,8 +41,8 @@
   </table></div>{% endmacro %}
 <section class="panel"><header><h2>The costliest deaths</h2><span class="li-s">The deaths that took the most win chance from your team</span></header>
   {{ costly(d['items'][:8]) }}
-  {% if d['items']|length > 8 %}<details class="dr-more"><summary>Show more</summary>{{ costly(d['items'][8:40]) }}</details>{% endif %}</section>
+  {% if d['items']|length > 8 %}<details class="more"><summary>Show more</summary>{{ costly(d['items'][8:40]) }}</details>{% endif %}</section>
 {% endif %}
-<style>.dr-more>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0 8px}.lk-top{display:flex;gap:12px;align-items:baseline}.lk-top .dr-big{white-space:nowrap}
+<style>.lk-top{display:flex;gap:12px;align-items:baseline}.lk-top .dr-big{white-space:nowrap}
 @media(max-width:600px){ #looks .dr-t th{white-space:normal} #looks .dr-t{font-size:13px}#looks .dr-t td,#looks .dr-t th{padding:5px 4px}}.dr-big{font-size:30px;font-weight:800;margin:6px 0}.dr-big .li-s{font-size:13px;font-weight:400}.dr-t{width:100%;border-collapse:collapse;font-size:13.5px}.dr-t td,.dr-t th{padding:5px 6px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}.dr-t th{font-size:12px;color:var(--muted);font-weight:600}</style>
 {% endblock %}

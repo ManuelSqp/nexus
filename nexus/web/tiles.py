@@ -63,3 +63,19 @@ def deaths(d: dict, rows: list[dict], looks: dict | None = None) -> dict:
     if looks:
         tiles.append({"label": "Caught looking away", "value": _pct(looks["share"]), "sub": f"{looks['caught']} of {looks['fights']}"})
     return {"tiles": tiles, "n": len(new), "before": len(old) if ok else 0}
+
+
+LATE = 20                    # Clutches & post-plants: the last rounds of a kind against the LATE before
+
+
+def late(d: dict) -> dict:
+    """{tiles, n} for Clutches & post-plants: d is latereview.review() (items newest first)."""
+    tiles, n = [], 0
+    for kind, label in (("clutch", "Clutches won"), ("postplant", "Post-plants won"), ("retake", "Retakes won")):
+        won = [bool(x["won"]) for x in d["items"] if x["kind"] == kind]
+        ok = len(won) >= 2 * LATE
+        now, before = (100 * sum(won[:LATE]) / LATE, 100 * sum(won[LATE:2 * LATE]) / LATE) if ok else (None, None)
+        n = LATE if ok else n
+        t = tile(label, _pct(sum(won) / len(won)) if won else "–", now, before)
+        tiles.append({**t, "more" if "change" in t else "sub": f"{sum(won)} of {len(won)}"})
+    return {"tiles": tiles, "n": n}
