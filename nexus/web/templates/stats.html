@@ -3,6 +3,7 @@
 {% macro ai(agent, size=22) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="{{ size }}" height="{{ size }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
 {% macro wr(v, n=None) %}<span class="wr {{ 'hi' if v is not none and v >= 0.55 else ('lo' if v is not none and v < 0.45 else '') }}">{{ v|pct }}</span>{% endmacro %}
 {% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='blocks.css') }}?v={{ app_version }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='pages/stats.css') }}?v={{ app_version }}">
 {% endblock %}
 {% block content %}
@@ -40,16 +41,13 @@
 <nav class="subtabs" aria-label="Queue">{% for val, label in queues %}<a class="{{ 'on' if queue == val }}" href="{{ url_for('stats', pid=p.id, queue=val) }}">{{ label }}</a>{% endfor %}</nav>
 
 {% if total.games %}
-<div class="tiles">
-  <div class="tile"><b>{{ total.games }}</b><span>Games, {{ total.full }} with round data</span></div>
-  {% set cw = ctx.w if ctx else none %}{% set eg = cw.effective_games if cw else 0 %}{# 5.122: the weighted numbers sit on the tiles #}
+<section class="panel" aria-label="Your numbers">{# 5.161.0: the same boxes as on Home #}
+  <header><h2>Your numbers</h2>{% if nums.before %}<span class="li-s">Arrows: your last {{ nums.n }} games against the {{ nums.before }} before</span>{% endif %}</header>
+  {{ vc.numbers(nums.tiles) }}
+  {% set cw = ctx.w if ctx else none %}{% if cw %}{% set eg = cw.effective_games %}{# 5.122: the weighted numbers #}
   {% set sure = 'solid' if eg >= 30 else ('some data' if eg >= 12 else 'little data') %}
-  <div class="tile"><b>{{ wr(total.wr) }}</b><span>Win rate{% if cw %}<br><span class="tw" tabindex="0" data-tip="Weighted: recent games and the current patch count more, stronger lobbies a bit more. About {{ eg|round|int }} games' worth.">weighted {{ wr(cw.win_rate) }} · <i class="conf {{ sure|replace(' ', '-') }}">{{ sure }}</i></span>{% endif %}</span></div>
-  <div class="tile"><b>{{ total.acs|num }}</b><span>Average combat score{% if cw %}<br><span class="tw">weighted {{ cw.acs|num }}</span>{% endif %}</span></div>
-  <div class="tile"><b>{{ total.kd|num(2) }}</b><span>Kills per death</span></div>
-  <div class="tile"><b>{{ total.kast|pct }}</b><span>KAST</span></div>
-  <div class="tile"><b>{{ total.opening_wr|pct }}</b><span>Opening duels won{% if total.fk is defined %}, {{ total.fk }}–{{ total.fd }}{% endif %}</span></div>
-</div>
+  <p class="m-b2"><span class="tw" tabindex="0" data-tip="Weighted: recent games and the current patch count more, stronger lobbies a bit more. About {{ eg|round|int }} games' worth.">weighted {{ wr(cw.win_rate) }} · ACS {{ cw.acs|num }} · <i class="conf {{ sure|replace(' ', '-') }}">{{ sure }}</i></span></p>{% endif %}
+</section>
 
 {% if ctx and (ctx.buy or ctx.opp) %}
 <section class="card" id="context">
@@ -81,14 +79,14 @@
 </section>
 {% endif %}
 
-<div class="grid2">
-  <section class="card">
-    <h2>Maps</h2>
-    <div class="tablewrap"><table>
+<div class="duo">
+  <section class="panel">
+    <header><h2>Maps</h2><span class="li-s">Click one for the details</span></header>
+    <div class="tablewrap"><table class="rowt">
       <tr><th>Map</th><th class="n">Games</th><th class="n">Win</th><th class="n hide-sm">ACS</th><th class="n hide-sm">K/D</th><th>Most played</th></tr>
       {% for m in maps %}
-      <tr class="click {{ 'sel' if m.map == sel }}" onclick="location='{{ url_for('stats', pid=p.id, queue=queue, map=m.map) }}#map'">
-        <td><a href="{{ url_for('stats', pid=p.id, queue=queue, map=m.map) }}#map">{{ m.map }}</a></td>
+      <tr class="click {{ 'sel' if m.map == sel }}{{ ' w' if m.wr >= 0.55 else (' l' if m.wr < 0.45) }}" onclick="location='{{ url_for('stats', pid=p.id, queue=queue, map=m.map) }}#map'">
+        <td><a class="rw" href="{{ url_for('stats', pid=p.id, queue=queue, map=m.map) }}#map"><img class="rw-map" src="{{ url_for('map_image', name=m.map) }}" alt="" loading="lazy" onerror="this.remove()"><b>{{ m.map }}</b></a></td>
         <td class="n">{{ m.games }}</td><td class="n">{{ wr(m.wr) }}</td>
         <td class="n hide-sm">{{ m.acs|num }}</td><td class="n hide-sm">{{ m.kd|num(2) }}</td>
         <td><span class="minis">{% for a in m.agents %}<span title="{{ a.agent }}: {{ a.games }} games, {{ a.wr|pct }}">{{ ai(a.agent, 20) }}</span>{% endfor %}</span></td>
@@ -96,25 +94,25 @@
       {% endfor %}
     </table></div>
   </section>
-  <section class="card">
-    <h2>Agents</h2>
-    <div class="tablewrap"><table>
+  <section class="panel">
+    <header><h2>Agents</h2><a href="{{ url_for('agents_roles', pid=p.id) }}">All agents</a></header>
+    <div class="tablewrap"><table class="rowt">
       <tr><th>Agent</th><th class="n">Games</th><th class="n">Win</th><th class="n">ACS</th><th class="n hide-sm">K/D</th></tr>
       {% for a in agents[:10] %}
-      <tr><td><span class="agentcell">{{ ai(a.agent) }}{{ a.agent }} <span class="tag2">{{ a.role }}</span></span></td>
+      <tr class="{{ 'w' if a.wr >= 0.55 else ('l' if a.wr < 0.45) }}"><td><span class="rw">{{ ai(a.agent, 32) }}<span><b>{{ a.agent }}</b><span class="li-s">{{ a.role }}</span></span></span></td>
         <td class="n">{{ a.games }}</td><td class="n">{{ wr(a.wr) }}</td><td class="n">{{ a.acs|num }}</td><td class="n hide-sm">{{ a.kd|num(2) }}</td></tr>
       {% endfor %}
     </table></div>
-    <div class="row small muted mt3 gap4">{% for r in roles_t %}<span>{{ r.role }}: {{ r.games }} games, {{ r.wr|pct }}</span>{% endfor %}</div>
+    <div class="row small muted mt2 mb3 gap4">{% for r in roles_t %}<span>{{ r.role }}: {{ r.games }} games, {{ r.wr|pct }}</span>{% endfor %}</div>
   </section>
 </div>
 {% if parties %}
-<section class="card" id="parties">
-  <h2>Solo or in a party</h2>
-  <div class="tablewrap"><table>
+<section class="panel" id="parties">
+  <header><h2>Solo or in a party</h2></header>
+  <div class="tablewrap"><table class="rowt">
     <tr><th>You queued</th><th class="n">Games</th><th class="n">Win rate</th><th class="n">ACS</th><th class="n hide-sm">K/D</th><th class="n hide-sm">Against a 5-stack</th></tr>
     {% for p in parties %}
-    <tr><td>{{ party_name(p.party) }}</td><td class="n">{{ p.games }}</td><td class="n">{{ wr(p.wr) }}</td><td class="n">{{ p.acs|round|int }}</td>
+    <tr class="{{ 'w' if p.wr >= 0.55 else ('l' if p.wr < 0.45) }}"><td>{{ party_name(p.party) }}</td><td class="n">{{ p.games }}</td><td class="n">{{ wr(p.wr) }}</td><td class="n">{{ p.acs|round|int }}</td>
       <td class="n hide-sm">{{ p.kd|num(2) }}</td><td class="n hide-sm">{% if p.vs5 %}{{ wr(p.vs5.wr) }} <span class="muted small">({{ p.vs5.games }})</span>{% else %}–{% endif %}</td></tr>
     {% endfor %}
   </table></div>
@@ -122,12 +120,12 @@
 </section>
 {% endif %}
 {% if weapons %}
-<section class="card" id="weapons">
-  <h2>Weapons</h2>
-  <div class="tablewrap"><table>
+<section class="panel" id="weapons">
+  <header><h2>Weapons</h2></header>
+  <div class="tablewrap"><table class="rowt">
     <tr><th>Weapon</th><th class="n">Rounds</th><th class="n">Round win</th><th class="n">Kills per round</th><th class="n hide-sm">Headshots</th></tr>
     {% for w in weapons[:12] %}
-    <tr><td>{{ w.weapon }}</td><td class="n">{{ w.rounds }}</td><td class="n">{{ wr(w.wr) }}</td><td class="n">{{ w.kpr|num(2) }}</td>
+    <tr class="{{ 'w' if w.wr >= 0.55 else ('l' if w.wr < 0.45) }}"><td>{{ w.weapon }}</td><td class="n">{{ w.rounds }}</td><td class="n">{{ wr(w.wr) }}</td><td class="n">{{ w.kpr|num(2) }}</td>
       <td class="n hide-sm">{{ w.hs|pct if w.hs is not none else '–' }}</td></tr>
     {% endfor %}
   </table></div>

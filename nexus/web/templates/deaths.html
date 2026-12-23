@@ -1,46 +1,49 @@
 {% extends "base.html" %}
 {# 5.115: why you died, across your games (stats/deathreview.py) #}
 {% block title %}Deaths · {{ p.riot_id }} · Nexus{% endblock %}
+{% macro ai(agent) %}<img class="ai" src="{{ url_for('agent_icon', name=agent) }}" width="32" height="32" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endmacro %}
+{% macro rowlink(x) %}{{ url_for('round_page', pid=p.id, match_id=x.match_id, number=x.round, t=[x.t - 8, 0]|max) }}{% endmacro %}
+{% macro mapcell(name) %}<span class="rw"><img class="rw-map" src="{{ url_for('map_image', name=name) }}" alt="" loading="lazy" onerror="this.remove()">{{ caller() }}</span>{% endmacro %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='blocks.css') }}?v={{ app_version }}">{% endblock %}
 {% block content %}
 {% import "_ui.html" as vc %}
 {{ vc.pagehead('Deaths', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id))],
    (d.n ~ ' deaths in ' ~ d.matches ~ ' games with round data') if d.matches else 'No games with round data yet') }}
 <nav class="subtabs" aria-label="Queue">{% for val, label in queues %}<a class="{{ 'on' if queue == val }}" href="{{ url_for('deaths_page', pid=p.id, queue=val) }}">{{ label }}</a>{% endfor %}</nav>
-{% set lkcard %}{% if lk %}<section class="card mt3" id="looks">{# 5.124: from the replay files #}
-  <div class="sec mb2"><div><h2>Caught looking away</h2>
-    <p>From {{ rp_games }} game{{ 's' if rp_games != 1 }} with a replay file: in a gunfight death, was the killer on your screen? Looking away means he was more than {{ look_away }}° off where you were looking.</p></div></div>
+{% set lkcard %}{% if lk %}<section class="panel" id="looks">{# 5.124: from the replay files #}
+  <header><h2>Caught looking away</h2></header><p class="small muted m0">From {{ rp_games }} game{{ 's' if rp_games != 1 }} with a replay file: in a gunfight death, was the killer on your screen? Looking away means he was more than {{ look_away }}° off where you were looking.</p>
   <div class="lk-top"><div class="dr-big">{{ (100 * lk.share)|round|int }} %</div><span class="li-s">of {{ lk.fights }} gunfight death{{ 's' if lk.fights != 1 }} ({{ lk.caught }}) came from outside your view</span></div>
   {% set opens = lk.angles|selectattr('n', 'ge', 2)|list %}
   {% if opens %}<h3 class="fs14 mt3 mb1">The angles you keep leaving open</h3>
-  <div class="tablewrap"><table class="dr-t"><tr><th>Map</th><th>You were at</th><th>Killed from</th><th>You were watching</th><th>Times</th></tr>
+  <div class="tablewrap"><table class="rowt"><tr><th>Map</th><th>You were at</th><th>Killed from</th><th>You were watching</th><th>Times</th></tr>
   {% for a in opens[:8] %}<tr><td>{{ a.map }}<br><span class="li-s">{{ a.side }}</span></td><td><b>{{ a.where or '–' }}</b></td><td><b class="c-red">{{ a['from'] or '–' }}</b></td><td>{{ a.watching or '–' }}</td><td>{{ a.n }}</td></tr>{% endfor %}
   </table></div><p class="small muted m0">At those spots, check the "killed from" angle first, or ask a teammate to hold it while you watch yours.</p>
   {% elif lk.caught %}<p class="small muted m0">No angle twice yet: with more replays the ones that repeat show up here.</p>{% endif %}
 </section>{% endif %}{% endset %}
 {% if not d.n %}<section class="card"><p class="muted">No deaths in games with round data yet. Press <b>Update</b> on Home to load your matches.</p></section>{{ lkcard }}
 {% else %}
-<div class="grid">
-  <section class="card"><h2 class="fs15">Alone when you died</h2><div class="dr-big">{{ (100 * d.isolated / d.n)|round|int }} %</div>
-    <p class="small muted m0">{{ d.isolated }} of {{ d.n }}: no teammate within {{ trade_m|int }} m, so nobody could trade you.</p></section>
-  <section class="card"><h2 class="fs15">Traded</h2><div class="dr-big">{{ (100 * d.traded / d.n)|round|int }} %</div>
-    <p class="small muted m0">A teammate killed your killer within 3 seconds.</p></section>
-  <section class="card"><h2 class="fs15">What a death cost</h2><div class="dr-big">{{ ('%.0f'|format(100 * d.cost_iso)) if d.cost_iso is not none else '–' }} % <span class="li-s">alone</span></div>
-    <p class="small muted m0">Win chance your team lost per death: alone, against {{ ('%.0f'|format(100 * d.cost_rest)) if d.cost_rest is not none else '–' }} % near a teammate.</p></section>
-</div>
-{% if d.lines %}<section class="card mt3"><h2 class="fs15">What stands out</h2><ul class="m0">{% for l in d.lines %}<li>{{ vc.tip(l, p.id) }}</li>{% endfor %}</ul></section>{% endif %}
+<section class="panel" aria-label="Your numbers">{# 5.161.0: the same boxes as on Home #}
+  <header><h2>Your numbers</h2>{% if nums.before %}<span class="li-s">Arrows: your last {{ nums.n }} games against the {{ nums.before }} before</span>{% endif %}</header>
+  {{ vc.numbers(nums.tiles) }}
+  <p class="small muted m-b2">Alone: no teammate within {{ trade_m|int }} m, so nobody could trade you. Traded: a teammate killed your killer within 3 seconds. Cost: the win chance your team lost.</p>
+</section>
+{% if d.lines %}<section class="panel"><header><h2>What stands out</h2><a href="{{ url_for('experiments_page', pid=p.id) }}">Focus & experiments</a></header>
+  {% for l in d.lines %}<div class="li"><span class="li-i warn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></span><span class="li-t">{{ vc.tip(l, p.id) }}</span><span></span></div>{% endfor %}</section>{% endif %}
 {{ lkcard }}
-{% if d.spots %}<section class="card mt3"><h2 class="fs15">Where you die most</h2>
-  <div class="tablewrap"><table class="dr-t"><tr><th>Map</th><th>Where</th><th>Side</th><th>Deaths</th><th>Alone</th><th>Cost</th></tr>
-  {% for s in d.spots %}<tr><td>{{ s.map }}</td><td><b>{{ s.where }}</b></td><td>{{ s.side }}</td><td>{{ s.n }}</td><td>{{ s.isolated }}</td><td>{{ '%.1f'|format(s.cost) }} rounds</td></tr>{% endfor %}
-  </table></div><p class="small muted m0">Cost: the win chance these deaths took from your team, added up, in rounds.</p></section>{% endif %}
-<section class="card mt3"><div class="sec mb2"><div><h2>The costliest deaths</h2><p>The deaths that took the most win chance from your team. Open one to watch it.</p></div></div>
-  <div class="tablewrap"><table class="dr-t"><tr><th>Date</th><th>Map</th><th>Round</th><th>Where</th><th>Cost</th><th>Nearest teammate</th><th></th><th></th></tr>
-  {% for x in d['items'][:40] %}<tr><td>{{ x.date }}</td><td>{{ x.map }} <span class="muted small">{{ x.agent }}</span></td><td><a href="{{ url_for('round_page', pid=p.id, match_id=x.match_id, number=x.round, t=[x.t - 8, 0]|max) }}" title="Open this round">{{ x.round }}</a> <span class="muted small">{{ x.side }}</span></td>
-    <td>{{ x.where or '–' }}</td><td><b>{{ '%.0f'|format(100 * x.cost) }} %</b></td>
+{% if d.spots %}<section class="panel"><header><h2>Where you die most</h2><span class="li-s">Cost: the win chance these deaths took from your team, added up, in rounds</span></header>
+  <div class="tablewrap"><table class="rowt"><tr><th>Where</th><th>Side</th><th class="n">Deaths</th><th class="n">Alone</th><th class="n">Cost</th></tr>
+  {% for s in d.spots %}<tr class="{{ 'l' if s.isolated * 2 >= s.n }}"><td>{% call mapcell(s.map) %}<span><b>{{ s.where }}</b><span class="li-s">{{ s.map }}</span></span>{% endcall %}</td><td>{{ s.side }}</td><td class="n"><b>{{ s.n }}</b></td><td class="n">{{ s.isolated }}</td><td class="n">{{ '%.1f'|format(s.cost) }} rounds</td></tr>{% endfor %}
+  </table></div></section>{% endif %}
+{% macro costly(xs) %}<div class="tablewrap"><table class="rowt"><tr><th>Round</th><th>Where</th><th>Nearest teammate</th><th class="n">Cost</th><th></th></tr>
+  {% for x in xs %}<tr class="{{ 'l' if x.isolated and not x.traded }}"><td><span class="rw">{{ ai(x.agent) }}<span><b>{{ x.map }}</b> <a href="{{ rowlink(x) }}" title="Open this round">R{{ x.round }}</a><span class="li-s">{{ x.date }} · {{ x.side }}</span></span></span></td>
+    <td>{{ x.where or '–' }}<span class="li-s">{{ x.weapon }}</span></td>
     <td>{% if x.near is not none %}{{ x.near|round|int }} m{% else %}<span class="muted">nobody alive</span>{% endif %}{% if x.isolated %} <span class="pill error">alone</span>{% endif %}{% if x.traded %} <span class="pill done">traded</span>{% endif %}</td>
-    <td><span class="muted small">{{ x.weapon }}</span></td><td><a href="{{ url_for('round_page', pid=p.id, match_id=x.match_id, number=x.round, t=[x.t - 8, 0]|max) }}">Watch</a></td></tr>{% endfor %}
-  </table></div></section>
+    <td class="n"><b>{{ '%.0f'|format(100 * x.cost) }} %</b></td><td class="n"><a class="btn sm ghost" href="{{ rowlink(x) }}">Watch</a></td></tr>{% endfor %}
+  </table></div>{% endmacro %}
+<section class="panel"><header><h2>The costliest deaths</h2><span class="li-s">The deaths that took the most win chance from your team</span></header>
+  {{ costly(d['items'][:8]) }}
+  {% if d['items']|length > 8 %}<details class="dr-more"><summary>Show more</summary>{{ costly(d['items'][8:40]) }}</details>{% endif %}</section>
 {% endif %}
-<style>.lk-top{display:flex;gap:12px;align-items:baseline}.lk-top .dr-big{white-space:nowrap}
+<style>.dr-more>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0 8px}.lk-top{display:flex;gap:12px;align-items:baseline}.lk-top .dr-big{white-space:nowrap}
 @media(max-width:600px){ #looks .dr-t th{white-space:normal} #looks .dr-t{font-size:13px}#looks .dr-t td,#looks .dr-t th{padding:5px 4px}}.dr-big{font-size:30px;font-weight:800;margin:6px 0}.dr-big .li-s{font-size:13px;font-weight:400}.dr-t{width:100%;border-collapse:collapse;font-size:13.5px}.dr-t td,.dr-t th{padding:5px 6px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}.dr-t th{font-size:12px;color:var(--muted);font-weight:600}</style>
 {% endblock %}

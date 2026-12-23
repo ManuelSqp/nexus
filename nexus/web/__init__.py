@@ -361,6 +361,12 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         except Exception:                            # noqa: BLE001 (the menu never fails over a picture)
             return ""
 
+    def _card_of_url(url) -> str:
+        """5.161.0: the player card for a page's top (_ui.html), from the player's address there."""
+        m = re.fullmatch(r"/profiles/(\d+)", str(url or ""))
+        return _nav_card(int(m[1])) if m else ""
+    app.jinja_env.globals["card_of_url"] = _card_of_url
+
     @app.context_processor
     def inject():
         user = getattr(g, "user", None)
