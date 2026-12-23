@@ -244,7 +244,8 @@ also team rules, open questions, polls, practice items, the focus for the next m
 5.157.0: it also looks up the team (comp, strats, rules, open questions, practice plan, notes), a teammate, buys and training.
 5.160.0: on the web it gets 8 results, picks the ones to open (at most 5 per question, empty ones don't count), reads long
 pages in parts or around a word, and opens links you paste. It only opens results, your links, links on pages it opened,
-playvalorant.com and Liquipedia, and never an address in your own network.
+playvalorant.com and Liquipedia, and never an address in your own network. 5.160.2: patches have their own look-ups
+(assist/patchtools.py): every change to an agent with dates, and one patch, both from Riot's wiki. Four searches at most.
 
 **Nexus for Windows:** [desktop/](../desktop/README.md) is an app that shows Nexus in its own window and adds
 *This PC* to the menu. It puts the coach's KovaaK's playlists into KovaaK's, sends new KovaaK's scores, and cuts

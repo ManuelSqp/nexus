@@ -100,13 +100,13 @@ def _with_tools(llm, player: str, language: str, question: str, history: list[di
     tools = look.tools()
     out = converse(llm, SYSTEM.format(player=player, language=language) + playbook + "\n" + ct.RULES + (ct.WEB_RULES if look.search is not None else "") + (drafts.RULES if any(x.name.startswith("draft_") for x in tools) else ""), user, tools,
                    lambda doing, detail="": step(doing + (f"|{detail}" if detail else "")),
-                   typing=typing and (lambda t: typing(look.partial(t[:6000]))))
+                   typing=typing and (lambda t: typing(look.partial(t[:6000]))), question=question)
     text, sources = look.cite(out["text"][:6000])
     text = look.link(text).strip()
     if not text and look.drafts.items:
         text = "Here's a draft."
     if not text:
-        raise NoAnswer("the model gave no answer")
+        raise NoAnswer("The coach looked things up but didn't get to an answer. Ask again, best with the agent, map or patch in your question.")
     return {"answer": text, "sources": sources, "searched": look.searched, "search_errors": look.errors[:2], "picked": "", "looked": [u for u in out["used"] if not u["name"].startswith("draft_")], "drafts": look.drafts.items}
 
 

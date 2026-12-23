@@ -19,6 +19,7 @@ _pages: dict[str, tuple[float, dict]] = {}
 TRUSTED = ("playvalorant.com", "liquipedia.net")
 SKIP = {"script", "style", "noscript", "svg", "iframe", "template", "nav", "footer", "head", "button", "select"}
 BREAK = {"p", "div", "section", "tr", "table", "ul", "ol", "dl", "dt", "dd", "pre", "blockquote", "header", "figure", "main", "article", "br", "aside"}
+LABEL = re.compile(r"(?i)(?:icon )?(?:buff|nerf|bug ?fix|added|removed|changed?|adjust(?:ed|ment)?|rework(?:ed)?|new)(?: icon)?")
 HEADING = re.compile(r"^#{1,6} (.+)$", re.M)
 
 
@@ -52,6 +53,11 @@ class _Reader(HTMLParser):
         if tag in SKIP:
             self.skip.append(tag)
         if self.skip:
+            return
+        if tag == "img":                                   # 5.160.2: "Buff", "Nerf", "Bugfix" are pictures on Riot's wiki
+            alt = re.sub(r"\.\w{3,4}$", "", (dict(attrs).get("alt") or "").strip())
+            if LABEL.fullmatch(alt):
+                self.out.append(f" [{alt}] ")
             return
         if tag in ("main", "article") and self.main[0] is None:
             self.main[0] = len(self.out)

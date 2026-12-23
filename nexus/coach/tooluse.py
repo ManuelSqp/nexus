@@ -24,7 +24,13 @@ MAX_CALLS = 12                 # look-ups per question (5.160.0: 12 instead of 6
 RESULT_CHARS = 6000            # one result; longer ones are cut
 PAGE_CHARS = 10000             # a tool that gives its result in parts (a web page)
 CHARS_PER_TOKEN = 3.2          # YAML and German: a careful guess
-ANSWER_TOKENS = 1500           # kept free for the answer
+ANSWER_TOKENS = 2500           # kept free for the answer, and for thinking before it (5.160.2: more than 1500)
+LAST = ("You can't look up anything more now. Answer the question with what the results above say, and say plainly what you couldn't "
+        "find out. Don't announce anything: this is the answer the player reads. ")
+DO_IT = "You only said what you're going to do. Do it now: call the tool, or answer the question. "
+# "I'll open the patch notes …" with no call behind it (5.160.2)
+PLAN = re.compile(r"(?i)^(?:(?:ok(?:ay)?|sure|first|now|gut|zuerst|als erstes)[,.:!]? )?(?:i['’]ll|i will|i['’]m going to|i need to|let me|let['’]s|ich (?:werde|will|muss|schaue|sehe|öffne|suche|"
+                  r"prüfe|hole)|lass mich)\b.{0,40}\b(?:open|look|check|search|see|read|find|fetch|pull|verify|öffne|schau|such|prüf|seh|les|nach|hol)")
 
 
 class ToolsUnsupported(RuntimeError):
@@ -111,6 +117,12 @@ def calls_in_text(text: str, names: set[str]) -> list[dict]:
     return out
 
 
+def announces(text: str) -> bool:
+    """A short text that only says what the model is about to look up."""
+    t = text.strip()
+    return len(t) < 260 and len(re.findall(r"[.!?](?:\s|$)", t)) <= 2 and not re.search(r"\[\d+\]|\bM\d+", t) and bool(PLAN.match(t))
+
+
 def as_text(data) -> str:
     return data if isinstance(data, str) else yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=140)
 
@@ -123,9 +135,9 @@ def _cut(text: str, room: int) -> str:
 
 
 def converse(llm, system: str, user: str, tools: list[Tool], step=lambda doing, detail="": None,
-             max_calls: int = MAX_CALLS, typing=None) -> dict:
+             max_calls: int = MAX_CALLS, typing=None, question: str = "") -> dict:
     """-> {"text": the answer, "used": [{"name", "label", "detail"}]}. Raises ToolsUnsupported before anything was looked up
-    when the model can't use tools. typing(text so far): called while the answer is being written ("" = not the answer after all)."""
+    when the model can't use tools. question: said again when the look-ups are used up. typing(text so far): called while the answer is being written ("" = not the answer after all)."""
     show = typing and (lambda t: typing("" if t.lstrip().startswith(("{", "[{", "```", "<tool")) else t))        # a call written as text isn't shown
     by = {t.name: t for t in tools}
     msgs: list[dict] = [{"role": "user", "content": user}]
@@ -137,7 +149,7 @@ def converse(llm, system: str, user: str, tools: list[Tool], step=lambda doing, 
         """Characters left for results. Asked every turn: the local model that takes over from Claude has less."""
         window = int(getattr(llm, "context_tokens", 0) or 16384)
         return int((window - ANSWER_TOKENS) * CHARS_PER_TOKEN) - fixed - sum(len(m["content"]) + 60 for m in msgs[1:])
-    calls_left = max_calls
+    calls_left, pushed, again = max_calls, 0, f"The question: {question}" if question else ""
     while True:
         for m in msgs:                                    # too long for this model: the oldest results shrink first
             if room() >= 0:
@@ -145,13 +157,24 @@ def converse(llm, system: str, user: str, tools: list[Tool], step=lambda doing, 
             if m["role"] == "tool":
                 m["content"] = _cut(m["content"], 400)
         may = calls_left > 0 and room() > 1200
+        if not may and len(msgs) > 1 and msgs[-1]["role"] != "user":
+            # 5.160.2: say so. The tools used to disappear without a word, and the "answer" was the next thing it wanted to look up
+            msgs.append({"role": "user", "content": LAST + again})
         out = llm.tool_turn(system, msgs, tools, allow=may, **({"typing": show} if show else {}))
         text, calls = out["text"], out["calls"]
         if may and not calls:
             calls = calls_in_text(text, set(by))
             text = "" if calls else text
         if not may or not calls:
-            if text or not may:
+            if announces(text):
+                if show:
+                    show("")
+                if pushed < 2:
+                    pushed += 1
+                    msgs += [{"role": "assistant", "content": text, "calls": []}, {"role": "user", "content": (DO_IT if may else LAST) + again}]
+                    continue
+                text = ""                                 # never shown as an answer
+            if text or not may or pushed >= 2:
                 return {"text": text, "used": used}
             calls_left = 0                                # neither a call nor an answer: ask once more, without tools
             continue

@@ -8,6 +8,10 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+- **The coach always finishes its answer.** When its look-ups were used up, it could end with "I'll open the patch notes…" and nothing after it. It's told now that it has to answer, and an announcement is never shown as the answer.
+- **Patches in one step:** "When was Astra last changed?" and "What's in the newest patch?" no longer need a dozen searches. The coach gets every change to an agent from Riot's wiki, with the date of each patch, and can open any patch.
+- At most four web searches per question, so there's room left to read the pages.
+
 ## 5.160.1
 
 - **Security: the limit on wrong passwords works now.** Guesses sent at the same moment were all checked and the lockout never came. They count before the check now: 5 per address and name, 40 per address and 30 per name in 10 minutes. Two-factor codes, deleting an account and typing your own password again work the same way. The visitor's own address counts, not the reverse proxy's, so a stranger's wrong guesses don't lock you out right away.
