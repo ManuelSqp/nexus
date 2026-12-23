@@ -208,3 +208,7 @@
 .tr-legend{display:flex;gap:18px;color:var(--muted);margin-bottom:6px}.tr-legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--accent)}
 .tr-legend .m::before{background:#5b9cf0}.tr-legend .b::before{background:var(--panel3);height:9px}
 .tr-showsvg text,.tr-showsvg rect{stroke:none}
+/* 5.162.0: the sens finder by feel (PSA) */
+.tr-psa{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.3fr);gap:14px 28px}.tr-psa h3{margin:0 0 6px;font-size:15px}
+@media(max-width:820px){.tr-psa{grid-template-columns:1fr}}
+.tr-picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px}.tr-picks .btn{min-height:64px;font-size:17px;justify-content:center}

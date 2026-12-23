@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{# 5.162.0: the PSA method in VALORANT itself (stats/psa.py live_*). Plain forms, so it works on a phone next to the PC #}
+{% block title %}Sens by feel in VALORANT · {{ p.riot_id }} · Nexus{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='blocks.css') }}?v={{ app_version }}">
+<style>.pl{max-width:760px}.pl-bar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 16px}.pl-bar i{height:8px;border-radius:2px;background:var(--panel3)}.pl-bar i.on{background:var(--accent)}
+.pl-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pl-one{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:10px;justify-items:start}
+.pl-n{font:600 44px/1 var(--font-num);letter-spacing:-.03em;user-select:all}.pl-one .btn{width:100%;justify-content:center;min-height:52px;font-size:16px;white-space:normal}.pl-more{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pl ol{margin:6px 0 12px;padding-left:20px;display:grid;gap:6px}.pl-start{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 14px}.pl-start input{width:120px}
+@media(max-width:600px){.pl-n{font-size:34px}.pl-one{padding:12px}.pl-one .btn{font-size:14.5px;padding:8px}.pl .rowt td,.pl .rowt th{white-space:normal}}</style>{% endblock %}
+{% block content %}
+{% import "_ui.html" as vc %}
+{{ vc.pagehead('Sens by feel in VALORANT', [('Players', url_for('index') ~ '#players'), (p.name ~ '#' ~ p.tag, url_for('profile', pid=p.id)), ('Aim trainer', url_for('trainer', pid=p.id) ~ '#psa')],
+   'The PSA method, played in the Range') }}
+<div class="pl">
+{% macro act(do, label, cls='btn ghost') %}<form method="post" action="{{ url_for('psa_live_act', pid=p.id) }}"><input type="hidden" name="step" value="{{ v.step }}"><button class="{{ cls }}" name="do" value="{{ do }}">{{ label }}</button></form>{% endmacro %}
+{% if v %}
+<section class="panel"><header><h2>Step {{ v.step }} of {{ v.of }}</h2><span class="li-s">Started from {{ '%.3f'|format(v.base) }}</span></header>
+  <div class="pl-bar" aria-hidden="true">{% for i in range(v.of) %}<i{% if i < v.step - 1 %} class="on"{% endif %}></i>{% endfor %}</div>
+  <div class="pl-two">
+    {% for k, val, name, lab in (('a', v.a, 'The first', 'The first felt better'), ('b', v.b, 'The second', 'The second felt better')) %}
+    <div class="pl-one"><span class="li-s">{{ name }}</span><span class="pl-n" translate="no">{{ '%.3f'|format(val) }}</span>
+      <form method="post" action="{{ url_for('psa_live_act', pid=p.id) }}" style="width:100%"><input type="hidden" name="step" value="{{ v.step }}"><button class="btn primary" name="do" value="{{ k }}">{{ lab }}</button></form></div>{% endfor %}
+  </div>
+  <div class="pl-more">{{ act('same', 'No difference') }}{% if v.step > 1 %}{{ act('back', 'Back one step') }}{% endif %}{{ act('stop', 'Stop the test') }}</div>
+</section>
+<section class="panel"><header><h2>What to do</h2></header>
+  <ol><li>Type the first value in VALORANT: <b>Settings › General › Sensitivity: Aim</b>.</li>
+    <li>Play about a minute in the Range: flick between bots, then follow one that moves.</li>
+    <li>Type the second value and do exactly the same.</li>
+    <li>Pick the one that felt better: stopping on the target, small corrections, staying on it. Go by feeling, not by hits.</li></ol>
+  <p class="small muted">Not sure? Play both once more, the second one first. Don't change your DPI during the test. You can leave this page and go on later today, on your phone too.</p>
+</section>
+{% if v.done %}<section class="panel"><header><h2>Your picks so far</h2></header>
+  <div class="tablewrap"><table class="rowt"><tr><th>Step</th><th class="n">Below</th><th class="n">Above</th><th>Felt better</th></tr>
+  {% for x in v.done %}<tr><td>{{ loop.index }}</td><td class="n">{% if x.pick == 'low' %}<b>{{ '%.3f'|format(x.low) }}</b>{% else %}{{ '%.3f'|format(x.low) }}{% endif %}</td><td class="n">{% if x.pick == 'high' %}<b>{{ '%.3f'|format(x.high) }}</b>{% else %}{{ '%.3f'|format(x.high) }}{% endif %}</td><td>{{ {'low': 'the slower one', 'high': 'the faster one', 'same': 'no difference'}[x.pick] }}</td></tr>{% endfor %}</table></div></section>{% endif %}
+{% elif done %}
+<section class="panel"><header><h2>This feels best to you</h2></header>
+  <p class="pl-n" translate="no">{{ '%.3f'|format(done.sens) }}</p>
+  <p>Type it in VALORANT: <b>Settings › General › Sensitivity: Aim</b>.{% if dpi %} <span class="muted">{{ (360 / (0.07 * done.sens) / dpi * 2.54)|round(1) }} cm per 360°</span>{% endif %}</p>
+  {% if vs == 'agree' %}<p>The sens finder measured {{ '%.3f'|format(rec.sens) }}: both methods agree.</p>{% elif vs == 'differ' %}<p>The sens finder measured {{ '%.3f'|format(rec.sens) }}. Your hits are the safer guide. If that still feels wrong after some games, try one in between.</p>{% endif %}
+  <div class="pl-more"><a class="btn primary" href="{{ url_for('trainer', pid=p.id) }}#psa">Done</a></div>
+</section>
+{% else %}
+<section class="panel"><header><h2>How it works</h2></header>
+  <p>Seven times you get two sens values: one below and one above. You type each into VALORANT, play about a minute in the Range with it, and pick the one that feels better. Each step is closer together. It takes about 20 minutes.</p>
+  <p class="small muted">Nexus never changes anything in the game, so you type the values yourself. Easiest with this page on your phone or a second monitor. The first ones feel extreme, that's on purpose.</p>
+  <form class="pl-start" method="post" action="{{ url_for('psa_live_act', pid=p.id) }}"><div><label for="pl-b">Your sens in VALORANT now</label><input id="pl-b" type="number" name="base" step="0.001" min="0.05" max="10" required value="{{ base }}"></div>
+    <button class="btn primary" name="do" value="start">Start</button></form>
+</section>
+{% endif %}
+</div>
+{% endblock %}

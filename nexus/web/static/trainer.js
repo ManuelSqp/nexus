@@ -1476,6 +1476,7 @@
   function updateHud() {
     $('tr-time').textContent = Math.max(0, Math.ceil(st.seconds - st.t));
     $('tr-score').textContent = score();
+    if (finder && finder.psa) { $('tr-l3').textContent = 'Accuracy'; $('tr-score').textContent = $('tr-acc').textContent = '–'; return; }   // by feel: no score to go by
     const pace = $('tr-pace');                           // 5.136.0: high score: ahead of or behind your best so far
     if (pace) {
       const it = plan && plan.push ? plan.items[plan.i] : null, r = it && plan.res.find(x => x.id === st.id);
@@ -1560,8 +1561,17 @@
     const sc = byId[st.id];
     if (finder) {
       hud.hidden = true;
-      const m = finder.mode, n = finderRounds(m);
+      const m = finder.mode, n = finder.psa ? 0 : finderRounds(m);
       const parts = (finder.segs || m.segs).map(([k]) => PART_LABEL[k] || k);
+      if (finder.psa) {
+        const at = finder.i === 0 ? 'warm-up' : `step ${finder.psa.step + 1} of ${C.psa_steps.length}`;
+        setPanel(`<div class="tr-step">Sens finder · by feel · ${at}</div><h2>Find your sens by feel</h2>
+          <p>One warm-up round at your sens. Then seven times two rounds of ${m.secs} seconds: one sens below, one above, you don't see which. After both you say which felt better, and the next two are closer together.</p>
+          <p>Each round is: ${parts.join(', ')}. Shoot the targets; on the moving ones, just stay on them.</p>
+          <p>About ${m.minutes} minutes · Esc pauses · F fullscreen</p>
+          <div class="tr-btns"><button type="button" class="btn primary" data-a="go">Click to start</button><button type="button" class="btn ghost" data-a="quit">Back</button>${xhBtn()}</div>`);
+        return;
+      }
       const how = `This time each round is: ${parts.join(', ')}, without breaks (a new mix every session; the same in every round of this one, so they compare). The text in the middle says what comes next. Shoot the targets; on the moving ones, just stay on them.`;
       setPanel(`<div class="tr-step">Sens finder · ${esc(m.name)} · ${finder.i < m.warm ? 'warm-up' : `test ${finder.i - m.warm + 1} of ${n - m.warm}`}</div><h2>Find your sens</h2>
         <p>${m.warm === 1 ? 'One warm-up round' : 'Two warm-up rounds'} at your sens, then ${n - m.warm} rounds of ${m.secs} seconds at other sensitivities, blind and in random order.
@@ -1577,7 +1587,7 @@
   }
   function showPaused(again) {
     // the browser won't lock the mouse again right after Esc: Continue unlocks after a moment
-    const where = finder ? `<div class="tr-step">Sens finder · ${esc(finder.mode.name)} · ${finder.i < finder.mode.warm ? 'warm-up' : `test ${finder.i - finder.mode.warm + 1}`}</div>` : planStep();
+    const where = finder ? `<div class="tr-step">Sens finder · ${esc(finder.mode.name)} · ${finder.i < finder.mode.warm ? 'warm-up' : finder.psa ? `step ${finder.psa.step + 1} of ${C.psa_steps.length}` : `test ${finder.i - finder.mode.warm + 1}`}</div>` : planStep();
     setPanel(`${where}<h2>Paused</h2><p>${again ? 'The browser needs a moment after Esc: click Continue once more.' : `${Math.ceil(st.seconds - st.t)} seconds left in this round.`}</p>
       <div class="tr-btns"><button type="button" class="btn primary" data-a="resume" id="tr-resume" disabled>Continue</button>
       ${finder ? '' : '<button type="button" class="btn ghost" data-a="restart">Start over</button>'}
@@ -1735,8 +1745,11 @@
     return keys.map((k, i) => [k, i === keys.length - 1 ? secs - each * (keys.length - 1) : each]);
   }
   MODES.full.segs[MODES.full.segs.length - 1][1] += 45 - MODES.full.segs.reduce((a, s) => a + s[1], 0);
+  // 5.162.0: by feel, the PSA method (stats/psa.py): a sens below and one above, you say which felt better
+  MODES.psa = {name: 'by feel', minutes: 7, secs: 20, warm: 1};
   function finderRounds(m) { return m.warm + m.control + m.r1.length + m.r2.length * m.rep; }
   function startFinder(kind, only) {
+    if (kind === 'psa') { startPsa(); return; }
     const m = MODES[kind] || MODES.quick, base = clamp(+C.sens_rec || sens(), 0.02, 15);
     const list = [...Array(m.warm).fill(r4(base)), ...(m.control ? [r4(base)] : []), ...shuffle(m.r1.map(f => r4(base * f)))];
     finder = {kind, mode: m, base, list, i: 0, done: [], round2: false, stalls: [], paused: false, segs: only && only.length ? partSegs(only, m.secs) : freshSegs(m)};
@@ -1750,7 +1763,84 @@
     }
     return out;
   }
+  function startPsa() {
+    const base = clamp(sens(), 0.02, 15);
+    finder = {kind: 'psa', mode: MODES.psa, base, list: [base], i: 0, done: [], stalls: [], segs: freshSegs(MODES.quick),
+              psa: {mid: base, step: 0, picks: [], scores: [], first: '', got: {}}};
+    plan = null;
+    open('mix');
+  }
+  function psaPair(first) {          // the next two rounds: below and above the middle, in random order
+    const p = finder.psa, f = C.psa_steps[p.step], at = {low: p.mid * (1 - f), high: p.mid * (1 + f)};
+    p.first = first || (Math.random() < 0.5 ? 'low' : 'high'); p.got = {};
+    finder.list.push(at[p.first], at[p.first === 'low' ? 'high' : 'low']);
+  }
+  function psaNext() {
+    const p = finder.psa, second = p.first === 'low' ? 'high' : 'low';
+    finder.stalls.push(...st.stalls);
+    if (finder.i === 0) psaPair();
+    else p.got[p.got[p.first] ? second : p.first] = partsOf(st);
+    if (p.got[second]) { psaAsk(); return; }
+    finder.i++;
+    newRun('mix');
+    if (document.pointerLockElement === canvas) {
+      st.phase = 'count'; st.count = 2; $('tr-count').hidden = false; updateHud();
+      cue(p.got[p.first] ? 'Now the second one' : 'The first one');
+    } else showReady();
+  }
+  function psaAsk() {
+    st.phase = 'done'; firing = false; hud.hidden = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    setPanel(`<div class="tr-step">Sens finder · by feel · step ${finder.psa.step + 1} of ${C.psa_steps.length}</div><h2>Which one felt better?</h2>
+      <p>Stopping on the target, small corrections, staying on it. Go by feeling, not by hits.</p>
+      <div class="tr-picks"><button type="button" class="btn" data-a="psa1">The first <kbd>1</kbd></button><button type="button" class="btn" data-a="psa2">The second <kbd>2</kbd></button></div>
+      <div class="tr-btns"><button type="button" class="btn ghost" data-a="psa3">No difference <kbd>3</kbd></button><button type="button" class="btn ghost" data-a="psa4">Play both again <kbd>4</kbd></button><button type="button" class="btn ghost" data-a="quit">Stop the sens finder</button></div>`);
+    const bs = [...panel.querySelectorAll('button')];          // still shooting when the round ends: no pick by accident
+    bs.forEach(b => { b.disabled = true; });
+    setTimeout(() => bs.forEach(b => { b.disabled = false; }), 800);
+  }
+  function psaPick(n) {
+    const p = finder.psa, second = p.first === 'low' ? 'high' : 'low';
+    if (n === 4) psaPair(second);                          // again, the other one first
+    else {
+      const keys = Object.keys(p.got.low), top = k => Math.max(p.got.low[k], p.got.high[k], 1e-9);
+      const q = w => r4(mean(keys.map(k => p.got[w][k] / top(k))));
+      const pick = n === 3 ? 'same' : n === 1 ? p.first : second, f = C.psa_steps[p.step];
+      p.scores.push([q('low'), q('high')]); p.picks.push(pick);
+      if (pick !== 'same') p.mid = (p.mid + p.mid * (pick === 'low' ? 1 - f : 1 + f)) / 2;
+      p.step++;
+      if (p.step >= C.psa_steps.length) { psaEnd(); return; }
+      psaPair();
+    }
+    finder.i++;
+    newRun('mix'); go(false);
+  }
+  async function psaEnd() {
+    const p = finder.psa, fmt = v => (+v).toFixed(3);
+    setPanel('<h2>Working out your sens…</h2>');
+    let d = null;
+    if (C.can_save) {
+      try {
+        const r = await fetch(C.urls.psa, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({base: r4(finder.base), picks: p.picks, scores: p.scores})});
+        d = await r.json();
+        if (!r.ok) throw new Error(d.error || r.status);
+      } catch (e) { d = {error: String(e.message || e)}; }
+    }
+    const ok = d && !d.error;
+    let body = `<div class="tr-step">Sens finder · by feel</div><h2>This feels best to you</h2><div class="tr-big">${fmt(ok ? d.this : p.mid)}</div>`;
+    if (!ok) body += `<p>${d && d.error ? 'Not saved: ' + esc(d.error) : 'Not saved (only the player or their owner can).'}</p>`;
+    else {
+      if (d.aim && d.aim[1]) body += `<p>You also aimed better with the one you picked in ${d.aim[0]} of ${d.aim[1]} steps.</p>`;
+      if (d.compare === 'agree') body += `<p>The sens finder measured ${fmt(d.measured)}: both methods agree.</p>`;
+      else if (d.compare === 'differ') body += `<p>The sens finder measured ${fmt(d.measured)}. Your hits are the safer guide. If that still feels wrong after some games, try one in between.</p>`;
+      if (d.n > 1) body += `<p>Your last ${d.n} tests by feel together: <b>${fmt(d.sens)}</b></p>`;
+    }
+    body += stallNote(finder.stalls);
+    finder = null; C.dirty = !!ok; C.goSens = true;
+    setPanel(body + '<div class="tr-btns"><button type="button" class="btn primary" data-a="quit">Done</button></div>');
+  }
   function finderNext() {
+    if (finder.psa) { psaNext(); return; }
     const cur = finder.list[finder.i], m = finder.mode;
     finder.stalls.push(...st.stalls);
     if (finder.i >= m.warm) {
@@ -1859,6 +1949,7 @@
     if (act === 'go') go(false);
     else if (act === 'resume') go(true);
     else if (act === 'restart') { if (finder) { finder.i = Math.max(0, finder.i); } newRun(st.id); go(false); }
+    else if (/^psa[1-4]$/.test(act)) psaPick(+act[3]);
     else if (act === 'smartstop') smartEnd(true);
     else if (act === 'next' && (plan.smart || plan.push) && plan.i === plan.items.length - 1) { if (plan.smart) smartEnd(false); else pushEnd(); }
     else if (act === 'next') { plan.i++; newRun(plan.items[plan.i].id); showReady(); }
@@ -1905,6 +1996,7 @@
     if (isKey('full', e.code) && plain) { e.preventDefault(); toggleFs(); return; }
     if (!st || document.pointerLockElement || !plain) return;
     const click = sel => { const b = panel.querySelector(sel); if (b && !b.disabled) { e.preventDefault(); b.click(); return true; } return false; };
+    if (finder && finder.psa && /^[1-4]$/.test(e.key) && click(`[data-a="psa${e.key}"]`)) return;
     if ((e.key === 'Enter' || isKey('next', e.code)) && st.phase === 'paused') {
       const b = $('tr-resume');
       if (b && !b.disabled) { e.preventDefault(); go(true); }

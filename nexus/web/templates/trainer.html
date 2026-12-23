@@ -278,6 +278,22 @@
     </div>
     <div class="small muted mt2">Starts from {{ '%.3f'|format(rec.sens) if rec and rec.edge else (setup.sens or 0.4) }}{{ ' (where the last test ended)' if rec and rec.edge else ' (your Valorant sens above)' }}.</div>
   </div>
+  <div class="tr-psa" id="psa">{# 5.162.0: stats/psa.py #}
+    <div><h3>By feel: the PSA method</h3>
+      <p>Seven times you play one sens below and one above, and pick the one that feels better. Each step is closer together, and at the end you have the sens you like. The first ones feel extreme, that's on purpose.</p>
+      <div class="row gap2 flex-wrap"><button type="button" class="btn" data-finder="psa">Here in the trainer · about 7 min</button>
+        {% if can_save %}<a class="btn" href="{{ url_for('psa_live', pid=p.id) }}">{{ 'Go on in VALORANT · step ' ~ psa_now.step ~ ' of ' ~ psa_now.of if psa_now else 'In VALORANT itself · about 20 min' }}</a>{% endif %}</div>
+      <p class="small muted m-t2">In the trainer you don't see which sens you're playing. In VALORANT you type the values yourself, and it's the real game.</p></div>
+    {% if psa %}<div>
+      <div class="small muted">{% if psa.n == 1 %}Your last test by feel{% else %}Your last {{ psa.n }} tests by feel together{% endif %}</div>
+      <div class="tr-rec"><b>{{ '%.3f'|format(psa.sens) }}</b><span>{% if psa.n > 1 %}{{ '%.3f'|format(psa.low) }}–{{ '%.3f'|format(psa.high) }}{% endif %}{% if setup.dpi %}{{ ' · ' if psa.n > 1 }}{{ (360 / (0.07 * psa.sens) / setup.dpi * 2.54)|round(1) }} cm per 360°{% endif %}</span></div>
+      {% if psa.aim and psa.aim[1] %}<p>In your last test you also aimed better with the one you picked in {{ psa.aim[0] }} of {{ psa.aim[1] }} steps.</p>{% endif %}
+      {% if psa_vs == 'agree' %}<p><b class="c-win">Both methods agree:</b> <span>this is inside what the sens finder measured ({{ '%.3f'|format(rec.low) }}–{{ '%.3f'|format(rec.high) }}).</span></p>
+      {% elif psa_vs == 'differ' %}<p><b>The two differ:</b> <span>your hits say {{ '%.3f'|format(rec.sens) }}, your feeling says {{ '%.3f'|format(psa.sens) }}. Your hits are the safer guide. If that still feels wrong after some games, try one in between.</span></p>
+      {% elif not rec %}<p>Do a sens finder test above too: then you see whether your hits say the same.</p>{% endif %}
+      {% if psa.n > 1 %}<div class="small muted">{% for x in psa.last %}<span translate="no">{{ '%.3f'|format(x.sens) }} ({{ x.d }})</span>{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
+    </div>{% endif %}
+  </div>
 </section>
 
 
@@ -464,7 +480,8 @@ window.NEXUS_TRAINER = {{ {
   'game_crosshairs': (game.crosshairs or []) if game else [],
   'targets': setup.get('targets') or {}, 'target_defaults': target_defaults,
   'keys': keys, 'defaults': key_defaults, 'actions': key_actions, 'keys_api': url_for('aim_keys'),
-  'urls': {'sens': url_for('trainer_sens', pid=p.id), 'run': url_for('trainer_run', pid=p.id), 'session': url_for('trainer_session', pid=p.id), 'setup': url_for('trainer_setup', pid=p.id), 'aim': url_for('aim', pid=p.id), 'callouts': url_for('callouts', pid=p.id)}
+  'psa_steps': psa_steps,
+  'urls': {'sens': url_for('trainer_sens', pid=p.id), 'psa': url_for('trainer_psa', pid=p.id), 'run': url_for('trainer_run', pid=p.id), 'session': url_for('trainer_session', pid=p.id), 'setup': url_for('trainer_setup', pid=p.id), 'aim': url_for('aim', pid=p.id), 'callouts': url_for('callouts', pid=p.id)}
 }|tojson }};
 </script>
 <script src="{{ url_for('static', filename='keys.js') }}?v={{ app_version }}"></script>
