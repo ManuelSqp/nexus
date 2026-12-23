@@ -55,7 +55,7 @@ PUBLIC_ENDPOINTS = {"login", "signup", "setup", "static", "shared_report", "shar
 MAX_LOGIN_FAILS = 5
 LOCKOUT_S = 600
 MAX_CACHE_ENTRIES = 200                # match-list cache (one entry per player / queue / page)
-MAX_TRACKED_LOGINS = 1000              # failed-login records kept for the lockout
+MAX_FAILS_ADDRESS, MAX_FAILS_NAME = 40, 30          # 5.160.1: wrong passwords from one address, and for one name from anywhere
 API_RATE = 60                          # 5.53: access token requests a minute
 _api_rate: dict[str, tuple[int, int]] = {}
 _api_rate_lock = threading.Lock()
@@ -68,7 +68,7 @@ from ..coach.llm import month_cost as claude_month_cost
 from . import backup as _backups
 from .twofactor import begin as two_factor_begin, register as register_two_factor
 from .. import docstore
-from .security import note_login, public_origin, record as security_log, register as register_security, wants_login_mail
+from .security import client_ip, is_local, note_login, public_origin, Sessions, record as security_log, register as register_security, wants_login_mail
 from .models import choices as model_choices, last_choice, picked as picked_model
 from .. import atomic
 
@@ -131,6 +131,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     from .speed import install as install_speed
     install_speed(app)                                       # gzip + caching; first, so it runs after every other hook
     app.secret_key = store.get("secret_key")
+    app.session_interface = Sessions()                       # 5.160.1: Secure on https
     app.config.update(
         MAX_CONTENT_LENGTH=MAX_REQUEST_BYTES,  # VODs come in chunks (uploads.py)
         SESSION_COOKIE_SAMESITE="Lax",         # blocks cross-site form posts (CSRF) in browsers
@@ -142,7 +143,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
     app.extensions["nexus"] = {"store": store, "runner": runner, "stats": stats_runner, "uploads": uploads}
     history_cache: dict[tuple, tuple[float, list[dict]]] = {}
     history_errors: dict[tuple, tuple[float, str]] = {}                 # 5.128
-    login_fails: dict[str, list[float]] = {}
+    from .limits import Limit, own_password
+    logins = app.extensions["nexus"]["logins"] = Limit(LOCKOUT_S)
 
     # ------------------------------------------------------------------ helpers
     def get_profile(pid: int):
@@ -486,12 +488,17 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
 
     def _remember_site() -> None:
         """The address people open Nexus at (4.16), for links in Discord posts sent from background jobs
-        (check-in reminder). Behind a reverse proxy on this machine or the LAN: the forwarded host."""
+        (check-in reminder). Behind a reverse proxy on this machine or the LAN: the forwarded host.
+        5.160.1: only an admin's visit sets it (anyone can send a request with another host in it), and an address
+        that only works at home never replaces the public one."""
+        saved = store.get("site_url")
+        if saved and not g.user.is_admin:
+            return
         url = public_origin()                       # 5.16.3: also https behind a proxy without X-Forwarded-Host
         scheme, host = url.split("://", 1)
         if scheme in ("http", "https") and host and _site.get("url") != url:
             _site["url"] = url
-            if store.get("site_url") != url:
+            if saved != url and not (saved and is_local(url) and not is_local(saved)):
                 store.set("site_url", url)
 
     def _discord_lang(url: str) -> str | None:
@@ -586,25 +593,20 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
 
     def check_login(username: str, password: str):
         """-> (user, '', 200) or (None, why, HTTP status). Five wrong passwords per address and username lock it for
-        10 minutes (the login page and the companion app share this)."""
-        key = f"{request.remote_addr}|{username.lower()}"
-        if len(login_fails) > MAX_TRACKED_LOGINS:
-            # forget expired lockouts so the table can't grow without end
-            for k in [k for k, ts in login_fails.items() if not ts or time.time() - ts[-1] >= LOCKOUT_S]:
-                del login_fails[k]
-        recent = [t for t in login_fails.get(key, []) if time.time() - t < LOCKOUT_S]
-        login_fails[key] = recent
-        if len(recent) >= MAX_LOGIN_FAILS:
+        10 minutes (the login page and the companion app share this). 5.160.1: counted before the check (limits.py), by
+        the visitor's own address and not the proxy's: a stranger's wrong guesses don't lock you out at once."""
+        ip, name = client_ip(), username.lower()[:64]
+        key = f"{ip}|{name}"
+        if logins.take(both=(key, MAX_LOGIN_FAILS), address=(ip, MAX_FAILS_ADDRESS), name=(f"|{name}", MAX_FAILS_NAME)):
             return None, "Too many failed attempts. Try again in 10 minutes.", 429
         user = store.verify_login(username, password)
         if user:
-            login_fails.pop(key, None)
+            logins.right(key, ip, f"|{name}")
             return user, "", 200
-        recent.append(time.time())
         known = store.user_by_name(username)                       # 5.8: the security log
         security_log(store, "login_failed", known.id if known else None, username[:64],
                      "" if known else "no such user")
-        if len(recent) >= MAX_LOGIN_FAILS:
+        if logins.count(key) >= MAX_LOGIN_FAILS:
             security_log(store, "lockout", known.id if known else None, username[:64])
         return None, "Wrong username or password.", 401
 
@@ -725,7 +727,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
             flash("Saved.", "ok")
             return redirect(url_for("account"))
         if request.method == "POST":
-            if not store.verify_login(g.user.username, request.form.get("current", "")):
+            if not own_password(store, logins, g.user, request.form.get("current", "")):
                 flash("Your current password is wrong.", "error")
             else:
                 pw, pw2 = request.form.get("password", ""), request.form.get("password2", "")
@@ -760,7 +762,7 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         """5.133.0: change the name you log in with (not the in-game name). Needs the current password; you stay
         logged in (the session goes by the account's id, not its name)."""
         new = request.form.get("username", "").strip()
-        if store.verify_login(g.user.username, request.form.get("current", "")) is None:
+        if not own_password(store, logins, g.user, request.form.get("current", "")):
             flash("Your current password is wrong.", "error")
         elif new == g.user.username:
             flash("That's already your login name.", "error")
@@ -1455,6 +1457,8 @@ def create_app(data_dir: Path, config_seed: Path | None = None, start_workers: b
         ep, keys = str(b.get("endpoint") or ""), b.get("keys") or {}
         if not ep.startswith("https://") or not isinstance(keys, dict) or not keys.get("p256dh") or not keys.get("auth"):
             return jsonify(error="bad subscription"), 400
+        if not _push.outside(ep):                          # 5.160.1: Nexus posts to it: never to a device at home
+            return jsonify(error="bad subscription"), 400
         store.add_push_sub(g.user.id, ep, {"p256dh": str(keys["p256dh"])[:200], "auth": str(keys["auth"])[:100]},
                            request.headers.get("User-Agent", ""))
         if not store.get("push_claim"):
@@ -2117,4 +2121,7 @@ def serve(app: Flask, host: str = "0.0.0.0", port: int = 10070) -> None:
         return
     # waitress buffers bodies in the temp dir; /tmp is often a small RAM disk
     tempfile.tempdir = str(app.extensions["nexus"]["uploads"].dir)
-    wserve(app, host=host, port=port, threads=8, channel_timeout=900, max_request_body_size=MAX_REQUEST_BYTES)
+    # 5.160.1: waitress dropped the reverse proxy's X-Forwarded-* headers by default, so Nexus never learned that the page is
+    # https. security.Forwarded decides itself which proxy to believe (only this machine or the LAN).
+    wserve(app, host=host, port=port, threads=8, channel_timeout=900, max_request_body_size=MAX_REQUEST_BYTES,
+           clear_untrusted_proxy_headers=False)

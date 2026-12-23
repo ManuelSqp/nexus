@@ -485,6 +485,10 @@ class Store:
     def __init__(self, data_dir: Path):
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
+        try:                                      # 5.160.1: password hashes and keys: not for other accounts on this computer
+            self.data_dir.chmod(self.data_dir.stat().st_mode & 0o770)
+        except OSError:                           # not ours to change (e.g. a mounted folder)
+            pass
         self.db_path = self.data_dir / "nexus.db"
         _adopt_old_db(self.data_dir)
         self._lock = threading.RLock()

@@ -108,16 +108,16 @@ def register(app, store, runner) -> None:
         if request.method == "POST" and not stop:
             f = request.form
             err = ""
-            if twofactor.locked(u.id):
-                err = "Too many wrong tries. Try again in 15 minutes."
-            elif f.get("confirm", "").strip() != u.username:
+            if f.get("confirm", "").strip() != u.username:
                 err = "Type your username exactly as shown to confirm."
+            elif not twofactor.take(u.id):                   # 5.160.1: counted before the check
+                err = "Too many wrong tries. Try again in 15 minutes."
             elif store.verify_login(u.username, f.get("password", "")) is None:
-                twofactor.note_fail(u.id)
                 err = "Your password is wrong."
             elif u.two_factor and not twofactor.check_code(store, u, f.get("code", "")):
-                twofactor.note_fail(u.id)
                 err = "That code didn't work."
+            else:
+                twofactor.right(u.id)
             if err:
                 record(store, "delete_failed", u)
                 flash(err, "error")

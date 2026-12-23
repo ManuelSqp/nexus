@@ -15,8 +15,10 @@ import ipaddress
 import json
 import threading
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 from flask import current_app, flash, g, jsonify, redirect, render_template, request, url_for
+from flask.sessions import SecureCookieSessionInterface
 
 from . import mail
 
@@ -77,6 +79,29 @@ def public_origin() -> str:
         host = (request.headers.get("X-Forwarded-Host") or host).split(",")[0].strip()
         scheme = (request.headers.get("X-Forwarded-Proto") or scheme).split(",")[0].strip().lower()
     return f"{scheme if scheme in ('http', 'https') else 'https'}://{host}"
+
+
+def is_local(url: str) -> bool:
+    """An address that only works at home: an IP of the LAN, localhost, a name without a dot."""
+    host = (urlsplit(url).hostname or "").lower()
+    try:
+        return not ipaddress.ip_address(host).is_global
+    except ValueError:
+        return "." not in host or host.endswith((".local", ".lan", ".home", ".internal"))
+
+
+def site_link(store, endpoint: str, **kw) -> str:
+    """5.160.1: a link for an email. It goes to the address the admin opens Nexus at, never to the one in the request: anyone
+    can ask for a reset email with another host in it, and the link would have carried the reset key there."""
+    base = (store.get("site_url") or "").rstrip("/")
+    return base + url_for(endpoint, **kw) if base else url_for(endpoint, _external=True, **kw)
+
+
+class Sessions(SecureCookieSessionInterface):
+    """The login cookie is only sent over https once you logged in over https."""
+
+    def get_cookie_secure(self, app) -> bool:
+        return request.is_secure or super().get_cookie_secure(app)
 
 
 class Forwarded:
@@ -160,7 +185,7 @@ def note_login(store, user, how: str) -> bool:
             f"hasn't been used from before:\n\n  When:    {when}\n  Address: {ip}\n  Device:  "
             f"{device_of(request.headers.get('User-Agent', ''))}\n  How:     {how}\n\n"
             "Was it you (new network, phone data, a friend's place)? Then there's nothing to do.\n\n"
-            f"Not you? Change your password right away: {url_for('account', _external=True)}\n"
+            f"Not you? Change your password right away: {site_link(store, 'account')}\n"
             "Turning on two-factor login on the same page means a password alone gets nobody in.\n\n"
             "You can turn these emails off under Account › In-game name and email.\n")
 

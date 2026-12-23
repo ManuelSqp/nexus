@@ -72,9 +72,26 @@ def wants(user, kind: str) -> bool:
     return bool((prefs.get("notify") or {}).get(kind, True))
 
 
+def outside(endpoint: str) -> bool:
+    """A push address on the internet. A name that can't be looked up right now is fine: sending fails by itself then."""
+    import ipaddress
+    import socket
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(endpoint)
+        infos = socket.getaddrinfo(u.hostname or "", u.port or 443, proto=socket.IPPROTO_TCP)
+    except (OSError, UnicodeError):
+        return True
+    except ValueError:
+        return False
+    return all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
+
+
 def _send_one(store, sub: dict, payload: dict, priv: str, claim: str) -> bool:
     from py_vapid import Vapid01
     from pywebpush import WebPushException, webpush
+    if not outside(sub["endpoint"]):
+        return False
     try:
         webpush(subscription_info={"endpoint": sub["endpoint"], "keys": json.loads(sub["keys"] or "{}")},
                 data=json.dumps(payload), vapid_private_key=Vapid01.from_pem(priv.encode()),

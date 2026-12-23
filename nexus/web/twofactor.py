@@ -9,11 +9,13 @@
 - The Nexus app logs in through the website, so it asks for the code the same way."""
 from __future__ import annotations
 
+import threading
 import time
 
 from flask import abort, flash, g, redirect, render_template, request, session, url_for
 
 from . import totp
+from .limits import own_password
 from .security import note_login, record, required
 from .urls import local_path
 
@@ -23,6 +25,7 @@ FAILS_PER_USER = 10
 LOCK_S = 900
 
 
+_lock = threading.Lock()
 _fails: dict[int, list[float]] = {}       # account id -> times of wrong codes (the web and the app's API share it)
 
 
@@ -32,8 +35,18 @@ def locked(uid: int) -> bool:
     return len(recent) >= FAILS_PER_USER
 
 
-def note_fail(uid: int) -> None:
-    _fails.setdefault(uid, []).append(time.time())
+def take(uid: int) -> bool:
+    """5.160.1: one try at a code. Counted before the check, one request at a time; a right code clears it (right())."""
+    with _lock:
+        if locked(uid):
+            return False
+        _fails[uid].append(time.time())
+        return True
+
+
+def right(uid: int) -> None:
+    with _lock:
+        _fails.pop(uid, None)
 
 
 def begin(user, next_url: str = ""):
@@ -77,7 +90,7 @@ def register(app, store, admin_required, log_in) -> None:
             flash("Log in again (the code step takes at most 5 minutes).", "error")
             return redirect(url_for("login"))
         if request.method == "POST":
-            if locked(u.id):
+            if not take(u.id):
                 session.clear()
                 record(store, "code_lock", u, detail="code step tried while locked")
                 flash("Too many wrong codes for this account. Try again in 15 minutes.", "error")
@@ -85,7 +98,7 @@ def register(app, store, admin_required, log_in) -> None:
             how = check_code(store, u, request.form.get("code", ""))
             if how:
                 nxt = session.get("tf_next") or url_for("index")
-                _fails.pop(u.id, None)
+                right(u.id)
                 log_in(store.user(u.id))
                 note_login(store, u, "password and " + ("backup code" if how == "backup" else "two-factor code"))
                 if how == "backup":
@@ -93,7 +106,6 @@ def register(app, store, admin_required, log_in) -> None:
                     flash(f"Logged in with a backup code: {n} left. Make new ones under Account if you're running low.",
                           "ok" if n > 2 else "error")
                 return redirect(nxt)
-            note_fail(u.id)
             record(store, "code_failed", u)
             if locked(u.id):
                 record(store, "code_lock", u)
@@ -139,18 +151,18 @@ def register(app, store, admin_required, log_in) -> None:
         if locked(u.id):
             flash("Too many wrong codes. Try again in 15 minutes.", "error")
             return redirect(url_for("two_factor_setup"))
-        if action == "off" and store.verify_login(u.username, request.form.get("password", "")) is None:
+        if action == "off" and not own_password(store, app.extensions["nexus"]["logins"], u, request.form.get("password", "")):
             flash("Wrong password.", "error")
             return redirect(url_for("two_factor_setup"))
         if action == "off" and required(store) and u.is_admin:
             flash("Admins need two-factor login here, so you can't turn it off. New phone? Another admin can turn it "
                   "off for you (Users), then you set it up again.", "error")
             return redirect(url_for("two_factor_setup"))
-        if not check_code(store, store.user(u.id), request.form.get("code", "")):
-            note_fail(u.id)
+        if not take(u.id) or not check_code(store, store.user(u.id), request.form.get("code", "")):
             record(store, "code_failed", u, detail="in Account")
             flash("That code didn't work.", "error")
             return redirect(url_for("two_factor_setup"))
+        right(u.id)
         if action == "off":
             session["sk"] = store.set_two_factor(u.id, "")
             record(store, "2fa_off", u)
