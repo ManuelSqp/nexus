@@ -472,8 +472,9 @@ def register(app, store, sr, view_profile, filter_rows, known_maps: list[str] = 
         d = _read(path(pid), {})
         done = d["psa"][-1] if request.args.get("done") and d.get("psa") else None
         rec = measured(d) if done else None
+        start = tr.clean_setup({"sens": request.args.get("base", type=float)}).get("sens")   # 5.164.0: from the swipe test
         return render_template("psa_live.html", p=p, active_pid=pid, v=psa.live_view(d.get("psa_live")), done=done, rec=rec,
-                               vs=psa.compare(done, rec), base=d.get("setup", {}).get("sens") or 0.4, dpi=d.get("setup", {}).get("dpi"))
+                               vs=psa.compare(done, rec), base=start or d.get("setup", {}).get("sens") or 0.4, start=start, dpi=d.get("setup", {}).get("dpi"))
 
     @app.post("/profiles/<int:pid>/trainer/psa/live")
     def psa_live_act(pid: int):

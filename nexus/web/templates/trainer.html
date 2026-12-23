@@ -281,6 +281,7 @@
   <div class="tr-psa" id="psa">{# 5.162.0: stats/psa.py #}
     <div><h3>By feel: the PSA method</h3>
       <p>Seven times you play one sens below and one above, and pick the one that feels better. Each step is closer together, and at the end you have the sens you like. The first ones feel extreme, that's on purpose.</p>
+      <p class="small muted">No sens yet? <a href="{{ url_for('gear_check', pid=p.id) }}#swipe">The swipe test gives you one to start from</a>.</p>
       <div class="row gap2 flex-wrap"><button type="button" class="btn" data-finder="psa">Here in the trainer · about 7 min</button>
         {% if can_save %}<a class="btn" href="{{ url_for('psa_live', pid=p.id) }}">{{ 'Go on in VALORANT · step ' ~ psa_now.step ~ ' of ' ~ psa_now.of if psa_now else 'In VALORANT itself · about 20 min' }}</a>{% endif %}</div>
       <p class="small muted m-t2">In the trainer you don't see which sens you're playing. In VALORANT you type the values yourself, and it's the real game.</p></div>

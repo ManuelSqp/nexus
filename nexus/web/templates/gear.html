@@ -24,6 +24,22 @@
       Differences up to about 5% are normal for many sensors.</p>
   </section>
 
+  {# 5.164.0: a comfortable swipe = a half turn: a sens to start the sens finder from #}
+  <section class="panel" id="swipe">
+    <header><h2>Swipe test: a sens to start from</h2></header>
+    <div class="gc-pad" id="gc-sw-pad" tabindex="0" role="button">
+      <div id="gc-sw-text">Put the mouse at one end of a comfortable swipe. Click here, swipe to the other end as if you turn around in a match, then click again.</div>
+    </div>
+    <ul class="gc-tries" id="gc-sw-tries"></ul>
+    <div class="gc-res" id="gc-sw-res" hidden></div>
+    <div class="row mt3 gap2 flex-wrap" id="gc-sw-go" hidden>
+      <button type="button" class="btn sm" id="gc-sw-use">Put it into your Valorant numbers</button>
+      {% if can_save %}<a class="btn sm primary" id="gc-sw-psa" href="{{ url_for('psa_live', pid=p.id) }}">Start the PSA test from it</a>{% endif %}
+    </div>
+    <p class="gc-note">The result is the sens where that swipe turns you by 180°. Swipe the way you play, not as far as you can: three times or more.
+      It's only a starting point. Already have a sens you hit well with? Keep it and use the sens finder.</p>
+  </section>
+
   <section class="panel">
     <header><h2>Polling rate</h2></header>
     <div class="gc-pad" id="gc-hz-pad" tabindex="0" role="button">
@@ -69,5 +85,6 @@
 <script>
 window.NEXUS_GEAR = {{ {'yaw': yaw, 'can_save': can_save, 'setup': setup, 'url': url_for('trainer_setup', pid=p.id)}|tojson }};
 </script>
+<script src="{{ url_for('static', filename='gunfeel.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='gearcheck.js') }}?v={{ app_version }}"></script>
 {% endblock %}

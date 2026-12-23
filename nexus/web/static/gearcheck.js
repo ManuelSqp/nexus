@@ -71,7 +71,7 @@
       + `<div>Tries<b>${use.length}</b></div>` + (spread !== null ? `<div>Spread<b class="${spread < 0.04 ? 'ok' : 'warn'}">${(spread * 100).toFixed(1)}%</b></div>` : '')
       + rawNote()
       + (scaled ? `<div class="warn" style="flex-basis:100%">That's off by exactly your Windows display scaling (${Math.round(dpr * 100)}%): this browser scales the mouse's counts. Your mouse is most likely fine.</div>` : '');
-    showValorant();
+    showValorant(); showSwipe();
   }
   document.addEventListener('mousemove', e => {
     if (dpi && document.pointerLockElement === dpiPad) {
@@ -80,7 +80,49 @@
       if (b) b.textContent = Math.abs(dpi.dx);
     }
   });
-  dpiIn.addEventListener('input', () => { if (tries.length) showDpi(); else showValorant(); });
+  dpiIn.addEventListener('input', () => { if (tries.length) showDpi(); else showValorant(); showSwipe(); });
+
+  // ------------------------------------------------------------------ 5.164.0: swipe test
+  // How many counts a comfortable swipe has -> the sens at which it's a half turn. The counts are corrected by the
+  // same "scale" the aim trainer uses, so the sens turns as far there and in VALORANT.
+  const swPad = $('gc-sw-pad'), swTries = [], SW_MIN_CM = 5;
+  let sw = null, swSens = null;  // {dx} while swiping; the result
+  const swScale = Math.min(4, Math.max(0.25, +C.setup.scale || 1));
+  const swDpi = () => res.measured_dpi || +dpiIn.value || 0;
+  swPad.addEventListener('mousedown', async e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    if (sw && document.pointerLockElement === swPad) { stopSwipe(); return; }
+    if (!await lock(swPad)) return;
+    sw = {dx: 0};
+    swPad.classList.add('live');
+    $('gc-sw-text').textContent = 'Swipe now, then click.';
+  });
+  document.addEventListener('mousemove', e => { if (sw && document.pointerLockElement === swPad) sw.dx += e.movementX; });
+  function stopSwipe() {
+    const n = Math.abs(sw.dx) / swScale, d = swDpi();
+    sw = null; unlock(); swPad.classList.remove('live');
+    if (!d || n / d * 2.54 < SW_MIN_CM) { $('gc-sw-text').textContent = 'That was too short. Click to try again.'; return; }
+    swTries.push(n);
+    $('gc-sw-text').textContent = 'Got it. Click for another try: three or more give a good average.';
+    showSwipe();
+  }
+  function showSwipe() {
+    const d = swDpi();
+    if (!swTries.length || !d) return;
+    const cm = n => (n / d * 2.54).toFixed(1), mid = median(swTries), GF = window.NexusGunFeel;
+    const spread = (Math.max(...swTries) - Math.min(...swTries)) / mid;
+    swSens = GF.sensFor(mid);
+    $('gc-sw-tries').innerHTML = swTries.map(n => `<li>${cm(n)} cm</li>`).join('');
+    const r = $('gc-sw-res');
+    r.hidden = false; $('gc-sw-go').hidden = false;
+    r.innerHTML = `<div>Sens to start from<b>${swSens.toFixed(3)}</b></div><div>cm per 360°<b>${GF.cm360(swSens, d).toFixed(1)}</b></div><div>eDPI<b>${Math.round(swSens * d)}</b></div>`
+      + (swTries.length > 1 ? `<div>Spread<b class="${spread < 0.15 ? 'ok' : 'warn'}">${(spread * 100).toFixed(1)}%</b></div>` : '')
+      + rawNote();
+    const psa = $('gc-sw-psa');
+    if (psa) psa.href = psa.href.split('?')[0] + '?base=' + swSens;
+  }
+  $('gc-sw-use').addEventListener('click', () => { sensIn.value = swSens; showValorant(); sensIn.scrollIntoView({block: 'center'}); sensIn.focus({preventScroll: true}); });
 
   // ------------------------------------------------------------------ polling rate
   const hzPad = $('gc-hz-pad');
@@ -133,6 +175,7 @@
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement) return;
     if (dpi) { dpi = null; dpiPad.classList.remove('live'); $('gc-dpi-text').textContent = 'Stopped. Click to try again.'; }
+    if (sw) { sw = null; swPad.classList.remove('live'); $('gc-sw-text').textContent = 'Stopped. Click to try again.'; }
     if (hz) stopHz();
   });
 
