@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.160.0
+
 - **The coach reads web pages properly.** *Ask the coach* used to get the start of the top two search results. Now it sees 8 results, picks the ones that fit and opens up to 5 per question. It can go on reading a long page, look for a word on it and follow its links. Empty or broken pages don't count.
 - **Give the coach a link**: paste one into your question and it reads that page.
 - **"When was Astra last changed?"**: the coach knows where Riot's wiki lists every change by patch, and says whether it was a balance change or a bug fix. Riot's pages and Liquipedia come first in every search.
