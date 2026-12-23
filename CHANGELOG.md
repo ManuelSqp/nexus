@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.160.1
+
 - **Security: the limit on wrong passwords works now.** Guesses sent at the same moment were all checked and the lockout never came. They count before the check now: 5 per address and name, 40 per address and 30 per name in 10 minutes. Two-factor codes, deleting an account and typing your own password again work the same way. The visitor's own address counts, not the reverse proxy's, so a stranger's wrong guesses don't lock you out right away.
 - **Security: links in emails** (password reset, "someone logged in") always go to the address an admin opens Nexus at. Someone could ask for a reset email in your name whose link led to his own site. Only an admin's visit sets that address now. One account gets at most 3 reset emails an hour.
 - **Security:** the login cookie is only sent over https when you logged in over https, other accounts on the server can't read the data folder, and browser notifications are only sent to addresses on the internet.
