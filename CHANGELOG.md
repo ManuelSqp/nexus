@@ -8,6 +8,8 @@ every report, and with `nexus --version` (`valcoach --version` up to 4.4). Updat
 
 Collected here until the week's release.
 
+## 5.160.2
+
 - **The coach always finishes its answer.** When its look-ups were used up, it could end with "I'll open the patch notes…" and nothing after it. It's told now that it has to answer, and an announcement is never shown as the answer.
 - **Patches in one step:** "When was Astra last changed?" and "What's in the newest patch?" no longer need a dozen searches. The coach gets every change to an agent from Riot's wiki, with the date of each patch, and can open any patch.
 - At most four web searches per question, so there's room left to read the pages.
