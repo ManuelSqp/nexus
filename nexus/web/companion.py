@@ -119,15 +119,15 @@ def register(app, store, uploads, check_login) -> None:
         if user is None:
             return jsonify(error=err), code
         if user.two_factor:                                      # 5.6: the code from the authenticator app too
-            from .twofactor import check_code, locked, note_fail
+            from .twofactor import check_code, right, take
             if not b.get("code"):
                 return jsonify(error="Enter the code from your authenticator app.", need_code=True), 401
-            if locked(user.id):
+            if not take(user.id):
                 return jsonify(error="Too many wrong codes. Try again in 15 minutes."), 429
             if not check_code(store, user, str(b.get("code"))):
-                note_fail(user.id)
                 record(store, "code_failed", user, detail="Nexus app (API)")
                 return jsonify(error="That code didn't work.", need_code=True), 401
+            right(user.id)
         name = " ".join(str(b.get("device") or "Nexus app").split())[:DEVICE_NAME_MAX]
         if user.is_admin and not user.two_factor and required(store):        # 5.8
             return jsonify(error="Admins need two-factor login: turn it on under Account on the website first."), 403

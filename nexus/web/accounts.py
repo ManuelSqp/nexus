@@ -9,30 +9,31 @@
 from __future__ import annotations
 
 import json
-import time
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from .. import docstore
 from . import mail
-from .security import record
+from .limits import Limit
+from .security import client_ip, record, site_link
 from .store import validate_password, validate_username
 
 RESET_TTL = 3600                    # a reset link works for an hour
 INVITE_TTL = 14 * 86400             # an invite for two weeks
 FORGOT_PER_HOUR = 5                 # reset emails one address may ask for per hour
+RESETS_PER_ACCOUNT = 3               # 5.160.1: … and one account gets per hour, whoever asks
 
 
 def register(app, store, admin_required, log_in) -> None:
     ext = app.extensions["nexus"]
-    asked: dict[str, list[float]] = {}
+    asked = Limit(3600)
 
     def link(endpoint: str, **kw) -> str:
         return url_for(endpoint, _external=True, **kw)
 
     def make_reset(uid: int) -> str:
         store.drop_tokens("reset", user_id=uid)
-        return link("reset_password", token=store.add_token("reset", RESET_TTL, user_id=uid))
+        return site_link(store, "reset_password", token=store.add_token("reset", RESET_TTL, user_id=uid))
 
     # ------------------------------------------------------------------ forgot / reset
     @app.route("/forgot", methods=["GET", "POST"])
@@ -40,16 +41,12 @@ def register(app, store, admin_required, log_in) -> None:
         sent = False
         if request.method == "POST":
             who = request.form.get("who", "").strip()
-            ip = request.remote_addr or "?"
-            recent = [t for t in asked.get(ip, []) if time.time() - t < 3600]
-            asked[ip] = recent
-            if len(recent) < FORGOT_PER_HOUR and who:
-                recent.append(time.time())
+            if who and not asked.take(address=(client_ip() or "?", FORGOT_PER_HOUR)):
                 u = store.user_by_email(who) if "@" in who else store.user_by_name(who)
                 if u is not None:                           # 5.8: the log is for the admin only
                     record(store, "reset_requested", u, detail="email sent" if u.email and not u.disabled
                            and mail.configured(store) else "no email to send to")
-                if u and u.email and not u.disabled and mail.configured(store):
+                if u and u.email and not u.disabled and mail.configured(store) and not asked.take(account=(f"account {u.id}", RESETS_PER_ACCOUNT)):
                     try:
                         mail.send(store, u.email, "Nexus: reset your password",
                                   f"Hi {u.label},\n\nsomeone (hopefully you) asked to reset your Nexus password.\n"
